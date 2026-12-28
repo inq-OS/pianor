@@ -27,8 +27,8 @@ export interface GameNumberContext {
 }
 
 export type GameNumber =
-  /** `check` is the number, written as `abc`, compiled and linted; `left` says what the game's ABC could not hold; `scored` is what its difficulty is read from, every printed bar once. */
-  | { ok: true; fit: { octaves: number; folded: number }; abc: string; check: PieceCheck; left: string[]; scored: Chart | null }
+  /** `check` is the number, written as `abc`, compiled and linted; `broken` counts the printed steps the fit to the keys tore into leaps; `left` says what the game's ABC could not hold; `scored` is what its difficulty is read from, every printed bar once. */
+  | { ok: true; fit: { octaves: number; folded: number }; broken: number; abc: string; check: PieceCheck; left: string[]; scored: Chart | null }
   /** The first step that failed; `fit` is null when it was not read. */
   | { ok: false; refusal: 'read' | 'write'; reasons: string[]; fit: { octaves: number; folded: number } | null };
 
@@ -58,7 +58,7 @@ export function gameNumber(piece: CorpusPiece, ctx: GameNumberContext): GameNumb
   if (!read.chart || !read.meta) return { ok: false, refusal: 'read', reasons: read.errors.length > 0 ? read.errors.slice(0, 3) : ['no notes read'], fit: null };
   const repeated = asPrinted(read.chart, read.meta.generator.params ?? {});
   if (!repeated.ok) return { ok: false, refusal: 'read', reasons: [repeated.reason], fit: null };
-  const { chart: fitted, ...fit } = fitToKeyboard(repeated.chart);
+  const { chart: fitted, broken, ...fit } = fitToKeyboard(repeated.chart);
   const written = chartToAbc(fitted);
   if (!written.ok) return { ok: false, refusal: 'write', reasons: [`not written as the game's ABC: ${written.reason}`], fit };
   const level = noLimitsLevel(ctx.levels), { meta: printed } = read;
@@ -68,7 +68,7 @@ export function gameNumber(piece: CorpusPiece, ctx: GameNumberContext): GameNumb
   // a repeat adds nothing to learn: a number whose repeats had to be played out scores as its print, beside those that have their signs
   const once = repeated.writtenOut ? chartToAbc(fitToKeyboard(read.chart).chart) : null;
   const scored = once?.ok ? checked(once.abc, printed.phrases).compiled.chart : check.compiled.chart;
-  return { ok: true, fit, abc: written.abc, check, left: written.warnings, scored };
+  return { ok: true, fit, broken, abc: written.abc, check, left: written.warnings, scored };
 }
 
 /** The meta the game shows a number by: the lowest level whose notes and page hold it, and its place by how hard it is (rule 6). */
