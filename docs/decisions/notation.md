@@ -193,6 +193,6 @@ Check: `src/core/chart/time.test.ts` "core_09.AC68 every supported meter holds a
 
 **EU law is the baseline for which music the game may use: a work is free once every writer of it is dead over 70 years. The README says so in a disclaimer and lists what players in the US must know.** Features: ft_0_04, ft_1_59, ft_1_58, ft_Y_04.
 
-No other country's longer terms decide what the game may use. The baseline also binds the other way: a work free in the US but not in the EU is not used. A work the US still protects (published less than 95 years ago) is named in the README's list for US players, and does not go into the main repository, whose host is in the US and has to follow a US notice whatever a disclaimer says; until it has a place of its own it stays in `private/`.
+No other country's longer terms decide what the game may use. The baseline also binds the other way: a work free in the US but not in the EU is not used. A work the US still protects (published less than 95 years ago) is named in the README's list for US players, and goes into a separate public add-on repository that the game loads as an extra pack, never into the main one: the host is in the US and has to follow a US notice whatever a disclaimer says, and a notice must never reach the game itself. Until that repository exists such a work stays in `private/`.
 
 Check: untestable: the README's list is kept by hand and by review; for jazz `tools/piece/jazzRights.test.ts` "ft_1_58.AC5 every committed jazz piece is our own, or public domain with its writers and year named"
