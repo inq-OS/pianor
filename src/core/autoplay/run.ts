@@ -45,6 +45,8 @@ export interface PieceRunOptions {
 /** A clock that stands after a fermata for this long (ms) finds the player playing on: the note they let slip is played after all. */
 const PLAY_ON_MS = 5000;
 
+const stoodTooLong = (transport: Transport, overMs: number) => overMs > 0 && transport.waitsAt !== null;
+
 /**
  * One headless run of a piece by a player of `grade` (ft_1_57): the same moves the auto-player makes at the keyboard, fed
  * straight to the judge on a song clock that jumps from key to key. Pure and seeded: the engine of the model's own
@@ -131,7 +133,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
       }
       now += 100;
       events.push(...(mode.advance?.(now) ?? []));
-      announce(now > playOnAt);
+      announce(stoodTooLong(transport, now - playOnAt));
       continue;
     }
     now = Math.max(now, next.atMs);
