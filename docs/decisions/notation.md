@@ -151,7 +151,7 @@ Check: `src/core/layout/durationHelp.test.ts` "A draws only the ghost heads, B o
 
 ## d234
 
-**Every committed piece is original or public domain, records its `source` and an open `license` in its meta, and copies no copyrighted music or third-party chart; anything else stays in the gitignored `private/` with licence `NaN`.** Features: ft_0_04, ft_Y_04, ft_1_02b.
+**Every committed piece is original or public domain (by EU law, d386), records its `source` and an open `license` in its meta, and copies no copyrighted music or third-party chart; anything else stays in the gitignored `private/` with licence `NaN`.** Features: ft_0_04, ft_Y_04, ft_1_02b.
 
 The meta schema refuses a piece without source and licence, `piece:lint` refuses a licence that is not on the known list, and the importer writes into `content/pieces` only with an open licence, a source and a level the piece passes (CLAUDE.md product rules, `docs/authoring/AUTHORING.md`, d026, d050).
 
@@ -188,3 +188,11 @@ Check: `src/core/judge/wait.test.ts` "core_09.AC65 the turn played as written (A
 The compiler reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8, 5/4, 5/8 and 7/8 so more classics read as written. The pulse (click, count-in, beat dots, a learning run's pace) is the quarter in x/4, the half in 2/2, the eighth in 3/8, 5/8 and 7/8 and the dotted quarter in 6/8, 9/8 and 12/8; the beam group is the quarter in x/4 and 2/2 and three eighths in x/8 (3+2 in 5/8, 2+2+3 in 7/8, or as the piece writes it), as printed music beams them, and beams are a pure function (`src/core/layout/beams.ts`) beside `layoutStaff`, whose positions the tests, the piece maker's hit tests, the duration help, the cursor and the per-note colours read, a run having one stem direction from the mean of its heads and a partial beam pointing to its beat neighbour. The tempo map, sections and saves keep quarter BPM, so no save or chart format changes; only the click's length is the pulse (`beatQuarters` on the metronome's plan). A tempo shown to the player is marked in the beat's note, as printed scores do (♩. 60 in 6/8, not ♩ 90); AX-3 provisional: 3/8 counts eighths, 2/2 halves.
 
 Check: `src/core/chart/time.test.ts` "core_09.AC68 every supported meter holds a whole number of pulses and beam groups in a bar"; `src/core/layout/beams.test.ts` "core_09.AC40 beams the eighths of each beat: four eighths in a row are two pairs"; `src/core/layout/beams.test.ts` "core_09.AC40 never beams across a rest, a bar line or a beat"
+
+## d386
+
+**EU law is the baseline for which music the game may use: a work is free once every writer of it is dead over 70 years. The README says so in a disclaimer and lists what players in the US must know.** Features: ft_0_04, ft_1_59, ft_1_58, ft_Y_04.
+
+No other country's longer terms decide what the game may use. The baseline also binds the other way: a work free in the US but not in the EU is not used. A work the US still protects (published less than 95 years ago) is named in the README's list for US players, and does not go into the main repository, whose host is in the US and has to follow a US notice whatever a disclaimer says; until it has a place of its own it stays in `private/`.
+
+Check: untestable: the README's list is kept by hand and by review; for jazz `tools/piece/jazzRights.test.ts` "ft_1_58.AC5 every committed jazz piece is our own, or public domain with its writers and year named"
