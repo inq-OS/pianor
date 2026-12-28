@@ -202,12 +202,12 @@ export class AnalyzeScene extends PixelScene {
       const plan = withLeadIn(sectionPlan(plays, section.first, section.last), stops, opens);
       // numbered as printed: a pick-up is bar 0 (core_09.AC25)
       const bars = plan.first === plan.last ? t('analyze.bar', { n: printedBar(chart, plan.first) }) : t('analyze.bars', { first: printedBar(chart, plan.first), last: printedBar(chart, plan.last) });
-      // one row: the bars (a tap shows their graph) and Practise with the proposed start tempo
+      // one row: the bars (a tap chooses them and shows their graph); the chosen ones alone have Practise, with the proposed start tempo
       const barsWidth = Math.max(40, measure(drawnText(bars)) + 10);
       const practise = t('analyze.practise', { percent: plan.startPercent });
       const practiseWidth = Math.min(card.w - barsWidth - 4, Math.max(40, measure(drawnText(practise)) + 10));
       this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.noteBar = null; this.page = pageOfBar(staffLayout.systems, section.first); this.redraw(); } }).setActive(i === this.selected);
-      this.button({
+      if (i === this.selected) this.button({
         x: card.x + card.w - practiseWidth / 2, y: card.y + card.h / 2, width: practiseWidth, height: card.h, label: practise,
         onClick: () => void this.practise({ chartId: this.chartId, section: { first: plan.first, last: plan.last }, percent: plan.startPercent, ramp: plan.ramp }),
       });

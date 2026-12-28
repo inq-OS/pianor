@@ -150,7 +150,7 @@ test.describe('practice analysis (core_10)', () => {
     await waitForScene(page, 'analyze');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/analyze-stops.png` });
     const texts = await sceneTexts(page, 'analyze');
-    expect(texts).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: stopped 3/4 plays']));
+    expect(texts).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: 3 stops, 4 plays']));
     const index = await page.evaluate(() => (window.__game.scene.getScene('analyze').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Practice')));
     await clickButton(page, 'analyze', index);
     await waitForScene(page, 'practice');
@@ -177,7 +177,29 @@ test.describe('practice analysis (core_10)', () => {
     expect(stops).toEqual([[2, 0], [2, 0]]);
     await press(page, 'Analyze');
     await waitForScene(page, 'analyze');
-    expect(await sceneTexts(page, 'analyze')).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: stopped 2/2 plays']));
+    expect(await sceneTexts(page, 'analyze')).toEqual(expect.arrayContaining(['Bars 2-3', 'Bar 3: 2 stops, 2 plays']));
+    expectNoErrors(errors);
+  });
+
+  test('core_10.AC8: only the chosen section has a Practice button, and it practises the section tapped', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    const id = await page.evaluate(() => window.__game.scene.getScene('practice').chart.id as string);
+    await page.evaluate((pieceId) => {
+      const play = (bar: number, firstTry: number) => ({ at: new Date().toISOString(), pieceId, bar, notes: 4, firstTry, timing: null, mode: 'wait' as const, tempoPercent: 100, section: null, misses: [] });
+      return window.__game.registry.get('context').profiles.recordBarPlays([play(0, 1), play(1, 4), play(2, 2), play(3, 4)]);
+    }, id);
+    await press(page, 'Analyze');
+    await waitForScene(page, 'analyze');
+    const labels = () => page.evaluate(() => (window.__game.scene.getScene('analyze').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+    const practise = async () => (await labels()).filter((l) => l.startsWith('Practice'));
+    expect(await practise()).toHaveLength(1);
+    await clickButton(page, 'analyze', (await labels()).indexOf('Bar 3'));
+    await expect.poll(() => sceneTexts(page, 'analyze')).toContain('Bar 3: % right first time');
+    expect(await practise()).toHaveLength(1);
+    await clickButton(page, 'analyze', (await labels()).findIndex((l) => l.startsWith('Practice')));
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => window.__game.scene.getScene('practice').startData.section as unknown)).toEqual({ first: 2, last: 2 });
     expectNoErrors(errors);
   });
 });
