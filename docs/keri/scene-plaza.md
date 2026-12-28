@@ -32,7 +32,7 @@ The world model's buildings (`content/world/keri.json`), which agree with the pu
 
 AX-3 provisional, all of it:
 
-- Three ways out: the road over the hills leads to the crossroads, the far house to the warden's room, the far knoll to the knoll. The path to the pier has no arrow, because the pier is shelved.
+- The ways out: the road over the hills leads to the crossroads, the far house to the warden's room, the far knoll to the knoll, the path at the left to the pier, and the lighthouse's side to the foot of its tower.
 - A character or the traveller may stand here, in one of four places round the bed, drawn at a third to two fifths of a near scene's size, as the houses are; the traveller takes the first place, left of the bed. A teacher's helper is a note lying beside that place, half as large as in a near scene and as easy to press.
 - The windows light up at dusk already; at dawn they are dark.
 
