@@ -6,6 +6,7 @@ The game's direction: the barrel (every area at a similar level, d153), the plan
 |---|---|
 | [pillars.md](pillars.md) | The four pillars of play (sandbox, teacher, concept characters, adventure): what each owns and shares, how they depend on each other, and the proposed levels per concept |
 | [roadmap.md](roadmap.md) | The barrel at the top (what holds each area back), then the releases |
+| [piece-book-1000.md](piece-book-1000.md) | The way to 1000 pieces: what counts, the areas and their numbers, the sources, what to build first |
 | [program-characters-teacher.md](program-characters-teacher.md) | The plan for the characters, the teacher and the curriculum |
 | [program-curriculum.md](program-curriculum.md) | The plan for the teacher's curriculum: knowledge, recall, plans, lessons and variants |
 | [program-concepts.md](program-concepts.md) | The plan for concept characters and the exchange: phrases and pairs, the exchange, concept characters, visitors, the teacher's helpers |

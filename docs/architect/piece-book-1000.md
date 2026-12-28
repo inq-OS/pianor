@@ -1,0 +1,91 @@
+# The piece book to 1000
+
+The target the maintainer set: 1000 pieces in the game. This is the map of what to cover, where it comes from, what stands in the way and in which order. What is thin today by kind of music and difficulty: `npm run piece:coverage`.
+
+AX-0: more real music the student can just play is more reading and playing; a number reached by padding is worth nothing, so the count is strict.
+
+## What counts
+
+`AX-3 provisional:` all of this section.
+
+- **One piece of music counts once:** its easier version, its parts, its rounds and its arrangements for other hands are the same piece. A movement of a sonatina is a piece; a song learned in parts is one.
+- **A study counts only when a reviewer hears a tune in it.** Pure drills stay on the shelf of books (ft_1_59) and are not counted.
+- **A book number counts once,** whether it is reached from the piece book or from the shelf; it is the same piece with the same id and progress.
+- Pieces in `private/`, the student's own and the parts of the band's tunes are not counted.
+
+By this rule the 312 approved entries are **about 242 pieces**: 36 are parts of 4 songs, 19 are easier versions, 8 are the same tune or number again and 12 are drills.
+
+## The areas
+
+| Area | Now | Goal | To add | Where from |
+|---|---|---|---|---|
+| Known songs and folk tunes | 43 | 210 | 167 | the Nottingham database and old prints for the tune, our own left hand |
+| Dances and marches | 6 | 80 | 74 | the same; Playford, O'Neill, Sousa's themes |
+| Christmas and other holidays | 5 | 40 | 35 | tunes long free; PDMX has a clean file for most |
+| Estonian, Nordic and Baltic | 4 | 40 | 36 | songs whose writers died over 70 years ago (Kunileid, Hermann, Härma, Läte), folk dances from old prints; the hardest to source |
+| Famous themes made easy | 23 | 110 | 87 | opera, ballet and symphony themes, arranged by us |
+| Classics as written | 37 | 140 | 103 | Mutopia first, then PDMX |
+| Numbers of the old teaching books | 51 | 240 | 189 | `content/corpus`, already typed |
+| Jazz, blues, ragtime, tango | 8 | 60 | 52 | songs free in the US and the EU (d365), Joplin's rags as written and made easier |
+| Made for the game | 65 | 80 | 15 | only for a gap no real music fills |
+| **All** | **242** | **1000** | **758** | |
+
+The cut is by what a student looks for in a book, so that a missing area is seen by a student, not only by a table. Hands, meter and key are not areas: every batch fills them from the heatmap's thin cells. Real music goes first, because too many of our own tunes share one shape.
+
+Difficulty, by the points behind the stars (not by `level`, which says which notes and page a piece needs). The drills are counted in the first column only.
+
+| Points | Pieces now | Goal |
+|---|---|---|
+| under 10 | 79 | 200 |
+| 10 to 19 | 71 | 330 |
+| 20 to 29 | 68 | 280 |
+| 30 and more | 32 | 190 |
+
+Easy pieces are not few today; what is few is easy pieces that people know. The book numbers fill mostly the two upper rows, so the songs, dances and themes are written mostly under 20.
+
+## The old teaching books
+
+425 numbers are typed in `content/corpus`; 53 are in the piece book already, 372 wait, 15 of them refused by the check. A rule of thumb (one note length and one bar pattern nearly all through is a drill) splits the 372 into about 254 with a tune and 118 drills; only a reviewer's reading decides.
+
+| Book | Waiting | Likely tunes | Likely drills |
+|---|---|---|---|
+| Gurlitt Op. 82 | 98 | 55 | 43 |
+| Czerny Op. 599 | 89 | 70 | 19 |
+| Beyer Op. 101 | 73 | 48 | 25 |
+| Lemoine Op. 37 | 35 | 24 | 11 |
+| Türk, both parts | 22 | 17 | 5 |
+| Czerny Op. 821 and 840 | 27 | 19 | 8 |
+| Duvernoy Op. 176 | 16 | 9 | 7 |
+| Schumann Op. 68 | 9 | 9 | 0 |
+| Burgmüller Op. 100 | 3 | 3 | 0 |
+
+Czerny Op. 599 and Gurlitt Op. 82 come in with the shelf (ft_1_59), the others with the piece book. The rest of Türk (about 90 numbers) exists only as scans; importing scans stays shelved, and the target does not need it.
+
+## The free collections, tried
+
+- **PDMX** (254,077 scores): 36,933 are piano files of 8 to 200 bars, each music once, with no conflict of licence. Of a random 6,751, 42% are for two hands, and half of those go through the importer today. So thousands could be taken, but few should be: about half are hymns nobody here knows, and the free mark is often wrong (film songs marked CC0). Use: search it by title for a tune whose rights we looked up ourselves, never take it in bulk.
+- **Mutopia:** 264 pieces for piano alone are marked public domain. Most of the easy ones are in the book already; what is left is mostly Beethoven, Chopin, Schubert, Joplin and other harder music.
+- **OpenScore Lieder** (over 1,300 songs, CC0): a source of tunes with a real accompaniment; not tried.
+- Collections marked non-commercial or share-alike stay out.
+
+## What to build first
+
+1. TODO(R2): **the importer joins a bar that the file splits in two** (a 3/4 bar and a 1/4 bar at a repeat or an upbeat, each with its own time signature). It is the largest blocker: about 1,050 of the 1,412 two-hand files the importer refused in the sample, and 102 of the 131 refused files with a classical title.
+2. TODO(R2): **the refused book numbers read again:** the mend for ten of the 15 is built, only the reading is left (ft_1_59's TODO).
+3. TODO(R2): **the check that the staff can draw a piece moves to the build.** The game lays out every piece when it first makes its list: 1.0 to 1.3 s for 312 pieces on a cloud machine, so about 4 s at 1000, and more on a modest laptop.
+4. TODO(R2): **the piece tests run on what a pull request changed,** the whole book nightly: `tests/content/pieces.test.ts` takes 47 s today, about 2.5 minutes at 1000; compiling the pieces takes 17 s, then 55 s.
+5. TODO(R2): **finding a piece** in a book three times as long: a search by title and a "well known" mark beside the style and composer filters. It touches the screen the cards' redesign is changing, so it is built after that is merged.
+
+Not in the way: a *Fine* or jump inside a bar (core_09.AC92; no file of the sample was refused for it), a third voice in one hand (about 100 files of the sample, mostly hymns), and the piece maker, which bundled pieces do not pass through. Compressed, the pieces weigh 0.5 MB, then 1.6 MB.
+
+## Order
+
+1. Builds 1 to 3.
+2. The Czerny trial of the shelf, then the other book numbers with a tune, 14 to a reviewer.
+3. Known songs, holidays and dances under 20 points: what a new student looks for first.
+4. Famous themes and classics as written.
+5. Estonian and Nordic songs, and jazz, as sources are found.
+
+**Cost:** a batch is about 14 pieces with two readings by a reviewer agent. Six batches, 90 pieces, were once made in one day by one thread. The 758 are about 55 batches; the book numbers go faster, since nothing has to be typed. What a batch costs in tokens has never been measured: the first batch measures it.
+
+**Quality at this pace:** at most 14 pieces to a reader, a fresh reader for every mended piece, every classic compared with a second source, the rights of every tune looked up by name (writer, year, arranger), and at most one tune in ten our own.
