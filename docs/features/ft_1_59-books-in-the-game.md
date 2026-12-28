@@ -92,7 +92,7 @@ Order of work, one pull request that the maintainer sees before it merges, after
 - **ft_1_59.AC10** (slice 4) The next number (rule 1) is marked on its page and in the chapters; the book opens at it once something is learned, at the title page before, and Enter turns to it, then opens it.
 - **ft_1_59.AC11** (slice 4) A press on the stack in the room opens the book; a chapter leads to its numbers, a number not learned opens to be learned and a learned one to be played, and Back, the end of learning and the results lead to the page the number stands on. The arrows walk every press of a page, and of the open dots alone.
 - **ft_1_59.AC12** (slice 4) A number's three dots open the details and the worksets 1, 2 and 3, and a workset with a number in it shows it in the piece book; a remark of the book shows in one line at a press on its asterisk (rule 10).
-- **ft_1_59.AC14** Every approved number leads to one or two different lessons that exist, worked out from its notes: what its book first needs there, marked new, once a book, then what it trains more than the book does; what a number holds that no lesson teaches is named in the report (`npm run books:lessons`) and makes no tie.
+- **ft_1_59.AC16** Every approved number leads to one or two different lessons that exist, worked out from its notes: what its book first needs there, marked new, once a book, then what it trains more than the book does; what a number holds that no lesson teaches is named in the report (`npm run books:lessons`) and makes no tie.
 
 Planned, tagged per slice as each is built: a study that moved keeps its stars, learning, worksets, pin and the teacher's date, and is found from the book's page.
 

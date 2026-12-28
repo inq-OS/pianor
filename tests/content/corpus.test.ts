@@ -1,4 +1,4 @@
-// Covers core_08.AC23, core_08.AC24, core_08.AC28, ft_1_59.AC8, ft_1_59.AC14.
+// Covers core_08.AC23, core_08.AC24, core_08.AC28, ft_1_59.AC8, ft_1_59.AC16.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -94,12 +94,12 @@ describe('pieces read by machine (core_08.AC28)', () => {
   });
 });
 
-describe('the lessons of the book numbers (ft_1_59.AC14)', () => {
+describe('the lessons of the book numbers (ft_1_59.AC16)', () => {
   const read = reads.flatMap(({ read: { chart, meta } }) => (chart && meta ? [{ chart, meta }] : []));
   const ties = tiesByPiece(read, readLessonTies());
   const topics = (id: string) => ties.get(id)!.ties.map((x) => `${x.new ? 'new ' : ''}${x.topic}`);
 
-  it('ft_1_59.AC14 leads every number of every book to one or two lessons', () => {
+  it('ft_1_59.AC16 leads every number of every book to one or two lessons', () => {
     expect(ties.size).toBe(read.length);
     expect([...ties].filter(([, x]) => x.ties.length < 1 || x.ties.length > 2 || new Set(x.ties.map((tie) => tie.topic)).size < x.ties.length).map(([id]) => id)).toEqual([]);
   });
@@ -107,7 +107,7 @@ describe('the lessons of the book numbers (ft_1_59.AC14)', () => {
   it.each([
     ['czerny-op599-32', 'B3', 'the bass clef'], ['czerny-op599-36', 'D3', 'sharps and flats'], ['czerny-op599-39', 'E3', 'a key with a sharp'], ['czerny-op599-73', 'J1', 'grace notes'],
     ['gurlitt-op82-26', 'B3', 'the bass clef'], ['gurlitt-op82-39', 'C12', 'a pick-up'], ['gurlitt-op82-47', 'C14', 'triplets'], ['beyer-op101-29', 'C6', 'ties'],
-  ])('ft_1_59.AC14 has %s lead to %s, as the book first needs %s there', (id, topic) => {
+  ])('ft_1_59.AC16 has %s lead to %s, as the book first needs %s there', (id, topic) => {
     expect(topics(id)).toContain(`new ${topic}`);
   });
 });

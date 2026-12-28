@@ -112,7 +112,7 @@ describe('the approved numbers in the build (ft_1_59 rule 7)', () => {
     expect(pieces.map((p) => p.meta.id)).toEqual(['czerny-op599-01', 'czerny-waltz-in-f']);
     expect(pieces.map((p) => bookPlace(p.meta)?.number)).toEqual([1, 42]);
     expect(books.map((p) => p.meta.id)).toEqual(['czerny-op599-11']);
-    // ft_1_59.AC14: the lessons of a number are the same thing in both lists, the book read as one
+    // ft_1_59.AC16: the lessons of a number are the same thing in both lists, the book read as one
     expect(pieces.concat(books).map((p) => p.lessons!.length > 0)).toEqual([true, true, true]);
     expect(books[0]!.lessons!.map((x) => x.topic)).not.toContain('C2'); // No. 1 had it
   });
