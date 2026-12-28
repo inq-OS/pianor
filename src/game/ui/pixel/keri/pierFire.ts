@@ -1,10 +1,11 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Mote } from '../motes.ts';
 import { noise2 } from '../paint/noise.ts';
-import { mul, rayOf, seen, type Stage, type V3, type View } from '../paint/stage.ts';
+import { mul, seen, type Stage, type V3, type View } from '../paint/stage.ts';
 import { lampsOf, LEAST, lightAt, litPlaces, type FirePlaces, type Lamp, type LitPlace } from './fireLight.ts';
+import { CUP } from './pierHold.ts';
 import { F, R } from './pierInks.ts';
-import { STATUE } from './pierShape.ts';
+import { fromHer, type Sight } from './pierSculpt.ts';
 import { PAN } from './pierStatue.ts';
 import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type Breeze } from './windFire.ts';
 
@@ -31,11 +32,10 @@ const COUNTED = 13, GRAIN = PAN.half / COUNTED, GRID = fireGrid(PAN.half * 0.88)
 export interface PierFire { stone: FirePlaces; sea: FirePlaces; water: { at: Uint32Array; own: Uint8Array; cell: Uint16Array }; w: number }
 const CELL = 4;
 
-/** How a place in metres lies from the middle of the pan's rim, as the light counts it: right, down, toward the viewer; and the same for a way. */
+/** How a place in metres lies from the middle of the pan's rim (`pierHold.ts`), as the light counts it: right, down, toward the viewer; and the same for a way. */
 export function fromPan(view: View): { place: (p: V3) => V3; way: (n: V3) => V3 } {
-  const far = seen(view, [STATUE[0], 8, STATUE[1]])[2], ray = rayOf(view, PAN.x, PAN.y), along = ray[0] * view.ahead[0] + ray[1] * view.ahead[1] + ray[2] * view.ahead[2];
-  const pan = mul(ray, far / along).map((d, k) => d + view.eye[k]!) as unknown as V3, flat = Math.hypot(view.ahead[0], view.ahead[2]), ahead = [view.ahead[0] / flat, view.ahead[2] / flat] as const;
-  const right = seen(view, [pan[0] + ahead[1], pan[1], pan[2] - ahead[0]])[0] > PAN.x ? 1 : -1, k = view.k / far / GRAIN;
+  const pan = fromHer([CUP.at[0], CUP.rim, CUP.at[2]]), far = seen(view, pan)[2], flat = Math.hypot(view.ahead[0], view.ahead[2]), ahead = [view.ahead[0] / flat, view.ahead[2] / flat] as const;
+  const right = seen(view, [pan[0] + ahead[1], pan[1], pan[2] - ahead[0]])[0] > seen(view, pan)[0] ? 1 : -1, k = view.k / far / GRAIN;
   const way = ([x, y, z]: V3): V3 => [right * (x * ahead[1] - z * ahead[0]), -y, -(x * ahead[0] + z * ahead[1])];
   return { way, place: (p) => mul(way([p[0] - pan[0], p[1] - pan[1], p[2] - pan[2]]), k) };
 }
@@ -85,10 +85,18 @@ export function layPierFire(pic: Uint8Array, fire: PierFire, phase: SkyPhase, t:
   for (let x = 3 - PAN.half; x <= PAN.half - 3; x++) {
     let hot = 0;
     for (const l of lamps) hot += l.power * Math.max(0, 1 - Math.abs(x - l.x) / (PAN.half * 1.4));
-    put(PAN.x + x, PAN.y + 1, E[Math.max(1, Math.min(8, Math.round(hot * 7)))]!);
+    // the edge nearest the viewer stands highest in the middle: she holds the pan over the viewer's eyes
+    put(PAN.x + x, PAN.y + 1 + Math.round(PAN.lie * (1 - Math.sqrt(1 - (x / PAN.half) ** 2))), E[Math.max(1, Math.min(8, Math.round(hot * 7)))]!);
   }
   laySparks(sparks, GRID.rim, (x, y, tone) => put(PAN.x - GRID.cx + x, PAN.y - GRID.rim + y, R.ember[tone - 1]!));
   return lamps;
+}
+
+/** The fire at `t` ms as the close views of her see it, from under the pan: only what stands over the pan's edge is seen, so the pan is painted after it. */
+export function layFireOver(put: (x: number, y: number, colour: number) => void, held: Sight, t: number, wind: Breeze = PIER_WIND): void {
+  const [mx, my, k] = held.spot([CUP.at[0], CUP.rim, CUP.at[2]]), grid = fireGrid(Math.round(CUP.wide * k * 0.88)), { tones, sparks } = windFireAt(t, grid, FIREPAN_LOOK, wind, 3), x0 = Math.round(mx) - grid.cx, y0 = Math.round(my) - grid.rim;
+  tones.forEach((v, i) => { if (v) put(x0 + (i % grid.w), y0 + Math.floor(i / grid.w), R.ember[v - 1]!); });
+  laySparks(sparks, grid.rim, (x, y, tone) => put(x0 + x, y0 + y, R.ember[tone - 1]!));
 }
 
 /** The fire's glow in the air: a soft see-through light round each of its lamps, laid over the picture. */

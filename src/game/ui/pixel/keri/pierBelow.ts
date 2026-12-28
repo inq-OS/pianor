@@ -12,11 +12,12 @@ import { headOf, wreathBelow } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
 import { band, buckle } from './pierBelt.ts';
 import { cloth } from './pierCloth.ts';
-import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
+import { arm, CUP, FAR_ARM, handShade, NEAR_ARM, statueShape } from './pierHold.ts';
 import { chalice } from './pierPan.ts';
-import { closeSky, layCarved, rooted, type Carved, type Mass } from './pierClose.ts';
+import { closeSky, layCarved, OVER, rooted, type Carved, type Mass } from './pierClose.ts';
 import { F, of, R, SHARED } from './pierInks.ts';
-import { buildPier, openArch, statueShape } from './pierShape.ts';
+import { buildPier, openArch } from './pierShape.ts';
+import { layFireOver, pierFireBurns } from './pierFire.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { BELOW, level } from './pierSculpt.ts';
 
@@ -64,9 +65,9 @@ const SLABS: readonly Mass[] = [
 const RIM: readonly Point[] = [[236, 622], [262, 640], [290, 668], [322, 692], [352, 686], [382, 670], [412, 646], [440, 616]];
 
 /** Cuts her out of the rock, seen from below. */
-function carved(): Carved {
+function carved(lit: boolean): Carved {
   const b = blockAt(0, 0, W, H);
-  const far = arm(b, BELOW, HELD, FAR_ARM, -0.06), cup = chalice(b, HELD, CUP);
+  const far = arm(b, BELOW, HELD, FAR_ARM, -0.06), cup = chalice(b, HELD, CUP, lit);
   hand(b, FAR_HAND.rows, FAR_HAND.x, FAR_HAND.y, far);
   const near = arm(b, BELOW, HELD, NEAR_ARM, 0.02);
   hand(b, NEAR_HAND.rows, NEAR_HAND.x, NEAR_HAND.y, near);
@@ -130,11 +131,11 @@ function perched(put: Put): void {
 }
 
 /** Paints the look up at her from the platform, from the stones at the viewer's feet to the pan against the sky: three screens high, the start screen lowest. */
-export function paintPierBelow(phase: SkyPhase = 'day'): Bitmap {
-  const { horizon } = BELOW, view = BELOW.view, stage = new Stage(W, H, view), pic = new Uint8Array(W * H), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
+export function paintPierBelow(phase: SkyPhase = 'day', moment = 9200): Bitmap {
+  const { horizon } = BELOW, view = BELOW.view, stage = new Stage(W, H, view), all = new Uint8Array(W * (H + OVER)), pic = all.subarray(W * OVER), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
   stage.lay(tris, openArch);
   closed(stage, horizon);
-  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < W && py < H) pic[py * W + px] = c; };
+  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= -OVER && px < W && py < H) all[(py + OVER) * W + px] = c; };
   const brush = brushOn({ width: W, height: H, pixels: pic }, SHARED, phase, -0.7), dry = dryOn(stage), water = seaUnder(stage, horizon), frame = { w: W, h: H, horizon };
   closeSky(put, CLOUDS, W, horizon);
   paintSea(brush, pic, water, { ...frame, glint: 90, stands: [], trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
@@ -145,12 +146,13 @@ export function paintPierBelow(phase: SkyPhase = 'day'): Bitmap {
   lapped(stage, pic, dry, water, horizon);
   closeBy(pic, dry);
   for (const [x, y, size] of [[128, 168, 13], [164, 188, 9], [520, 128, 10], [96, 432, 7]] as const) gull(put, x, y, size);
-  layCarved(put, carved(), BELOW, 890);
+  if (pierFireBurns(phase)) layFireOver(put, HELD, moment);
+  layCarved(put, carved(pierFireBurns(phase)), BELOW, 890);
   perched(put);
   // the raw rock is roughest, her cloth and hair smoother, her skin and the sky stay even
   const rough = (x: number, y: number): boolean => y > 600 + 60 * noise2(x / 9, y / 16, 343) + (x > 250 && x < 440 ? 60 : 0), skin = (x: number, y: number): boolean => y < 306 || (x > 290 && x < 366 && y < 440);
   grain(pic, W, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % W, Math.floor(i / W)) });
   grain(pic, W, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i % W, Math.floor(i / W)) || skin(i % W, Math.floor(i / W)) });
   grain(pic, W, [F.iron, F.rust], { seed: 13, strength: 0.14 });
-  return { width: W, height: H, pixels: pic };
+  return { width: W, height: H + OVER, pixels: all };
 }

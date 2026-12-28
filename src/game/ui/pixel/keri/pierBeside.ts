@@ -12,13 +12,14 @@ import { band, buckle } from './pierBelt.ts';
 import { FAR_HAND, NEAR_HAND } from './pierBesideHands.ts';
 import { headAside, wreathAside } from './pierBesideHead.ts';
 import { chiselled, type Marks } from './pierChisel.ts';
-import { closeSky, layCarved, rooted, type Carved, type Mass } from './pierClose.ts';
+import { closeSky, layCarved, OVER, rooted, type Carved, type Mass } from './pierClose.ts';
 import { cloth } from './pierCloth.ts';
 import { F, SHARED } from './pierInks.ts';
 import { chalice } from './pierPan.ts';
-import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
+import { arm, CUP, FAR_ARM, handShade, NEAR_ARM, statueShape } from './pierHold.ts';
 import { BESIDE, level } from './pierSculpt.ts';
-import { buildPier, openArch, statueShape } from './pierShape.ts';
+import { buildPier, openArch } from './pierShape.ts';
+import { layFireOver, pierFireBurns } from './pierFire.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 
 /**
@@ -31,7 +32,7 @@ import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, sha
 const { w: WIDE, h: H } = BESIDE;
 /** She and her boulder are carved in a block a little wider than the picture and set `BACK` columns further left in it, so that she can reach out with straight arms and all of the pan is still seen. */
 export const BACK = 30;
-const W = WIDE + BACK, CARVED = { ...BESIDE, w: W }, ALL = [0, 0, W, H] as const;
+const W = WIDE + BACK, CARVED = { ...BESIDE, w: W };
 type Put = (x: number, y: number, colour: number) => void;
 
 // ---- her
@@ -103,10 +104,10 @@ function darkSide(b: Block, clothes: ReadonlySet<number>, away: readonly number[
 /** The chalice is drawn level and upright, seen straight on from between her two hands; the hands are posed in this view too. */
 export const HELD = level(CARVED, [CUP.at[0], 11.9, CUP.at[2]]);
 
-function carved(): Carved {
+function carved(lit: boolean): Carved {
   const b = blockAt(0, 0, W, H);
   // the far forearm comes up behind the foot; the fingers of both hands lie over the stem
-  const far = arm(b, BESIDE, HELD, FAR_ARM, -0.06), cup = chalice(b, HELD, CUP), skin = new Set([far]), clothes = new Set<number>();
+  const far = arm(b, BESIDE, HELD, FAR_ARM, -0.06), cup = chalice(b, HELD, CUP, lit), skin = new Set([far]), clothes = new Set<number>();
   hand(b, FAR_HAND.rows, FAR_HAND.x, FAR_HAND.y, far);
   const beyond = ++b.parts;
   clothes.add(beyond);
@@ -151,11 +152,11 @@ const CLOUDS: readonly SkyCloud[] = [
 ];
 
 /** Paints the look at her side from the ledge up to the pan. */
-export function paintPierBeside(phase: SkyPhase = 'day'): Bitmap {
-  const { horizon, view } = BESIDE, stage = new Stage(WIDE, H, view), pic = new Uint8Array(WIDE * H), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
+export function paintPierBeside(phase: SkyPhase = 'day', moment = 9200): Bitmap {
+  const { horizon, view } = BESIDE, stage = new Stage(WIDE, H, view), all = new Uint8Array(WIDE * (H + OVER)), pic = all.subarray(WIDE * OVER), { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
   stage.lay(tris, openArch);
   closed(stage, horizon);
-  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < WIDE && py < H) pic[py * WIDE + px] = c; };
+  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= -OVER && px < WIDE && py < H) all[(py + OVER) * WIDE + px] = c; };
   const brush = brushOn({ width: WIDE, height: H, pixels: pic }, SHARED, phase, -0.7), dry = dryOn(stage), water = seaUnder(stage, horizon), frame = { w: WIDE, h: H, horizon };
   closeSky(put, CLOUDS, WIDE, horizon);
   paintSea(brush, pic, water, { ...frame, glint: 520, stands: [], trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
@@ -165,10 +166,11 @@ export function paintPierBeside(phase: SkyPhase = 'day'): Bitmap {
   outline(stage, pic, dry);
   lapped(stage, pic, dry, water, horizon);
   for (const [x, y, size] of [[118, 120, 12], [152, 142, 8], [606, 316, 9]] as const) gull(put, x, y, size);
-  layCarved((x, y, c) => put(x - BACK, y, c), carved(), CARVED, H - 2);
+  if (pierFireBurns(phase)) layFireOver((x, y, c) => put(x - BACK, y, c), HELD, moment);
+  layCarved((x, y, c) => put(x - BACK, y, c), carved(pierFireBurns(phase)), CARVED, H - 2);
   const rough = (x: number, y: number): boolean => y > 690 + 60 * noise2(x / 9, y / 16, 343) + (x > 230 - BACK && x < 420 - BACK ? 60 : 0), skin = (x: number, y: number): boolean => y < 262 || (x > 300 - BACK && y < 400);
   grain(pic, WIDE, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % WIDE, Math.floor(i / WIDE)) });
   grain(pic, WIDE, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i % WIDE, Math.floor(i / WIDE)) || skin(i % WIDE, Math.floor(i / WIDE)) });
   grain(pic, WIDE, [F.iron, F.rust], { seed: 13, strength: 0.14 });
-  return { width: WIDE, height: H, pixels: pic };
+  return { width: WIDE, height: H + OVER, pixels: all };
 }

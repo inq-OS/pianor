@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { BACK, CUP, HELD, paintPierBeside } from './pierBeside.ts';
+import { BACK, HELD, paintPierBeside } from './pierBeside.ts';
+import { OVER } from './pierClose.ts';
 import { CRAG_COLOURS } from './pierCrag.ts';
+import { CUP } from './pierHold.ts';
 import { F, SHARED } from './pierInks.ts';
 import { BESIDE } from './pierSculpt.ts';
 
 const picture = paintPierBeside();
 const { w: W, h: H } = BESIDE;
+/** The colour at a place, its row counted as the view does: from under the open sky over it. */
+const at = (x: number, y: number): number => picture.pixels[(y + OVER) * W + x]!;
 const share = (run: readonly number[], [x0, y0, x1, y1]: readonly [number, number, number, number]): number => {
   const places = new Set(run);
   let n = 0;
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (places.has(picture.pixels[y * W + x]!)) n++;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (places.has(at(x, y))) n++;
   return n / ((x1 - x0) * (y1 - y0));
 };
 
 describe('the look at the statue from the ledge at her side', () => {
   it('is one tall picture as wide as the screen, in colours its palette holds', () => {
-    expect([picture.width, picture.height]).toEqual([W, H]);
+    expect([picture.width, picture.height]).toEqual([W, H + OVER]);
     expect(W).toBe(640);
     expect(H).toBeGreaterThan(2 * 360);
     const last = SHARED.at('day').length;
@@ -46,5 +50,15 @@ describe('the look at the statue from the ledge at her side', () => {
   it('shows all of the pan: none of it is cut off by the edge of the picture', () => {
     const reach = [...Array(96).keys()].map((k) => HELD.spot([CUP.at[0] + CUP.wide * Math.cos(k / 15.3), CUP.rim - 0.16, CUP.at[2] + CUP.wide * Math.sin(k / 15.3)])[0]);
     expect(Math.max(...reach) - BACK).toBeLessThan(W - 4);
+  });
+
+  it('lets the rings under the foot glow a little while the fire burns, and only then', () => {
+    const ember = new Set<number>(F.ember), night = paintPierBeside('night'), [x, y] = HELD.spot([CUP.at[0], 10.2, CUP.at[2]]);
+    const warm = ({ pixels }: { pixels: Uint8Array }): number[] => { const found: number[] = []; for (let py = Math.round(y) - 22; py < y + 22; py++) for (let px = Math.round(x) - BACK - 52; px < x - BACK + 52; px++) { const c = pixels[(py + OVER) * W + px]!; if (ember.has(c)) found.push(F.ember.indexOf(c)); } return found; };
+    expect(warm(picture)).toEqual([]);
+    expect(warm(night).length).toBeGreaterThan(200);
+    expect(Math.max(...warm(night)), 'never as bright as a flame').toBeLessThan(F.ember.length * 0.45);
+    // the tallest flame has sky over it
+    expect([...night.pixels.subarray(0, 4 * W)].filter((c) => F.ember.indexOf(c) > 3).length).toBeLessThan(20);
   });
 });

@@ -10,7 +10,8 @@ import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { brushOn } from './kit/kit.ts';
 import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, SHARED } from './pierInks.ts';
-import { buildPier, EYE, HORIZON, MADE, openArch, pierView, statueShape } from './pierShape.ts';
+import { statueShape } from './pierHold.ts';
+import { buildPier, EYE, HORIZON, MADE, openArch, pierView } from './pierShape.ts';
 import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { paintStatue, split } from './pierStatue.ts';
@@ -18,7 +19,7 @@ import type { Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
 
 /**
- * The southern pier from the sea (`shelf/docs/keri/scene-port.md`): the stone woman in the middle, holding the firepan up, on
+ * The southern pier from the sea (`shelf/docs/keri/scene-port.md`): the stone woman in the middle, holding her fire out in a chalice, on
  * the boulder she is carved from; the pier that comes in from the right, curls round behind her and runs into that boulder;
  * the stairs down to the round platform at the water and on into it; and beyond her nothing but the open sea. The sky over
  * the pan is left free for the fire. `pierShape.ts` says where things stand, `pierStone.ts` how the masonry is painted,
@@ -55,7 +56,7 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   for (const [x, y, size] of [[232, 64, 8], [254, 80, 5]] as const) gull(put, x, y, size);
   moored(put, ring);
   gear(put);
-  // what the fire's light never meets: she, under her own pan, and the skerries, which turn their backs to it
+  // what the fire's light never meets: she, in the shadow of her own pan, and the skerries, which turn their backs to it
   const apart = new Uint8Array(W * H), alone = (paint: (put: Put) => void, mark: number): void => paint((x, y, c) => { put(x, y, c); if (x >= 0 && y >= 0 && x < W && y < H) apart[Math.round(y) * W + Math.round(x)] = mark; });
   alone(paintStatue, 1);
   // the deck darkens along the cliff's foot, so that the rock stands up from it

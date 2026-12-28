@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Build, type V3 } from '../paint/stage.ts';
-import { CUP } from './pierBeside.ts';
+import { CUP } from './pierHold.ts';
 import { outlined } from './pierPan.ts';
 import { growth, LEAF, RIB, SLOT } from './pierVine.ts';
 

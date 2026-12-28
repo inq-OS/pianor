@@ -6,17 +6,18 @@ describe('the worshipper of the seas', () => {
   const laid = new Map<string, number>();
   paintStatue((x, y, c) => laid.set(`${x},${y}`, c));
 
-  it('stands inside the picture with sky between her head and the pan she lifts', () => {
+  it('stands inside the picture the pan out before her and clear of her head', () => {
     const rows = [...laid.keys()].map((k) => Number(k.split(',')[1]));
     expect(Math.min(...rows)).toBeGreaterThan(72);
     expect(Math.max(...rows)).toBeLessThan(326);
-    for (let y = 113; y < 122; y++) expect(laid.has(`${PAN.x},${y}`)).toBe(false);
+    expect(PAN.x - PAN.half).toBeGreaterThan(306);
+    for (let y = 100; y < 122; y++) for (let x = 286; x < 308; x++) expect(laid.has(`${x},${y}`)).toBe(false);
   });
 
-  it('is one stone under an iron pan', () => {
+  it('is one stone, all but her chalice', () => {
     const iron = new Set(F.iron);
-    // from her elbows to where the raw rock begins; that has slate in it
-    expect([...laid].filter(([k, c]) => iron.has(c) && Number(k.split(',')[1]) > 118 && Number(k.split(',')[1]) < 208)).toEqual([]);
+    // down to where the raw rock begins; that has slate in it
+    expect([...laid].filter(([k, c]) => iron.has(c) && Number(k.split(',')[0]) < PAN.x - 18 && Number(k.split(',')[1]) > 118 && Number(k.split(',')[1]) < 208)).toEqual([]);
   });
 
   it('shows no speck of sky between hands and bowl, nor anywhere inside her', () => {

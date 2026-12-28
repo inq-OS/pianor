@@ -201,10 +201,3 @@ export function buildPier(): Build {
   bollards(b);
   return b;
 }
-/** The statue and her boulder, roughly: only what the sun meets, for the shade they cast. */
-export function statueShape(): Build {
-  const b = new Build(), foot: V3 = [STATUE[0], LOW, STATUE[1]];
-  lathe(b, foot, [[4.4, -0.3], [4.2, 1.6], [3.1, 4.6], [1.7, 5.2], [1.3, 8], [1.35, 10.4], [0.8, 11.2], [0.75, 12.7], [0, 13]], () => MADE.vault, b.part(), 24);
-  lathe(b, foot, [[0.5, 14.2], [2, 14.6], [2.9, 15.6], [0, 15.6]], () => MADE.vault, b.part(), 24);
-  return b;
-}

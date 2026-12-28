@@ -1,17 +1,17 @@
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
-import { mix, type V3 } from '../paint/stage.ts';
-import { cut, hand, limb, set, type Block, type Point } from './carving.ts';
-import { ball, bar, BELOW, her, type Look, melt, sculpt, type Shape } from './pierSculpt.ts';
+import type { V3 } from '../paint/stage.ts';
+import { cut, limb, set, type Block, type Point } from './carving.ts';
+import { ball, bar, BELOW, type Look, melt, sculpt, type Shape } from './pierSculpt.ts';
 
 /**
- * The worshipper of the seas from under her: her head, arms and hands (`pierBelow.ts` paints the picture). She looks down
- * at whoever stands at her feet, so her face is seen well even from here.
+ * The worshipper of the seas from under her: her head (`pierBelow.ts` paints the picture, `pierHold.ts` tells how she holds
+ * her chalice). She holds her chin up, proud, as in the view from her side.
  */
 
 // ---- her head
 
-/** The middle of her head, how far she turns it and how deep she bows it. */
+/** The middle of her head, how far she turns it and how deep she bows it (below 0: her chin is up). */
 const HEAD: V3 = [0.1, 12.05, 0.3], YAW = (14 * Math.PI) / 180, BOW = (-5 * Math.PI) / 180;
 /** A place on her head: `l` toward her left ear, `u` up to her crown, `f` out of her face; and back. */
 export interface Pose { on: (l: number, u: number, f: number) => V3; to: (x: number, y: number, z: number) => V3 }

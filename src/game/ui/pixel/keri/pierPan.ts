@@ -1,7 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { Build, dot, norm, Stage, type V3 } from '../paint/stage.ts';
-import { set, type Block } from './carving.ts';
+import { idx, set, type Block } from './carving.ts';
 import { fromHer, type Sight } from './pierSculpt.ts';
 import { ringAt, RINGS } from './hutRunes.ts';
 import { growth, LEAF, SLOT, type Growth } from './pierVine.ts';
@@ -16,8 +16,8 @@ export function outlined({ stem, bowl, rim, wide }: Chalice): Flat[] {
   for (let u = 0.06; u < 1; u += 0.05) prof.push([neck + (wide - 0.12 - neck) * u, bowl + (rim - 0.35 - bowl) * u * u]);
   return [...prof, [wide - 0.1, rim - 0.35], [wide - 0.02, rim - 0.3], [wide, rim - 0.16], [wide - 0.04, rim - 0.02], [wide - 0.2, rim]];
 }
-/** The chalice from below: the pan's own hammered iron, the stem and the foot turned and worn smooth by the hands. */
-export function chalice(b: Block, look: Sight, cup: Chalice): number {
+/** The chalice from below: the pan's own hammered iron, the stem and the foot turned and worn smooth by the hands. While its fire burns (`lit`) the rings under its foot glow a little, as if the heat came down through the stem. */
+export function chalice(b: Block, look: Sight, cup: Chalice, lit = false): number {
   const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, mid = fromHer([cup.at[0], 0, cup.at[2]]), [rx, , rz] = stage.view.right, sun = norm([-0.8 * rx, -0.1, -0.8 * rz]);
   const outline = outlined(cup), raised: number[] = [];
   lathe(build, mid, outline, () => 1, 0, 96);
@@ -33,7 +33,7 @@ export function chalice(b: Block, look: Sight, cup: Chalice): number {
       raised.push(i);
       continue;
     }
-    if (up < cup.stem[0]![1] + 0.02) { set(b, x, y, part, sole(stage, i, mid, cup.stem[0]![0]), 1); continue; }
+    if (up < cup.stem[0]![1] + 0.02) { const { t, ring } = sole(stage, i, mid, cup.stem[0]![0]), hot = lit && ring; set(b, x, y, part, hot ? EMBERS[ring] + 0.12 * (noise2(x / 5, y / 3, 324) - 0.5) : t, hot ? GLOWS : 1); continue; }
     if (up < cup.bowl) { set(b, x, y, part, turned(cup, up, l, a), 1); continue; }
     if (r > cup.wide - 0.11) { set(b, x, y, part, clamp01(0.46 + 0.42 * l + 0.22 * (fbm(a * 46, r * 9, 2, 311) - 0.5)), 1); continue; }
     const { t, rust } = iron((r * 2.93) / (cup.wide - 0.11), a, l, dx * 1.2, dz * 1.2, true);
@@ -42,20 +42,25 @@ export function chalice(b: Block, look: Sight, cup: Chalice): number {
   }
   // what stands up from the iron throws a narrow shade on it, away from the light
   const up = new Set(raised);
-  for (const i of raised) for (const d of [1, W + 1]) if (stage.made[i + d] && !up.has(i + d)) { b.tone[i + d] = Math.min(b.tone[i + d]!, 0.1); b.iron[i + d] = 1; }
+  for (const i of raised) for (const d of [1, W + 1]) { const at = idx(b, (i + d) % W, Math.floor((i + d) / W)); if (at >= 0 && stage.made[i + d] && !up.has(i + d)) { b.tone[at] = Math.min(b.tone[at]!, 0.1); b.iron[at] = 1; } }
   return part;
 }
+/** What the carver's block says of iron that glows by itself: its tone is one of the fire's own colours. */
+export const GLOWS = 3;
+/** How bright the glow is in the bed of a ring, on the edge beside it, and in the hole in the middle: the dark end of the fire's colours. */
+const EMBERS = { bed: 0.2, edge: 0, hole: 0.34 } as const;
 /**
  * The underside of the foot, `wide` metres to its edge: flat, and cut with the rings of the hut's floor and of the stone under the water (`hutRunes.ts`), at the same
  * distances of one another, by the same hand. In their middle is a small round hole. What they mean is not decided.
  */
-function sole(stage: Stage, i: number, mid: V3, wide: number): number {
+function sole(stage: Stage, i: number, mid: V3, wide: number): { t: number; ring?: keyof typeof EMBERS } {
   const size = RINGS.at(-1)! / (0.88 * wide), away = (j: number): V3 => { const x = (stage.at[j * 3]! - mid[0]) * size, z = (stage.at[j * 3 + 2]! - mid[2]) * size; return [Math.hypot(x, z), Math.atan2(z, x), 0]; }, [r, turn] = away(i);
-  if (r < 0.085) return 0.02;
+  if (r < 0.085) return { t: 0.02, ring: 'hole' };
   // a cut is a line one pixel thin: it runs where the ring lies between this pixel and the next
   const cut = (j: number): boolean => { const near = [j + 1, j + stage.w].filter((k) => stage.made[k]).map((k) => away(k)[0]), [own] = away(j); return RINGS.some((_, k) => { const ring = ringAt(k, turn); return near.some((o) => (own - ring) * (o - ring) <= 0); }); };
-  if (cut(i)) return 0.04;
-  return cut(i - stage.w) ? 0.6 : 0.36 + 0.12 * (fbm(r * 5 * Math.cos(turn), r * 5 * Math.sin(turn), 2, 321) - 0.5);
+  if (cut(i)) return { t: 0.04, ring: 'bed' };
+  if (cut(i - stage.w)) return { t: 0.6, ring: 'edge' };
+  return { t: 0.36 + 0.12 * (fbm(r * 5 * Math.cos(turn), r * 5 * Math.sin(turn), 2, 321) - 0.5) };
 }
 /** The iron of foot and stem in a few flat tones round the bar, the cut lines, and the dark right under the pan. */
 function turned({ cuts, bowl }: Chalice, up: number, l: number, a: number): number {

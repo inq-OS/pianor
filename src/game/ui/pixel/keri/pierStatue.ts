@@ -1,20 +1,25 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { norm, sub } from '../paint/stage.ts';
 import { along, bend, blockAt, hand, idx, inside, limb as limbPx, off, plait as plaitPx, plane, set, type Block, type Bone, type Point } from './carving.ts';
 import { band, buckle } from './pierBelt.ts';
 import type { FacePlane } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
 import { cragAt, cragInk } from './pierCrag.ts';
+import { FAR_HAND, NEAR_HAND } from './pierFarHands.ts';
+import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
 import { F, of, R } from './pierInks.ts';
+import { chalice } from './pierPan.ts';
+import { FROM_SEA, level } from './pierSculpt.ts';
 
 /**
  * The worshipper of the seas at the end of the pier (`shelf/docs/keri/scene-port.md`): a woman carved out of one huge
- * boulder, still raw below her knees: her robe grows out of the rock. Her eyes are closed and she lifts the firepan clear
- * of her head on her palms, like an offering. Drawn as a carver works, part by part, each
+ * boulder, still raw below her knees: her robe grows out of the rock. Her eyes are closed and she holds her fire out before her
+ * in a chalice, higher than her head, like an offering (`pierHold.ts`). Drawn as a carver works, part by part, each
  * round thing in a few flat planes (art-direction rule 12). The light comes from the upper left.
  *
  * Her shapes are written in her own measure, thirteen of it to ten pixels (`U`), so that she can be cut at another size;
- * what is only a few pixels wide (her hands, her eyes and mouth, the flowers) is drawn for this one size.
+ * what is only a few pixels wide (her eyes and mouth, the flowers; her hands in `pierFarHands.ts`) is drawn for this one size.
  */
 
 type Put = (x: number, y: number, colour: number) => void;
@@ -23,7 +28,7 @@ const U = 10 / 13;
 const pxOf = (x: number): number => (x + 96) * U, pyOf = (y: number): number => (y + 95) * U;
 const hx = (px: number): number => (px + 0.5) / U - 96.5, hy = (py: number): number => (py + 0.5) / U - 95.5;
 /** The part of the picture she fills. */
-const X0 = 226, Y0 = 72, W = 164, H = 264;
+const X0 = 226, Y0 = 72, W = 176, H = 264;
 /** Goes over every pixel of a box given in her measure: the place in her measure, then the pixel. */
 function over(x0: number, y0: number, x1: number, y1: number, at: (x: number, y: number, px: number, py: number) => void): void {
   for (let py = Math.floor(pyOf(y0)); py < pyOf(y1); py++) for (let px = Math.floor(pxOf(x0)); px < pxOf(x1); px++) at(hx(px), hy(py), px, py);
@@ -32,95 +37,20 @@ const inPixels = ([x, y, r]: Bone): Bone => [pxOf(x), pyOf(y), r * U];
 // the carver's tools, taking her own measure
 const limb = (b: Block, bones: readonly Bone[], lift = 0): number => limbPx(b, bones.map(inPixels), lift);
 const plait = (b: Block, bones: readonly Bone[], lift: number, broken = false): void => plaitPx(b, bones.map(inPixels), lift, 7, broken);
-/**
- * She is seen from about 25 degrees to the left of straight ahead: what lies toward the front of her (nose, throat, knot) stands to the
- * right of her middle, her far side is narrow, her near arm is the bigger one and her far hand reaches round behind the pan.
- */
-/** The pan's middle column: her arms and her hands are counted from it, so she always stands right under it. */
+/** She is seen from about 25 degrees to the left of straight ahead: what lies toward the front of her (nose, throat, knot, the chalice she holds out) stands to the right of her middle, her far side is narrow and her near arm is the bigger one. */
 const MIDDLE = 305;
-/** The pan's mouth in the picture's pixels, for the fire in it: its middle, the row of its rim, its half width. */
-export const PAN = { x: Math.floor(pxOf(MIDDLE)), y: Math.floor(pyOf(19)), half: 43 } as const;
-/** The firepan: hammered iron seen a little from below, a thick rolled rim with rivets, the bowl in plates, charred wood over its edge. */
-function pan(b: Block): void {
-  const part = ++b.parts, cx = MIDDLE, rim = 20;
-  // what is left of the last fire: a few charred ends
-  for (const [x0, y0, x1, y1, r] of [[290, 18, 282, 11, 3.2], [304, 18, 297, 8, 3.6], [310, 18, 323, 10, 3.4]] as const) limb(b, [[x0, y0, r], [x1, y1, r * 0.8]], -0.75);
-  over(248, 13, 365, 54, (x, y, px, py) => {
-    const u = (x + 0.5 - cx) / 56, lip = rim + 3.2 * Math.sqrt(Math.max(0, 1 - u * u)) - 2.4 + 0.5 * (noise2(x / 9, 2, 51) - 0.5);
-    if (Math.abs(u) > 1) return;
-    const back = rim - 3.4 * Math.sqrt(1 - u * u) - 1, bowl = lip + 4 + 26 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u) / 0.955, 2.3)), 0.72);
-    if (y < back) return;
-    if (y < lip) { set(b, px, py, part, 0.12, 1); return; }
-    if (y < lip + 4.4) {
-      // the rolled rim, its upper edge catching the sky
-      const v = (y - lip) / 4.4, rivet = px % 9 < 2 && v > 0.3 && v < 0.75;
-      set(b, px, py, part, rivet ? (px % 9 ? 0.6 : 0.98) : clamp01((v < 0.24 ? 0.92 : v < 0.66 ? 0.56 : 0.2) - 0.24 * clamp01(u) + 0.12 * (noise2(x / 4, y, 52) - 0.5)), 1);
-      return;
-    }
-    if (y > bowl || Math.abs(u) > 0.955) return;
-    const v = (y - lip) / Math.max(1, bowl - lip), turn = Math.asin(Math.max(-1, Math.min(1, u / (0.98 - 0.35 * v * v)))), plate = Math.floor((turn + Math.PI / 2) / 0.42 + 0.3), seam = Math.abs(((turn + Math.PI / 2) / 0.42 + 0.3) % 1 - 0.02) < 0.05;
-    const dent = noise2(x / 5, y / 4, 53), l = 0.72 - 0.4 * Math.sin(turn + 0.75) - 0.32 * v + 0.1 * (hash2(plate, 3, 54) - 0.5) + 0.26 * (dent - 0.5);
-    const glow = v > 0.86 ? 0.1 : 0;
-    set(b, px, py, part, seam ? 0.06 : clamp01((l > 0.62 ? 0.72 : l > 0.42 ? 0.5 : l > 0.24 ? 0.34 : 0.18) + glow), 1);
-  });
-  // rust weeps from a few rivets and dries out as broken stains
-  for (const [x, long, wide] of [[290, 10, 2], [305, 6, 1], [325, 11, 2], [318, 4, 1]] as const) for (let y = 93; y < 93 + long; y++) for (let k = 0; k < wide; k++) { const i = idx(b, x + k + Math.round(1.4 * (noise2(y / 5, x, 56) - 0.5)), y); if (i >= 0 && b.part[i] === part && b.iron[i] && hash2(x + k, y, 57) > 0.25 + (0.6 * (y - 93)) / long) b.iron[i] = 2; }
+/** The view of the chalice, level and upright, as in the close views of her. */
+const HELD = level(FROM_SEA, [CUP.at[0], 11.9, CUP.at[2]]), RIM = HELD.spot([CUP.at[0], CUP.rim, CUP.at[2]]);
+/** The way from the pan's middle to its edge nearest the viewer, in her own metres. */
+const NEAREST = norm(sub([FROM_SEA.ray(0, 0)[0][0], 0, FROM_SEA.ray(0, 0)[0][2]], [CUP.at[0], 0, CUP.at[2]]));
+/** The pan's mouth in the picture's pixels, for the fire in it: its middle, the row its near edge rises to, its half width, and how many rows that edge falls off to the sides. */
+export const PAN = { x: Math.round(RIM[0]), y: Math.round(HELD.spot([CUP.at[0] + CUP.wide * NEAREST[0], CUP.rim, CUP.at[2] + CUP.wide * NEAREST[2]])[1]), half: Math.round(CUP.wide * RIM[2]), lie: 3 } as const;
+/** What is left of the last fire: a few charred ends stand up out of the pan. */
+function charred(b: Block): void {
+  const part = ++b.parts;
+  for (const [x0, y0, x1, y1, r] of [[-11, 2, -17, -4, 2.4], [0, 2, -5, -6, 2.6], [5, 2, 14, -5, 2.5]] as const) limbPx(b, [[PAN.x + x0, PAN.y + y0, r], [PAN.x + x1, PAN.y + y1, r * 0.8]], -0.75, part);
 }
 
-/**
- * Her hands, cut pixel by pixel, for a hand this small shows every wrong one. The pan rests in her palms: the wrists are bent back, the
- * fingers run outward and up along its side, and both thumbs lie behind, out of sight, as they do when anyone carries a bowl overhead.
- * We look at the back of the near hand and at the edge of the far one. `f` is the lightest tone, `a` the darkest, `#` a line.
- */
-const NEAR_HAND = [
-  '....fe',
-  '.f..fe..f',
-  '.fd#fe..fe',
-  '.fd#fd#.fd',
-  '.fed.ed.fd..f',
-  '..ed#ed#ed#.fe',
-  '..fd#fd#ed#.ed',
-  '...ed#ed#ed#ed',
-  '...fd#ed#ed#ed',
-  '....ed#ed#ed#ed',
-  '....eed#ed#ededb',
-  '.....eedeedeeddb',
-  '......eedeeedddcb',
-  '.......eeeddddccb',
-  '........eeddddcccb',
-  '.........eedddcccb',
-  '..........eeddddccb',
-  '...........edddcccb',
-  '............edddccbb',
-  '.............edddccb',
-  '.............eddddc',
-  '..............edddc',
-  '..............eeddd',
-] as const;
-const FAR_HAND = [
-  '.....................db',
-  '.....................db',
-  '....................ddb',
-  '.................ccddbb',
-  '................cccddb',
-  '...............cccd#bb',
-  '..............cccd##db',
-  '............ceeed#eedb',
-  '..........ceeedd#eedb',
-  '.........eeeedd#eedb',
-  '.......eeeeedd#eedbb',
-  '.....eeeeeddeeeddbb',
-  '...eeeeeeddeeeddbb',
-  '..eeeeeddceeddbb',
-  '..eeeedddcccbbb',
-  '.eeeeddddccbb',
-  '.eeedddccccb',
-  'eeedddcccb',
-  'eedddcccb',
-  '.dddccbb',
-  '.ddcccb',
-  'ddcccbb',
-] as const;
 const EDGE = (line: readonly Point[], y: number): number => { if (y <= line[0]![0]) return line[0]![1]; for (let i = 1; i < line.length; i++) if (y <= line[i]![0]) { const q = (k: number): number => line[Math.max(0, Math.min(line.length - 1, k))]![1]; return bend(q(i - 2), q(i - 1), q(i), q(i + 1), (y - line[i - 1]![0]) / (line[i]![0] - line[i - 1]![0])); } return line[line.length - 1]![1]; };
 
 /** Her bodice: cloth that hangs wet from her shoulders and is gathered at the rope; above it her throat. Rows, then the left and the right edge. */
@@ -145,26 +75,14 @@ function bodice(b: Block, skin: number, part: number): void {
  * mouth stands a little open; from the elbow the cloth sags in one long curve to her side, and its few folds follow that curve (folds that
  * fan out from the shoulder read as a sea shell). Corners: along the hem from the inside out, down the hanging edge, back over the shoulder.
  */
-interface Sleeve { edge: readonly Point[]; hem: number; mouth: Bone; folds: readonly (readonly Point[])[]; light: number }
-const SLEEVES: readonly Sleeve[] = [
-  {
-    edge: [[-26.4, 93], [-30, 95.6], [-36, 97.6], [-43, 98], [-49, 96.4], [-50.6, 100], [-49.4, 107], [-45, 117], [-38.4, 127.6], [-31, 137], [-25.4, 147], [-21, 160], [-14, 150], [-12, 116], [-17, 113], [-22.4, 107], [-25.6, 100]], hem: 5, mouth: [-37.8, 95, 11.8],
-    folds: [[[-46, 103], [-42.4, 112], [-35.6, 122.4], [-28, 132.6], [-23.6, 143], [-21.6, 152]], [[-39, 102.6], [-35.6, 110], [-29.6, 118.4], [-24.4, 127], [-22, 135]], [[-31.4, 101], [-28.6, 107], [-23.4, 113.4]]], light: 0.76,
-  },
-  {
-    edge: [[25, 93], [28.6, 95.4], [34, 97.2], [40, 97.4], [45, 96], [46.6, 99.6], [45.4, 106], [41.4, 116], [35.6, 126.4], [30, 136], [25.6, 146], [22, 158], [15, 150], [12, 116], [16.4, 113], [21, 107], [24, 100]], hem: 5, mouth: [35, 94.8, 10.4],
-    folds: [[[42, 103], [38.6, 112], [32.6, 122], [27, 132], [23.6, 142]], [[35.4, 102], [32.4, 110], [27, 118], [23, 127]], [[29.4, 101], [27, 107], [22.6, 113]]], light: 0.52,
-  },
-];
-function sleeve(b: Block, { edge, hem, mouth: [mx, my, wide], folds, light }: Sleeve, part: number): void {
+interface Sleeve { edge: readonly Point[]; hem: number; folds: readonly (readonly Point[])[]; light: number }
+const NEAR_SLEEVE: Sleeve = { edge: [[0.8, 111.8], [4.8, 117], [7.3, 123.5], [7.3, 130], [4.8, 135.2], [-0.5, 137.8], [-5.7, 140.4], [-10.9, 144.3], [-16.1, 148.2], [-21.2, 148.2], [-25.2, 143], [-27.8, 135.2], [-29.1, 127.4], [-26.5, 119.6], [-20, 115.8], [-9.6, 113.8]], hem: 6, folds: [[[-23.9, 120.9], [-21.2, 128.8], [-14.8, 135.2], [-7, 137.8]], [[-17.4, 117], [-13.5, 124.8], [-5.7, 131.3], [3.4, 133.9]], [[-8.2, 114.4], [-4.4, 120.9], [0.8, 127.4], [6, 128.8]]], light: 0.76 };
+const FAR_SLEEVE: Sleeve = { edge: [[37.2, 118.3], [39.8, 123.5], [41.1, 130], [39.8, 136.5], [35.9, 140.4], [32, 143], [28.1, 148.2], [24.2, 152.1], [21.6, 144.3], [13.8, 128.8], [11.2, 119.6], [17.8, 115.8], [28.1, 116.4]], hem: 6, folds: [[[33.3, 120.9], [35.9, 127.4], [37.2, 133.9], [34.6, 139.1]], [[26.8, 120.9], [29.4, 128.8], [30.8, 136.5], [28.1, 144.3]]], light: 0.5 };
+function sleeve(b: Block, { edge, hem, folds, light }: Sleeve, part: number): void {
   const at = edge.map(([out, y]): Point => [MIDDLE + out, y]), run = folds.map((f) => { const line: Point[] = []; for (let t = 0; t <= 1.001; t += 0.05) { const [out, y] = along(f, Math.min(1, t)) as [number, number]; line.push([MIDDLE + out, y]); } return line; });
-  over(250, 90, 356, 162, (ax, ay, px, py) => {
+  over(270, 90, 370, 175, (ax, ay, px, py) => {
     const x = ax + 0.5, y = ay + 0.5;
-    if (!inside(at, x, y)) {
-      // the open mouth, dark behind the arm
-      if (Math.hypot((x - MIDDLE - mx) / wide, (y - my) / 2.8) < 1 && !b.part[idx(b, px, py)]) set(b, px, py, part, 0.16);
-      return;
-    }
+    if (!inside(at, x, y)) return;
     const lip = Math.min(...at.slice(0, hem - 1).map((q, k) => off(x, y, q, at[k + 1]!)));
     let t = light - 0.2 * clamp01((y - 118) / 26) + 0.12 * (fbm(x / 6, y / 9, 2, 67) - 0.5), groove = false;
     for (const line of run) {
@@ -337,19 +255,20 @@ const EDGE_OF_ROCK = (x: number): number => EDGE(ROCK_RIM, x);
 
 function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> } {
   const b = blockAt(X0, Y0, W, H);
-  // the arms: from the shoulder out to the elbow and in again to the wrist under the pan; the robe's edge lies over them
-  const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [MIDDLE + out, y, r]), lift);
-  // the far arm and hand first: the pan's bowl stands before them
+  // the far arm first: the chalice's foot stands before it, the fingers of both hands lie round the stem
   const skin = new Set<number>(), bare = (part: number): number => { skin.add(part); return part; };
-  hand(b, FAR_HAND, 324, 97, bare(arm([[17, 126, 6.8], [27, 115, 8.4], [35.4, 102, 7.6], [36.4, 90, 7], [33, 77, 5.8], [27.8, 67, 4.8], [24, 58, 4.1]], -0.16)));
-  pan(b);
+  charred(b);
+  const far = bare(arm(b, FROM_SEA, HELD, FAR_ARM, -0.06)), cup = chalice(b, HELD, CUP);
+  hand(b, FAR_HAND.rows, FAR_HAND.x, FAR_HAND.y, far);
   const skirt = robe(b);
-  hand(b, NEAR_HAND, 275, 97, bare(arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-37, 102, 8.8], [-38, 90, 8.1], [-34, 77, 6.8], [-28, 67, 5.4], [-22.8, 59, 4.8]], 0.06)));
   mane(b);
   const throat = limb(b, [[304.5, 102, 6.6], [304.5, 111, 6.6], [305.5, 117, 7.6]], -0.34);
   b.low.add(bare(throat));
   const cloth = ++b.parts;
-  for (const one of SLEEVES) sleeve(b, one, cloth);
+  const iron = b.part.slice(), tones = b.tone.slice();
+  sleeve(b, FAR_SLEEVE, cloth);
+  // the chalice's foot stands before her far sleeve
+  iron.forEach((p, i) => { if (p === cup) { b.part[i] = p; b.tone[i] = tones[i]!; b.iron[i] ||= 1; } });
   bodice(b, throat, cloth);
   // seen a little from above and from far off, her belt lies nearly level
   band(b, ([[284, 165.6, 4.4], [294, 166.2, 4.8], [308, 166.6, 4.9], [321, 166.2, 4.7], [330, 165.6, 4.3]] as const).map(inPixels), pxOf(318), 0.6);
@@ -359,7 +278,12 @@ function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> }
   const face = head(b);
   wreath(b);
   bare(face);
-  chiselled(b, { skin, cloth: new Set([cloth, skirt]), face: { part: face, planes: FACE_PLANES } }, 0.5);
+  // her near arm reaches up before her throat, its sleeve hangs before everything
+  const near = bare(arm(b, FROM_SEA, HELD, NEAR_ARM, 0.06)), over = ++b.parts;
+  hand(b, NEAR_HAND.rows, NEAR_HAND.x, NEAR_HAND.y, near);
+  sleeve(b, NEAR_SLEEVE, over);
+  handShade(b, [near, far], cup, 130);
+  chiselled(b, { skin, cloth: new Set([cloth, skirt, over]), face: { part: face, planes: FACE_PLANES } }, 0.5);
   buckle(b, Math.round(pxOf(306.6)), Math.round(pyOf(167)), 6.5);
   // no pinholes: a lone pixel of sky between two parts is a cut in the stone
   for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }

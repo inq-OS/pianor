@@ -2,7 +2,7 @@ import { clamp01 } from '../paint/ease.ts';
 import { fbm } from '../paint/noise.ts';
 import { add, dot, mul, norm, rayOf, seen, sub, viewFrom, type V3, type View } from '../paint/stage.ts';
 import { plane, set, type Block } from './carving.ts';
-import { STATUE } from './pierShape.ts';
+import { HORIZON, pierView, STATUE } from './pierShape.ts';
 
 /**
  * The worshipper of the seas in the round, for the views from close by: where her head, arms and hands stand in metres, and
@@ -29,7 +29,11 @@ export interface Look { w: number; h: number; horizon: number; view: View;
   turned: (n: V3) => V3; far: number }
 function lookFrom({ far, high, aside, up, k, w, h, horizon }: Stand): Look {
   const a = aside * (Math.PI / 180), tilt = Math.tan(up * (Math.PI / 180)), eye: V3 = [STATUE[0] + far * Math.cos(a), high, STATUE[1] + far * Math.sin(a)], view = viewFrom(eye, [STATUE[0], high + tilt * far, STATUE[1]], k, w / 2, horizon - tilt * k);
-  const right = toHer(view.right), flat = Math.hypot(view.ahead[0], view.ahead[2]), toward = toHer([-view.ahead[0] / flat, 0, -view.ahead[2] / flat]), from = toHer([eye[0] - STATUE[0], high, eye[2] - STATUE[1]]);
+  return lookOf(view, far, { w, h, horizon });
+}
+/** Everything a view tells of her: the view, how far off she stands, the picture's size and horizon. */
+function lookOf(view: View, far: number, { w, h, horizon }: { w: number; h: number; horizon: number }): Look {
+  const { eye, k } = view, right = toHer(view.right), flat = Math.hypot(view.ahead[0], view.ahead[2]), toward = toHer([-view.ahead[0] / flat, 0, -view.ahead[2] / flat]), from = toHer([eye[0] - STATUE[0], eye[1], eye[2] - STATUE[1]]);
   return { w, h, horizon, view, far, spot: (p) => { const [x, y, off] = seen(view, fromHer(p)); return [x, y, k / off]; }, ray: (px, py) => [from, norm(toHer(rayOf(view, px, py)))], turned: (n) => [n[0] * right[0] + n[2] * right[2], n[1], n[0] * toward[0] + n[2] * toward[2]] };
 }
 /** Her own measure's axes in the world: x and z as they lay for the first view of her. */
@@ -42,6 +46,9 @@ const toHer = ([x, y, z]: V3): V3 => [x * RIGHT[0] + z * RIGHT[1], y, x * OUT[0]
 export const BELOW = lookFrom({ far: 18, high: 2.4, aside: -37, up: 14, k: 842, w: 640, h: 920, horizon: 770 });
 /** From beside her, as high as the ledge the climb begins on: her right side, her face turned to the picture's right. */
 export const BESIDE = lookFrom({ far: 11.5, high: 5.9, aside: -76, up: 20, k: 640, w: 640, h: 920, horizon: 644 });
+
+/** From the sea, as the picture of the whole pier shows her (`pierPicture.ts`). */
+export const FROM_SEA = lookOf(pierView(), 30, { w: 640, h: 360, horizon: HORIZON });
 
 /** What a thing's painter needs of a view when the thing is laid as triangles. */
 export type Sight = Pick<Look, 'w' | 'h' | 'view' | 'spot'>;
@@ -78,7 +85,7 @@ export function sculpt(b: Block, look: Look, shape: Shape, [x0, y0, x1, y1]: rea
   for (let py = y0; py < y1; py++) for (let px = x0; px < x1; px++) {
     const [o, d] = look.ray(px, py), at = (t: number): V3 => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
     let t = look.far - 4, hit = false;
-    for (let i = 0; i < 70; i++) { const e = shape(...at(t)); if (e < 0.006) { hit = true; break; } t += e * 0.9; if (t > 34) break; }
+    for (let i = 0; i < 70; i++) { const e = shape(...at(t)); if (e < 0.006) { hit = true; break; } t += e * 0.9; if (t > look.far + 14) break; }
     if (!hit) continue;
     const p = at(t), e = 0.012 + soft, n = norm([shape(p[0] + e, p[1], p[2]) - shape(p[0] - e, p[1], p[2]), shape(p[0], p[1] + e, p[2]) - shape(p[0], p[1] - e, p[2]), shape(p[0], p[1], p[2] + e) - shape(p[0], p[1], p[2] - e)]), lit = look.turned(n);
     // a place with stone close before it lies in the dark
