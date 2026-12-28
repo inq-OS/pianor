@@ -9,6 +9,8 @@ import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICK
 import { cleanTitle } from './abc';
 import { repeatsOf } from './repeats';
 import { octavesOf } from './octaves';
+import { marksWritten } from './marks';
+import { wedgesOf } from './wedges';
 import { slursOf } from './slurRules';
 import { tieWritten } from './ties';
 import { graceWritten } from './graces';
@@ -31,6 +33,8 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
       // the author's finger, drawn below the note (ft_1_02d.AC4)
       ...(n.finger === undefined ? {} : { finger: n.finger }),
       ...(n.dynamic === undefined ? {} : { dynamic: n.dynamic }),
+      // the marks of its chord, on every head (core_09.AC112)
+      ...(marksWritten(piece, n).length > 0 ? { articulations: marksWritten(piece, n) } : {}),
     }))
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track) || a.midi - b.midi);
   const rests = hands
@@ -54,13 +58,13 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
       return [{ track: n.hand.toLowerCase(), voice: 1, tick: tickOf(piece, n.bar, n.start), kind, ...(upper ? { upper: pitchOf(upper) } : {}), ...(lower ? { lower: pitchOf(lower) } : {}) }];
     })
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track));
-  // the octave lines, to where the last note under each ends (core_09.AC110)
-  const directions = octavesOf(piece)
+  // the octave lines and the wedges, to where the last note under each ends (core_09.AC110, AC111), as the compiler orders them
+  const directions = [...octavesOf(piece), ...wedgesOf(piece)]
     .map((o) => {
       const last = piece.notes.find((n) => n.hand === o.hand && n.bar === o.to.bar && n.start === o.to.start)!;
       return { track: o.hand.toLowerCase(), kind: o.kind, startTick: tickOf(piece, o.from.bar, o.from.start), endTick: tickOf(piece, o.to.bar, o.to.start) + LENGTH_TICKS[last.length] };
     })
-    .sort((a, b) => a.startTick - b.startTick || order(a.track) - order(b.track));
+    .sort((a, b) => a.startTick - b.startTick || order(a.track) - order(b.track) || a.endTick - b.endTick);
   const midis = notes.map((n) => n.midi);
   const meterMap = [{ tick: 0, ...meterOf(piece) }, ...meterChanges(piece).map((m) => ({ tick: barStartTick(piece, m.bar), ...meterOf(m) }))];
   return chartSchema.parse({

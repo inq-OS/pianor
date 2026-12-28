@@ -148,7 +148,7 @@ Bring pieces in from files, MusicXML first, then MIDI. Slice 1 (built) reads Mus
 ## TODO
 
 - TODO(R2): carry the accidentals a reader wrote (MusicXML's `<accidental>`) to the photo and PDF checks: a natural printed against a key signature the reading missed comes out as the key's sharp or flat after the key fix, about 2 notes in 100 of the corpus, and nothing says which.
-- TODO(R2): show `fromChart`'s warnings (bars past the piece maker's 32, tempo changes, staccato, accent and fermata marks left out) in the photo and PDF checks, which else say that nothing is left to fill; only the terminal menu prints them.
+- TODO(R2): show `fromChart`'s warnings (bars past the piece maker's 32, tempo changes, sudden accents and words left out) in the photo and PDF checks, which else say that nothing is left to fill; only the terminal menu prints them.
 - TODO(R2): `misspaced` in `src/core/import/barPlacer.ts` leaves rests out when it compares the spacing, so a bar timed anew can come out wrong without the guess flag. Counting rests took away 65 wrong starts in made bars and brought 31 more wrong lengths; measure it on the typed books' keys before changing it.
 - TODO(R3): `guessKey` (`src/core/import/audioPiece.ts`) offers F major for some tunes in C position; weighing the last note as the tonic took it from 383 to 410 right of 495 own tunes (only the choice filled in beforehand).
 - TODO(R2): a fingering digit read as a note head on the side away from the stem (the 2 over a right hand's stem-down D5 read as F5: Gurlitt Op. 82 Nos 1, 8, 26, 29, 35, 37) is neither mended nor held; try Audiveris's fingering switch, else a hold.
