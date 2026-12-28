@@ -35,7 +35,7 @@ export function cuff(b: Block, look: Look, held: Sight, arm: Arm, on: readonly n
     if (edge < ROPE + 1.2 * px) return { tone: 0.12 };
     return { tone: discAt(Math.hypot((((turn * DISCS) % 1) - 0.5) * ((2 * Math.PI * thick(s)) / DISCS), s - middle), px, tone) };
   });
-  own.part.forEach((hit, i) => { if (hit && (!b.part[i] || on.includes(b.part[i]!))) { b.part[i] = part; b.tone[i] = own.tone[i]!; b.iron[i] = 0; } });
+  own.part.forEach((hit, i) => { if (hit && (!b.part[i] || on.includes(b.part[i]))) { b.part[i] = part; b.tone[i] = own.tone[i]!; b.iron[i] = 0; } });
 }
 /** A disc of rings in rings, `d` metres from its middle. */
 function discAt(d: number, px: number, tone: number): number {

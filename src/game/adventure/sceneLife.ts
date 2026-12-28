@@ -415,7 +415,7 @@ const PIER_PLATFORM_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['pie
   motes: ({ frames, fire }, look) => (fire && frames[0]!.height > PIER_FINE.h && pierFireBurns(look.phase) ? [{ source: () => pierGlow(pierLamps, look.phase, fire, 420), most: 3 }] : []),
   gulls: { n: 3, span: 6, box: PIER_HIGH_GULLS },
   tower: { foot: PIER_FOOT, top: PIER_TOP, wall: PIER_ROCK, arrow: PIER_ROCK },
-  round: { stands: PIER_STANDS.map(({ id }) => id), front: PIER_FRONT, legs: PAINTED['pier-walk'] as LoadedPictures<string, Leg>, seen: (turn, phase) => turnSeen(turn, pierFireBurns(phase)), horizon: PIER_PLATFORM_HORIZON - PIER_FOOT, name: 'scene.pier.round' },
+  round: { stands: PIER_STANDS.map(({ id }) => id), front: PIER_FRONT, legs: PAINTED['pier-walk'], seen: (turn, phase) => turnSeen(turn, pierFireBurns(phase)), horizon: PIER_PLATFORM_HORIZON - PIER_FOOT, name: 'scene.pier.round' },
 };
 
 /** Down from the rocks beside the pier's stairs (ft_1_19): a few feet of an old stair under the water, and then the dark. */
