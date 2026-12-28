@@ -5,7 +5,7 @@ import type { StaffLayout } from './staffTypes';
  * chip's steps on each line its tag (the stage's symbol and the count), the tags of one line side by side. Pure, in layout
  * pixels; sizes in staff spaces. `AX-3 provisional:` the sizes.
  */
-export const SPOT_MARK = { pad: 0.55, reach: 0.9, tagHeight: 1.7, tagLeast: 1 / 28, tagGap: 0.25, tagClear: 0.3, dotReach: 0.3 } as const;
+export const SPOT_MARK = { pad: 0.55, reach: 0.9, tagHeight: 1.7, tagLeast: 1 / 28, stopLeast: 1 / 22, tagGap: 0.25, tagClear: 0.3, dotReach: 0.3 } as const;
 
 /** One chip's steps on the staff, each step the chart's note indexes in it, and how wide its tag is. */
 export interface SpotSteps {
@@ -21,9 +21,9 @@ export interface SpotPlace {
   tag: SpotColumn | null;
 }
 
-/** How tall a tag is on a staff of `staffSpace`: never so small on a small staff that its count cannot be read on a screen `screen` pixels high. */
-export function spotTagHeight(staffSpace: number, screen: number): number {
-  return Math.max(SPOT_MARK.tagHeight * staffSpace, SPOT_MARK.tagLeast * screen);
+/** How tall a tag is on a staff of `staffSpace`: never so small on a small staff that its count cannot be read on a screen `screen` pixels high (`least` of it; a stop's tag, alone on a small staff, a little larger). */
+export function spotTagHeight(staffSpace: number, screen: number, least: number = SPOT_MARK.tagLeast): number {
+  return Math.max(SPOT_MARK.tagHeight * staffSpace, least * screen);
 }
 
 /** What else the tags' places read: the beat lane's `dots` as drawn, which a tag keeps off where there is room; `top` where the sheet begins under its torn edge; the tags' height. */

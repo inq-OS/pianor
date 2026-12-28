@@ -1233,6 +1233,7 @@ export const strings = {
   'analyze.bar': 'Bar {n}',
   'analyze.practise': 'Practice {percent}%',
   'analyze.graph': 'Bar {n}: % right first time',
+  'analyze.stopped': 'Bar {n}: {times} stops, {of} plays',
   'analyze.cutShort': 'Bar {n}: {short} {short|note|notes} held too short',
   'analyze.graphEmpty': 'No plays of this bar yet.',
   'practice.whole': 'Whole piece',
