@@ -1,6 +1,7 @@
 // Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { readdirSync } from 'node:fs';
 import { type Page } from '@playwright/test';
+import { pickNext } from './exchanges';
 import { expect, test } from './fixtures';
 import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, pressOf, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
@@ -242,6 +243,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page), { timeout: 15000 }).toMatchObject({ node: 'tune-whole', words: { total: LITTLE_STEPS.length } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-heard.png` });
     await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
+    // ft_1_22.AC24: heard out it is asked what comes now
+    await pickNext(page, 'Leave');
     // played, he asks for nothing more that day, though he misses his other tune too
     await press('menu');
     expectNoErrors(errors);
