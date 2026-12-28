@@ -42,9 +42,14 @@ export function twinNotes(pieces: readonly Titled[]): Map<string, string> {
   return notes;
 }
 
-/** The title and its note in `room`: the title is cut first, as the note is what tells the piece from its twin. */
+/** The title and its note in `room`: the title is cut first, as the note, or with none the number the title ends in, is what tells the piece from its like. */
 export function titleWithNote(title: string, note: string | undefined, room: number, measure: (text: string) => number): string {
-  if (note === undefined) return clipToWidth(title, room, measure);
+  if (note === undefined) {
+    // two studies of one book differ in the number at the end alone: it stays, the words before it are cut
+    const number = measure(title) > room ? /^(.+?),? ((?:No\. ?)?\d+[a-z]?)$/.exec(title) : null;
+    const head = number ? clipToWidth(number[1]!, room - measure(` ${number[2]!}`), measure) : '';
+    return head === '' ? clipToWidth(title, room, measure) : `${head} ${number![2]!}`;
+  }
   const tail = `, ${note}`;
   if (measure(title + tail) <= room) return title + tail;
   return `${clipToWidth(title, room - measure(` ${note}`), measure)} ${note}`.trimStart();
