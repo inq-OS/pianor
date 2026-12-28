@@ -384,6 +384,8 @@ export class AdventureScene extends PixelScene {
   private solved: string | null = null;
   /** The one made well stays for this visit, its hours over or not, so its thanks is heard. */
   private stays: CharacterId | null = null;
+  /** Whose tune was just learned: it stays for this visit too. */
+  private learnedFrom: CharacterId | null = null;
   /** Back from what a musician of the band asked (ft_1_83): it stays for this visit, and until `bandTold` it has yet to speak of it. */
   private bandBack: AdventureData['band'] | null = null;
   /** The phrase book's pages to open again as the student comes back from one of its tunes (ft_1_22.AC18). */
@@ -505,7 +507,9 @@ export class AdventureScene extends PixelScene {
     this.wandererBack = data?.wanderer ?? null;
     this.helped = data?.helped ?? null;
     this.taughtBy = data?.taught ?? null;
-    this.stays = this.helped ?? this.taughtBy;
+    this.stays = this.helped;
+    this.learnedFrom = this.taughtBy;
+    this.heldBefore = null;
     this.listener = data?.wanderer && CHARACTERS.has(data.wanderer.id) ? data.wanderer.id : null;
     this.solved = data?.solved ?? null;
     this.bandBack = data?.band ?? null;
@@ -599,7 +603,7 @@ export class AdventureScene extends PixelScene {
       this.bandTold = true;
       const { taughtBy } = this;
       this.taughtBy = null;
-      if (taughtBy && this.free) await this.talkTo(taughtBy, true);
+      if (taughtBy && this.free) await this.taughtTold(taughtBy);
       if (visit !== this.talkVisit) return;
       if (this.solved && this.sys.isActive()) this.lookAt(this.solved);
       const { bookBack } = this;
@@ -683,6 +687,13 @@ export class AdventureScene extends PixelScene {
 
   /** The last exchange being kept, so leaving waits for it. */
   private keeping: Promise<void> = Promise.resolve();
+
+  /** `id` speaks of the tune just learned from it: its line is said once ever, so from then on the board asks at once (ft_1_22.AC24). */
+  private async taughtTold(id: CharacterId): Promise<void> {
+    const def = CHARACTERS.get(id);
+    if (def && this.world?.flags.includes(`${id}-taught-said`)) this.askWhatNow(def, null, null);
+    else await this.talkTo(id, true);
+  }
 
   /** The words of one just made well (ft_1_73): a character's in its talk, a wanderer's over its head. */
   private async thankedBy(id: string): Promise<void> {
@@ -1786,7 +1797,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** Opens `def`'s conversation over the scene (ft_1_22.AC1): the student has met it; its world is read once a visit. `after`: it speaks of what was just played, so once its last line is heard it is asked what comes now. */
-  async openTalk(def: CharacterDef, head: { x: number; y: number }, about = def.conversation, after = false): Promise<boolean> {
+  async openTalk(def: CharacterDef, head: { x: number; y: number }, about = def.conversation, after: After = false): Promise<boolean> {
     // one talk at a time: a second press while the world is read opens nothing; nor does one while the view pans or is
     // down in the second view, where the talk's layer is not drawn
     if (this.overScene.length > 0 || this.opening || this.panning || this.deep) return false;
@@ -1844,7 +1855,7 @@ export class AdventureScene extends PixelScene {
       },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       // `checkup` only ends the talk: a check-up starts from `checkupsDue` (ft_1_27)
-      ended: (outcome, heardOut) => this.talkOver(def, head, facts, outcome, after && heardOut),
+      ended: (outcome, heardOut) => this.talkOver(def, head, facts, outcome, heardOut && after),
     });
     if (!this.talk) {
       this.talkLayer?.destroy();
@@ -1860,9 +1871,10 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The talk with `def` is over: what it ended on opens over the scene or in its place, else the scene is free again. */
-  private talkOver(def: CharacterDef, head: { x: number; y: number }, facts: TalkFacts, outcome: Outcome | undefined, asks: boolean): void {
+  private talkOver(def: CharacterDef, head: { x: number; y: number }, facts: TalkFacts, outcome: Outcome | undefined, after: After): void {
     this.talk = null;
-    this.heldBefore = this.holdings();
+    // after a game what it gave is still to be shown
+    if (after === false) this.heldBefore = this.holdings();
     const opened = this.openOutcome(def, head, facts, outcome);
     // what was made meanwhile for a game not chosen must not go on working under the one that was
     this.songMaker?.song.stop();
@@ -1870,7 +1882,7 @@ export class AdventureScene extends PixelScene {
     if (opened) return;
     this.talkLayer?.destroy();
     this.talkLayer = null;
-    if (asks) this.askWhatNow(def, null, null);
+    if (after !== false) this.askWhatNow(def, after === true ? null : after, null);
   }
 
   /** What a game can add to, as it stands. */
@@ -1901,14 +1913,15 @@ export class AdventureScene extends PixelScene {
 
   /**
    * A game with `def` was played to its end (ft_1_22.AC24): once it is kept, a board says how it went and what it gave, and
-   * asks what comes now. `again` plays it once more and answers whether it opened; null, it cannot be. `concept`: it asked for what the character teaches. A game left is not asked about.
+   * asks what comes now. `again` plays it once more and answers whether it opened; null, it cannot be. `concept`: it asked for what the character teaches; `prepare` starts making the next one. A game left is not asked about.
    */
-  private askWhatNow(def: CharacterDef, result: WhatNow['result'], again: WhatNow['again'], concept = false): void {
+  private askWhatNow(def: CharacterDef, result: WhatNow['result'], again: WhatNow['again'], { concept = false, prepare }: { readonly concept?: boolean; readonly prepare?: () => void } = {}): void {
     if (contextOf(this).flags.autoplay) return;
     const visit = this.talkVisit, player = contextOf(this).profiles.profile.id;
     void this.keeping.catch(() => undefined).then(() => {
       if (visit !== this.talkVisit || !this.sys.isActive() || !this.free || contextOf(this).profiles.profile.id !== player) return;
       this.whatNow = { def, result, again, gave: this.heldBefore ? gained(this.heldBefore, this.holdings()) : { xp: 0, item: null }, learned: this.practised(def, concept) };
+      prepare?.();
       this.castOpen = false;
       this.wandererAskedAt = this.time.now;
       this.redraw();
@@ -1941,6 +1954,8 @@ export class AdventureScene extends PixelScene {
   /** Leave: the place is the student's again. */
   private closeWhatNow(): void {
     this.whatNow = null;
+    // a song under way for one more game is finished when that opens, and else not wanted
+    this.songMaker?.song.stop();
     if (this.sys.isActive()) this.redraw();
   }
 
@@ -2092,7 +2107,7 @@ export class AdventureScene extends PixelScene {
 
   /** Who stays for this visit, its hours over or not. */
   private get guest(): CharacterId | null {
-    return this.stays ?? this.listener ?? this.bandBack?.character ?? null;
+    return this.stays ?? this.learnedFrom ?? this.listener ?? this.bandBack?.character ?? null;
   }
 
   /** What a talk knows of the character as a musician (ft_1_83.AC1); one whose part has just been played clean joins the band here, before it says so. */
@@ -2163,6 +2178,8 @@ export class AdventureScene extends PixelScene {
     const laps = band.laps.map((voices) => voices.map((voice) => { const head = this.characterSpots.get(voice.character)?.(); return head ? { ...voice, head } : voice; }));
     const players = new Set(laps.flat().map((voice) => voice.character));
     const player = context.profiles.profile.id;
+    // an evening opens with the scene, with no talk before it
+    this.heldBefore ??= this.holdings();
     this.talkLayer ??= this.overlayLayer();
     // the place falls silent while the student plays (ft_1_40.AC3)
     context.placeSounds?.setPlaying(true);
@@ -2180,17 +2197,18 @@ export class AdventureScene extends PixelScene {
         this.talkLayer?.destroy();
         this.talkLayer = null;
         // left before the end, what was asked still stands and nobody has anything to say about it
+        const score = { right: rounds.reduce((sum, round) => sum + round.right, 0), of: rounds.reduce((sum, round) => sum + round.of, 0) };
         if (what === 'rehearse' && rounds.length === laps.length) {
           const def = CHARACTERS.get(id);
-          if (def) this.askWhatNow(def, { right: rounds.reduce((sum, round) => sum + round.right, 0), of: rounds.reduce((sum, round) => sum + round.of, 0) }, () => this.openEvening(id, 'rehearse'));
+          if (def) this.askWhatNow(def, score, () => this.openEvening(id, 'rehearse'));
         }
         if (what === 'rehearse' || rounds.length < laps.length || !this.world || context.profiles.profile.id !== player) return;
         const day = this.todayString();
-        if (what !== 'evening') return this.tellAsked(id, heldTogether(rounds) ? askedRound(this.world, id, day) : this.world);
+        if (what !== 'evening') return this.tellAsked(id, heldTogether(rounds) ? askedRound(this.world, id, day) : this.world, score);
         const next = wish ? playedWish(this.world, id, day, rounds, full) : playedEvening(this.world, id, day, rounds);
         this.eveningOver = wish ? (next === this.world ? 'wishApart' : full ? 'wishFull' : 'wishPlayed') : next === this.world ? 'apart' : 'played';
         this.keepWorld(next);
-        void this.talkTo(id, true);
+        void this.talkTo(id, score);
       },
     });
     return true;
@@ -2997,7 +3015,7 @@ export class AdventureScene extends PixelScene {
         this.talkLayer?.destroy();
         this.talkLayer = null;
         keep(state);
-        if (state.done !== 'left') this.askWhatNow(def, { right: state.student, of: song ? asked.questions.length : rules.tokensToWin }, () => this.openExchange(def, head, song), asked.concept !== undefined);
+        if (state.done !== 'left') this.askWhatNow(def, { right: state.student, of: song ? asked.questions.length : rules.tokensToWin }, () => this.openExchange(def, head, song), { concept: asked.concept !== undefined });
       },
     });
     return true;
@@ -3046,12 +3064,11 @@ export class AdventureScene extends PixelScene {
         if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask, own), firstTry, startedMs);
         if (left) return;
         const { right, of } = roundOf(step, finds, left);
-        // another song every time
-        this.askWhatNow(def, { right, of }, () => {
+        // another song every time, made while the board stands
+        this.askWhatNow(def, { right, of }, () => this.openLastWord(def, head), { prepare: () => {
           const conversation = CONVERSATIONS.get(def.conversation);
           if (conversation) this.prepareSong(conversation, def);
-          return this.openLastWord(def, head);
-        });
+        } });
       },
     });
     return true;
@@ -3163,7 +3180,7 @@ export class AdventureScene extends PixelScene {
     if (held && held.by !== def.id) return this.openTurns(def, head, twoHalvesGame(held.tune, held.step), [def.id], held.text);
     const tune = held?.tune ?? this.roundMaker?.ember?.made();
     // a half just learned: it says whose the other one is
-    const learned = () => { if (this.free) void this.openTalk(def, head, `${def.id}-half`, true); };
+    const learned = (round: Score) => { if (this.free) void this.openTalk(def, head, `${def.id}-half`, round); };
     return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? this.halvesAsk()), [def.id], tuneText(tune), learned);
   }
 
@@ -3180,7 +3197,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** A game of rounds in time with `def` and who else plays; what was played is kept in the round log, with what it `asked`, and pays. A counted one leads to what is `next`; else it is asked what comes now. */
-  private openTurns(def: CharacterDef, head: { x: number; y: number }, game: TurnGame, others: readonly CharacterId[], asked: string, next?: () => void): boolean {
+  private openTurns(def: CharacterDef, head: { x: number; y: number }, game: TurnGame, others: readonly CharacterId[], asked: string, next?: (round: Score) => void): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
@@ -3200,7 +3217,7 @@ export class AdventureScene extends PixelScene {
         this.talkLayer = null;
         if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, asked, firstTry, startedMs);
         if (!this.sys.isActive() || isLeaving(this)) return;
-        if (round.counted && next) next();
+        if (round.counted && next) next(round);
         else if (!round.left) this.askWhatNow(def, round, () => this.openTurns(def, head, game, others, asked, next));
       },
     });
@@ -3253,10 +3270,10 @@ export class AdventureScene extends PixelScene {
   }
 
   /** A round of what `id` asks over the scene is over, `next` the world after it, the same where it did not count: kept, and `id` says how it went. */
-  private tellAsked(id: CharacterId, next: WorldState): void {
+  private tellAsked(id: CharacterId, next: WorldState, after: After = true): void {
     this.eveningOver = next === this.world ? 'apart' : askedRounds(next, id) < PERSUADE_RULES.rounds ? 'more' : null;
     this.keepWorld(next);
-    void this.talkTo(id, true);
+    void this.talkTo(id, after);
   }
 
   /** A whole page in its rectangle, four bars a line or as many as said. */
@@ -3388,7 +3405,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** Meets character `id` here as if it was pressed; `after`: it speaks of what was just played (`openTalk`). */
-  talkTo(id: string, after = false): Promise<boolean> {
+  talkTo(id: string, after: After = false): Promise<boolean> {
     const def = CHARACTERS.get(id);
     const head = this.characterSpots.get(id);
     if (!def || !head) return Promise.resolve(false);
@@ -3399,8 +3416,14 @@ export class AdventureScene extends PixelScene {
 /** One picture of a board over the scene, on the fine grid or the game's own, and the word under it. */
 interface BoardChoice { readonly word: string; readonly name: string; readonly fine?: Bitmap | RgbaArt; readonly coarse?: Bitmap; readonly pick: () => unknown }
 
+/** How a game went. */
+interface Score { readonly right: number; readonly of: number }
+
+/** If a talk is about what was just played, and how that went where it was counted; false, it is a talk of its own. */
+type After = boolean | Score;
+
 /** What is asked after a game: with whom it was, how it went, what it gave, and how it is played once more. */
-interface WhatNow { readonly def: CharacterDef; readonly result: { readonly right: number; readonly of: number } | null; readonly gave: Gained; readonly learned: Learned | null; readonly again: (() => boolean) | null }
+interface WhatNow { readonly def: CharacterDef; readonly result: Score | null; readonly gave: Gained; readonly learned: Learned | null; readonly again: (() => boolean) | null }
 
 /** What a boat round asks, and in the step for three who joins in. */
 interface BoatAsk { readonly step: BoatStep; readonly third?: { readonly id: CharacterId; readonly instrument: VoiceInstrument } }

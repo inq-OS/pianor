@@ -100,21 +100,28 @@ test.describe('what comes after a character\'s game (ft_1_22)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_22.AC24 back from a learned tune the character speaks of it, and then it is asked what comes now', async ({ page }) => {
-    const errors = await openGame(page, '?device=virtual&actors=1');
-    await seedStudent(page, true, LEARNED, null);
-    await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k, { taught: 'puuvaim' }); }, knoll);
-    await waitForScene(page, knoll);
-    await expect.poll(() => talk(page)).not.toBeNull();
-    await page.waitForTimeout(500);
-    await shot(page, 'after-learned-line');
-    for (let i = 0; i < 12 && (await talk(page))?.showing === 'line'; i++) await page.keyboard.press('Space');
-    // heard out it is asked, with nothing to play again; a talk that goes on to its choices asks by them
-    if ((await talk(page)) === null) await expect.poll(() => whatNow(page)).toMatchObject({ who: 'puuvaim', result: null, again: false });
-    else expect((await talk(page))!.showing).toBe('choices');
-    await shot(page, 'after-learned-heard');
-    expectNoErrors(errors);
-  });
+  for (const first of [true, false]) {
+    test(`ft_1_22.AC24 back from ${first ? 'the first tune learned the character speaks of it, and then it' : 'a later tune learned, with no line left to say, it'} is asked what comes now`, async ({ page }) => {
+      const errors = await openGame(page, '?device=virtual&actors=1');
+      await seedStudent(page, true, LEARNED, null);
+      if (first) await page.evaluate(async () => {
+        const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
+        await profiles.saveWorld(id, { ...world, flags: world.flags.filter((flag: string) => flag !== 'puuvaim-taught-said'), met: { puuvaim: { ...world.met['puuvaim']!, taught: ['both-hands'] } } });
+      });
+      await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k, { taught: 'puuvaim' }); }, knoll);
+      await waitForScene(page, knoll);
+      if (first) {
+        await expect.poll(async () => (await talk(page))?.showing).toBe('line');
+        await page.waitForTimeout(500);
+        await shot(page, 'after-learned-line');
+        for (let i = 0; i < 12 && (await talk(page))?.showing === 'line'; i++) await page.keyboard.press('Space');
+      }
+      await expect.poll(() => whatNow(page)).toMatchObject({ who: 'puuvaim', result: null, again: false });
+      expect(await talk(page)).toBeNull();
+      await shot(page, 'after-learned-heard');
+      expectNoErrors(errors);
+    });
+  }
 
   test('ft_1_22.AC25 a character that teaches a concept shows it with the student\'s level at hello, and at the end how far they have come', async ({ page }) => {
     test.slow();

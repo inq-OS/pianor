@@ -4,6 +4,7 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame } from './helpers';
+import { whatNow } from './exchanges';
 import { handsAsked, KNOLL, playOnTime, readsBothStaves, rounds, talkState, talkToGame, turnsState as state, walkToKnoll, type TurnsPlace } from './turns';
 
 /** The character's talk, by "Let's play something!", to the tune in two halves; gives the line it says on the way. */
@@ -39,6 +40,8 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     await expect.poll(async () => (await talkState(page))?.node).toBe('go');
     await page.keyboard.press('Space');
     await expect.poll(() => talkState(page)).toBeNull();
+    // ft_1_22.AC24: heard out it is asked what comes now, with how the half went and what it gave
+    await expect.poll(() => whatNow(page, KNOLL)).toMatchObject({ who: 'puuvaim', result: { right: 7, of: 8 }, gave: { xp: half - 1 } });
     // ft_1_88.AC9: the half lies in the backpack and says who knows the rest
     expect(await carried(page)).toContain('Half a tune. Who knows the rest: Fisherman');
     expect(await askHalves(page, 'fisherman')).toBe('halves-other');

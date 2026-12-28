@@ -1,6 +1,7 @@
 // Covers ft_1_95.AC2, AC3, AC4, AC6 and AC7: a character sends its tune to another one by the student, who plays it there.
 import { type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
+import { pickNext } from './exchanges';
 import { expect, test } from './fixtures';
 import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
 
@@ -133,6 +134,8 @@ test.describe('a tune sent from one character to another (ft_1_95)', () => {
     await expect.poll(async () => (await carried(page))[0]!.heardAt).toBeDefined();
     await expect.poll(() => named(page, there, 'waits:fisherman')).toBe(0);
 
+    // ft_1_22.AC24: heard out it is asked what comes now
+    await pickNext(page, 'Leave', there);
     // the oak spirit tells of it, and the phrase book shows who has the tune (AC4, AC6)
     await toTheMap(page);
     expect(await toTheKnoll(page)).toMatchObject({ line: 'talk.puuvaim.recall.carried', words: { name: 'Fisherman', tune: 'Little Steps' } });
