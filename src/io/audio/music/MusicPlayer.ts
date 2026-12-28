@@ -522,16 +522,20 @@ export class MusicPlayer implements MusicSound {
 
   /** Two or more of the student's band stand here: every other tune is one they play together, or more of them in a row (`MeetingTune.row`). Whether one began at `now`. */
   private meet(now: number): boolean {
-    const present = this.here, place = this.place?.(), since = this.fetching ?? now;
-    this.fetching = null;
+    const present = this.here, place = this.place?.(), since = this.fetching ?? now, waiting = this.fetchedFor;
+    this.fetching = this.fetchedFor = null;
     if (!present || !place || this.owes(now)) return false;
-    const tune = this.together?.(present, place, this.bandHeard, this.rng);
+    // asked once, for a jam takes time to make: the same tune waits for its instruments while the same ones are here
+    const tune = waiting?.who === present.join() ? waiting.tune : this.together?.(present, place, this.bandHeard, this.rng);
     if (!tune || this.bandRow >= (tune.row ?? 1)) return false;
     const missing = [...new Set(tune.stretches.flatMap(({ plays }) => plays.map((p) => p.instrument)))].filter((i) => !this.players.has(i));
     if (missing.length > 0) {
       for (const instrument of missing) void this.players.load(instrument);
       // one still on its way after that is heard the next time
-      if (now - since < FETCH_WAIT_S) this.fetching = since;
+      if (now - since < FETCH_WAIT_S) {
+        this.fetching = since;
+        this.fetchedFor = { tune, who: present.join() };
+      }
       return false;
     }
     this.bandHeard.push(tune.id);

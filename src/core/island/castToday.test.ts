@@ -186,12 +186,19 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
         // one the student does not know yet takes a place too
         const { traveller, ...known } = met, unknown = { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 3, weather: 'clear' }, world: { met: known }, minutes: 60, played: {} } as const;
         expect(traveller).toBeDefined();
-        expect(Object.keys(at({}, day, { ballads: ['air'], outing: unknown }).picked)).toHaveLength(2);
+        const brought = at({}, day, { ballads: ['air'], outing: unknown });
+        expect(Object.keys(brought.picked)).toHaveLength(2);
+        expect([brought.lone?.guest, comesToday(brought, 'traveller')]).toEqual([true, false]);
       }
       expect(days.some((day) => at({ fisherman: 9 }, day, { styles: ['knoll-labajalg'] }, 'dusk').lone)).toBe(false);
       const duos = days.map((day) => at(high, day, { styles: ['knoll-labajalg'] }, 'dusk')).filter(({ lone }) => lone?.partner !== undefined);
       expect(duos.length).toBeGreaterThan(5);
       for (const { picked } of duos) expect(picked).toMatchObject({ fisherman: 'knoll', traveller: 'knoll' });
+      // a third may be out with them, never beside one of a low level
+      for (const day of days) {
+        const { picked, lone } = at({ fisherman: 5, b: 5, c: 5 }, day, { styles: ['knoll-labajalg'] }, 'dusk');
+        if (lone?.partner) expect(Object.values(picked).filter((scene) => scene === 'knoll')).toHaveLength(2);
+      }
     });
 
     describe('friends who meet to play (ft_1_82 rule 27)', () => {

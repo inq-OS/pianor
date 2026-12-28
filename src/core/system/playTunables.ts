@@ -281,7 +281,7 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     fair: { feature: 'ft_1_25', note: 'Notes right at the first try for half a level; a day below it is worth a quarter', unit: 'share', min: 0, max: 1, step: 0.05 },
     notes: { feature: 'ft_1_25', note: 'Notes a day with a character needs before it is worth anything', unit: 'count', min: 1, max: 100, step: 1 },
     stayDays: { feature: 'ft_1_25', note: 'The same characters are out for this many days', unit: 'days', min: 1, max: 14, step: 1 },
-    stayLevels: { feature: 'ft_1_25', note: 'Or until they rose by this many levels in all', unit: 'count', min: 1, max: 20, step: 1 },
+    longest: { feature: 'ft_1_25', note: 'One the student has not seen for this many days comes whatever its level', unit: 'days', min: 1, max: 90, step: 1 },
   }, { context: ['DEFAULT_PRESENCE_RULES'] }),
   ...fieldsOf('island', 'SKILL_RULES', 'skill', SKILL_RULES, {
     full: { feature: 'ft_1_82', note: 'Level with the student from which a character plays all its music, tune after tune', unit: 'levels', min: 1, max: 30, step: 1 },

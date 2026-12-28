@@ -53,6 +53,8 @@ export interface Presence {
   readonly jams: readonly JamHere[];
   /** Whether only that evening in a style brings its partner. */
   readonly partnerGuest: boolean;
+  /** Whether only the music brings the one who plays alone, or with the partner: it is not out by itself. */
+  readonly aloneGuest: boolean;
   /** Kiur's hints. */
   readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey; readonly scene?: SceneId }[];
 }

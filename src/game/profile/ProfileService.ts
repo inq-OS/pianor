@@ -1522,9 +1522,9 @@ export class ProfileService {
 
   /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */
   async completeExchange(record: ExchangeRecordData): Promise<CompletionOutcome> {
-    const played = this.autoPlayedWithin(roundLasted(record.ms === undefined ? {} : { ms: record.ms })) ? this.active.playedWith : addPlayedWith(this.active, record.visitor, record, record.at, dayOf).playedWith;
+    const played = this.autoPlayedWithin(roundLasted(record.ms === undefined ? {} : { ms: record.ms })) ? this.playedWith : addPlayedWith(this.active, record.visitor, record, record.at, dayOf).playedWith;
     const outcome = addExchangeRecord(this.active, record, this.options.config, dayOf);
-    return this.commit({ ...outcome, profile: { ...outcome.profile, ...(played ? { playedWith: played } : {}) } });
+    return this.commit({ ...outcome, profile: { ...outcome.profile, playedWith: { ...played } } });
   }
 
   /**
