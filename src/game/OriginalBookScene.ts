@@ -239,7 +239,7 @@ export class OriginalBookScene extends PixelScene {
       // the book's remark behind an asterisk, as in the print: a press, or the pointer on it, says its one line
       const said = t(remarkKey(this.book.id, remark.id) as StringKey);
       const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: said, tooltip: said, look: 'ink', ownLabel: true, keepCase: true, picture: createBitmap(row.remark.w, row.remark.h), onClick: () => sign.sayName() });
-      sign.attach(this.label(row.remark.x + 3, row.number.y, '*', C.white).setScale(SCALE.number));
+      sign.attach(this.label(row.remarkSign.x, row.remarkSign.y, '*', C.white).setScale(SCALE.number));
       this.remarkButtons.set(number, sign);
     }
     const { profiles, flags } = contextOf(this);
