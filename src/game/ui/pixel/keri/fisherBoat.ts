@@ -22,7 +22,7 @@ const WASH = ['...FF.FFFF.FF.FFF...', '....F..FF..FFFF.FF..'] as const;
 /** Drawn up: its shade on the stones. */
 const SHADE = '..SSSSSSSSSSSSSS....';
 const COLOURS: Readonly<Record<string, number>> = {
-  K: 0x1a1420, R: 0xb08860, I: 0x2c2024, T: 0x8c6a48, O: 0xe0cca0, H: 0x5c4238, h: 0x443030, F: 0xd8ecf4, S: 0x4c4256,
+  K: 0x1a1420, R: 0x8c5a3c, I: 0x241a20, T: 0x7c5a40, O: 0xe0cca0, H: 0x4a3030, h: 0x342228, F: 0xd8ecf4, S: 0x4c4256,
 };
 /** The waterline's row: the picture's `y` on the map stands on it. */
 export const FISHER_WATERLINE = HULL.length - 1;

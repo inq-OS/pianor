@@ -26,10 +26,11 @@ export interface MapPlace { readonly box: Rect; readonly tag: Point; readonly st
 export const MAP_HOUSE: MapPlace = { box: { x: 206, y: 312, w: 66, h: 48 }, tag: { x: 239, y: 309 }, stop: { x: 287, y: 358 } };
 /** The places, by the scene they open. A scene inside a place (`within`) has none of its own. */
 export const MAP_PLACES: Readonly<Record<string, MapPlace>> = {
-  docks: { box: { x: 52, y: 266, w: 90, h: 86 }, tag: { x: 90, y: 264 }, stop: { x: 118, y: 342 } },
-  crossroads: { box: { x: 330, y: 214, w: 40, h: 44 }, tag: { x: 338, y: 261 }, stop: { x: 289, y: 292 } },
+  docks: { box: { x: 52, y: 266, w: 90, h: 86 }, tag: { x: 32, y: 331 }, stop: { x: 118, y: 342 } },
+  crossroads: { box: { x: 330, y: 214, w: 40, h: 44 }, tag: { x: 286, y: 263 }, stop: { x: 289, y: 292 } },
   knoll: { box: { x: 368, y: 262, w: 54, h: 34 }, tag: { x: 398, y: 309 }, stop: { x: 372, y: 290 } },
-  plaza: { box: { x: 356, y: 158, w: 40, h: 34 }, tag: { x: 412, y: 159 }, stop: { x: 376, y: 184 } },
+  // the lighthouse stands on the plaza and its foot is a part of it, so a press on the tower goes there too
+  plaza: { box: { x: 287, y: 84, w: 109, h: 108 }, tag: { x: 420, y: 161 }, stop: { x: 376, y: 184 } },
 };
 
 /** The ways as the picture shows them; one that leaves another starts on it. */

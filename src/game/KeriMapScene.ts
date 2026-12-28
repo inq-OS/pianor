@@ -40,7 +40,7 @@ import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
 import { PARCHMENT_SHADOW } from './ui/pixel/paint/parchmentScroll';
 import { LiveImage, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
-import { drawBeam, type MapBeam } from './ui/pixel/keri/beam';
+import { BEAM_LEVELS, drawBeam, type MapBeam } from './ui/pixel/keri/beam';
 import { motionAllowed } from './motion';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf, tunePages } from './adventure/backpack';
@@ -79,8 +79,10 @@ function extremes(palette: readonly number[]): { palest: number; darkest: number
 }
 /** How often the lamp's beam is drawn afresh as it turns (`beam.ts`): about 30 times a second, so it sweeps. */
 const BEAM_STEP_MS = 33;
-/** The beam's own colours: clear, its pale dots, its white core. */
-const BEAM_PALETTE = [0, 0xf8e8a0, 0xfffbe4] as const;
+/** The beam's one colour, and how strongly each of its levels pales what lies under it; the day's glint is all of it. */
+const BEAM = { palette: [0, 0xfff0b8], alpha: 0.26, glint: 1 } as const;
+/** The parchment dims a step with the hour, so it is not the brightest thing in the night. */
+const SCROLL_TINT: Readonly<Record<SkyPhase, number>> = { dawn: 0xf0e4ec, day: 0xffffff, dusk: 0xf4dcd8, night: 0xb4bcdc };
 /** How near each painted cloud is (0 far, 1 near: the nearer drift faster). They drift with the day's wind and sky (`windMotion.ts`). */
 const CLOUDS_NEAR = [0.7, 1, 0.35] as const;
 /** How often the open fires are drawn afresh. */
@@ -398,14 +400,15 @@ export class KeriMapScene extends PixelScene {
    * be smooth): only the part the screen shows of its box. With reduced motion it stands as at its first moment.
    */
   private beam(phase: SkyPhase, crop: Rect, at: { x: number; y: number }): void {
-    const beam: MapBeam = { ...MAP_BEAM, lamp: MAP_LAMP, lit: phase !== 'day', pale: 1, white: 2 };
+    const beam: MapBeam = { ...MAP_BEAM, lamp: MAP_LAMP, lit: phase !== 'day' };
     const x0 = Math.max(beam.x, crop.x), y0 = Math.max(beam.y, crop.y);
     const x1 = Math.min(beam.x + beam.w, crop.x + crop.w), y1 = Math.min(beam.y + beam.h, crop.y + crop.h);
     if (x1 <= x0 || y1 <= y0) return;
     // only the part the screen shows is laid: drawn whole, then that part copied out
     const w = x1 - x0, h = y1 - y0;
-    const image = new LiveImage(this, (at.x + x0 - crop.x) / ART_DETAIL, (at.y + y0 - crop.y) / ART_DETAIL, w, h, BEAM_PALETTE).setScale(1 / ART_DETAIL);
-    this.root.add(image);
+    const images = Array.from({ length: beam.lit ? BEAM_LEVELS : 1 }, () =>
+      new LiveImage(this, (at.x + x0 - crop.x) / ART_DETAIL, (at.y + y0 - crop.y) / ART_DETAIL, w, h, BEAM.palette).setScale(1 / ART_DETAIL).setAlpha(beam.lit ? BEAM.alpha : BEAM.glint));
+    this.root.add(images);
     const whole = new Uint8Array(beam.w * beam.h), part = new Uint8Array(w * h);
     let shown = -1;
     const turn = (time: number): void => {
@@ -413,8 +416,10 @@ export class KeriMapScene extends PixelScene {
       if (step === shown) return;
       shown = step;
       drawBeam(beam, step * BEAM_STEP_MS, whole);
-      for (let y = 0; y < h; y++) part.set(whole.subarray((y + y0 - beam.y) * beam.w + x0 - beam.x, (y + y0 - beam.y) * beam.w + x0 - beam.x + w), y * w);
-      image.show(part);
+      images.forEach((image, level) => {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) part[y * w + x] = whole[(y + y0 - beam.y) * beam.w + x0 - beam.x + x]! > level ? 1 : 0;
+        image.show(part);
+      });
     };
     turn(0);
     if (motionAllowed()) this.animators.push(turn);
@@ -440,9 +445,9 @@ export class KeriMapScene extends PixelScene {
   }
 
   /** The parchment with the island's name written on it at the screen's own sharpness (`mapName.ts`). */
-  private scroll({ x, y, picture, shadow, palette }: MapTopPicture['scroll'], corner: Point): void {
+  private scroll({ x, y, picture, shadow, palette }: MapTopPicture['scroll'], corner: Point, phase: SkyPhase): void {
     this.fineImage(corner.x + x, corner.y + y, shadow, PARCHMENT_SHADOW.palette).setAlpha(PARCHMENT_SHADOW.alpha);
-    this.fineImage(corner.x + x, corner.y + y, picture, palette);
+    this.fineImage(corner.x + x, corner.y + y, picture, palette).setTint(SCROLL_TINT[phase]);
     const zoom = this.root.scaleX;
     this.root.add(new LetteringText(this, (corner.x + MAP_NAME_AT.x) / ART_DETAIL, (corner.y + MAP_NAME_AT.y) / ART_DETAIL, zoom, MAP_NAME, null).show(mapName(Math.round((MAP_NAME_AT.xHeight * zoom) / ART_DETAIL))));
   }
@@ -500,7 +505,7 @@ export class KeriMapScene extends PixelScene {
     const courses = cloudCourses(painted, screenWidth, wind, today, painted.length);
     this.drift(picture.clouds.map(({ bitmap }, i) => ({ bitmap, course: courses[i]! })), { x: 0, y: corner.y, w: screenWidth }, MAP_WAY, palette, air);
     // the scroll and the names lie on the map, over all that moves in it
-    this.scroll(picture.scroll, corner);
+    this.scroll(picture.scroll, corner, phase);
     if (this.landing) this.drawLanding();
     else this.drawPlaces(crop, at);
     if (this.introDue) this.time.delayedCall(0, () => this.showIntro());

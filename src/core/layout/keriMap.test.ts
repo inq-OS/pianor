@@ -37,7 +37,7 @@ describe('the map of Keri: its places and ways (ft_1_18.AC2)', () => {
   it('ft_1_18.AC4 ft_1_19.AC2 the places to press lie on every screen and clear of each other, their names too', () => {
     for (const [id, { box, tag }] of places) {
       expect(inside(box, SCREEN), id).toBe(true);
-      expect(tag.x, id).toBeGreaterThan(60);
+      expect(tag.x, id).toBeGreaterThan(30);
       expect(tag.x, id).toBeLessThan(MAP_MAIN.w - 60);
       expect(tag.y, id).toBeGreaterThan(40);
       expect(tag.y, id).toBeLessThan(MAP_MAIN.h);
