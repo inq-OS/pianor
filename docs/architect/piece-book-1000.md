@@ -70,17 +70,17 @@ Czerny Op. 599 and Gurlitt Op. 82 come in with the shelf (ft_1_59), the others w
 
 ## What to build first
 
-1. TODO(R2): **the importer joins a bar that the file splits in two** (a 3/4 bar and a 1/4 bar at a repeat or an upbeat, each with its own time signature). It is the largest blocker: about 1,050 of the 1,412 two-hand files the importer refused in the sample, and 102 of the 131 refused files with a classical title.
-2. TODO(R2): **the refused book numbers read again:** the mend for ten of the 15 is built, only the reading is left (ft_1_59's TODO).
-3. TODO(R2): **the check that the staff can draw a piece moves to the build.** The game lays out every piece when it first makes its list: 1.0 to 1.3 s for 312 pieces on a cloud machine, so about 4 s at 1000, and more on a modest laptop.
-4. TODO(R2): **the piece tests run on what a pull request changed,** the whole book nightly: `tests/content/pieces.test.ts` takes 47 s today, about 2.5 minutes at 1000; compiling the pieces takes 17 s, then 55 s.
-5. TODO(R2): **finding a piece** in a book three times as long: a search by title and a "well known" mark beside the style and composer filters. It touches the screen the cards' redesign is changing, so it is built after that is merged.
+1. TODO(R2): **the refused book numbers read again:** the mend for ten of the 15 is built, only the reading is left (ft_1_59's TODO).
+2. TODO(R2): **the piece tests run on what a pull request changed,** the whole book nightly: `tests/content/pieces.test.ts` takes 47 s today, about 2.5 minutes at 1000; compiling the pieces takes 17 s, then 55 s.
+3. TODO(R2): **finding a piece** in a book three times as long: a search by title and a "well known" mark beside the style and composer filters. It touches the screen the cards' redesign is changing, so it is built after that is merged.
 
-Not in the way: a *Fine* or jump inside a bar (core_09.AC92; no file of the sample was refused for it), a third voice in one hand (about 100 files of the sample, mostly hymns), and the piece maker, which bundled pieces do not pass through. Compressed, the pieces weigh 0.5 MB, then 1.6 MB.
+The importer needs nothing before the start. Of the 1,412 two-hand files it refused in the sample, about 1,050 split one bar in two (3/4 and 1/4, each with its own time signature), but nearly all of those are hymns; hardly one is a piece the book wants, so joining such bars is not built.
+
+Not in the way either: a *Fine* or jump inside a bar (core_09.AC92; no file of the sample was refused for it), a third voice in one hand (about 100 files of the sample, mostly hymns), and the piece maker, which bundled pieces do not pass through. The game's start does not grow with the book either: whether the staff can draw a piece is asked when the game is built (ft_0_11.AC5). Compressed, the pieces weigh 0.5 MB, then 1.6 MB.
 
 ## Order
 
-1. Builds 1 to 3.
+1. Build 1.
 2. The Czerny trial of the shelf, then the other book numbers with a tune, 14 to a reviewer.
 3. Known songs, holidays and dances under 20 points: what a new student looks for first.
 4. Famous themes and classics as written.

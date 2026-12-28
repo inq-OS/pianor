@@ -29,6 +29,16 @@ const catalogue = (over: Partial<PieceCatalogueSources> = {}) => new PieceCatalo
 const ids = (pieces: readonly Piece[]) => pieces.map((p) => p.chart.id).sort();
 
 describe('PieceCatalogue', () => {
+  it('ft_0_11.AC5 lays out no bundled piece whose build said whether the staff draws it, and leaves out one it cannot draw', () => {
+    vi.mocked(layoutStaff).mockClear();
+    const built = catalogue({ files: [{ ...file('drawn', 'approved'), drawn: true }, { ...file('not-drawn', 'approved'), drawn: false }], devCharts: [], showDrafts: false });
+    expect(ids(built.list())).toEqual(['drawn']);
+    expect(layoutStaff).not.toHaveBeenCalled();
+    // a file with no answer, and the student's own piece, are still asked here
+    expect(ids(catalogue({ files: [file('unasked', 'approved')], devCharts: [], ownPieces: () => [{ ...own('mine'), status: 'approved' }] }).list())).toEqual(['mine', 'unasked']);
+    expect(layoutStaff).toHaveBeenCalledTimes(2);
+  });
+
   it('offers drafts and the dev samples only when built to show drafts', () => {
     expect(ids(catalogue().list())).toEqual(['approved-tune', 'dev-sample', 'draft-tune']);
     const production = catalogue({ showDrafts: false });

@@ -1,12 +1,14 @@
 import { existsSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import type { Chart } from '../src/core/chart/index.ts';
 import { formatDiagnostic, type Diagnostic } from '../src/core/piece/diagnostics.ts';
 import { checkPieceFolder, listPieceFolders } from './piece/folder.ts';
 import { previewHandler } from './piece/previewApi.ts';
 import { madeDraftHandler } from './piece/madeDraftApi.ts';
 import { loadLevelsFile } from './piece/levels.ts';
 import { unlimitedLevels } from '../src/core/piece/levelsTable.ts';
+import { staffDraws } from '../src/core/layout/drawable.ts';
 import { shownPoints } from '../src/core/difficulty/index.ts';
 import { BAND_DIR, checkBandTune, listBandTunes } from './piece/band.ts';
 import { PLACES_FILE, PRIVATE_PLACES_FILE, readPlaces } from './piece/outsidePlaces.ts';
@@ -24,6 +26,7 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
  * own piece they are checked without the level limits on chords, accidentals and keys, and kept when they compile, their
  * lint problems only reported, never failing a build; one with the id of a piece above is left out.
  * The parts of the band's tunes (`content/band/`, ft_1_83) come as pieces too.
+ * Each carries whether the staff can draw it (`drawn`), so the game need not lay out the whole book to list it.
  * The page reloads when a piece file changes. The dev server also answers the preview tool's requests (`previewApi.ts`).
  */
 /** The end-to-end tests' own pieces, in their bundle only. */
@@ -39,9 +42,9 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
   // playwright.config.ts) only warns, as the dev server does
   let approvedOnly = false;
 
-  const collect = (): { pieces: unknown[]; omittedIds: string[]; diagnostics: Diagnostic[] } => {
+  const collect = (): { pieces: { chart: Chart; [field: string]: unknown }[]; omittedIds: string[]; diagnostics: Diagnostic[] } => {
     const diagnostics: Diagnostic[] = [];
-    const pieces: unknown[] = [];
+    const pieces: { chart: Chart; [field: string]: unknown }[] = [];
     const omittedIds: string[] = [];
     if (!existsSync(dir)) return { pieces, omittedIds, diagnostics };
     // the stars follow what exam boards say of a piece too, and on this machine the player's own plays (core_08 rule 26)
@@ -117,7 +120,8 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       if (advice > 0) this.warn(`${advice} piece advice warning${advice === 1 ? '' : 's'}: \`npm run piece:lint\` lists them`);
       this.addWatchFile(levelsFile);
       for (const file of placesFiles) if (existsSync(file)) this.addWatchFile(file);
-      return `export default ${JSON.stringify(pieces)};\nexport const omittedIds = ${JSON.stringify(omittedIds)};`;
+      // the staff's answer is the same on every machine, and laying out the whole book would hold up the start of the game
+      return `export default ${JSON.stringify(pieces.map((p) => ({ ...p, drawn: staffDraws(p.chart) })))};\nexport const omittedIds = ${JSON.stringify(omittedIds)};`;
     },
     configurePreviewServer(server) {
       // the end-to-end tests play a bundle on the preview server (playwright.config.ts), and `npm run start:local` serves the

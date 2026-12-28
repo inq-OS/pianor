@@ -1,5 +1,5 @@
 import type { Chart } from '../core/chart';
-import { layoutStaff } from '../core/layout/staff';
+import { staffDraws } from '../core/layout/drawable';
 
 /** A piece the game can offer. */
 export interface Piece {
@@ -41,9 +41,6 @@ export const byPlace = (a: Piece, b: Piece): number =>
   a.unlockLevel - b.unlockLevel || Number(isStudy(a)) - Number(isStudy(b))
   || a.level - b.level || a.chart.title.localeCompare(b.chart.title, undefined, { numeric: true });
 
-/** The screen size the drawability check lays a chart out for (it only asks whether the layout throws). */
-const REFERENCE_VIEWPORT = { width: 1280, height: 720 } as const;
-
 /** Charts already checked: a chart is never changed in place, so its answer stays true. */
 const drawableCache = new WeakMap<Chart, boolean>();
 
@@ -51,15 +48,14 @@ const drawableCache = new WeakMap<Chart, boolean>();
 export function drawable(chart: Chart): boolean {
   const known = drawableCache.get(chart);
   if (known !== undefined) return known;
-  let ok: boolean;
-  try {
-    layoutStaff(chart, { viewport: REFERENCE_VIEWPORT });
-    ok = true;
-  } catch {
-    ok = false;
-  }
+  const ok = staffDraws(chart);
   drawableCache.set(chart, ok);
   return ok;
+}
+
+/** Takes the build's answer for a bundled chart (`tools/vite-pieces.ts`), so the game does not lay it out again to ask. */
+export function setDrawable(chart: Chart, ok: boolean): void {
+  drawableCache.set(chart, ok);
 }
 
 /**
