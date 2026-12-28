@@ -114,7 +114,7 @@ export class TeacherPlansScene extends TeacherPage {
   private async read(): Promise<void> {
     const player = this.player;
     const { teacher, pieces } = contextOf(this);
-    const known = { ...PLAN_REFS, pieces: new Set(pieces.list().map((p) => p.chart.id)) };
+    const known = { ...PLAN_REFS, pieces: new Set(pieces.all().map((p) => p.chart.id)) };
     const [input, lessons, ownPlans] = await Promise.all([readRoadInput(contextOf(this), player), teacher.lessons().catch(() => []), teacher.plans(known).catch(() => [])]);
     if (!this.scene.isActive() || this.player !== player) return;
     this.roadIn = input;

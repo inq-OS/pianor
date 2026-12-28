@@ -6,7 +6,9 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { GAME_GATE, learnPiece, type LearnerNumbers, type LearnerTheory } from '../../src/core/autoplay';
-import type { Chart } from '../../src/core/chart';
+import { nextNumber } from '../../src/core/books/originalBook';
+import { bookPlace } from '../../src/core/books/place';
+import type { Chart, PieceMeta } from '../../src/core/chart';
 import { demandOf, playsTogether, readingBranches, type Ladder } from '../../src/core/concepts';
 import { difficultyOf } from '../../src/core/difficulty';
 import { shiftDay } from '../../src/core/plans/give';
@@ -19,12 +21,16 @@ import { pieceChart } from './labelledSet';
 
 const CHORDS = loadChordContent(JSON.parse(readFileSync('content/trainer/chords.json', 'utf8')));
 
-/** The approved pieces the suggestion may name, as the game offers them. */
-export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces'): (OfferedPiece & { readonly chart: Chart })[] {
+/** A piece of the trial; `place`: a study's place in an old book that stands on the shelf (ft_1_59 rule 11). */
+export type TrialPiece = OfferedPiece & { readonly chart: Chart; readonly place?: { readonly book: string; readonly number: number } };
+
+/** The approved pieces the suggestion may name, as the game offers them; `shelf`: the old books that stand open. */
+export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces', shelf: readonly string[] = []): TrialPiece[] {
   return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().flatMap((id) => {
-    const meta = JSON.parse(readFileSync(`${dir}/${id}/piece.meta.json`, 'utf8')) as { status: string; tags?: string[]; styles?: string[] };
+    const meta = JSON.parse(readFileSync(`${dir}/${id}/piece.meta.json`, 'utf8')) as { status: string; tags?: string[]; styles?: string[]; generator: PieceMeta['generator'] };
+    const at = bookPlace(meta), place = at && isStudy(meta) && shelf.includes(at.book) ? at : null;
     const chart = meta.status === 'approved' && suggestable(meta) ? pieceChart(id) : null;
-    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart) }] : [];
+    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart), ...(place ? { place } : {}) }] : [];
   });
 }
 
@@ -47,6 +53,13 @@ export function suggestStudents(ladders: readonly Ladder[]): SuggestStudent[] {
     { name: 'read a first book', levels: book, takes: 1, stagesIn: 3 },
     { name: 'reads everything', levels: all, takes: 1, stagesIn: 0 },
   ];
+}
+
+/** The pieces a day's suggestion chooses from: of each book on the shelf only its next number (ft_1_59 rule 1). */
+function openOn(offered: readonly TrialPiece[], known: ReadonlySet<string>, levels: Readonly<Record<string, number>>): TrialPiece[] {
+  const books = new Set(offered.flatMap((p) => p.place?.book ?? []));
+  const next = new Map([...books].map((book) => [book, nextNumber(offered.flatMap((p) => (p.place?.book === book ? [{ number: p.place.number, demand: p.demand, learned: known.has(p.id) }] : [])), levels)]));
+  return offered.filter((p) => !p.place || known.has(p.id) || next.get(p.place.book) === p.place.number);
 }
 
 export interface SuggestRow {
@@ -78,7 +91,7 @@ const SESSIONS_AN_ITEM = 4;
 /** The share of a piece right at first sight, the less the bigger the step. `AX-3 provisional`: invented. */
 const firstSight = (step: number) => Math.max(0.4, 0.85 - 0.015 * step);
 
-export function suggestJourney(offered: readonly (OfferedPiece & { readonly chart: Chart })[], ladders: readonly Ladder[], student: SuggestStudent, options: { readonly days: number; readonly seed: number; readonly theory: LearnerTheory; readonly numbers: LearnerNumbers; readonly exercises?: boolean }): SuggestRow {
+export function suggestJourney(offered: readonly TrialPiece[], ladders: readonly Ladder[], student: SuggestStudent, options: { readonly days: number; readonly seed: number; readonly theory: LearnerTheory; readonly numbers: LearnerNumbers; readonly exercises?: boolean }): SuggestRow {
   const { days, seed, theory, numbers } = options;
   const random = new Random(`suggest#${seed}`);
   const levelled = new Set(ladders.filter((l) => l.kind !== 'hands').map((l) => l.id));
@@ -126,7 +139,7 @@ export function suggestJourney(offered: readonly (OfferedPiece & { readonly char
       if (options.exercises !== false) exercise(today);
       continue;
     }
-    const found = suggestToday({ offered, levels, levelled, known, won, inHand: hand?.piece, log, today });
+    const found = suggestToday({ offered: openOn(offered, known, levels), levels, levelled, known, won, inHand: hand?.piece, log, today });
     if (found === null) { empty++; continue; }
     log = found.log;
     row = found.shown.piece === before ? row + 1 : 1;

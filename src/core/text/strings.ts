@@ -3147,6 +3147,7 @@ export const strings = {
   'book.chapters': 'Chapters',
   'book.number': 'Number {n}',
   'book.notHere': 'Not in the game yet',
+  'book.off': 'Turned off',
   'room.books': 'Old piano books',
   'results.book': 'Back to the book',
   'book.czerny-op599.title': 'Practical Method for Beginners',

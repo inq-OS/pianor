@@ -13,7 +13,8 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { drawChoicesSlip } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
-import { ORIGINAL_BOOKS, bookStanding, originalBook, type BookStanding } from './originalBooks';
+import { bookStanding, type BookStanding } from './bookStanding';
+import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
 import { watchKeyBash } from './practice/bashDoor';
 import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
@@ -64,7 +65,7 @@ function firstBars(chart: Chart, size: { width: number; height: number }, limits
  * An old teaching book, open (ft_1_59 rules 1, 9 and 10), from the stack by the room's door: first its title page with the
  * chapters, then its numbers in print order, each by its first bars, with its medal, the next one in red with ▶ by the spine.
  * A press on a number opens it, to be learned until it is; its three dots open the worksets and how it was played. Nothing is
- * locked; a number the game has not yet stands pale. Left and Right turn the page, Enter goes to the next number, Up and Down walk the presses, Esc leaves.
+ * locked; a number the game has not yet, or one turned off, stands pale. Left and Right turn the page, Enter goes to the next number, Up and Down walk the presses, Esc leaves.
  */
 export class OriginalBookScene extends PixelScene {
   /** A screen of the application layer (d338): its words, signs and staves sharp on the painted book. */
@@ -218,7 +219,8 @@ export class OriginalBookScene extends PixelScene {
   }
 
   private row(number: number, row: NumberRow): void {
-    const piece = this.standing.held.get(number), next = number === this.standing.next;
+    const held = this.standing.held.get(number), off = held !== undefined && !contextOf(this).profiles.isPieceOn(held.chart.id);
+    const piece = off ? undefined : held, next = number === this.standing.next;
     const figures = this.label(0, row.number.y, String(number), next ? C.gold : piece ? C.white : C.umber);
     figures.setScale(SCALE.number).setX(row.number.right - figures.width * SCALE.number);
     const remark = this.book.remarks.find((r) => r.number === number);
@@ -228,7 +230,7 @@ export class OriginalBookScene extends PixelScene {
     });
     button.attach(figures);
     if (!piece) {
-      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t('book.notHere'), row.staff.w - 4, C.umberDark);
+      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t(off ? 'book.off' : 'book.notHere'), row.staff.w - 4, C.umberDark);
       return;
     }
     this.numberButtons.set(number, button);

@@ -3,8 +3,8 @@ id: "ft_1_59"
 title: "The books in the game: the old teaching books as pieces, grades and phrases"
 scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
 effort: "large"
-status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check, fair to a better score only since core_08 rule 18, has to be run again (core_08 TODO); slice 3 half built (the build reads approved numbers, none is approved yet); slice 4 half built (the stack in the room, the title page and the open book; the studies' move open); slice 6's band of load built; slices 5 and 7 planned; 22 studies approved into the student's book ahead of the shelf"
-completeness: 35
+status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check, fair to a better score only since core_08 rule 18, has to be run again (core_08 TODO); slice 3 half built (the build reads approved numbers, none is approved yet); slice 4 half built (the stack in the room, the title page, the open book and the move of Czerny's ten studies; the rest of rule 10 open); slice 6's band of load built; slices 5 and 7 planned; 22 studies approved into the student's book ahead of the shelf"
+completeness: 40
 depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
 ---
 # ft_1_59: The books in the game
@@ -20,7 +20,7 @@ AX-0: the books are a few hundred numbers of real music written by people who ta
 - **The trial book is Czerny Op. 599**, the one book that is whole. It opens from the stack in the room (`OriginalBookScene`): its title page with eleven chapters, then its numbers, five a page; chapters and remarks are in `content/books/czerny-op599.json`, the words in the string tables. Nos. 1 to 10 and 42 open today; the other numbers stand pale until they are approved.
 - Slice 1 is built: `npm run books:check` writes the book index `content/corpus/books.index.json` (each number's verdict, the reasons, how it was fitted to the keys, its profile) and prints the per-book report (`npm run books:check -- --report` reads it from the index). Nearly every number plays; most refusals are fingers no hand can play, read from outside files that stacked a chord's fingers the other way.
 - Slice 6's band is built ([core_21](core_21-templates.md) rule 25): the 2,908 phrases found in the numbers that play hold each made pair to the load of the books' phrases at its level and company where the tools make pairs (the made-pair sheet, the by-ear board, the auto-player's check; the game serves no made pair yet); the found phrases in the characters' exchanges come with their cast (TODO below).
-- **22 studies are in the student's book**, ahead of the shelf: Beyer Op. 101 Nos. 1 to 10 (Nos. 1 and 2 in two parts, one a meter) and Czerny Op. 599 Nos. 1 to 10, in `content/pieces/`, each marked as an exercise (rules 4 and 5). Their stars run from 1.75 to 4.25 of the beginner's five (7 to 17 points of 100), beside the easy tunes of levels 4 to 6. Both prints are free: Peters 1895 (its editor died in 1934) and Schirmer 1893 (1914).
+- **22 studies are in the game**: Beyer Op. 101 Nos. 1 to 10 (Nos. 1 and 2 in two parts, one a meter) in the piece book and Czerny Op. 599 Nos. 1 to 10 in their own book on the shelf (rule 11), all in `content/pieces/`, each marked as an exercise (rules 4 and 5). Their stars run from 1.75 to 4.25 of the beginner's five (7 to 17 points of 100), beside the easy tunes of levels 4 to 6. Both prints are free: Peters 1895 (its editor died in 1934) and Schirmer 1893 (1914).
 - The evaluator gives every number a profile (demand on each ladder, load, points). Slice 2's acceptance is built (`npx tsx tools/analysis/fit-books-cli.ts --accept`): on the numbers the check plays, joining bars by their plain mean orders held-out books best (pooled 0.85, half way to the hardest bar 0.85, the hardest bar 0.84). Fitted on the other books, the weights of core_08 rule 24 pass 4.4 on the first halves of Czerny Op. 599 (0.89, counting notes 0.68) and Gurlitt Op. 82 (0.88, counting notes 0.75), and Beyer Op. 101 (0.73, counting notes 0.73) passes against today's weights with its floor waived (`ACCEPT_WAIVED`, program-difficulty 4.4). They are in `DIFFICULTY_WEIGHTS` at the size that keeps the median piece's score, with the limits set on the anchors, and the book index and the band of load are read again (409 numbers still play).
 
 ## Slices
@@ -53,9 +53,11 @@ Each slice is one pull request and leaves the game working. Order is the order b
 
 ## Moving the 22 studies
 
+Built for Czerny's ten; Beyer's twelve wait for his book.
+
 Nothing in a save moves. Learning, stars, XP, records, worksets, pins, plans and the teacher's pieces all name a piece by its id, and the ids stay; what changes is which list shows the piece. The parts of a song are kept the same way already: pieces of the catalogue that the book's lists leave out and a workset shows ([ft_1_36](ft_1_36-songs.md) rule 13, [ft_1_65](ft_1_65-book-worksets.md) rule 6). So no format changes and no migration is needed.
 
-A piece learns its place in a book from its meta (`bookPlace`), the approved numbers join the catalogue, and a number whose book is on the shelf is "shelved". What each reader of the catalogue then does:
+A piece learns its place in a book from its meta (`bookPlace`), the approved numbers join the catalogue, and a study whose book is on the shelf is shelved (`PieceCatalogue.numbers`); `all()` is every piece, the shelved ones last. What each reader of the catalogue then does:
 
 | Where | A shelved number |
 |---|---|
@@ -66,14 +68,14 @@ A piece learns its place in a book from its meta (`bookPlace`), the approved num
 | The piece in hand, on the room's map | stays in hand and opens as before |
 | Play next ([core_26](core_26-next-suggestion.md)) | of each book only its next number (rule 1) may be suggested; every number known still counts for where the student stands. So ninety new numbers cannot crowd the tunes out, and a book is met in its order. `AX-3 provisional:`, tried on the simulated students against today's choice before it lands |
 | Tune trainers, colour row, wishes | as today (rule 5): one with a tune serves them, once learned where they ask that |
-| Drawers of all pieces, the teacher's and the cast's pickers | a drawer or a heading for each book, its numbers in print order, so a hundred numbers do not bury the pieces |
+| Drawers of all pieces, the teacher's and the cast's pickers | after the pieces, a book's numbers together in print order; the drawers have some of each book's own |
 | Turned off in the drawers of all pieces | its place on the page stays, pale, with the sign of a piece turned off |
 | The guard that keeps one piece on (`bookPieces`) | does not count it, as it does not count a song's part, so the piece book never goes empty |
 | Plans and the statistics | unchanged: they find a piece by its id |
 
 **Beyer Nos. 1 to 10 stay in the piece book** until Beyer's own book opens: a study leaves only for a page it can be found on. With these ten we hold 84 of Beyer's 109 numbers, so his book opens either when the other 25 are in, or with their places left empty, which is the maintainer's choice once Czerny's book has been tried.
 
-Order of work, one pull request that the maintainer sees before it merges, after the shelf's pages work: the place and the catalogue; the readers above, each with its test; an end-to-end test that takes a save with a study half learned, one in a workset, one pinned and one set by the teacher through the move, and finds each with its stars. Its last switch is the list of books on the shelf, so taking a book off it brings its studies back.
+The switch is the list of books on the shelf (`ORIGINAL_BOOKS`): a book on it takes its studies out of the lists, a book off it gives them back.
 
 ## Acceptance
 
@@ -89,8 +91,7 @@ Order of work, one pull request that the maintainer sees before it merges, after
 - **ft_1_59.AC10** (slice 4) The next number (rule 1) is marked on its page and in the chapters; the book opens at it once something is learned, at the title page before, and Enter turns to it, then opens it.
 - **ft_1_59.AC11** (slice 4) A press on the stack in the room opens the book; a chapter leads to its numbers, a number not learned opens to be learned and a learned one to be played, and Back, the end of learning and the results lead to the page the number stands on. The arrows walk every press of a page, and of the open dots alone.
 - **ft_1_59.AC12** (slice 4) A number's three dots open the details and the worksets 1, 2 and 3, and a workset with a number in it shows it in the piece book; a remark of the book shows in one line at a press on its asterisk (rule 10).
-
-Planned, tagged per slice as each is built: a study that moved keeps its stars, learning, worksets, pin and the teacher's date, and is found from the book's page.
+- **ft_1_59.AC13** (slice 4) A study of a book on the shelf leaves the piece book's list and stands on its book's page with the stars, learning, worksets, pin and teacher's date it had; the piece book shows it in its worksets, while pinned and while it is homework; every other reader of the pieces still finds it; of each book only the next number may be suggested. A piece out of a book that is no study stays in both.
 
 ## TODO
 
@@ -104,6 +105,6 @@ Planned, tagged per slice as each is built: a study that moved keeps its stars, 
 - TODO(R2): Beyer No. 2 (both parts) and Czerny Nos. 3 and 6 are written in C and come to rest on G, so the linter says they miss the tonic: read the print's key and tell a home from the written key (core_18) before any of them serves a tune trainer.
 - TODO(painter, R2): the study's dumbbell on the card (`DUMBBELL` in `iconArt.ts`) is a plain sketch.
 - TODO(painter, R2): the stack of books by the room's door (slice 4).
-- TODO(R2): the move of the studies (slice 4, Moving the 22 studies), once the maintainer has seen the book's pages at work.
+- TODO(R2): Beyer's 12 studies move when his own book opens (Moving the 22 studies).
 - TODO(R2): the rest of rule 10 (slice 4): a remark that can be done (the number a semitone higher too) as a button that moves the number; the remarks on Czerny Nos. 74 and 80, which are small staves and are left out so far; the theory pages as links to our lessons; the preface.
 - TODO(R3): found phrases in the exchanges (slice 6): the characters who ask them, such as a historian, an archaeologist or a player of the classics, proposed to the maintainer as a cast before any is built.

@@ -391,7 +391,7 @@ export class MenuScene extends BookScene {
   private fillWorksets(assigned: readonly string[]): boolean {
     const { profiles, pieces, flags } = contextOf(this);
     if (this.maker || profiles.worksetsMade) return false;
-    const played = pieces.list().flatMap((p) => {
+    const played = pieces.all().flatMap((p) => {
       const at = profiles.recordFor(p.chart.id)?.lastPlayedAt;
       return at === undefined ? [] : [{ id: p.chart.id, lastPlayedAt: at }];
     });
@@ -742,8 +742,12 @@ export class MenuScene extends BookScene {
   private bookPieces(): Piece[] {
     if (this.bookmark === 'drafts' && !this.markList().includes('drafts')) this.bookmark = 'all';
     const { pieces } = contextOf(this);
-    if (this.workset !== null) return [...pieces.list(), ...pieces.numbers()]; // a number of an old book stands in the workset it was put into (ft_1_59 rule 11)
-    return this.bookmark === 'drafts' ? this.draftsListed() : pieces.list();
+    if (this.bookmark === 'drafts' && this.workset === null) return this.draftsListed();
+    // the numbers of the old books are found in their books; here only those the player or the teacher put in a place of their own:
+    // in a workset, pinned, set as homework; and all of them where Kiur picks from what is learned (ft_1_59 rule 11)
+    if (this.workset !== null || this.forKiur === 'turns') return pieces.all();
+    const { pinnedPieceIds } = contextOf(this).profiles;
+    return [...pieces.list(), ...pieces.numbers().filter(({ chart: { id } }) => pinnedPieceIds.includes(id) || this.curriculumMarks.get(id)?.finished === false)].sort(byPlace);
   }
 
   /** The Drafts bookmark's pieces: the drafts, and those approved under it in this visit in their places among them. */

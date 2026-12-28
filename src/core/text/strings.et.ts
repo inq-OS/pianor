@@ -3118,6 +3118,7 @@ export const stringsEt: Record<StringKey, string> = {
   'book.chapters': 'Peatükid',
   'book.number': 'Number {n}',
   'book.notHere': 'Pole veel mängus',
+  'book.off': 'Välja lülitatud',
   'room.books': 'Vanad klaveriraamatud',
   'results.book': 'Tagasi raamatu juurde',
   'book.czerny-op599.title': 'Harjutuste kool algajatele',

@@ -1,7 +1,9 @@
 // The suggestion of what to play next on simulated students (core_26). Usage:
-//   npx tsx tools/analysis/suggest-trial-cli.ts [--days 90] [--seeds 4] [--jobs N] [--order] [--no-exercises]
+//   npx tsx tools/analysis/suggest-trial-cli.ts [--days 90] [--seeds 4] [--jobs N] [--order] [--no-exercises] [--no-shelf]
+// --no-shelf: every study of an old book may be suggested, not only its book's next number (ft_1_59 rule 11).
 // Per kind of student, the middle of the seeds and memory theories and the worst of them in brackets. --order prints the order
 // each student is led through the pieces instead, as if every piece were learned at once.
+import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { LEARNER_THEORIES } from '../../src/core/autoplay';
 import { median } from '../../src/core/median';
@@ -22,10 +24,11 @@ const count = (name: string, fallback: number) => {
 const days = count('days', 90), seeds = count('seeds', 4);
 const ladders = loadLadders('content/ladders');
 const students = suggestStudents(ladders);
+const shelf = args.includes('--no-shelf') ? [] : readdirSync('content/books').map((f) => f.replace(/\.json$/, ''));
 const out = (text: string) => process.stdout.write(`${text}\n`);
 
 if (args.includes('--order')) {
-  const offered = offeredPieces(ladders);
+  const offered = offeredPieces(ladders, 'content/pieces', shelf);
   const levelled = new Set(ladders.filter((l) => l.kind !== 'hands').map((l) => l.id));
   for (const { name, levels } of students.filter((s, i, all) => all.findIndex((o) => o.levels === s.levels || JSON.stringify(o.levels) === JSON.stringify(s.levels)) === i)) {
     out(`\n${name}`);
@@ -38,7 +41,7 @@ if (args.includes('--order')) {
   }
 } else if (args.includes('--part')) {
   const [name, theory] = args[args.indexOf('--part') + 1]!.split('|') as [string, (typeof LEARNER_THEORIES)[number]];
-  const offered = offeredPieces(ladders), numbers = readNumbers(NUMBERS_HOME);
+  const offered = offeredPieces(ladders, 'content/pieces', shelf), numbers = readNumbers(NUMBERS_HOME);
   process.stdout.write(JSON.stringify(Array.from({ length: seeds }, (_, i) => suggestJourney(offered, ladders, students.find((s) => s.name === name)!, { days, seed: i + 1, theory, numbers, exercises: !args.includes('--no-exercises') }))));
 } else {
   const parts = await runParts([...process.execArgv, process.argv[1]!, ...args], students.flatMap((s) => LEARNER_THEORIES.map((t) => `${s.name}|${t}`)), count('jobs', availableParallelism()));

@@ -225,7 +225,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.picked = null;
     this.askedAgain = false;
     this.pay = this.exercisePay();
-    this.tunes = transposeTunes(tunePieces(pieces.list()), profiles.learningRecords, profiles.learnSettings);
+    this.tunes = transposeTunes(tunePieces(pieces.all()), profiles.learningRecords, profiles.learnSettings);
     // back from Settings with the character already well, or no tune to play: nothing more to ask here
     if (this.ask?.well || !this.newRound()) {
       this.leave();
