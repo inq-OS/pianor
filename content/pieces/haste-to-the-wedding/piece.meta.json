@@ -1,0 +1,61 @@
+{
+  "id": "haste-to-the-wedding",
+  "title": "Haste to the Wedding",
+  "titles": {
+    "et": "Ruttu pulma"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The cart",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Hurry up",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The bells",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Just in time",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-major",
+    "six-eight",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English and Irish country dance of 1767, public domain; the notes from the Nottingham Music Database, each half played once; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

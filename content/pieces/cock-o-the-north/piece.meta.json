@@ -1,0 +1,62 @@
+{
+  "id": "cock-o-the-north",
+  "title": "Cock o' the North",
+  "titles": {
+    "et": "Põhjala kukk"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The low pipes",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "One more round",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The cock crows",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "High and home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scottish jig, known since the 17th century, public domain; the notes from the Nottingham Music Database, each half played once, the three quick notes before the second half made two; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "o-how-joyfully",
+  "title": "O How Joyfully",
+  "titles": {
+    "et": "Oh sa õnnistav"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Joyful",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Blessed",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Quiet",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Rejoice",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "c-major",
+    "eighths",
+    "dotted-quarter",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Sicilian hymn (O sanctissima), printed in the 1790s, known with the words O du fröhliche of 1816, public domain; the notes from the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

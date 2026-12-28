@@ -1,0 +1,64 @@
+{
+  "id": "away-in-a-manger",
+  "title": "Away in a Manger",
+  "titles": {
+    "et": "Sõimes heinte peal"
+  },
+  "composer": "James Ramsey Murray",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Away in a manger",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "No crib for a bed",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The stars in the sky",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Asleep on the hay",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "f-major",
+    "three-beats",
+    "eighths",
+    "dotted-quarter",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "James Ramsey Murray (1841-1905), Mueller, printed 1887, public domain; the notes from the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "holly-and-ivy",
+  "title": "The Holly and the Ivy",
+  "titles": {
+    "et": "Iileks ja luuderohi"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The holly",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "It bears the crown",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The ivy climbs",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The choir sings",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "g-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English carol, printed by Cecil Sharp (1859-1924) in 1911, public domain; the notes from the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
