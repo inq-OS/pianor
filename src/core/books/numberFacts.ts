@@ -15,7 +15,7 @@ export const NUMBER_FACTS = [
   'eighths', 'sixteenths', 'thirtySeconds', 'rests', 'offBeatEntry', 'dotted', 'dottedHalf', 'doubleDotted', 'ties', 'twoOrThree', 'threeEight', 'cutTime', 'compound', 'pickup',
   'syncopation', 'triplets', 'otherTuplets', 'twoAgainstThree', 'oddMeter', 'meterChange',
   // signs and keys
-  'accidentals', 'accidentalLasts', 'doubleSigns', 'chromatic', 'sharpKey', 'flatKey', 'manySigns', 'minorKey', 'naturalMinor', 'raisedSeventh', 'keyChange',
+  'accidentals', 'accidentalLasts', 'doubleSigns', 'chromatic', 'sharpKey', 'flatKey', 'manySigns', 'minorKey', 'naturalMinor', 'raisedSeventh', 'melodicMinor', 'keyChange',
   // figures
   'octaveScale', 'thirds', 'brokenThirds', 'thirdsRun', 'sixths', 'octaves', 'triads', 'inversions', 'dominantSeventh', 'brokenChords', 'alberti', 'waltz', 'rolled',
   // ornaments and the way through
@@ -212,11 +212,26 @@ function tonicAt(chart: Chart, tick: number): number {
   return (((fifths * 7) % 12) + 12 + (mode === 'minor' ? 9 : 0)) % 12;
 }
 
+/** The bars where a hand plays the raised sixth and the raised seventh of a minor key one after the other: the melodic minor going up, not the harmonic. */
+function melodicBars(chart: Chart, struck: readonly ChartNote[]): ReadonlySet<string> {
+  const found = new Set<string>();
+  for (const track of new Set(struck.map((n) => n.track))) {
+    const line = struck.filter((n) => n.track === track && keyAt(chart, n.tick).mode === 'minor').sort((a, b) => a.tick - b.tick);
+    for (const [i, n] of line.entries()) {
+      const next = line[i + 1];
+      if (!next || ![[9, 11], [11, 9]].some(([a, b]) => degreeOf(chart, n) === a && degreeOf(chart, next) === b)) continue;
+      for (const bar of [n.bar, next.bar]) found.add(`${track}|${bar}`);
+    }
+  }
+  return found;
+}
+
 function keyFacts({ chart, struck, mark, markAll }: Reading): void {
   if (chart.keyMap.length > 1) markAll('keyChange');
   // which minor scale it is, only its seventh note tells: raised, plain, or never played
   const inMinor = new Set(struck.filter((n) => keyAt(chart, n.tick).mode === 'minor').map((n) => degreeOf(chart, n)));
   const minorFact: NumberFact | null = inMinor.has(11) ? null : inMinor.has(10) ? 'naturalMinor' : 'minorKey';
+  const melodic = melodicBars(chart, struck);
   for (const n of struck) {
     const { fifths, mode } = keyAt(chart, n.tick);
     if (fifths > 0) mark('sharpKey', n.bar);
@@ -225,7 +240,7 @@ function keyFacts({ chart, struck, mark, markAll }: Reading): void {
     if (mode === 'minor' && minorFact) mark(minorFact, n.bar);
     if (n.spelling.alter === keyAlters(fifths)[n.spelling.step]) continue;
     mark('accidentals', n.bar);
-    if (mode === 'minor' && degreeOf(chart, n) === 11) mark('raisedSeventh', n.bar);
+    if (mode === 'minor' && degreeOf(chart, n) === 11) mark(melodic.has(`${n.track}|${n.bar}`) ? 'melodicMinor' : 'raisedSeventh', n.bar);
     if (struck.some((o) => o.bar === n.bar && o.track === n.track && o.tick < n.tick && o.midi === n.midi && o.spelling.step === n.spelling.step)) mark('accidentalLasts', n.bar);
   }
 }
@@ -250,7 +265,8 @@ function playingFacts({ chart, struck, played, handOf, mark, markAll }: Reading)
   }
   let moves = 0;
   for (const [hand, strikes] of strikesBy) {
-    moves += handMoves(strikes, mark);
+    moves += handMoves(strikes, FIVE_KEYS).length;
+    for (const b of handMoves(strikes, REACH)) mark('handMoves', b);
     chordFacts(strikes, mark);
     lineFacts(strikes, hand === 'LH' ? -1 : 1, mark);
     scaleFacts(strikes, (tick) => (keyAt(chart, tick).mode === 'major' ? tonicAt(chart, tick) : null), mark);
@@ -292,19 +308,21 @@ const isDoubleDotted = (dur: number): boolean => [4, 2, 1, 0.5, 0.25].some((q) =
 const size = ([a, b]: readonly [number, number]): number => b - a + 1;
 const markRun = (strikes: readonly Strike[], mark: Mark, fact: NumberFact, [a, b]: readonly [number, number]): void => strikes.slice(a, b + 1).forEach((s) => mark(fact, s.bar));
 
-/** How often the hand leaves its five keys. */
-function handMoves(strikes: readonly Strike[], mark: Mark): number {
-  let moves = 0, span: { low: number; high: number } | null = null;
+/** The letters from thumb to little finger over five keys, and with a finger that reaches one key past them while the hand lies still. */
+const FIVE_KEYS = 4, REACH = 5;
+
+/** The bars where the hand moves to a new place, as its keys no longer fit in `reach` letters from the lowest to the highest. */
+function handMoves(strikes: readonly Strike[], reach: number): number[] {
+  const bars: number[] = [];
+  let span: { low: number; high: number } | null = null;
   for (const s of strikes) {
     const steps = s.notes.map((n) => diatonicIndex(n.spelling)), low = Math.min(...steps), high = Math.max(...steps);
     const grown: { low: number; high: number } = span ? { low: Math.min(span.low, low), high: Math.max(span.high, high) } : { low, high };
-    if (span && grown.high - grown.low > 4) {
-      moves++;
-      mark('handMoves', s.bar);
-      span = { low, high };
-    } else span = grown;
+    const moved: boolean = span !== null && grown.high - grown.low > reach;
+    if (moved) bars.push(s.bar);
+    span = moved ? { low, high } : grown;
   }
-  return moves;
+  return bars;
 }
 
 /** Keys struck together. */

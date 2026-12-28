@@ -30,7 +30,7 @@ export function tiesByPiece(pieces: readonly { meta: PieceMeta; chart: Chart }[]
   const found = new Map<string, NumberTies>();
   for (const numbers of books.values()) {
     numbers.sort((a, b) => a.number - b.number || a.part - b.part);
-    const ties = lessonTies(numbers.map((n) => numberFacts(n.chart)), table);
+    const ties = lessonTies(numbers.map((n) => numberFacts(n.chart)), table, numbers.map((n) => n.number));
     numbers.forEach((n, i) => found.set(n.id, ties[i]!));
   }
   return found;
