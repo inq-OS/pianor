@@ -1583,6 +1583,8 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.why.bar': 'Seal pole takti.',
   'editor.why.grid': 'Noodid lähevad kaheksandikele.',
   'editor.why.no-note': 'Seal pole noodit.',
+  'editor.why.no-length': 'Noodil poleks kirja pandavat pikkust ega kohta.',
+  'editor.scale.bars': ' (+{count} {count|takt|takti})',
   'editor.why.longest': 'See on siin kõige pikem noot.',
   'editor.why.shortest': 'See on kõige lühem noot.',
   'editor.why.pickup': 'Eeltakt hoiab ainult esimese takti viimaseid lööke ja viimane takt ülejäänut: üks noot jääb ette.',

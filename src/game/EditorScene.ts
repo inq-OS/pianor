@@ -16,7 +16,7 @@ import { pasteHand } from '../core/editor/handBars';
 import { moveNotes, removeNotes, setAlters, type NotesEdit } from '../core/editor/noteEdits';
 import { EIGHTH, restsGone, shiftBeat, shiftNotes, toOtherHand } from '../core/editor/movePick';
 import { scaleNotes } from '../core/editor/scalePick';
-import { barsBetween, barsOf, commonAlter, framed, handLayout, nextHands, pickBoxes, pickedNotes, setFingers, restOfHand, setKeySigns, setLengths, stepLengths, togglePick, widen, type Part } from '../core/editor/pick';
+import { barsBetween, barsOf, commonAlter, curvesLost, framed, handLayout, nextHands, pickBoxes, pickedNotes, setFingers, restOfHand, setKeySigns, setLengths, stepLengths, togglePick, widen, type Part } from '../core/editor/pick';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
@@ -57,8 +57,8 @@ import { onRepeatHandle, repeatCopies, repeatGhostBoxes, repeatHandleBox } from 
 import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
-import { keyAlterOf,
-  BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, type Refusal, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
+import {
+  gracesOf, keyAlterOf, BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, type Refusal, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
   MAX_BARS,
@@ -204,7 +204,7 @@ const NOTE_MARKS: readonly Articulation[] = ['staccato', 'tenuto', 'accent', 'ma
 /** A line drawn from one note to another: an octave line (core_09.AC110) or a loudness wedge (core_09.AC111). */
 type NoteLine = OctaveLine | Hairpin;
 const lineInto = (piece: EditorPiece, from: NoteRef, into: NoteRef, kind: NoteLine): Edit => (isHairpin(kind) ? wedgeInto(piece, from, into, kind) : octaveInto(piece, from, into, kind));
-/** The accidental item's sign for each alter. */
+/** A change of the picked notes' places. */
 type PickEdit = (piece: EditorPiece, refs: readonly NoteRef[]) => NotesEdit;
 
 /** The changes of a passage's lengths, each with its number in the N menu, free beside the lengths' own (ft_1_02g.AC11). */
@@ -231,6 +231,7 @@ const restMiddle = ({ hand, bar, start }: RestRef): NoteRef => ({ hand, bar, sta
 /** The earliest of some notes. */
 const firstOf = (notes: readonly NoteRef[]): NoteRef => notes.reduce((a, n) => (n.bar < a.bar || (n.bar === a.bar && n.start < a.start) ? n : a));
 
+/** The accidental item's sign for each alter. */
 const ACCIDENTAL_SIGN: Readonly<Record<Alter, 'sharp' | 'flat' | 'natural'>> = { 1: 'sharp', [-1]: 'flat', 0: 'natural' };
 
 /** The vim commands that act on bars, and those of insert mode (ft_1_02e). */
@@ -1269,10 +1270,24 @@ export class EditorScene extends PixelScene {
       .map(({ name, label, icon, edit }) => this.changeItem(label, icon, edit, ` (${this.keyName(EDITOR_KEYS[name].label)})`));
   }
 
+  /** The bar a passage changed in its lengths was picked from, while the piece is as that change left it. */
+  private scaled: { piece: EditorPiece; from: number } | null = null;
+
   /** What is picked at half or twice its lengths (ft_1_02g.AC11); of picked bars the silence before their first note too. */
   private scaleItems(): MenuItem[] {
-    const from = this.barSel?.from;
-    return SCALES.map(({ factor, label, icon }) => this.changeItem(label, icon, (piece, refs) => scaleNotes(piece, refs, factor, from)));
+    // changed again straight after, the passage still starts at the bar it was picked from
+    const from = this.barSel?.from ?? (this.scaled?.piece === this.piece ? this.scaled.from : undefined);
+    return SCALES.map(({ factor, label, icon }) => {
+      const edit: PickEdit = (piece, refs) => scaleNotes(piece, refs, factor, from);
+      // the rings cannot show bars that are not there yet, so the choice says how many come
+      const made = edit(this.piece, this.toolNotes());
+      const more = made.ok ? Math.max(...made.notes.map((n) => n.bar)) + 1 - this.piece.bars : 0;
+      return { ...this.changeItem(label, icon, edit, more > 0 ? t('editor.scale.bars', { count: more }) : ''), onPick: () => {
+        const before = this.piece;
+        this.movePick(edit);
+        if (this.piece !== before) this.scaled = from === undefined ? null : { piece: this.piece, from };
+      } };
+    });
   }
 
   /** A choice that changes where the picked notes stand; while the pointer rests on it, rings show where they would, red the notes in the way (d286). */
@@ -1294,11 +1309,12 @@ export class EditorScene extends PixelScene {
 
   /** Shift + End: from the first note picked, or the cursor, every note of that hand to the end of the piece (ft_1_02g.AC13). */
   private pickRest(): void {
+    this.disarm();
     const from = this.toolNotes().length > 0 ? firstOf(this.toolNotes()) : this.keyCursor;
     const notes = from ? restOfHand(this.piece, from) : [];
     if (notes.length === 0) return this.say(t('editor.cursor.none'), MESSAGE_MS);
     this.setPick({ kind: 'notes', notes });
-    this.say(this.pickMessage());
+    this.say(t('editor.pick.count', { count: notes.length }), MESSAGE_MS);
   }
 
   /** Ctrl + A: what is picked, one size wider: all the same notes, the whole hand, both hands (ft_1_02g.AC3). */
@@ -1511,7 +1527,6 @@ export class EditorScene extends PixelScene {
     if (ctrl && e.code === 'KeyV') return take(() => this.pasteSelection());
     if (e.code === 'Insert' && !ctrl) return take(() => this.insertBlank());
     if (ctrl && e.code === 'KeyA') return take(() => this.widenPick());
-    if (e.shiftKey && !ctrl && e.code === 'End') return take(() => this.pickRest());
     const sel = this.barSel;
     if (!sel && this.picked.length === 0) return false;
     if (sel && !ctrl && e.code === 'KeyH') return take(() => this.setPick({ kind: 'bars', bars: nextHands(this.piece, sel) }));
@@ -1905,6 +1920,8 @@ export class EditorScene extends PixelScene {
       accidentals: () => this.cycleAccidental(),
       ties: () => this.openArcKeyMenu(),
       dynamics: () => this.openDynamicKeyMenu(),
+      pickRest: () => this.pickRest(),
+      inKey: () => this.applyToPick(setKeySigns(this.piece, this.toolNotes())),
       ...Object.fromEntries(MOVES.map(({ name, edit }) => [name, () => this.movePick(edit)])),
       fingers: () => this.fingerKey(),
       repeats: () => this.pressRepeat(),
@@ -2198,6 +2215,12 @@ export class EditorScene extends PixelScene {
       e.preventDefault();
       e.stopPropagation();
     };
+    // End on the number pad with NumLock off, not the 1 of a whole note
+    if (e.code === 'Numpad1' && e.key === 'End' && e.shiftKey && !ctrl) {
+      take();
+      this.pickRest();
+      return true;
+    }
     const length = KEY_LENGTHS[e.code];
     if (length && !ctrl) {
       take();
@@ -2206,7 +2229,8 @@ export class EditorScene extends PixelScene {
     }
     if ((e.code === 'Digit0' || e.code === 'Numpad0') && !ctrl) {
       take();
-      if (!e.repeat) this.toggleEntry();
+      // with several notes picked 0 is only the menu's own number for twice as long
+      if (!e.repeat && this.toolNotes().length < 2) this.toggleEntry();
       return true;
     }
     if (e.code === 'Space' && !ctrl) {
@@ -4799,7 +4823,7 @@ export class EditorScene extends PixelScene {
         g.clear();
         if (on && this.layout) this.ringNotes(g, this.layout, alike, DEFAULT_THEME.cursor);
       }, onPick: () => this.widenPick() }] : []),
-      ...(rest.length > 1 ? [{ label: t('editor.pick.rest'), icon: TOOL_ICONS.pickRest, tooltip: `${t('editor.pick.rest')} (⇧End)`, preview: (on: boolean) => {
+      ...(rest.length > 1 ? [{ label: t('editor.pick.rest'), icon: TOOL_ICONS.pickRest, tooltip: `${t('editor.pick.rest')} (${this.keyName(EDITOR_KEYS.pickRest.label)})`, preview: (on: boolean) => {
         const g = this.itemGhostGraphics();
         g.clear();
         if (on && this.layout) this.ringNotes(g, this.layout, rest, DEFAULT_THEME.cursor);
@@ -5009,14 +5033,16 @@ export class EditorScene extends PixelScene {
   private keySignItem(): MenuItem {
     const label = t('editor.acc.key');
     return {
-      label, icon: TOOL_ICONS.asInKey, tooltip: label,
+      label, icon: TOOL_ICONS.asInKey, tooltip: `${label} (${this.keyName(EDITOR_KEYS.inKey.label)})`,
       preview: (on) => {
         const g = this.itemGhostGraphics();
         g.clear();
         const made = on ? setKeySigns(this.piece, this.toolNotes()) : null;
         if (!made || !this.layout) return;
-        const wrong = this.piece.notes.filter((n) => this.toolNotes().some((ref) => sameRef(n, ref)) && n.alter !== keyAlterOf(this.piece, n.step, n.bar));
+        const wrong = this.piece.notes.filter((n) => this.toolNotes().some((ref) => sameRef(n, ref)) && (n.alter !== keyAlterOf(this.piece, n.step, n.bar) || gracesOf(n).some((g) => g.alter !== keyAlterOf(this.piece, g.step, n.bar))));
         this.ringNotes(g, this.layout, made.ok ? wrong : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
+        // the notes that lose their tie or slur
+        if (made.ok) this.ringNotes(g, this.layout, curvesLost(this.piece, made.piece), DEFAULT_THEME.wrong);
       },
       onPick: () => this.applyToPick(setKeySigns(this.piece, this.toolNotes())),
     };

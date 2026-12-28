@@ -1604,6 +1604,8 @@ export const strings = {
   'editor.why.bar': 'There is no bar there.',
   'editor.why.grid': 'Notes go on the eighths.',
   'editor.why.no-note': 'There is no note there.',
+  'editor.why.no-length': 'A note would have no written length or place.',
+  'editor.scale.bars': ' (+{count} {count|bar|bars})',
   'editor.why.longest': 'That is the longest note here.',
   'editor.why.shortest': 'That is the shortest note.',
   'editor.why.pickup': 'A pick-up holds only the first bar\'s last beats, and the last bar the rest: a note is in the way.',

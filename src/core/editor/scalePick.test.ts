@@ -1,9 +1,9 @@
-// Covers ft_1_02g.AC11, ft_1_02g.AC12, ft_1_02g.AC13. A passage at twice or half its lengths, signs as in the key, the rest of a hand.
+// Covers ft_1_02g.AC9, ft_1_02g.AC11, ft_1_02g.AC12, ft_1_02g.AC13. A passage at twice or half its lengths, signs as in the key, the rest of a hand.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { emptyPiece, refKey, type EditorNote, type EditorPiece } from './model';
 import { shiftBeat } from './movePick';
-import { restOfHand, setKeySigns } from './pick';
+import { curvesLost, restOfHand, setKeySigns } from './pick';
 import { scaleNotes } from './scalePick';
 
 const note = (over: Partial<EditorNote> = {}): EditorNote => ({ hand: 'LH', bar: 0, start: 0, length: 'quarter', step: 'C', octave: 3, alter: 0, ...over });
@@ -35,6 +35,18 @@ describe('ft_1_02g.AC11 a passage at twice or half its lengths', () => {
     expect(at(made(scaleNotes(p, p.notes, 0.5, 1)).piece)).toEqual(['LH1:480C eighth']);
   });
 
+  it('ft_1_02g.AC11 with a pick-up the last bar, cut short by it, gets the bar that makes it whole', () => {
+    const p = piece([note({ bar: 1 }), note({ bar: 2, start: 480, step: 'D' })], { pickup: 1 });
+    const next = made(scaleNotes(p, p.notes, 2)).piece;
+    expect([next.bars, at(next)]).toEqual([5, ['LH1:0C half', 'LH3:960D half']]);
+  });
+
+  it('ft_1_02g.AC9 a line that would leave out a note that stays refuses the change', () => {
+    const notes = [note(), note({ start: 1200, step: 'D', length: 'eighth' }), note({ bar: 1, step: 'E' })];
+    const p = piece(notes, { octaves: [{ hand: 'LH', kind: '8vb', from: { bar: 0, start: 0 }, to: { bar: 1, start: 0 } }] });
+    expect(scaleNotes(p, [notes[0]!, notes[2]!], 0.5)).toMatchObject({ ok: false, reason: 'line-over' });
+  });
+
   it('ft_1_02g.AC11 one head takes its chord along', () => {
     const p = piece([note(), note({ step: 'E' })]);
     expect(at(made(scaleNotes(p, [p.notes[0]!], 2)).piece)).toEqual(['LH0:0C half', 'LH0:0E half']);
@@ -42,11 +54,11 @@ describe('ft_1_02g.AC11 a passage at twice or half its lengths', () => {
 
   it('ft_1_02g.AC11 is refused whole where a length or a start does not exist, or a note is in the way', () => {
     const short = piece([note({ length: 'sixteenth' }), note({ start: 480 })]);
-    expect(scaleNotes(short, short.notes, 0.5)).toMatchObject({ ok: false, reason: 'shortest', at: [{ start: 0 }] });
+    expect(scaleNotes(short, short.notes, 0.5)).toMatchObject({ ok: false, reason: 'no-length', at: [{ start: 0 }] });
     const odd = piece([note({ length: 'eighth' }), note({ start: 360, length: 'eighth' })]);
-    expect(scaleNotes(odd, odd.notes, 0.5)).toMatchObject({ ok: false, reason: 'shortest', at: [{ start: 360 }] });
+    expect(scaleNotes(odd, odd.notes, 0.5)).toMatchObject({ ok: false, reason: 'no-length', at: [{ start: 360 }] });
     const whole = piece([note({ length: 'whole' })]);
-    expect(scaleNotes(whole, whole.notes, 2)).toMatchObject({ ok: false, reason: 'longest' });
+    expect(scaleNotes(whole, whole.notes, 2)).toMatchObject({ ok: false, reason: 'no-length' });
     const p = piece(tune);
     expect(scaleNotes(p, [p.notes[0]!], 2)).toMatchObject({ ok: false, reason: 'no-room', at: [{ start: 480 }] });
     expect(scaleNotes(p, [note({ start: 480, step: 'D' }), note({ start: 960, step: 'E' })], 2)).toMatchObject({ ok: false, reason: 'bar-cross' });
@@ -79,6 +91,18 @@ describe('ft_1_02g.AC12 signs as in the key', () => {
     const p = piece([note({ step: 'F' }), note({ start: 480, step: 'C', alter: 1 }), note({ bar: 2, step: 'B' }), note({ start: 960, step: 'F' })], { fifths: 1, keys: [{ bar: 2, fifths: -1, mode: 'major' }] });
     const edit = made(setKeySigns(p, p.notes.filter((n) => n.start < 960)));
     expect(edit.piece.notes.map((n) => [n.step, n.alter])).toEqual([['F', 1], ['C', 0], ['F', 0], ['B', -1]]);
+  });
+});
+
+describe('ft_1_02g.AC12 what hangs on the pitch', () => {
+  it('ft_1_02g.AC12 a grace note takes the sign too; a tie or slur that ends with it is named', () => {
+    const graced = piece([note({ step: 'G', grace: { step: 'F', octave: 3, alter: 0, slash: true } })], { fifths: 1 });
+    expect(made(setKeySigns(graced, graced.notes)).piece.notes[0]!.grace?.alter).toBe(1);
+    const tied = piece([note({ step: 'F', alter: 1, tieNext: true }), note({ start: 480, step: 'F', alter: 1 })]);
+    expect(curvesLost(tied, made(setKeySigns(tied, [tied.notes[0]!])).piece)).toMatchObject([{ start: 0 }]);
+    expect(curvesLost(tied, made(setKeySigns(tied, tied.notes)).piece)).toEqual([]);
+    const slurred = piece([note({ step: 'F' }), note({ start: 480, step: 'F', alter: 1 })], { slurs: [{ hand: 'LH', from: { bar: 0, start: 0 }, to: { bar: 0, start: 480 } }] });
+    expect(curvesLost(slurred, made(setKeySigns(slurred, slurred.notes)).piece)).toMatchObject([{ start: 0 }, { start: 480 }]);
   });
 });
 
