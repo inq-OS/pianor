@@ -269,6 +269,11 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     const read = () => page.waitForFunction(() => (window.__game.scene.getScene('knoll') as unknown as { today: object | null }).today !== null);
     // within his hours he is here; they ended at eleven, and it is noon
     await open([9, 14], false);
+    // a new outing from the room, settled with that practice
+    await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('profile'); });
+    await waitForScene(page, 'profile');
+    await page.evaluate(() => window.__game.scene.stop('profile'));
+    await open([9, 14], false);
     await waitForScene(page, 'knoll');
     await read();
     expect(await stands()).toBe('knoll');

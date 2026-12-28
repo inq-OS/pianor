@@ -119,7 +119,7 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   for (const [id, c] of Object.entries(today.characters)) {
     if (c.where.at === 'scene') picked[id] = c.where.scene;
   }
-  const lone = evening && { ...evening, guest: picked[evening.who] === undefined, ...(evening.partner === undefined ? {} : { partnerGuest: today.partnerGuest }) };
+  const lone = evening && { ...evening, guest: today.aloneGuest, ...(evening.partner === undefined ? {} : { partnerGuest: today.partnerGuest }) };
   if (lone) picked[lone.who] = lone.scene;
   const characters = input.minute === undefined ? picked : inHours(picked, input.curriculum, input.day, input.minute, rules.presence);
   const wanderers: Record<string, { scene: string; piece?: PieceId }> = {};
