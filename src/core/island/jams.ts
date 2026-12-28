@@ -60,9 +60,10 @@ export interface JamInput {
   readonly from: number;
   /** Who can keep the rhythm, the best at it first. */
   readonly rhythm: readonly CharacterId[];
-  /** The scenes free for it, and whether one of them is left to somebody who stands by themselves. */
+  /** The scenes free for it. */
   readonly scenes: readonly SceneId[];
-  readonly leaveOne: boolean;
+  /** Those out who stand by themselves, each with the scenes it may stand in: friends leave them a place each where they can. */
+  readonly others: readonly (readonly SceneId[])[];
   readonly mayPlay: (id: CharacterId, scene: SceneId) => boolean;
 }
 
@@ -75,17 +76,26 @@ function styleOf(who: readonly CharacterId[], soft: boolean, random: Random, dra
   return (Object.keys(PLAYS) as JamStyleId[]).filter((id) => keeps(who[0]!, id)).map((id) => ({ id, share: share(id) })).reduce((best, one) => (one.share > best.share ? one : best)).id;
 }
 
+/** How many of `others` can stand each in a scene of its own out of `scenes`. */
+function placed([one, ...rest]: readonly (readonly SceneId[])[], scenes: readonly SceneId[]): number {
+  if (!one) return 0;
+  return Math.max(placed(rest, scenes), ...scenes.filter((id) => one.includes(id)).map((id) => 1 + placed(rest, scenes.filter((s) => s !== id))));
+}
+
 /** Who meets where on this walk out, the fullest place first; none without two friends who can play together. */
-export function jamsOn({ day, moment, level, friends, from, rhythm, scenes, leaveOne, mayPlay }: JamInput): Jam[] {
+export function jamsOn({ day, moment, level, friends, from, rhythm, scenes, others, mayPlay }: JamInput): Jam[] {
   const random = Random.derive('jams', `${dayNumber(day)}/${moment.move}`), free = new Set(random.shuffle([...friends.keys()].sort()));
   const soft = moment.phase === 'night' || moment.weather === 'rain' || moment.wind >= 2;
-  const most = Math.min(jamPlaces(level), Math.max(1, scenes.length - Number(leaveOne))), groups: { readonly scene: SceneId; readonly drawn: JamStyleId; readonly who: CharacterId[] }[] = [];
+  const most = jamPlaces(level), left = new Set(scenes), groups: { readonly scene: SceneId; readonly drawn: JamStyleId; readonly who: CharacterId[] }[] = [];
   // each place draws those of one style before the others, so that they have something in common
   const drawn = ([...SOFT, ...LIVELY]).map((id) => ({ id, at: random.next() - (SOFT.includes(id) === soft ? 0.35 : 0) })).sort((a, b) => a.at - b.at).map(({ id }) => id);
   const next = (scene: SceneId, style: JamStyleId, but: (id: CharacterId) => boolean = () => false) => { const can = [...free].filter((id) => mayPlay(id, scene) && !but(id)); return can.find((id) => PLAYS[style].includes(id)) ?? can[0]; };
   const join = (who: CharacterId[], id: CharacterId) => { free.delete(id); who.push(id); };
-  for (const scene of random.shuffle([...scenes])) {
-    if (groups.length >= most) break;
+  const order = random.shuffle([...scenes]), spared = (scene: SceneId) => placed(others, [...left].filter((id) => id !== scene)) < placed(others, [...left]);
+  // where every place is wanted by somebody, friends still have one
+  for (const [scene, last] of [...order.map((id) => [id, false] as const), ...order.map((id) => [id, true] as const)]) {
+    if (groups.length >= most || (last && groups.length > 0)) break;
+    if (!last && spared(scene)) continue;
     const can = rhythm.filter((id) => free.has(id) && mayPlay(id, scene)), first = can.length > 1 && !random.chance(BEST) ? can[random.int(1, can.length - 1)] : can[0];
     const style = [...drawn.slice(groups.length), ...drawn].find((id) => first === undefined || keeps(first, id))!;
     // one more who can keep the rhythm is left for the next place, unless nobody else is there
@@ -94,6 +104,7 @@ export function jamsOn({ day, moment, level, friends, from, rhythm, scenes, leav
     const who: CharacterId[] = [];
     for (const id of [first, second]) join(who, id);
     groups.push({ scene, drawn: style, who });
+    left.delete(scene);
   }
   const mean = (who: readonly CharacterId[]) => who.reduce((sum, id) => sum + friends.get(id)!, 0) / who.length - from;
   for (const { scene, drawn: style, who } of groups) {

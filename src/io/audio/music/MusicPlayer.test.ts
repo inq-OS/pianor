@@ -4,6 +4,7 @@ import tunesJson from '../../../../content/music/tunes.json';
 import voicesJson from '../../../../content/music/voices.json';
 import { voicesFileSchema, type Hum, type HumRequest, type PlaceNow } from '../../../core/sound/sceneVoices';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
+import { playingAt } from '../../../core/voices';
 import { heardHere } from '../../../core/island/earshot';
 import { mulberry32 } from '../../../core/random';
 import { FakeContext, type FakeParam } from '../../../../tests/helpers/fakeAudio';
@@ -16,12 +17,12 @@ const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
 const at = (phase: PlaceNow['phase'], wind: PlaceNow['wind'] = 1) => (): PlaceNow => ({ phase, wind });
 
-function setup(hum?: Hum, seed = 5, fetchVoice = () => Promise.resolve(new ArrayBuffer(VOICE_FILE))) {
+function setup(hum?: Hum, seed = 5, fetchVoice = () => Promise.resolve(new ArrayBuffer(VOICE_FILE)), more: Partial<ConstructorParameters<typeof MusicPlayer>[1]> = {}) {
   const context = new FakeContext();
   const fetched: number[] = [];
   const instruments: string[] = [];
   const player = new MusicPlayer(context as unknown as BaseAudioContext, {
-    tunes: TUNES, live: false, rng: mulberry32(seed),
+    tunes: TUNES, live: false, rng: mulberry32(seed), ...more,
     sample: (midi) => { fetched.push(midi); return Promise.resolve(new ArrayBuffer(8)); },
     voices: voicesFileSchema.parse(voicesJson).voices,
     voiceSample: (instrument) => { instruments.push(instrument); return fetchVoice(); },
@@ -154,6 +155,26 @@ describe('the music player (ft_1_41)', () => {
       await runTo(context.currentTime + 5);
       const came = context.currentTime;
       player.setPresent(() => ['puuvaim']);
+      while (player.playingNow === null && context.currentTime < came + 100) await runTo(context.currentTime + 0.5);
+      waits.push(context.currentTime - came);
+    }
+    expect(Math.max(...waits)).toBeLessThanOrEqual(13);
+  });
+
+  it('ft_1_41.AC7 ft_1_82.AC36 one of the lowest level too plays within a moment for a student who comes from another, whose turns for the piano are not kept for it', async () => {
+    const waits: number[] = [];
+    for (let seed = 1; seed <= 60; seed++) {
+      const { context, player, runTo } = setup(undefined, seed, undefined, { playingOf: () => playingAt(1) }), at1 = { at: 'knoll' }, start = ['fisherman'];
+      player.setPresent(() => start, undefined, () => heardHere(at1.at));
+      player.play(at('day'));
+      player.setLevel(1);
+      await player.ready();
+      // from anywhere in a tune or after it, over the map, to somebody else
+      await runTo(4 + seed * 3);
+      await runTo(context.currentTime + 5);
+      const came = context.currentTime;
+      at1.at = 'docks';
+      player.setPresent(() => ['puuvaim'], undefined, () => heardHere(at1.at));
       while (player.playingNow === null && context.currentTime < came + 100) await runTo(context.currentTime + 0.5);
       waits.push(context.currentTime - came);
     }
@@ -496,6 +517,16 @@ describe('the music player (ft_1_41)', () => {
       here.now = ['fisherman', 'accordionist'];
       await runTo(context.currentTime + 6);
       expect([player.tune, made]).toEqual(['t0', 1]);
+    });
+
+    it('ft_1_82.AC39 back from a piece they play again before any quiet tune', async () => {
+      const { context, player, runTo } = await meet();
+      await runTo(context.currentTime + 6);
+      player.play(null);
+      await runTo(context.currentTime + 60);
+      player.play(at('day'));
+      await runTo(context.currentTime + 6);
+      expect(player.tune).toBe('t1');
     });
 
     it('ft_1_82.AC23 play several in a row where the tune says so, with no long quiet between, and then a quiet one', async () => {

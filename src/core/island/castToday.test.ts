@@ -224,6 +224,15 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
         expect(guests).toBeGreaterThan(5);
       });
 
+      it('ft_1_82.AC39 those of a low level come as often as with no music, however many places friends could fill', () => {
+        const out = (over: Partial<CastTodayInput>, level: number) => days.reduce((sum, day) => {
+          const outing = { ...PLAIN_OUTING, world: { met }, minutes: 60, level, played: Object.fromEntries(['traveller', 'b'].map((id) => [id, { points: 9, on: '1998-11-01', of: 10, right: 10, worth: 1 }])) };
+          return sum + Object.keys(at({}, day, { ...over, outing }).picked).filter((id) => id !== 'traveller' && id !== 'b').length;
+        }, 0);
+        const quiet = out({}, 1);
+        for (const level of [1, 16]) expect(out(jam, level)).toBeGreaterThanOrEqual(quiet * 0.95);
+      });
+
       it('ft_1_82.AC39 one of a low level stands where nobody plays', () => {
         for (const day of days) {
           const { jams, picked } = at({ traveller: 9, b: 9 }, day, jam);

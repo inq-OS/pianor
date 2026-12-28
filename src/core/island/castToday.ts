@@ -18,7 +18,7 @@ import { PLAIN_OUTING, type Outing } from './habits';
 import { jamsOn, type Jam, type JamHere } from './jams';
 import { keptAlone, STORM_RULES, stormEvening, type LoneEvening } from './stormEvening';
 import { rainyEvening, styleEvening } from './styleEvening';
-import type { Haunt } from './haunts';
+import { mayStandIn, type Haunt } from './haunts';
 import { presentAt } from './castHours';
 import { COMPANY_RULES, levelWith, type Company } from './company';
 import { companyOf, fireOf, mayPlayIn, presence, type PresenceRules } from './presenceRules';
@@ -120,7 +120,7 @@ function jamsFor(input: CastTodayInput, rules: PresenceRules, company: Company |
   const friends = new Map([...company.together].filter((id) => fireBook.musicians.has(id) && !busy.has(id)).map((id) => [id, levelWith(played, id)]));
   return jamsOn({
     day: input.day, moment, level, friends, from: COMPANY_RULES.together, rhythm, scenes: input.openScenes.map(({ id }) => id).filter((id) => !taken.has(id)),
-    leaveOne: company.order.slice(0, company.most).some((id) => !company.together.has(id)),
+    others: company.order.slice(0, company.most).filter((id) => !company.together.has(id)).map((id) => input.openScenes.flatMap(({ id: scene }) => (input.characters.some((def) => def.id === id && mayStandIn(def, scene)) ? [scene] : []))),
     mayPlay: (id, scene) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules, true)),
   });
 }

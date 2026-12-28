@@ -207,6 +207,8 @@ export class MusicPlayer implements MusicSound {
   /** The band's tunes played so far, oldest first, and how many of the last were theirs in a row: they take turns with the quiet ones. */
   private readonly bandHeard: string[] = [];
   private bandRow = 0;
+  /** How many of theirs in a row the last one of them allows. */
+  private bandMost = 1;
   /** Since when an instrument of theirs is waited for. */
   private fetching: number | null = null;
   /** The tune that waits for its instruments, and for whom it was made. */
@@ -320,6 +322,10 @@ export class MusicPlayer implements MusicSound {
       this.current?.fadeOut(FADE_S);
       this.current = null;
       this.players.stop(FADE_S);
+      // with no music heard at all nobody's goes on: whoever is there afterwards begins anew
+      this.source = null;
+      this.voiced = false;
+      this.bandRow = 0;
     } else if (was === null) this.waitUntil = this.context.currentTime + FIRST_WAIT_S;
     this.follow();
   }
@@ -369,8 +375,8 @@ export class MusicPlayer implements MusicSound {
       this.waitUntil = this.context.currentTime + FIRST_WAIT_S;
     }
     this.voiced = false;
-    // they have not played to the student here yet
-    this.bandRow = 0;
+    // they have not played to the student here yet, and owe the piano no turns
+    this.bandRow = this.turns.run = this.turns.pause = 0;
     this.fetching = null;
     this.lastPresent = [];
   }
@@ -536,10 +542,10 @@ export class MusicPlayer implements MusicSound {
   private meet(now: number): boolean {
     const present = this.here, place = this.place?.(), since = this.fetching ?? now, waiting = this.fetchedFor;
     this.fetching = this.fetchedFor = null;
-    if (!present || !place || this.owes(now)) return false;
+    if (!present || !place || this.owes(now) || (this.bandRow > 0 && this.bandRow >= this.bandMost)) return false;
     // asked once, for a jam takes time to make: the same tune waits for its instruments while the same ones are here
     const tune = waiting?.who === present.join() ? waiting.tune : this.together?.(present, place, this.bandHeard, this.rng);
-    if (!tune || this.bandRow >= (tune.row ?? 1)) return false;
+    if (!tune) return false;
     const missing = [...new Set(tune.stretches.flatMap(({ plays }) => plays.map((p) => p.instrument)))].filter((i) => !this.players.has(i));
     if (missing.length > 0) {
       for (const instrument of missing) void this.players.load(instrument);
@@ -552,6 +558,7 @@ export class MusicPlayer implements MusicSound {
     }
     this.bandHeard.push(tune.id);
     this.bandRow++;
+    this.bandMost = tune.row ?? 1;
     this.came = null;
     this.current = new TogetherVoice(tune, this.players, now + TOGETHER_LEAD_S);
     this.goOn(this.current, now);

@@ -48,13 +48,14 @@ export function earAt(at: string): Ear {
   return place ? { x: place.x, y: place.y } : WINDOW;
 }
 
-/** Who is heard and from where: those `present` where the student is, else those of the places around; null with nobody in earshot. */
+/** Who is heard and from where: those `present` where the student is or standing there, else those of the places around; null with nobody in earshot. */
 export function heardFrom(at: string, ear: Ear, present: readonly string[], cast: Pick<CastToday, 'characters' | 'wanderers'> | null): { readonly heard: Heard; readonly ids: readonly string[] } | null {
   const own = castSceneHere(at);
-  if (present.some((id) => VOICED.has(id))) return { heard: heardHere(own), ids: present };
-  if (!cast) return null;
-  const standing = [...Object.entries(cast.characters), ...Object.entries(cast.wanderers).map(([id, { scene }]) => [id, castSceneHere(scene)] as const)].filter(([id]) => VOICED.has(id));
-  const heard = heardBest(ear, PLACES.filter(({ id }) => id !== own && standing.some(([, scene]) => scene === id)));
+  const standing = !cast ? [] : [...Object.entries(cast.characters), ...Object.entries(cast.wanderers).map(([id, { scene }]) => [id, castSceneHere(scene)] as const)].filter(([id]) => VOICED.has(id));
+  // of this place are also those who stand in a part of it the picture does not show (the docks from inside their hut), or whose picture is still being drawn
+  const here = [...new Set([...present, ...standing.flatMap(([id, scene]) => (scene === own ? [id] : []))])];
+  if (here.some((id) => VOICED.has(id))) return { heard: heardHere(own), ids: here };
+  const heard = heardBest(ear, PLACES.filter(({ id }) => standing.some(([, scene]) => scene === id)));
   return heard && { heard, ids: standing.flatMap(([id, scene]) => (scene === heard.at ? [id] : [])) };
 }
 

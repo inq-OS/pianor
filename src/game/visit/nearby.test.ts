@@ -23,6 +23,13 @@ describe('whose music is heard on a screen (ft_1_82 rule 26)', () => {
     expect(heardFrom('docks-hut', earAt('docks-hut'), ['traveller'], null)?.heard).toMatchObject({ at: 'docks', level: 1 });
   });
 
+  it('ft_1_82.AC37 a part of a place hears whoever plays there, though the picture does not show them, before anybody farther off', () => {
+    const out = cast({ traveller: 'docks', fisherman: 'docks', scholar: 'knoll', fiddler: 'plaza' });
+    for (const [at, own, ids] of [['docks-hut', 'docks', ['traveller', 'fisherman']], ['lighthouse-foot', 'plaza', ['fiddler']], ['docks', 'docks', ['traveller', 'fisherman']]] as const) {
+      expect(heardFrom(at, earAt(at), [], out)).toEqual({ heard: expect.objectContaining({ at: own, level: 1 }), ids });
+    }
+  });
+
   it('nobody is heard before it is read who is out, or with nobody in earshot', () => {
     expect(heardFrom('room', earAt('room'), [], null)).toBeNull();
     expect(heardFrom('room', earAt('room'), [], cast({ fisherman: 'plaza' }))).toBeNull();

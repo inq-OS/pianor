@@ -9,7 +9,7 @@ const ALL = ['traveller', 'puuvaim', 'accordionist', 'fisherman', 'scholar', 'bi
 const levels = (level: number, ids: readonly CharacterId[] = ALL) => new Map(ids.map((id) => [id, level]));
 const jams = (over: Partial<JamInput> = {}) => jamsOn({
   day: DAY, moment: CALM, level: 20, friends: levels(12), from: 5, rhythm: ['traveller', 'puuvaim', 'accordionist'],
-  scenes: ['knoll', 'crossroads', 'docks', 'plaza'], leaveOne: false, mayPlay: (id: CharacterId, scene: SceneId) => id !== 'puuvaim' || scene === 'knoll', ...over,
+  scenes: ['knoll', 'crossroads', 'docks', 'plaza'], others: [], mayPlay: (id: CharacterId, scene: SceneId) => id !== 'puuvaim' || scene === 'knoll', ...over,
 });
 /** Many walks out: days and moves. */
 const walks = Array.from({ length: 60 }, (_, i) => ({ day: `1998-1${i % 3}-${String(1 + (i % 28)).padStart(2, '0')}`, moment: { ...CALM, move: i % 5 } }));
@@ -65,7 +65,15 @@ describe('where friends meet to play (ft_1_82 rule 27)', () => {
 
   it('ft_1_82.AC39 is the same for the same walk out, and leaves a place to one who stands by themselves', () => {
     expect(jams()).toEqual(jams());
-    expect(jams({ scenes: ['knoll', 'plaza'], leaveOne: true })).toHaveLength(1);
+    const all = ['knoll', 'crossroads', 'docks', 'plaza'];
+    for (const walk of walks) {
+      // one who never leaves the knoll, and one who goes anywhere
+      const taken = jams({ ...walk, others: [['knoll'], all] }).map(({ scene }) => scene);
+      expect(taken).not.toContain('knoll');
+      expect(taken.length).toBeLessThanOrEqual(2);
+      // where there is no place to leave they still meet
+      expect(jams({ ...walk, scenes: ['knoll'], others: [['knoll']] })).toHaveLength(1);
+    }
   });
 
   it('ft_1_82.AC39 each has a place of its own near enough to hear, its usual one where it is free', () => {

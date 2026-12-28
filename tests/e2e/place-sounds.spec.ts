@@ -362,7 +362,7 @@ test.describe('place sounds (ft_1_40)', () => {
   }
 
   test('ft_1_82.AC38 ft_1_82.AC39 friends of a high level have met somewhere on any day, and play together there, each on a place of its own', async ({ page }) => {
-    const errors = await openGame(page, `?sky=${process.env.JAM_SKY ?? 'day'}&now=${process.env.JAM_DAY ?? '1998-11-24'}T12:00:00&wind=1`);
+    const errors = await openGame(page, '?sky=day&now=1998-11-24T12:00:00&wind=1');
     await page.evaluate(() => {
       const { profiles } = window.__game.registry.get('context');
       profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } });
