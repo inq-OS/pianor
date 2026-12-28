@@ -74,12 +74,12 @@ export function hearMusic(scene: Phaser.Scene, listener: Listener): void {
   const leaves = contextOf(scene).placeSounds?.peopled(
     // null is said only of a talk: with nobody heard nobody is present
     () => (listener.present?.() === null ? null : now()?.ids ?? []),
-    // those of the student's band play together (rule 17), by the fire whoever plays (rule 22), and on their evenings the one in the shelter (rule 23) or whoever plays in a style (rule 24)
+    // those of the student's band play together (rule 17), by the fire whoever plays (rule 22), and on their evenings the one in the shelter (rule 23) or whoever plays in a style (rule 24), and friends who have met (rule 27)
     (...asked) => {
       const world = listener.world(), place = now()?.heard.at, cast = listener.cast();
       if (!world || place === undefined) return null;
       const fair = fairAt(place, world, listener.curriculum(), listener.day());
-      return playedTogether(scene, world, { fair, fire: place === FIRE_RULES.scene ? cast?.fire : undefined, lone: place === cast?.lone?.scene ? cast.lone : undefined }, ...asked);
+      return playedTogether(scene, world, { fair, fire: place === FIRE_RULES.scene ? cast?.fire : undefined, lone: place === cast?.lone?.scene ? cast.lone : undefined, jam: cast?.jams?.find(({ scene: at }) => at === place) }, ...asked);
     },
     () => now()?.heard ?? null,
   );

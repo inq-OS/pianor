@@ -17,6 +17,7 @@ import { FAIR_RULES, fairGoers } from './fairDay';
 import { FIRE_RULES, fireEvening, type FireEvening } from './fireEvening';
 import { onOuting, PLAIN_OUTING, type Outing } from './habits';
 import { mayStandIn, sceneAt } from './haunts';
+import type { Jam, JamHere } from './jams';
 import type { Presence, PresenceInput, Whereabouts } from './presence';
 import { toldSince } from '../dialogue/recall';
 import { teacherDays } from './teacher';
@@ -146,11 +147,11 @@ export function headsUps(characters: Presence['characters'], boat: Presence['tea
   return out;
 }
 
-/** Whether the student may meet `def` by now, whose hours the outing falls in, in `scene`, wherever its own draw would have it. */
-export function mayPlayIn(def: CharacterDef, scene: SceneId, { day, curriculum, world }: Pick<PresenceInput, 'day' | 'curriculum' | 'world'>, outing: Outing, rules: PresenceRules): boolean {
+/** Whether the student may meet `def` by now, whose hours the outing falls in, in `scene`, wherever its own draw would have it; one who `roams` for music goes to any scene, but for those who have a single one and never leave it. */
+export function mayPlayIn(def: CharacterDef, scene: SceneId, { day, curriculum, world }: Pick<PresenceInput, 'day' | 'curriculum' | 'world'>, outing: Outing, rules: PresenceRules, roams = false): boolean {
   const cast = castSettingOf(curriculum, def.id, rules);
   return cast.chance > 0 && mayComeOn(cast, day) && (outing.minute === undefined || presentAt(cast, def.id, day, outing.minute))
-    && mayStandIn(def, scene) && eligible(def, outing.minutes, hostsWon(world, day));
+    && (mayStandIn(def, scene) || (roams && (def.scenes?.length ?? 0) > 1)) && eligible(def, outing.minutes, hostsWon(world, day));
 }
 
 /**
@@ -166,13 +167,13 @@ export function companyOf({ day, characters, curriculum }: Pick<PresenceInput, '
 
 /**
  * The evening by the fire (ft_1_82 rule 22) with those the student may meet by now and whose hours it falls in; none on the day of the
- * fair, whose band is on the plaza. All of it as it stood when the student set out, so nobody moves while they are out
+ * fair, whose band is on the plaza, and only of those whose level lets them stand together (ft_1_25.AC13). All of it as it stood when the student set out, so nobody moves while they are out
  * (ft_1_25.AC8).
  */
-function fireOf(input: PresenceInput, outing: Outing, rules: PresenceRules): FireEvening | null {
-  const { day, fireBook, openScenes } = input;
-  if (!fireBook || (openScenes && !openScenes.some(({ id }) => id === FIRE_RULES.scene))) return null;
-  const free = input.characters.filter((def) => mayPlayIn(def, FIRE_RULES.scene, input, outing, rules));
+export function fireOf(input: Pick<PresenceInput, 'day' | 'fireBook' | 'openScenes' | 'characters' | 'curriculum' | 'world'>, outing: Outing, rules: PresenceRules): FireEvening | null {
+  const { day, fireBook, openScenes } = input, company = companyOf(input, outing, rules);
+  if (!fireBook || fairGoers(input, rules).length > 0 || (openScenes && !openScenes.some(({ id }) => id === FIRE_RULES.scene))) return null;
+  const free = input.characters.filter((def) => mayPlayIn(def, FIRE_RULES.scene, input, outing, rules) && (!company || company.together.has(def.id)));
   return fireEvening(day, outing.moment, fireBook, free.map(({ id }) => id));
 }
 
@@ -190,9 +191,9 @@ function inOrder(company: Company, own: readonly CharacterDef[], { day, curricul
  */
 export function presence(input: PresenceInput, rules: PresenceRules): Presence {
   const n = dayNumber(input.day), outing = input.outing ?? PLAIN_OUTING, fair = fairGoers(input, rules);
-  const company = companyOf(input, outing, rules), fire = fair.length > 0 ? null : fireOf(input, outing, rules);
+  const company = companyOf(input, outing, rules), fire = fireOf(input, outing, rules), jams = input.jams ?? [], jamAt = (id: CharacterId) => jams.find(({ who }) => who.includes(id))?.scene;
   /** Where the music has it today, whatever its own draw says. */
-  const called = (id: CharacterId): SceneId | undefined => (fair.includes(id) ? FAIR_RULES.scene : fire?.who.includes(id) ? FIRE_RULES.scene : input.partner?.id === id ? input.partner.scene : undefined);
+  const called = (id: CharacterId): SceneId | undefined => (fair.includes(id) ? FAIR_RULES.scene : fire?.who.includes(id) ? FIRE_RULES.scene : input.partner?.id === id ? input.partner.scene : jamAt(id));
   /** Whether its own days and chance bring it today: the teacher's cast (ft_1_37.AC1 to AC3): off, not one of its weekdays, or its own chance. */
   const comes = (def: CharacterDef): boolean => {
     const cast = castSettingOf(input.curriculum, def.id, rules), mayCome = (day: number) => cast.chance > 0 && mayComeOn(cast, dayString(day));
@@ -209,9 +210,10 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const all = input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })), scene = sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, all.filter(({ id }) => room(id, def.id)));
     if (scene !== undefined) scenes.set(def.id, scene);
   };
-  // those the music brings have their places among as many as are out, one who plays alone too
+  // those the music brings have their places among as many as are out, one who plays alone too; friends who meet to play and would not be out come on top of them
+  const counted = brought.filter((def) => jamAt(def.id) === undefined || out.includes(def)).length;
   const rest = line.filter((def) => !brought.includes(def)).sort((a, b) => Number(b.id === input.alone) - Number(a.id === input.alone));
-  const places = company ? Math.max(0, company.most - brought.length - Number(input.alone !== undefined && !line.some(({ id }) => id === input.alone))) : rest.length;
+  const places = company ? Math.max(0, company.most - counted - Number(input.alone !== undefined && !line.some(({ id }) => id === input.alone))) : rest.length;
   // who has one scene only is placed first, so that the others leave it room; the next in line comes for one who finds none
   rest.slice(0, places).sort((a, b) => Number(b.scenes?.length === 1) - Number(a.scenes?.length === 1)).forEach(place);
   for (const def of rest.slice(places)) if (scenes.size < brought.length + places) place(def);
@@ -220,9 +222,10 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const scene = scenes.get(id);
     return [id, { where: scene === undefined ? { at: 'away' } : { at: 'scene', scene, place: scene }, phase: 'present' }];
   }));
+  const guestsOf = (jam: Jam): JamHere => ({ ...jam, guests: jam.who.filter((id) => !out.some((def) => def.id === id)) });
   const partnerGuest = input.partner !== undefined && !out.some(({ id }) => id === input.partner!.id);
   const boat = teacherBoat(input.day, teacherDays(input.curriculum, input.day), rules);
-  return { day: input.day, characters, teacherBoat: boat, fire: fire && { ...fire, guests }, partnerGuest, headsUps: headsUps(characters, boat) };
+  return { day: input.day, characters, teacherBoat: boat, fire: fire && { ...fire, guests }, jams: jams.map(guestsOf), partnerGuest, headsUps: headsUps(characters, boat) };
 }
 
 /** The first time a character is seen, and every later day (A.8 `firstDay`, `lastDay`). */

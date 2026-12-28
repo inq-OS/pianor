@@ -1217,10 +1217,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.heard = null;
     if (heard && this.verdict(player, heard, log, statuses)) return;
     const now = this.now();
-    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined, lone: undefined } : this.moment;
-    const { characters: here, fire, lone }: Partial<CastToday> = cast ?? {};
+    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined, lone: undefined, jams: undefined } : this.moment;
+    const { characters: here, fire, lone, jams }: Partial<CastToday> = cast ?? {};
     const talk = roomTalk({
-      here, fire, lone, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
+      here, fire, lone, jams, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: DEFAULT_KIUR_RULES, presenceRules: DEFAULT_PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
       helper: this.helperNote(player, curriculum),

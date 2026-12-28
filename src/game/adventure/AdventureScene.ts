@@ -68,6 +68,7 @@ import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
+import { placesOfJam } from '../../core/island/jams';
 import { keptAlone, placeAlone } from '../../core/island/stormEvening';
 import { COMPANY_RULES, type PlayedNotes } from '../../core/island/company';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
@@ -1694,11 +1695,11 @@ export class AdventureScene extends PixelScene {
   /**
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
    * presence decides who is here today they stand for a power user (ft_Y_20) and with `?actors=1`.
-   * Each has its own place in the scene (`characterPlace`), round the fire on a jolly evening, and in the shelter alone in a storm. One who stands behind a way (the hut seen from the docks)
+   * Each has its own place in the scene (`characterPlace`), round the fire on a jolly evening, beside the others where friends meet to play, and in the shelter alone in a storm. One who stands behind a way (the hut seen from the docks)
    * is only looked at, as is one on its way out.
    */
   private characters(area: Rect, only: ReadonlySet<string>): void {
-    const leaving = this.walkers.leaving, { fire, lone } = this.castNow, called = new Map([...(fire ? placesByFire(fire, this.sceneData) : []), ...placeAlone(this.sceneData, this.castScene, lone)]);
+    const leaving = this.walkers.leaving, { fire, lone, jams } = this.castNow, jam = jams?.find(({ scene }) => scene === this.castScene), called = new Map([...(jam ? placesOfJam(jam, this.sceneData, (id) => CHARACTERS.get(id)?.places?.[this.sceneData.id]) : []), ...(fire ? placesByFire(fire, this.sceneData) : []), ...placeAlone(this.sceneData, this.castScene, lone)]);
     for (const own of CHARACTERS.values()) {
       const place = called.get(own.id) ?? characterPlace(own, this.sceneData, this.castScene), here = only.has(own.id);
       if (!place || !(here || leaving.includes(own.id))) continue;

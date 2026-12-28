@@ -1,4 +1,4 @@
-// Covers ft_1_14.AC10, ft_1_14.AC13, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32, ft_1_82.AC33, ft_1_82.AC35, ft_1_82.AC36, ft_1_82.AC37 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm, the evenings in a style, how much one plays and who is heard nearby), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_14.AC10, ft_1_14.AC13, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32, ft_1_82.AC33, ft_1_82.AC35, ft_1_82.AC36, ft_1_82.AC38, ft_1_82.AC39, ft_1_82.AC37 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm, the evenings in a style, how much one plays and who is heard nearby), ft_1_42.AC4 (the effects' setting).
 import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -20,6 +20,13 @@ const open = (page: Page, key: string, data: object = {}) => page.evaluate(([k, 
   for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
   window.__game.scene.start(k, d);
 }, [key, data] as const);
+
+/** The student and each of these characters know each other this well from playing together (ft_1_25.AC12). */
+const friends = (page: Page, levels: Readonly<Record<string, number>>) => page.evaluate((levels) => {
+  window.__game.registry.get('context').profiles.profile.playedWith = Object.fromEntries(Object.entries(levels).map(([id, level]) => [id, { points: level - 1, on: '1998-11-01', of: 10, right: 10, worth: 1 }]));
+}, levels);
+const EVERYBODY = ['fisherman', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician', 'puuvaim', 'traveller'];
+const allAt = (level: number) => Object.fromEntries(EVERYBODY.map((id) => [id, level]));
 
 test.describe('place sounds (ft_1_40)', () => {
   test('ft_1_40.AC1 the room plays its stove, the knoll its wind, waves and embers, the docks a nearer sea, and the settings book keeps the knoll sounds', async ({ page }) => {
@@ -140,6 +147,7 @@ test.describe('place sounds (ft_1_40)', () => {
       // enough practice that everybody may be met
       profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } });
     });
+    await friends(page, allAt(5));
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
     await waitForScene(page, 'profile');
     await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
@@ -168,6 +176,7 @@ test.describe('place sounds (ft_1_40)', () => {
 
   test('ft_1_14.AC10 ft_1_40.AC7 ft_1_82.AC30 on a rainy evening it rains over the docks and on the roof of the hut, where the traveler plays a ballad', async ({ page }) => {
     const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=0&weather=rain');
+    await friends(page, { traveller: 3 });
     const sheets = (key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { root: { list: { name: string }[] } }).root.list.map(({ name }) => name).filter((name) => name.startsWith('rain:')), key);
     const set = () => page.evaluate(() => window.__game.registry.get('context').audio.ambience.set as { rain: number; rainIndoors: number });
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
@@ -252,6 +261,7 @@ test.describe('place sounds (ft_1_40)', () => {
 
   test('ft_1_82.AC30 ft_1_82.AC32 on a stormy evening the traveler plays a ballad alone in the docks\' hut, on and on as the student walks up to it', async ({ page }) => {
     const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=3');
+    await friends(page, { traveller: 3 });
     await knowTraveler(page, '1998-11-25');
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
     await waitForScene(page, 'profile');
@@ -317,6 +327,7 @@ test.describe('place sounds (ft_1_40)', () => {
 
   test('ft_1_82.AC33 on a calm evening the traveler plays a rumba alone in the hut and tells its name', async ({ page }) => {
     const errors = await openGame(page, '?sky=dusk&now=1998-12-07T12:00:00&wind=0');
+    await friends(page, { traveller: 3 });
     await knowTraveler(page, '1998-12-06');
     await walk(page, ['keriMap', 'The jetty', 'docks'], ['docks', 'The thatched hut', 'docks-hut'], ['docks-hut', 'Inside the hut', 'docks-hut-inside']);
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null), { timeout: 30_000 }).toBe('traveler-rumba');
@@ -340,6 +351,7 @@ test.describe('place sounds (ft_1_40)', () => {
         const known = ['accordionist', 'fisherman'].flatMap((who) => [`met-${who}`, `known-${who}`]);
         await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: known, band: { musicians: {}, evenings: { fisherman: { on: '1998-11-20', playedOn: '1998-11-20' } } } });
       });
+      await friends(page, { traveller: 5, [partner]: 5 });
       await walk(page, ['keriMap', way, scene]);
       await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(expect.arrayContaining([partner, 'traveller']));
       expect(await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { walkers: { stance(id: string): { seat?: string } | null } }).walkers.stance('traveller')?.seat, scene)).toBeDefined();
@@ -349,8 +361,37 @@ test.describe('place sounds (ft_1_40)', () => {
     });
   }
 
+  test('ft_1_82.AC38 ft_1_82.AC39 friends of a high level have met somewhere on any day, and play together there, each on a place of its own', async ({ page }) => {
+    const errors = await openGame(page, `?sky=${process.env.JAM_SKY ?? 'day'}&now=${process.env.JAM_DAY ?? '1998-11-24'}T12:00:00&wind=1`);
+    await page.evaluate(() => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } });
+    });
+    await friends(page, allAt(11));
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    const jam = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { cast: { jams?: { scene: string; who: string[] }[] } | null }).cast?.jams?.[0] ?? null);
+    await expect.poll(jam).not.toBeNull();
+    const { scene, who } = (await jam())!, way = { knoll: 'Grassy knoll', docks: 'The jetty', plaza: 'Village plaza', crossroads: 'Crossroads' }[scene]!;
+    expect(who.length).toBeGreaterThanOrEqual(3);
+    for (const [from, press, to] of [['profile', 'Door', 'keriMap'], ['keriMap', way, scene]] as const) {
+      await expect.poll(() => sceneButton(page, from, press)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, from, await sceneButton(page, from, press));
+      await waitForScene(page, to);
+    }
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(expect.arrayContaining(who));
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null), { timeout: 30_000 }).toMatch(/^jam-/);
+    await page.waitForTimeout(process.env.SHOT_DIR ? 4000 : 0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/jam-${scene}.png` });
+    const at = await page.evaluate(([key, ids]) => { const { walkers } = window.__game.scene.getScene(key) as unknown as { walkers: { stance(id: string): { x: number; y: number } | null } }; return ids.map((id) => { const s = walkers.stance(id); return s && `${s.x},${s.y}`; }); }, [scene, who] as const);
+    expect(new Set(at).size).toBe(who.length);
+    expect(at).not.toContain(null);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_82.AC35 a rainy evening in the hut may begin with a slow bossa', async ({ page }) => {
     const errors = await openGame(page, '?sky=dusk&now=1998-12-05T12:00:00&wind=0&weather=rain');
+    await friends(page, { traveller: 3 });
     await walk(page, ['keriMap', 'The jetty', 'docks'], ['docks', 'The thatched hut', 'docks-hut']);
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null), { timeout: 30_000 }).toBe('traveler-bossa');
     expectNoErrors(errors);
@@ -359,6 +400,7 @@ test.describe('place sounds (ft_1_40)', () => {
   test('ft_1_82.AC28 where everybody is shown the three of the evening still sit round the fire', async ({ page }) => {
     const errors = await openGame(page, '?actors=1&sky=dusk&now=1998-11-26T12:00:00&wind=1');
     await page.evaluate(() => { window.__game.registry.get('context').profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } }); });
+    await friends(page, allAt(5));
     // a new outing, settled with that practice
     await open(page, 'profile');
     await waitForScene(page, 'profile');
