@@ -42,6 +42,7 @@ import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/
 import { bothWithOwn, playsBoth } from './band/bothWithOwn';
 import { ownChordNames } from './band/ownChordNames';
 import { loadBand, playUnder } from './band/songBandUnder';
+import { ClickAfterHold } from './practice/clickAfterHold';
 import { VISITOR_BOX, VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -573,6 +574,7 @@ export class PracticeScene extends PixelScene {
   /** The run after one with note names: the names button shows a lock a while when pressed (ft_1_32.AC3, d312). */
   private namesLocked = false;
   private metronomeOn = false;
+  private readonly afterHold = new ClickAfterHold();
   /** The music has led into the piece's key, and nothing else has sounded since. */
   private ledIn = false;
   /** The song's band while it plays under the student (ft_1_81 rule 16), and whether it has this lap's notes. */
@@ -2280,6 +2282,9 @@ export class PracticeScene extends PixelScene {
 
   /** What the student hears the time from while the clock runs: the click, or the song's band after a counted bar (ft_1_81 rule 16). */
   private keepTime(transport: Transport, now: number): void {
+    // a fermata stops the click, and the student's next note brings it back (core_09.AC113)
+    const again = this.afterHold.update(transport, now);
+    if (again && this.metronomeOn && this.clickOn && !(this.learn instanceof PerformanceSession)) contextOf(this).audio.metronome.start(again);
     // the band comes in with the first bar, or at once where the student switches it on while playing
     if (this.bandOn && !this.bandLaid) this.bandUnder(transport);
     if (this.metronomeOn || !(this.clickOn || (this.bandOn && transport.countIn(now)))) return;

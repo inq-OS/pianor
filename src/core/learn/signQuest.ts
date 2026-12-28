@@ -1,5 +1,5 @@
 import type { Chart, ChartNote } from '../chart';
-import { tickToMs } from '../chart';
+import { playedMs } from '../chart';
 import { keyAlters, keyAt } from '../chart/key';
 import { spellingToMidi, STEPS, type Step } from '../chart/pitch';
 import { sliceChart } from '../chart/section';
@@ -222,7 +222,7 @@ export function octaveUp({ written, wrong }: Pick<SignRound, 'written' | 'wrong'
 
 /** When the first note that shows a wrong letter starts to sound, in ms from the start of the round. */
 export function signHeardMs({ written, wrong }: Pick<SignRound, 'written' | 'wrong'>): number {
-  return tickToMs(written.tempoMap, written.notes[wrong[0]!.note]!.tick, written.ppq);
+  return playedMs(written, written.notes[wrong[0]!.note]!.tick);
 }
 
 /**
