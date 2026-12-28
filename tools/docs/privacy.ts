@@ -58,8 +58,10 @@ const HASH_COMMENTS = /\.(py|ps1|sh|ya?ml|toml|ini|cfg)$|(?:^|\/)\.(?:gitignore|
 /** Read whole, as prose: plain text, tunes, pictures and scores drawn as text, and files with no known extension. */
 const DATA = /\.(txt|abc|svg|xml|musicxml|csv)$/;
 const ABC_TUNE = /\.abc$/;
-/** A line of notes in an ABC file: not a field (`T: ...`) and with no comment. */
-const TUNE_LINE = /^(?![A-Za-z]:)[^%]*$/;
+/** A row of notes with their lengths, such as `d2d2cBAB`, which reads like a commit. */
+const NOTES = /^(?:[a-g]\d?)+$/i;
+/** The notes of a line of an ABC file, without its comment and texts; a field (`T: ...`) has none. */
+const notesOf = (line: string): string => (/^[a-z]:/i.test(line) ? '' : line.replace(/%.*/, '').replace(/"[^"]*"/g, ' '));
 const JSON_FILE = /\.jsonc?$/;
 /** In JSON only free-text fields are prose for every rule; every other string value is read for quotes and ages. */
 const JSON_PROSE = /"(?:note|notes|what|comment|comments|description|why|about|summary|todo|\/\/)"\s*:\s*"((?:\\.|[^"\\])*)"/g;
@@ -280,8 +282,7 @@ export function checkText(file: string, text: string, words: string[], generic =
       if (re === HISTORY_REF && !named) continue;
       for (const m of block.text.matchAll(new RegExp(re.source, `${re.flags}g`))) {
         const line = lineAt(block, m.index);
-        // Eight notes of a tune read like a commit: `d2d2cBAB`.
-        if (re === HISTORY_REF && ABC_TUNE.test(file) && TUNE_LINE.test(text.split('\n')[line - 1] ?? '')) continue;
+        if (re === HISTORY_REF && ABC_TUNE.test(file) && NOTES.test(m[0]) && notesOf(text.split('\n')[line - 1] ?? '').includes(m[0])) continue;
         push(line, message);
       }
     }
