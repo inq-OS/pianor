@@ -33,7 +33,7 @@ const NEAR_SLEEVE: readonly Point[] = [[316, 352], [325, 361], [332, 374], [335,
 const NEAR_SIDE = NEAR_SLEEVE.slice(6, 10);
 const FAR_SLEEVE: readonly Point[] = [[422, 393], [430, 405], [434, 422], [433, 440], [427, 451], [418, 456], [409, 462], [401, 474], [393, 488], [384, 470], [370, 430], [346, 392], [350, 378], [362, 384], [380, 391], [400, 391]];
 const BODICE: readonly Point[] = [[283, 392], [294, 386], [301, 400], [317, 420], [341, 437], [357, 421], [368, 402], [374, 388], [388, 398], [396, 440], [393, 480], [390, 516], [366, 504], [338, 500], [308, 503], [281, 516], [277, 470], [273, 430]];
-const ROBE: readonly Point[] = [[281, 512], [308, 502], [338, 498], [366, 502], [391, 512], [398, 550], [410, 600], [425, 650], [444, 712], [244, 712], [259, 650], [270, 600], [277, 550]];
+const ROBE: readonly Point[] = [[281, 512], [308, 502], [338, 498], [366, 502], [391, 512], [395, 550], [400, 600], [406, 650], [415, 712], [265, 712], [274, 650], [280, 600], [282, 550]];
 /** How deep each fold is cut, from her near side to her far side: a few troughs, the rest faint. */
 const BODICE_FOLDS = [0.9, 0.5, 1.7, 0.6, 0.9, 0.55, 1.8, 0.6, 0.9, 0.5] as const, ROBE_FOLDS = [0.8, 2.5, 0.6, 0.9, 2.9, 0.6, 0.95, 2.4, 0.7, 1.7] as const;
 function clothes(b: Block): { all: Set<number>; bodice: number } {
@@ -42,7 +42,7 @@ function clothes(b: Block): { all: Set<number>; bodice: number } {
   // the folds run from both shoulders to the rope; under her breast the cloth falls into shade
   const from = [[288, 392], [296, 396], [303, 406], [311, 418], [322, 428], [336, 438], [352, 430], [362, 416], [369, 404], [380, 398]] as const, to = [288, 298, 308, 318, 328, 339, 350, 361, 371, 381] as const;
   cloth(b, BODICE, from.map(([x, y], k) => ({ at: [[x, y], [x + (to[k]! - x) * 0.2 + (k < 5 ? -5 : 5), y + (502 - y) * 0.34], [x + (to[k]! - x) * 0.7, y + (502 - y) * 0.72], [to[k]!, 502]] as Point[], deep: BODICE_FOLDS[k]! })), 0.6, part, { shade: [[308, 446, 24, 22, 0.24], [374, 446, 18, 22, 0.2], [310, 476, 28, 9, -0.34], [374, 476, 20, 9, -0.34]] });
-  const robe = ++b.parts, tops = [290, 301, 312, 322, 333, 345, 356, 367, 378, 386], ends = [257, 279, 300, 318, 338, 360, 381, 400, 420, 436];
+  const robe = ++b.parts, tops = [290, 301, 312, 322, 333, 345, 356, 367, 378, 386], ends = [276, 292, 307, 321, 337, 354, 370, 384, 397, 408];
   cloth(b, ROBE, tops.map((x, k) => { const e = ends[k]!, begins = 506 + 40 * hash2(k, 1, 323) * (k % 2); return { at: [[x, begins], [x + (e - x) * 0.22 + 3 * (hash2(k, 2, 323) - 0.5), 560], [x + (e - x) * 0.55 + 6 * (hash2(k, 3, 323) - 0.5), 624], [e, 706]] as Point[], deep: ROBE_FOLDS[k]! }; }), 0.62, robe, { shade: [[338, 508, 60, 9, -0.3]] });
   return { all: new Set([sleeves, part, robe]), bodice: part };
 }

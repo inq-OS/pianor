@@ -2,7 +2,7 @@ import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { Build, dot, type V3 } from '../paint/stage.ts';
 import { cragAt, reliefAt, type Crag } from './pierCrag.ts';
-import { TRY, tryAt, tryRelief } from './pierCragTry.ts';
+import { ledgeAt, TRY, tryAt, tryRelief } from './pierCragTry.ts';
 import { LOW, MADE, STATUE, SUN } from './pierShape.ts';
 import { corner, DEG } from './plazaBuild.ts';
 
@@ -34,8 +34,10 @@ function outAt(a: number, y: number): { face: number; r: number } {
   return { face, r };
 }
 /** How far out the stone reaches that was carved toward her: wide at the foot, drawn in more and more quickly, then steep up to her robe; at her back, under the pier, the rock was left as it was. */
-const WAIST: readonly (readonly [number, number])[] = [[0, 4.45], [0.9, 4.3], [1.8, 3.8], [2.7, 3.08], [3.4, 2.56], [4, 2.2], [4.6, 1.94], [5.3, 1.66], [6.1, 1.4], [9, 1.3]];
-function drawnIn(a: number, y: number): number {
+const WAIST: readonly (readonly [number, number])[] = [[0, 4.45], [0.7, 4.2], [1.2, 3.55], [1.8, 2.75], [2.4, 2.2], [3, 1.9], [3.8, 1.68], [4.6, 1.53], [5.3, 1.4], [6.1, 1.24], [9, 1.2]];
+function drawnIn(a: number, high: number): number {
+  // low down the outline goes in steps
+  const [px, py] = paper(a, high), l = ledgeAt(px, py), up = l.foot + l.high * (l.over < 0.7 ? 0.32 * l.over : 0.224 + 0.776 * ((l.over - 0.7) / 0.3)), y = high + (up - high) * 0.85 * clamp01((2.9 - high) / 0.8);
   const i = Math.max(1, WAIST.findIndex(([h]) => h >= y)), [h0, r0] = WAIST[i - 1]!, [h1, r1] = WAIST[i]!, off = Math.abs(((((a / DEG - SEAM) % 360) + 540) % 360) - 180), back = clamp01((46 - off) / 20) * clamp01((3.4 - y) / 0.8), slim = r0 + ((r1 - r0) * (y - h0)) / (h1 - h0), was = outAt(a, y).r;
   return Math.max(was * back + slim * (1 - back), 0.2) + 0.22 * (was - 4.2) * clamp01((2.4 - y) / 2);
 }
@@ -55,7 +57,7 @@ const LIGHT: readonly number[] = FACES.map(({ n }, i) => { const sun = dot(n, SU
 /** The boulder as triangles; `u` is the turn, `v` the height. */
 export function layRock(b: Build): void {
   const part = b.part(), around = TRY ? 960 : 420, up = TRY ? 220 : 100, [x0, z0] = STATUE;
-  const c = (i: number, j: number): ReturnType<typeof corner> => { const a = (i / around) * 2 * Math.PI + SEAM * DEG, y = 0.2 + ((TOP - 0.2) * j) / up, r = Math.max(0.2, skin(a, y)); const lean = TRY ? 0.46 * clamp01((y - 1.2) / 3) : 0; return corner([x0 + r * Math.cos(a) + 0.643 * lean, y, z0 + r * Math.sin(a) + 0.766 * lean], a, y, FACES[outAt(a, y).face]!.n); };
+  const c = (i: number, j: number): ReturnType<typeof corner> => { const a = (i / around) * 2 * Math.PI + SEAM * DEG, y = 0.2 + ((TOP - 0.2) * j) / up, r = Math.max(0.2, skin(a, y)); const lean = TRY ? 0.46 * clamp01((y - 0.8) / 2.6) : 0; return corner([x0 + r * Math.cos(a) + 0.643 * lean, y, z0 + r * Math.sin(a) + 0.766 * lean], a, y, FACES[outAt(a, y).face]!.n); };
   for (let i = 0; i < around; i++) for (let j = 0; j < up; j++) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.rock, part);
 }
 

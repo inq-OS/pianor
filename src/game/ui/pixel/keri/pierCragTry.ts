@@ -27,7 +27,7 @@ function foldsAt(high: number): Fold[] {
     for (const n of [1, 2]) {
       const next = GREAT[k + 1];
       if (next === undefined) continue;
-      const begins = (n === 1 ? 4.7 : 3.5) - 1.1 * hash2(k, n, 730), t = clamp01((begins - high) / 1.9), way = (n === 1 ? 0.42 : 0.72) + 0.14 * (hash2(k, n, 731) - 0.5), from = n === 1 ? 0 : 1;
+      const begins = (n === 1 ? 3.7 : 2.9) - 0.9 * hash2(k, n, 730), t = clamp01((begins - high) / 1.7), way = (n === 1 ? 0.42 : 0.72) + 0.14 * (hash2(k, n, 731) - 0.5), from = n === 1 ? 0 : 1;
       if (t > 0.02) all.push({ x: x + (next - turn) * DEGREE * (from + (way - from) * t * (2 - t)), id: 3 * k + n });
     }
   });
@@ -46,7 +46,7 @@ function between(x: number, y: number): { k: number; next: number; a: number; b:
 interface SlabA { col: number; next: number; slab: number; a: number; b: number; top: number; foot: number; joint: number; u: number; v: number; t: number }
 function liesA(x: number, y: number, dip: number): SlabA {
   const u = x + 12 * (noise2(x / 80, y / 60, 610) - 0.5) + 3 * (noise2(x / 9, y / 9, 611) - 0.5);
-  const { k: col, next, a, b } = between(u, y), t = a / (a + b), wide = a + b;
+  const { k: col, a, b } = row(u + 0.14 * y + 2000, 74, 1, 1.2), next = col + 1, t = a / (a + b), wide = a + b;
   const low = 0.25 + 0.5 * hash2(col, 8, 612), sag = (0.02 + 0.15 * hash2(col, 3, 612)) * wide * (t < low ? t / low : (1 - t) / (1 - low)), tilt = 0.32 * (hash2(col, 4, 613) - 0.62) * (a - wide / 2);
   const v = y + 0.8 * dip - sag + tilt + 3 * (noise2(x / 9, y / 9, 614) - 0.5) + 37 * hash2(col, 5, 615) + 900;
   const { k: slab, a: top, b: foot } = row(v, 34, col + 40, 1.35);
@@ -118,7 +118,7 @@ function reliefB(x: number, y: number): number {
 // ---------- the whole base carved: folds near her, coarser cuts further down, the rock itself at the foot
 const HIGH = 6.5, PX = 46.8;
 /** How finely the mason worked at a height in the paper's pixels: 1 near her, 0 at the foot. */
-const finish = (y: number): number => clamp01((HIGH - y / PX - 0.5) / 3.6);
+const finish = (y: number): number => clamp01((HIGH - y / PX - 0.6) / 2.7);
 /** One flat cut: its own number, and how far in from its edge a place lies. */
 function cutAt(u: number, v: number, wide: number, high: number): { own: number; edge: number; fall: number } {
   const p = u / wide + 0.45 * (v / high), q = v / high - 0.38 * (u / wide), i0 = Math.floor(p), j0 = Math.floor(q);
@@ -131,8 +131,8 @@ function cutAt(u: number, v: number, wide: number, high: number): { own: number;
 }
 export const TRY = process.env['CRAG'] ?? 'A';
 interface Column { col: number; next: number; a: number; b: number; u: number; v: number }
-function columnAt(x: number, y: number, dip: number): Column {
-  if (TRY === 'A') { const p = liesA(x, y, dip); return { col: p.col, next: p.next, a: p.a, b: p.b, u: p.u, v: p.v }; }
+function columnAt(x: number, y: number): Column {
+  if (TRY === 'A') { const u = x + 12 * (noise2(x / 80, y / 60, 610) - 0.5) + 3 * (noise2(x / 9, y / 9, 611) - 0.5), { k: col, next, a, b } = between(u, y); return { col, next, a, b, u, v: y + 900 }; }
   const p = liesB(x, y); return { col: p.rib, next: p.rib + 1, a: p.a, b: p.b, u: p.u, v: y + 900 };
 }
 /** The marks of the tool on carved stone, as lighter or darker: hardly to be seen near her (`fine` 1), long hard gouges where the stone was only blocked out (near 0). They lie side by side in patches, each patch its own way. */
@@ -142,14 +142,24 @@ export function tooth(x: number, y: number, fine: number): number {
   if (hash2(Math.floor(s), Math.floor(at), 713) < lerp(0.62, 0.22, rough) || at - Math.floor(at) > 0.86) return 0;
   return line < 0.36 ? -lerp(0.05, 0.25, rough ** 1.3) : line < 0.68 ? lerp(0.03, 0.13, rough ** 1.3) : 0;
 }
+/** The rock at her feet goes down in broken ledges: how far a place lies over the foot of its own ledge (0 to 1), and how high that foot is, in metres. */
+export function ledgeAt(x: number, y: number): { over: number; foot: number; high: number } {
+  const { k } = row(x + 0.2 * y + 7 * (noise2(x / 9, y / 9, 750) - 0.5) + 3000, 58, 11, 1.2), high = 0.44 + 0.3 * hash2(k, 1, 751), at = (HIGH - y / PX + 0.7 * hash2(k, 2, 752) + 0.05 * (noise2(x / 5, 2, 753) - 0.5)) / high, n = Math.floor(at);
+  return { over: at - n, foot: n * high - 0.7 * hash2(k, 2, 752), high };
+}
 interface Worked { done: number; fold: number; own: number; edge: number; fall: number; g: number }
 /** Whether the chisel took a place at all (`done` over 0), how far its folds are brought out there, and the cut it lies in. */
 function worked(x: number, y: number, c: Column): Worked {
   const g = finish(y), cut = cutAt(x + 3 * (noise2(x / 7, y / 7, 720) - 0.5), y + 5 * (noise2(x / 6, y / 6, 721) - 0.5), 40, 32), reach = 0.5 * (hash2(c.col, 1, 722) - 0.5);
-  return { ...cut, g, done: g + 0.26 * (cut.own - 0.5) + 0.8 * reach - 0.27, fold: clamp01((g + 0.16 * (cut.own - 0.5) + 0.7 * reach - 0.26) / 0.5) };
+  return { ...cut, g, done: g + 0.26 * (cut.own - 0.5) + 0.8 * reach - 0.27, fold: clamp01((HIGH - y / PX + 0.5 * (cut.own - 0.5) + 1.2 * reach - 1.9) / 0.7) };
+}
+/** How a ledge takes the light: its worn top is pale, a dark line lies in the corner behind it. */
+function stepped(x: number, y: number): number {
+  const { over } = ledgeAt(x, y);
+  return over > 0.8 ? 0.2 : over > 0.7 ? 0.06 : over < 0.06 ? -0.34 : over < 0.2 ? -0.1 : 0;
 }
 export function tryAt(x: number, y: number, dip: number, light: Light, side: number): Crag {
-  const c = columnAt(x, y, dip), w = worked(x, y, c), { g } = w;
+  const c = columnAt(x, y), w = worked(x, y, c), { g } = w;
   if (w.done < 0) { const q = TRY === 'A' ? paintA(x, y, dip, light) : paintB(x, y, dip, light, side); return w.edge < 1.4 && w.done > -0.12 ? { stone: q.stone, tone: w.fall < 0 ? 0.1 : q.tone + 0.14 } : q; }
   const wide = c.a + c.b, seen = 0.6 * light(x + (c.b - c.a) / 2, y) + 0.4 * light(x, y), sunny = clamp01((seen - 0.36) / 0.16), t = (side > 0 ? c.b : c.a) / wide;
   const wash = noise2(x / 24, y / 40, 713), base = lerp(0.38, 0.72, sunny) + (wash > 0.62 ? 0.05 : wash < 0.36 ? -0.05 : 0);
@@ -164,7 +174,7 @@ export function tryAt(x: number, y: number, dip: number, light: Light, side: num
   const bed = row(y + 0.8 * dip + 9 * (noise2(x / 50, 3, 740) - 0.5) + 3 * (noise2(x / 8, 5, 741) - 0.5) + 900, 47, 9, 1.1), runs = noise2(x / 60, bed.k * 3.1, 742) > 0.42 + 0.3 * g, chip = runs && bed.a < 9 * noise2(x / 6, bed.k, 743) - 3.4;
   if (runs && bed.a < 1.1) return { stone: 'crag', tone: 0.1 };
   const flaw = chip ? -0.22 : runs && bed.a < 2.4 ? 0.14 : 0;
-  const cloth = drape + near + 0.06 * (w.own - 0.5), tone = Math.max(0.07, base + lerp(flat, cloth, w.fold ** 0.8) + stroke + flaw);
+  const cloth = drape + near + 0.06 * (w.own - 0.5), tone = Math.max(0.07, base + lerp(flat + stepped(x, y), cloth, w.fold ** 0.8) + stroke + flaw);
   return inked(x, y, tone, g);
 }
 /** The grey a tone of the carved stone is laid in. */
@@ -176,7 +186,7 @@ function inked(x: number, y: number, tone: number, g: number): Crag {
   return { stone: tone < 0.5 && cool < 0.2 && fleck > 0.5 ? 'violet' : 'crag', tone };
 }
 export function tryRelief(x: number, y: number, dip: number): number {
-  const c = columnAt(x, y, dip), w = worked(x, y, c), t = c.a / (c.a + c.b), fold = 0.19 * (1 - (2 * t - 1) ** 2) - 0.1;
+  const c = columnAt(x, y), w = worked(x, y, c), t = c.a / (c.a + c.b), fold = 0.19 * (1 - (2 * t - 1) ** 2) - 0.1;
   const rough = (TRY === 'A' ? 0.12 * reliefA(x, y, dip) : 0.2 * reliefB(x, y)) + 0.07;
   return w.done < 0 ? rough * clamp01(0.4 + w.edge / 5) : lerp(0.12 * (w.own - 0.5) - 0.02, fold, w.fold);
 }

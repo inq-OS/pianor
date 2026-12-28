@@ -21,7 +21,7 @@ describe('the walk round the lower platform', () => {
 
   it('keeps her rock in the middle all the way round, on the stones of the platform', () => {
     for (const [k, p] of pictures.entries()) {
-      expect(share(p, CRAG_COLOURS, [240, 5, 400, 150]), `rock at ${turns[k]}`).toBeGreaterThan(0.97);
+      expect(share(p, CRAG_COLOURS, [270, 5, 372, 130]), `rock at ${turns[k]}`).toBeGreaterThan(0.97);
       if (k) expect(share(p, [...CRAG_COLOURS, ...F.bush, ...F.iron, ...F.rust], [200, 300, 440, 340]), `platform at ${turns[k]}`).toBeGreaterThan(0.8);
     }
   });

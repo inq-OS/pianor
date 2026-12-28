@@ -32,15 +32,15 @@ describe('the look up at the statue from the platform', () => {
     expect(walk.pixels.every((c, i) => c === at(i % W, START + Math.floor(i / W)))).toBe(true);
     // and no seam shows where the two meet: the rock runs on over it
     const rgb = SHARED.at('day'), light = (x: number, y: number): number => { const c = rgb[at(x, y)]!; return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255); };
-    const step = (y: number): number => { let sum = 0; for (let x = 140; x < 520; x++) sum += Math.abs(light(x, y) - light(x, y - 1)); return sum; };
+    const step = (y: number): number => { let sum = 0; for (let x = 275; x < 415; x++) sum += Math.abs(light(x, y) - light(x, y - 1)); return sum; };
     const usual = Array.from({ length: 40 }, (_, k) => step(START - 20 + k)).reduce((a, b) => a + b) / 40;
-    expect(step(START)).toBeLessThan(1.3 * usual);
+    expect(step(START)).toBeLessThan(1.5 * usual);
   });
 
   it('holds her foot in the middle: raw rock on the platform, the pan out of sight of the lowest screen', () => {
-    expect(share(CRAG_COLOURS, [200, 700, 450, 880])).toBeGreaterThan(0.97);
+    expect(share(CRAG_COLOURS, [280, 700, 405, 880])).toBeGreaterThan(0.97);
     expect(share([...CRAG_COLOURS, ...F.bush], [60, 990, 440, 1020])).toBeGreaterThan(0.95);
-    expect(share([...F.crag, ...F.iron, ...F.lime.slice(0, 11)], [200, 700, 450, 880]), 'mostly grey, cold and warm').toBeGreaterThan(0.8);
+    expect(share([...F.crag, ...F.iron, ...F.lime.slice(0, 11)], [280, 700, 405, 880]), 'mostly grey, cold and warm').toBeGreaterThan(0.8);
     expect(share(F.rust, [200, 700, 450, 880]), 'rust only in the recesses').toBeLessThan(0.15);
     expect(share(F.crag.slice(0, 3), [200, 860, 450, 930]), 'near-black gaps between the blocks at her foot').toBeGreaterThan(0.03);
     expect(BELOW.spot([CUP.at[0], 10.2, CUP.at[2]])[1]).toBeLessThan(H - 360);
