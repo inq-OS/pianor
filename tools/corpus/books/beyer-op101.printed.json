@@ -1,0 +1,14 @@
+[
+  {"number": 46, "bar": 16, "hand": "RH", "printed": "C5/960~ C5/240 C5/240 D5/240 E5/240"},
+  {"number": 46, "bar": 16, "hand": "LH", "printed": "C4/240 E4/240 G4/240 E4/240 C4/240"},
+  {"number": 48, "bar": 1, "hand": "RH", "printed": "E5/480~ E5/240 D5/240 C5/480"},
+  {"number": 48, "bar": 5, "hand": "RH", "printed": "E5/480~ E5/240 D5/240 C5/480"},
+  {"number": 48, "bar": 16, "hand": "RH", "printed": "C5/1440"},
+  {"number": 48, "bar": 16, "hand": "LH", "printed": "C4/480 E4/480 G4/480"},
+  {"number": 51, "part": 2, "bar": 8, "hand": "RH", "printed": "B4/240 C5/240 D5/240 B4/240 C5/960"},
+  {"number": 51, "part": 2, "bar": 8, "hand": "LH", "printed": "G4/960 E4/240 D4/240 C4/240 G4/240"},
+  {"number": 52, "bar": 16, "hand": "RH", "printed": "C5/480 E5/240 C5/480"},
+  {"number": 52, "bar": 16, "hand": "LH", "printed": "C4/240 E4/240 G4/240 C4/240 E4/240 G4/240"},
+  {"number": 57, "bar": 3, "hand": "RH", "fingers": true, "printed": "G4/240(1) C5/240(3) E5/480(5) C5/480(3)"},
+  {"number": 67, "bar": 15, "hand": "LH", "printed": "C4/960~"}
+]

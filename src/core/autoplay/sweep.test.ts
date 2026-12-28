@@ -68,6 +68,11 @@ describe('the sweep (ft_1_57 rule 9)', () => {
     expect(strays.findings.some((f) => f.kind === 'stray' && f.grades.includes(1))).toBe(true);
   });
 
+  it('ft_1_57.AC8 plays on after a fermata when the player let its next note slip, as the clock waits there for a key (core_09.AC113)', () => {
+    const held = littleSteps.map(({ id, chart }) => ({ id, chart: { ...chart, notes: chart.notes.map((n, i) => (i % 4 === 1 ? { ...n, articulations: ['fermata' as const] } : n)) } }));
+    expect(sweep(held, { runs: 20, seed: 1, modes: ['tempo'] }).findings.filter((f) => f.kind === 'stall')).toEqual([]);
+  });
+
   it('ft_1_57.AC8 flags XP that does not rise with the grade; a pass graded 0 earns none and one graded above 0 earns some', () => {
     // rules that grade every finished pass as if no note was right: every grade earns the same nothing
     const graceless = (chart: Chart, transport: Transport | null): PlayMode => {

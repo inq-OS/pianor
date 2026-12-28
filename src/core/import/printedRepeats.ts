@@ -47,7 +47,12 @@ export function withPrintedRepeats(chart: Chart, text: string): PrintedRepeats {
     if (before && (s.from < before.to || (before.second && s.from <= before.second.to))) return no(`the repeats "${before.text}" and "${s.text}" overlap`);
   }
   // a repeat from the pick-up ends as long before a bar line, and so does one that starts in the bar another ends in
-  const insideBar = (s: Span, i: number) => s.from === 0 || spans[i - 1]?.to === s.from;
+  // (also where the number is written with the bar cut at the sign: a short bar, then the beats before the next bar line)
+  const short = (bar: number) => { const b = chart.bars[bar]!; return b.endTick - b.startTick < ticksPerBar(meterAt(chart.meterMap, b.startTick), chart.ppq); };
+  const insideBar = (s: Span, i: number) => {
+    const before = spans[i - 1]?.to;
+    return s.from === 0 || before === s.from || (before !== undefined && pickup > 0 && before + 1 === s.from && short(before) && short(s.from));
+  };
   if (spans.some(insideBar)) {
     if (pickup === 0) return no(`"${text}" repeats from inside a bar, but there is no pick-up to say where in it`);
     if (!spans.every(insideBar) || spans.some((s) => s.second)) return no(`"${text}" mixes repeats inside a bar with others`);
