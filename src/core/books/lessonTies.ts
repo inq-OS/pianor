@@ -49,7 +49,7 @@ export interface NumberTies {
 /** A second lesson must be worth at least so much here. AX-3 provisional. */
 const SECOND_AT_LEAST = 0.35;
 
-/** A lesson of the table's `early` is new only in so many first numbers of a book whose first number has nothing shorter than a quarter note: who plays the later ones, or another book, knows it. AX-3 provisional. */
+/** A lesson of the table's `early` is new only up to this number of a book whose first number has nothing shorter than a quarter note: who plays the later ones, or another book, knows it. AX-3 provisional. */
 const EARLY = 10;
 
 interface Candidate {
@@ -76,9 +76,9 @@ const onceEach = <T extends { readonly key: string }>(all: readonly T[]): T[] =>
 /**
  * The ties of a book's numbers, given in print order by their facts. A topic is new until a number leads to it, so the
  * many first things of a book's opening are spread over its first numbers, two at a time; then a number is tied by what
- * it has more of than the book's numbers do on the whole.
+ * it has more of than the book's numbers do on the whole. `printed`: the number each has in the print, as one in parts stands here more than once.
  */
-export function lessonTies(numbers: readonly ReadonlyMap<NumberFact, number>[], table: LessonTieTable): NumberTies[] {
+export function lessonTies(numbers: readonly ReadonlyMap<NumberFact, number>[], table: LessonTieTable, printed: readonly number[] = numbers.map((_, i) => i + 1)): NumberTies[] {
   const offers = numbers.map((facts) => candidatesOf(facts, table));
   const total = new Map<string, number>();
   for (const c of offers.flatMap((offer) => onceEach([...offer].sort((a, b) => b.share - a.share)))) total.set(c.key, (total.get(c.key) ?? 0) + c.share);
@@ -86,7 +86,7 @@ export function lessonTies(numbers: readonly ReadonlyMap<NumberFact, number>[], 
   const met = new Set<string>();
   const early = numbers[0]?.has('eighths') || numbers[0]?.has('sixteenths') ? 0 : EARLY;
   return offers.map((offer, place) => {
-    if (place === early) for (const topic of table.early) met.add(topic);
+    if (printed[place]! > early) for (const topic of table.early) met.add(topic);
     // each fact is valued first, then the best of each lesson kept: which one is best changes once the lesson was met
     const ranked = onceEach(offer
       .map((c) => ({ ...c, isNew: !met.has(c.key), value: met.has(c.key) ? c.again * c.share * (1 - usual(c.key)) : c.weight * (1 + c.share) }))

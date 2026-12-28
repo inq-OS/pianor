@@ -29,6 +29,8 @@ describe('the lessons of a book number (ft_1_59.AC16)', () => {
     const first = number({ fiveFingers: 1, handsTogether: 1 }), many = Array.from({ length: 11 }, () => first);
     expect(said([first, number({ octaves: 1 })])[1]).toContain('new A3');
     expect(said([...many, number({ octaves: 1, inversions: 0.5 })]).at(-1)).toEqual(['new G3']);
+    // parts of one number are one number
+    expect(lessonTies([...many, number({ octaves: 1 })], table, [1, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10]).at(-1)!.ties[0]).toMatchObject({ topic: 'A3', new: true });
     // a book that starts with eighth notes is no beginner's
     expect(said([number({ eighths: 0.2, octaves: 1, inversions: 0.5 })])).toEqual([['new G3']]);
   });
