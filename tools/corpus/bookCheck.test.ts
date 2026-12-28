@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
-import { BOOK_INDEX_FILE, approvalProblems, bookIndex, bookReport, checkBookNumber, findingLines, readBookIndex, type BookCheckContext } from './bookCheck';
+import { BOOK_INDEX_FILE, TORN_STEP, approvalProblems, bookIndex, bookReport, checkBookNumber, findingLines, readBookIndex, type BookCheckContext } from './bookCheck';
 import { listCorpus } from './corpus';
 import { noLimitsLevel } from './gameNumber';
 
@@ -47,6 +47,14 @@ describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
     const checked = checkBookNumber(number('t-02', (abc) => rhLine(abc, (l) => l.replace(/([cdefg])(\d?)(?=[ |])/g, "$1''$2"))), ctx);
     expect(checked.fit.octaves).toBe(-1);
     expect(checked.verdict).toBe('plays');
+  });
+
+  it('ft_1_59.AC1 a number whose notes stay put has no torn step, and one with a passage moved out of a run is told of it', () => {
+    expect(checkBookNumber(number('t-08'), ctx).warnings[TORN_STEP]).toBeUndefined();
+    // a number of the corpus with one torn step, checked anew
+    const torn = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE)).numbers.find((n) => n.warnings[TORN_STEP] !== undefined)!;
+    const piece = listCorpus(join(root, 'content/corpus')).find((p) => p.folder === torn.id)!;
+    expect(checkBookNumber(piece, ctx).warnings[TORN_STEP]).toBe(torn.warnings[TORN_STEP]);
   });
 
   it('ft_1_59.AC3 refuses a number whose printed fingers no hand can play, with the reason, never mending it', () => {
