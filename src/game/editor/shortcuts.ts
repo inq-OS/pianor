@@ -43,6 +43,13 @@ export const EDITOR_KEYS = {
   staff: key('KeyM', 'M'),
   shortTap: key('KeyU', 'U'),
   chord: key('KeyC', 'C'),
+  // what is picked: to the other hand, an eighth or (Shift) a beat earlier or later (ft_1_02g.AC7, AC8)
+  otherHand: key('KeyX', 'X'),
+  // Q and W: side by side on every keyboard, where the brackets are other letters on many
+  earlier: key('KeyQ', 'Q'),
+  later: key('KeyW', 'W'),
+  beatEarlier: key('KeyQ', '⇧Q', false, true),
+  beatLater: key('KeyW', '⇧W', false, true),
   // the photo behind the staff after a photo import (ft_Y_04 slice 4): shown or hidden, moved a bar back or on
   photo: key('KeyG', 'G'),
   photoBack: key('Comma', ','),
@@ -78,7 +85,7 @@ export function digitOf(code: string): number | null {
 export const VIM_WORDS: Readonly<Record<string, EditorKeyName>> = {
   play: 'listen', pl: 'listen', try: 'tryIt', re: 'rests', acc: 'accidentals', dyn: 'dynamics',
   rep: 'repeats', tap: 'shortTap', ph: 'photo', pb: 'photoBack', pn: 'photoOn', fix: 'nextFix', help: 'help', h: 'help',
-  e: 'exportFile', o: 'importFile', vim: 'vimKeys',
+  hand: 'otherHand', e: 'exportFile', o: 'importFile', vim: 'vimKeys',
 };
 
 /** The tool a `:` word names, or null. */
@@ -94,6 +101,7 @@ export function vimWordOf(word: string): EditorKeyName | null {
  */
 const VIM_LABELS: Readonly<Record<string, string>> = {
   P: ':pl', Y: ':try', I: ':time', R: ':re', A: '~', D: ':dyn', K: ':rep', U: ':tap', G: ':ph', ',': ':pb', '.': ':pn', B: ':fix', V: 'p',
+  X: ':hand', Q: ':earlier', W: ':later', '⇧Q': ':beatEarlier', '⇧W': ':beatLater',
 };
 
 export function vimLabelOf(label: string): string {

@@ -99,6 +99,21 @@ export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.noteBeside': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), line([pt(8.5, 2), pt(8.5, 7)], LINE, W, 'butt'), line([pt(6, 4.5), pt(11, 4.5)], LINE, W, 'butt')]),
   'tool.secondAbove': () => icon(11, 5, [ellipse(2.5, 3.5, 2, 1.05, { stroke: W, width: THIN }), head(7.6, 1.6, 2.3, 1.3)]),
   'tool.secondBelow': () => icon(11, 5, [head(2.6, 3.4, 2.3, 1.3), ellipse(7.6, 1.5, 2, 1.05, { stroke: W, width: THIN })]),
+  // every note alike picked: two equal heads in a dashed frame; the picked bars in the other hand: two staves, one full
+  'tool.pickAlike': () => icon(13, 8, [
+    ...([[0.5, 0.5, 1, 1], [12.5, 0.5, -1, 1], [0.5, 7.5, 1, -1], [12.5, 7.5, -1, -1]] as const).map(([x, y, sx, sy]) => line([pt(x + sx * 3, y), pt(x, y), pt(x, y + sy * 2)], THIN, W, 'butt')),
+    head(4.1, 4, 1.9, 1.3), head(8.9, 4, 1.9, 1.3),
+  ]),
+  'tool.pickHands': () => icon(13, 8, [polygon([pt(0, 0), pt(13, 0), pt(13, 3), pt(0, 3)], W), box(0, 5, 12, 7)]),
+  // what is picked moved: an eighth (one arrow head) or a beat (two) earlier or later; up and down for the other hand
+  'tool.moveEarlier': () => icon(9, 7, [line([pt(3, 3.5), pt(9, 3.5)], LINE, W, 'butt'), polygon([pt(0, 3.5), pt(4, 0), pt(4, 7)], W)]),
+  'tool.moveLater': () => icon(9, 7, [line([pt(0, 3.5), pt(6, 3.5)], LINE, W, 'butt'), polygon([pt(9, 3.5), pt(5, 0), pt(5, 7)], W)]),
+  'tool.beatEarlier': () => icon(11, 7, [line([pt(7, 3.5), pt(11, 3.5)], LINE, W, 'butt'), polygon([pt(0, 3.5), pt(4, 0), pt(4, 7)], W), polygon([pt(4.2, 3.5), pt(8.2, 0), pt(8.2, 7)], W)]),
+  'tool.beatLater': () => icon(11, 7, [line([pt(0, 3.5), pt(4, 3.5)], LINE, W, 'butt'), polygon([pt(11, 3.5), pt(7, 0), pt(7, 7)], W), polygon([pt(6.8, 3.5), pt(2.8, 0), pt(2.8, 7)], W)]),
+  'tool.otherHand': () => icon(9, 8, [
+    line([pt(2.5, 2), pt(2.5, 7)], LINE, W, 'butt'), polygon([pt(2.5, 0), pt(0, 3), pt(5, 3)], W),
+    line([pt(6.5, 1), pt(6.5, 6)], LINE, W, 'butt'), polygon([pt(6.5, 8), pt(4, 5), pt(9, 5)], W),
+  ]),
   // the key and the time from a bar on: a bar line, and after it a sharp or a 4 over a 4
   'tool.keyFrom': () => icon(9, 9, [
     line([pt(0.5, 0), pt(0.5, 9)], 1, W, 'butt'), line([pt(4.5, 1.2), pt(4.5, 8)], 0.8, W, 'butt'), line([pt(6.5, 1), pt(6.5, 7.8)], 0.8, W, 'butt'),
