@@ -39,7 +39,7 @@ type Put = (x: number, y: number, colour: number) => void;
 function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, lift: number, full = 1): number {
   const part = ++b.parts, on = (t: number): V3 => [elbow[0] + t * (wrist[0] - elbow[0]), elbow[1] + t * (wrist[1] - elbow[1]), elbow[2] + t * (wrist[2] - elbow[2])];
   // a healthy arm: fullest a third below the elbow, from there an even taper to the wrist, which is a little over half as thick
-  sculpt(b, BESIDE, melt(0.16, bar(wrist, on(0.72), 0.198 * full, 0.23 * full), bar(on(0.72), on(0.3), 0.23 * full, 0.31 * full), bar(on(0.3), elbow, 0.31 * full, 0.29 * full), bar(elbow, shoulder, 0.31 * full, 0.44 * full)), ALL, part, lift, 0.09);
+  sculpt(b, BESIDE, melt(0.16, bar(wrist, on(0.86), 0.235 * full, 0.205 * full), bar(on(0.86), on(0.72), 0.205 * full, 0.23 * full), bar(on(0.72), on(0.3), 0.23 * full, 0.31 * full), bar(on(0.3), elbow, 0.31 * full, 0.29 * full), bar(elbow, shoulder, 0.31 * full, 0.44 * full)), ALL, part, lift, 0.09);
   return part;
 }
 
