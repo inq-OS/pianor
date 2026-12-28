@@ -3,6 +3,7 @@ import { REGISTER } from '../core/layout/register';
 import { missedWhere, type MissedPiece } from '../core/analysis/missedWhere';
 import { formatBarList } from '../core/piece/barList';
 import type { PracticeLog } from '../core/progression/practiceLog';
+import { PLATE_MIN_SCALE } from '../core/text/clip';
 import { fitScale, noteLines, SMALLEST_BUTTON_SCALE } from '../core/text/fitText';
 import { noteLabel, type NoteNaming } from '../core/text/noteName';
 import { t } from '../core/text/strings';
@@ -339,7 +340,7 @@ export class TeacherNotesScene extends TeacherPage {
       const { bar } = place.bars[0]!;
       this.button({
         x: page.x + (page.w - INK_INDENT) / 2, y: y + 4, width: page.w + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left',
-        label: names.fit(place.piece, (room - 1) / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v)), labelWidth: room,
+        label: names.fit(place.piece, room / PLATE_MIN_SCALE, (v) => this.textWidth(v)), labelWidth: room,
         onClick: () => startScene(this, 'analyze', { chartId: place.piece, teacher: this.player, note: { midi, bar, window: this.window } }),
       });
       this.scaled(end - this.textWidth(bars) * scale, y, bars, C.redDark, scale);

@@ -40,6 +40,7 @@ export const SCREEN_TOPICS: Readonly<Record<SceneKey, HelpTopic | null>> = {
   mixedBars: 'mixedBars',
   wrongSignature: 'wrongSignature',
   lessonBook: 'lessonBook',
+  originalBook: 'originalBook',
   road: 'road',
   lesson: 'lesson',
   kiurAsks: 'kiurAsks',

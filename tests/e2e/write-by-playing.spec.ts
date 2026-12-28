@@ -154,10 +154,10 @@ test('ft_1_02f.AC11 ft_1_02f.AC12 ft_1_02f.AC13 ft_1_02d.AC63 a selected bar is 
   ]);
   expect(await editor(page, (s) => s.history.past.length)).toBe(before + 1);
   expect(await editor(page, (s) => s.history.present.bpm)).toBe(240);
-  // the bubble of the selected bar puts an empty bar in before it
+  // the bubble of the selected bar puts an empty bar in before it: the first choice of what is done to bars
   await page.evaluate(() => {
-    const scene = window.__game.scene.getScene('editor') as unknown as { noteOptions(): ({ label: string; onClick(): void } | null)[] };
-    scene.noteOptions()[5]!.onClick();
+    const scene = window.__game.scene.getScene('editor') as unknown as { noteOptions(): ({ menu?: { items(): { onPick(): void }[] } } | null)[] };
+    scene.noteOptions()[5]!.menu!.items()[0]!.onPick();
   });
   expect((await notes()).filter((n) => n.includes('RH')).map((n) => n.split(':')[0])).toEqual(['RH 0', 'RH 2', 'RH 2', 'RH 2', 'RH 2', 'RH 3']);
   expectNoErrors(errors);

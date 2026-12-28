@@ -10,7 +10,7 @@ import { DYNAMICS, SUDDENS } from './dynamics.ts';
 import { isOctaveLine } from './octaveLines.ts';
 import { chordNameOf } from './chordSymbols.ts';
 import { DIRECTION_KINDS, isAtPlace } from './directions.ts';
-import { ROAD_SIGNS, roadProblem } from './roadMap.ts';
+import { ROAD_SIGNS, roadProblem, upbeatProblem } from './roadMap.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper } from './ornaments.ts';
 
 /** Canonical format: docs/authoring/au03-chart-format.md. Bars, notes and phrases are 0-based. */
@@ -102,7 +102,7 @@ export const ornamentSchema = z.object({
 });
 
 /** The most grace notes before one note (core_09.AC60). AX-3 provisional. */
-export const MAX_GRACE_GROUP = 4;
+export const MAX_GRACE_GROUP = 6;
 
 export const barSchema = z.object({ index: z.int().nonnegative(), startTick: tick, endTick: tick });
 
@@ -169,8 +169,8 @@ export const chartSchema = z
       endBar: z.int().nonnegative(),
       endings: z.object({ first: barSpanSchema, second: barSpanSchema }).optional(),
     })).optional(),
-    /** The signs that send the player around the piece (core_09.AC91, `roadMap.ts`): D.C. and D.S., *Fine* and *To Coda* at the end of `bar`, the segno and the coda at its start. Absent means none; no schema version change. */
-    roadMap: z.array(z.object({ sign: z.enum(ROAD_SIGNS), bar: z.int().nonnegative() })).optional(),
+    /** The signs that send the player around the piece (core_09.AC91, `roadMap.ts`): D.C. and D.S., *Fine* and *To Coda* at the end of `bar`, the segno and the coda at its start; with `upbeat` that many ticks before its end (core_09.AC115). Absent means none; no schema version change. */
+    roadMap: z.array(z.object({ sign: z.enum(ROAD_SIGNS), bar: z.int().nonnegative(), upbeat: z.int().positive().exactOptional() })).optional(),
     /**
      * Bars of a hand printed as a bar repeat sign (core_09.AC93, `barSigns.ts`): `bar` holds the same notes as the one before,
      * and they stay in `notes`, to be played and judged. A bar that is not like the one before is drawn written out. Absent means none; no schema version change.
@@ -180,6 +180,8 @@ export const chartSchema = z
     restRuns: z.array(barSpanSchema).optional(),
     /** In a section, the dynamic marks written before it that are still in force, one a staff, the last written at the end (core_09.AC85): heard, not drawn. Absent means none; no schema version change. */
     dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
+    /** In a section, the ticks of its meter before its first bar, where the section's bars alone say something else (core_09.AC116): it starts or ends inside a printed bar cut by a repeat sign. Absent means the bars tell; no schema version change. */
+    leadBefore: z.int().nonnegative().optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
     slurs: z.array(slurSchema).optional(),
     /** Grace notes (core_09.AC31, d121). Absent means none; no schema version change. */
@@ -252,7 +254,7 @@ export const chartSchema = z
       if (e.first.startBar < r.startBar || e.first.endBar !== r.endBar || e.first.endBar < e.first.startBar) issue('a first ending must be the last bars of its repeat', ['repeats', i, 'endings']);
       if (e.second.startBar !== r.endBar + 1 || e.second.endBar < e.second.startBar || e.second.endBar >= chart.bars.length) issue('a second ending must follow the first ending, inside the bars', ['repeats', i, 'endings']);
     });
-    const lost = roadProblem(chart.roadMap ?? [], chart.repeats, chart.bars.length);
+    const lost = roadProblem(chart.roadMap ?? [], chart.repeats, chart.bars.length) ?? upbeatProblem(chart);
     if (lost !== undefined) issue(lost, ['roadMap']);
     (chart.barRepeats ?? []).forEach((r, i) => {
       if (!trackIds.has(r.track) || r.bar >= chart.bars.length) issue('a bar repeat sign stands outside the piece', ['barRepeats', i]);

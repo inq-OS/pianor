@@ -1,0 +1,26 @@
+X:407
+T:Old Joe Clark
+M:2/4
+L:1/8
+Q:1/4=92
+K:C
+% A banjo tune from the mountains that never uses the black key at the top: the thumb jumps, then the feet stamp.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!defe | dcBd/d/ | defe | d2d2 |
+!3!defe | dcB2 | !3!GG/G/A/G/^F | !3!G2!1!G2 |
+!3!defe | dcBd/d/ | defe | d2d2 |
+!3!defe | dcB2 | !3!GG/G/A/G/^F | !3!G2!1!G2 |
+!f!!1!G2G2 | dcB2 | G2G2 | A2A2 |
+!1!G2G2 | dcB2 | GBA!1!F | !2!G2G2 |
+!1!G2G2 | dcB2 | G2G2 | A2A2 |
+!1!G2G2 | dcB2 | GBA!1!F | !2!G2G2 |]
+V:LH
+!1!G,4 | G,4 | G,4 | D,4 |
+!1!G,4 | G,4 | D,4 | G,4 |
+!5!G,DG,D | G,DG,D | G,DG,D | !5!D,!1!A,D,A, |
+!5!G,DG,D | G,DG,D | !5!D,!1!A,D,A, | !5!G,DG,D |
+[!5!G,!1!D]2[G,D]2 | [G,D]2[G,D]2 | [G,D]2[G,D]2 | [!5!F,!1!C]2[F,C]2 |
+[!5!G,!1!D]2[G,D]2 | [G,D]2[G,D]2 | [!4!G,!1!D]2[!5!F,!1!C]2 | [!5!G,!1!D]2[G,D]2 | [!5!G,!1!D]2[G,D]2 | [G,D]2[G,D]2 | [G,D]2[G,D]2 | [!5!F,!1!C]2[F,C]2 |
+[!5!G,!1!D]2[G,D]2 | [G,D]2[G,D]2 | [!4!G,!1!D]2[!5!F,!1!C]2 | [!5!G,!1!D]2[G,D]2 |

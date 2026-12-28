@@ -11,7 +11,8 @@
  */
 import { changesTempo, tempoFromWords, tempoMapWith, wordKind } from '../chart/words.ts';
 import { chordFingersUpright } from './chordFingers.ts';
-import { groupedMeter, METER_SIGNS, meterName, PPQ, sameMeter, type Meter } from '../chart/time.ts';
+import { groupedMeter, METER_SIGNS, meterName, PPQ, pulseTicks, sameMeter, ticksPerBar, type Meter } from '../chart/time.ts';
+import { misfitBars } from '../chart/shortBars.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
 import { inMode, keyAlters, keyAt, MODE_COLOURS, sameKey, type KeyEntry, type KeyName, type ModeName } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
@@ -23,7 +24,7 @@ import { chordNameOf } from '../chart/chordSymbols.ts';
 import { chordsOfSymbols } from '../backing/chordNames.ts';
 import type { OctaveLine } from '../chart/octaveLines.ts';
 import { barRepeatProblem, restRunProblem } from '../chart/barSigns.ts';
-import { atBarStart, inRoadOrder, roadProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
+import { atBarStart, inRoadOrder, roadProblem, upbeatProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { glissandosOf } from '../chart/glissando.ts';
 import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
@@ -1479,21 +1480,56 @@ function emptyRepeatSeams(r: ScoreReader): void {
   r.warn.add(`empty measures between two repeats taken out (${dropped.length})`);
 }
 
-/** Bars from the time signatures and what each measure holds. */
-function layBars(r: ScoreReader): { bars: Chart['bars']; meterAt: (m: number) => Meter } {
+/**
+ * A printed bar cut in two by a repeat sign and written as two measures with time signatures of their own (3/4 as 2/4 and 1/4):
+ * those signatures go, and the two are short bars of the meter round them (core_09.AC116).
+ */
+function cutBarMeters(r: ScoreReader): void {
+  const full = (m: Meter) => (m.num * 4 * PPQ) / m.den, own = (measure: number) => r.meters.filter((x) => x.measure === measure).at(-1)?.value;
+  for (let m = 1; m + 1 < r.measureCount; m++) {
+    if (!r.repeatEnds.includes(m) && !r.repeatStarts.includes(m + 1)) continue;
+    const before = r.meters.filter((x) => x.measure < m).at(-1)?.value, first = own(m), second = own(m + 1) ?? first, after = own(m + 2);
+    if (!before || !first || !second || (after === undefined ? m + 2 < r.measureCount : !sameMeter(after, before))) continue;
+    if (full(first) + full(second) !== full(before) || r.contentLength[m]! > full(first) || r.contentLength[m + 1]! > full(second)) continue;
+    r.contentLength[m] = full(first);
+    r.contentLength[m + 1] = full(second);
+    const kept = r.meters.filter((x) => x.measure < m || x.measure > m + 2);
+    r.meters.splice(0, r.meters.length, ...kept);
+    for (const x of [m, m + 1, m + 2]) r.meterShown.delete(x);
+  }
+}
+
+/** The measures shorter than their meter, with no word that they are, that make a whole bar with another beside a repeat sign (core_09.AC116). */
+function cutBars(r: ScoreReader, bars: Chart['bars'], meterAt: (m: number) => Meter, repeats: Chart['repeats']): Set<number> {
+  const jumps = r.road.filter((x) => !atBarStart(x.sign) && x.at >= r.contentLength[x.measure]!).map(({ sign, measure }) => ({ sign, bar: measure }));
+  const wholes = bars.map((b) => ticksPerBar(meterAt(b.index)));
+  const lengths = bars.map((b, m) => (r.contentLength[m]! > 0 && r.contentLength[m]! < wholes[m]! ? r.contentLength[m]! : b.endTick - b.startTick));
+  for (;;) {
+    const misfits = misfitBars({ bars: lengths.map((length, m) => ({ length, whole: wholes[m]!, pulse: pulseTicks(meterAt(m)) })), repeats, roadMap: jumps });
+    const wrong = misfits.filter((m) => lengths[m]! !== bars[m]!.endTick - bars[m]!.startTick);
+    if (wrong.length === 0) break;
+    for (const m of wrong) lengths[m] = bars[m]!.endTick - bars[m]!.startTick;
+  }
+  const cut = bars.flatMap((b, m) => (lengths[m]! < b.endTick - b.startTick ? [m] : []));
+  // a short last bar alone is the piece's own, which every reader of the chart knows (d120)
+  return new Set(cut.some((m) => m < bars.length - 1) ? cut : []);
+}
+
+/** Bars from the time signatures and what each measure holds; `repeats` say where a printed bar may be cut in two. */
+function layBars(r: ScoreReader, repeats: Chart['repeats']): { bars: Chart['bars']; meterAt: (m: number) => Meter } {
   const meterAt = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
   if (r.meters.length === 0) r.warn.add('no time signature: 4/4 assumed');
-  const bars: Chart['bars'] = [];
-  let tick = 0;
-  for (let m = 0; m < r.measureCount; m++) {
-    const full = Math.round((meterAt(m).num * 4 * PPQ) / meterAt(m).den);
-    const content = r.contentLength[m]!;
-    const pickup = r.implicit[m] || (m === 0 && content > 0 && content < full);
-    const length = pickup ? content || full : Math.max(content, full);
-    bars.push({ index: m, startTick: tick, endTick: tick + length });
-    tick += length;
-  }
-  return { bars, meterAt };
+  const laid = (cut: ReadonlySet<number>): Chart['bars'] => {
+    let tick = 0;
+    return Array.from({ length: r.measureCount }, (_, m) => {
+      const full = Math.round((meterAt(m).num * 4 * PPQ) / meterAt(m).den);
+      const content = r.contentLength[m]!;
+      const pickup = r.implicit[m] || cut.has(m) || (m === 0 && content > 0 && content < full);
+      return { index: m, startTick: tick, endTick: (tick += pickup ? content || full : Math.max(content, full)) };
+    });
+  };
+  const bars = laid(new Set());
+  return { bars: laid(cutBars(r, bars, meterAt, repeats)), meterAt };
 }
 
 /** A whole note's length in quarters, and the others'. */
@@ -1657,7 +1693,7 @@ function changeMap<T extends object>(marks: { tick: number; value: T }[], first:
   return out.filter((entry, i) => i === 0 || !same(out[i - 1]!, entry));
 }
 
-/** A *Fine* inside its bar, with as much after it as the piece's pick-up holds: the next part's own pick-up, which the last time through is not played. */
+/** A *Fine* or a segno inside its bar, with as much after it as the piece's pick-up holds: the parts change there, and what is left is the next part's own pick-up (core_09.AC115). */
 const beforePickup = (r: ScoreReader, { measure, at }: { measure: number; at: number }): boolean =>
   at > 0 && measure > 0 && r.contentLength[0]! < r.contentLength[measure]! && r.contentLength[measure]! - at === r.contentLength[0]!;
 
@@ -1694,27 +1730,29 @@ function withBarSigns(r: ScoreReader, chart: Chart, ids: ReadonlyMap<string, str
  * The signs of the road (core_09.AC91), each once, at the bar they start or end; left out with a warning when they do not
  * make a road the piece can play. Of two codas drawn with no *To Coda*, the first is where the player leaves.
  */
-function readRoadMap(r: ScoreReader, { repeats, whole }: ReturnType<typeof readRepeats>): Chart['roadMap'] {
-  const lost = (): undefined => {
-    r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
-  };
+function readRoadMap(r: ScoreReader, { repeats, whole }: ReturnType<typeof readRepeats>, piece: Omit<Parameters<typeof upbeatProblem>[0], 'roadMap'>): Chart['roadMap'] {
   if (r.road.length === 0) return undefined;
-  // with endings left out (`readRepeats`) the way back would play them all
-  if (!whole || r.road.some((x) => x.sign === 'fine' && beforePickup(r, x))) return lost();
-  const signs: RoadMark[] = [];
-  const add = (sign: RoadSign, bar: number) => {
-    if (!signs.some((s) => s.sign === sign && s.bar === bar)) signs.push({ sign, bar });
-  };
   // a segno or a coda written past the middle of its bar belongs to the bar line after it
   const startOf = (x: { measure: number; at: number }) => (x.at > 0 && x.at * 2 >= r.contentLength[x.measure]! ? x.measure + 1 : x.measure);
-  for (const x of r.road) add(x.sign, atBarStart(x.sign) ? startOf(x) : x.measure);
-  const codas = signs.filter((s) => s.sign === 'coda').sort((a, b) => a.bar - b.bar);
-  if (codas.length === 2 && codas[0]!.bar > 0 && !signs.some((s) => s.sign === 'toCoda')) Object.assign(codas[0]!, { sign: 'toCoda', bar: codas[0]!.bar - 1 });
-  // a Fine at the end of the coda says no more than the last bar line
-  const kept = codas.length > 0 ? signs.filter((s) => s.sign !== 'fine' || s.bar !== r.measureCount - 1) : signs;
-  if (kept.length === 0) return undefined;
-  if (roadProblem(kept, repeats, r.measureCount) === undefined) return inRoadOrder(kept);
-  return lost();
+  const signsWith = (inside: readonly RoadSign[]): RoadMark[] => {
+    const signs: RoadMark[] = [];
+    for (const x of r.road) {
+      const mark = inside.includes(x.sign) && beforePickup(r, x) ? { sign: x.sign, bar: x.measure, upbeat: r.contentLength[0]! } : { sign: x.sign, bar: atBarStart(x.sign) ? startOf(x) : x.measure };
+      if (!signs.some((s) => s.sign === mark.sign && s.bar === mark.bar)) signs.push(mark);
+    }
+    const codas = signs.filter((s) => s.sign === 'coda').sort((a, b) => a.bar - b.bar);
+    if (codas.length === 2 && codas[0]!.bar > 0 && !signs.some((s) => s.sign === 'toCoda')) Object.assign(codas[0]!, { sign: 'toCoda', bar: codas[0]!.bar - 1 });
+    // a Fine at the end of the coda says no more than the last bar line
+    return codas.length > 0 ? signs.filter((s) => s.sign !== 'fine' || s.bar !== r.measureCount - 1) : signs;
+  };
+  // a segno late in its bar stands before the next part's pick-up where the piece can be played so, else it is the next bar line's
+  const ways = [signsWith(['fine', 'segno']), signsWith(['fine'])];
+  if (whole && ways[0]!.length === 0) return undefined;
+  // with endings left out (`readRepeats`) the way back would play them all
+  const road = whole ? ways.find((signs) => (roadProblem(signs, repeats, r.measureCount) ?? upbeatProblem({ ...piece, roadMap: signs })) === undefined) : undefined;
+  if (road) return inRoadOrder(road);
+  r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
+  return undefined;
 }
 
 /** The bars under each ending's bracket, in order. A bracket with no end holds one bar, a first ending's runs to its repeat sign. */
@@ -2034,6 +2072,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   chordMarks(r);
   portatoTies(r);
   emptyRepeatSeams(r);
+  cutBarMeters(r);
   const meterOfMeasure = (m: number): Meter => r.meters.filter((x) => x.measure <= m).pop()?.value ?? { num: 4, den: 4 };
   falseRestDots(r, meterOfMeasure);
   lateHand(r, meterOfMeasure);
@@ -2044,7 +2083,8 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   dotAsNote(r, meterOfMeasure);
   lostDots(r, meterOfMeasure);
   misplacedBars(r, meterOfMeasure);
-  const { bars, meterAt } = layBars(r);
+  const kept = readRepeats(r);
+  const { bars, meterAt } = layBars(r, kept.repeats);
   const at = (mk: { measure: number; at: number }) => bars[mk.measure]!.startTick + mk.at;
   const { tracks, ids } = makeTracks(r, onePianoPart(r));
   const voiceIds = new Map<string, number>();
@@ -2100,14 +2140,13 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   settleSigns(r, notes);
   applyDynamics(r, notes, ids, at);
   const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
-  const kept = readRepeats(r);
   const { repeats } = kept;
-  const roadMap = readRoadMap(r, kept);
   const meterMap = changeMap(
     r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
     meterAt(0),
     sameMeter,
   );
+  const roadMap = readRoadMap(r, kept, { bars, meterMap, ppq: PPQ, notes, tuplets });
   const chords = chordsOfSymbols({ bars, meterMap, directions });
   const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi), ...ornamentMidis(ornaments.ornaments ?? [])];
   const chart = {

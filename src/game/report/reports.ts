@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { numberIn } from '../../core/chart/shortBars';
 import type { DebugLog } from '../../core/debug/debugLog';
 import { screenFacts } from '../../core/report/bugReportLink';
 import { REPORT_SCHEMA_VERSION, reportId, reportPage, type PlayReport } from '../../core/report/playReport';
@@ -78,12 +79,12 @@ export class Reports {
     const error = [...this.options.log.entries()].reverse().find((e) => e.kind === 'error' || e.kind === 'rejection')?.text.split('\n')[0]?.slice(0, 200);
     const bar = from instanceof PixelScene ? from.reportBar() : undefined;
     // the screens count a section's bars from 0, a report as printed
-    const facts = screenFacts(from.sys.settings.data, screen), firstBar = from instanceof PixelScene ? from.reportFirstBar() : 1;
+    const facts = screenFacts(from.sys.settings.data, screen), numbers = from instanceof PixelScene ? from.reportNumbers() : 1;
     const canvas = { width: this.game.scale.width, height: this.game.scale.height };
     return {
       schemaVersion: REPORT_SCHEMA_VERSION, id: reportId(now, screen), at: now.toISOString(), screen,
       under: this.game.scene.scenes.filter((s) => s !== from && s.sys.isPaused()).map((s) => s.scene.key),
-      ...facts, ...(facts.section ? { section: { first: facts.section.first + firstBar, last: facts.section.last + firstBar } } : {}), ...(bar === undefined ? {} : { bar }),
+      ...facts, ...(facts.section ? { section: { first: numberIn(numbers, facts.section.first), last: numberIn(numbers, facts.section.last) } } : {}), ...(bar === undefined ? {} : { bar }),
       build: this.options.build, page: context.flags.pageBase, devServer: context.flags.devTools, language: language(), browser: navigator.userAgent,
       window: { width: window.innerWidth, height: window.innerHeight }, keyboard: context.midi?.getStatus().name ?? 'none',
       ...(error ? { error } : {}), kinds: [], text: '', marks: [], picked: [],

@@ -64,6 +64,11 @@
   "source": "Friedrich Burgmüller (1806-1874), 25 Études faciles et progressives Op. 100, No. 3 (La Pastorale); from the Collection Litolff edition as typeset by the Mutopia Project, public domain; the repeat left out; some of the finger numbers ours",
   "license": "public-domain",
   "generator": {
-    "kind": "manual"
+    "kind": "manual",
+    "params": {
+      "book": "burgmuller-op100",
+      "number": 3,
+      "part": 1
+    }
   }
 }

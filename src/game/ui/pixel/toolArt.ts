@@ -161,6 +161,16 @@ export const TOOL_ICONS = nameIcons('tool', {
   insertBars: art(['wwwwwwwwwww', 'w.........w', 'w....w....w', 'w....w....w', 'w..wwwww..w', 'w....w....w', 'w....w....w', 'w.........w', 'wwwwwwwwwww']),
   /** A second beside a note (ft_1_02d.AC64): a note and a plus; the note an outline and the new one full, above it or below it. */
   noteBeside: art(['....w......', '....w......', '....w...w..', '....w...w..', '....w.wwwww', '....w...w..', '.wwww...w..', 'wwwww......', '.www.......']),
+  /** Every note like this one picked (ft_1_02g.AC3): three equal heads in a dashed frame. */
+  pickAlike: art(['ww.www.www.ww', 'w...........w', '.............', 'w.ww.ww.ww..w', 'w.ww.ww.ww..w', '.............', 'w...........w', 'ww.www.www.ww']),
+  /** The picked bars in the next hands (ft_1_02g.AC2): two staves, one full, one hollow. */
+  pickHands: art(['wwwwwwwwwwwww', 'wwwwwwwwwwwww', 'wwwwwwwwwwwww', '.............', '.............', 'wwwwwwwwwwwww', 'w...........w', 'wwwwwwwwwwwww']),
+  /** What is picked an eighth (one arrow) or a beat (two) earlier or later, and to the other hand (ft_1_02g.AC7, AC8). */
+  moveEarlier: art(['...w.....', '..ww.....', '.wwwwwwww', 'wwwwwwwww', '.wwwwwwww', '..ww.....', '...w.....']),
+  moveLater: art(['.....w...', '.....ww..', 'wwwwwwww.', 'wwwwwwwww', 'wwwwwwww.', '.....ww..', '.....w...']),
+  beatEarlier: art(['...w...w...', '..ww..ww...', '.www.wwwwww', 'wwwwwwwwwww', '.www.wwwwww', '..ww..ww...', '...w...w...']),
+  beatLater: art(['...w...w...', '...ww..ww..', 'wwwwww.www.', 'wwwwwwwwwww', 'wwwwww.www.', '...ww..ww..', '...w...w...']),
+  otherHand: art(['..w......', '.www..w..', 'wwwww.w..', '..w...w..', '..w...w..', '..w.wwwww', '..w..www.', '......w..']),
   secondAbove: art(['......www..', '.....wwwww.', '.www..www..', 'w...w......', '.www.......']),
   secondBelow: art(['......www..', '.....w...w.', '.www..www..', 'wwwww......', '.www.......']),
   /** The key and the time from a bar on (core_09.AC109): a bar line, and after it a sharp or a 4 over a 4. */
@@ -226,6 +236,8 @@ export const TOOL_ICONS = nameIcons('tool', {
   /** The book's style filter (core_05.AC6): a label on its string. TODO(painter, R2) in core_05. */
   style: art(['...wwwwwww', '..wwwwwwww', '.wwwwwwwww', 'ww..wwwwww', 'ww..wwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww']),
   order: art(['.w.....', 'www..w.', 'wwww.w.', '.w...w.', '.w...w.', '.w.wwww', '.w..ww.', '.w...w.']),
+  /** A piece card's choices (ft_1_12.AC18): three dots. */
+  cardMore: art(['ww.ww.ww', 'ww.ww.ww']),
   /** Put a piece into a workset (ft_1_65 rule 4): a bookmark with a plus on it. */
   toWorkset: art(['wwwwwww', 'w.....w', 'w..w..w', 'w.www.w', 'w..w..w', 'w.....w', 'w..w..w', 'w.w.w.w', 'ww...ww']),
   /** Take a piece out of the open workset (ft_1_65 rule 5): the same bookmark with a minus, so it reads as out of this workset, not hidden. */
@@ -242,9 +254,9 @@ export const TOOL_ICONS = nameIcons('tool', {
   pieces: art(['wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww', 'w.......w', 'wwwwwwwww', '.........', 'wwwwwwwww']),
   /** The piece book's song bookmark (ft_1_36 rule 13): a bookmark with a note on it; the painter's picture replaces it. */
   songs: art(['wwwwwwwww', 'w....ww.w', 'w....w.ww', 'w....w..w', 'w..www..w', 'w.wwww..w', 'w..ww...w', 'w.......w', 'w..w.w..w', 'ww.....ww']),
-  /** A song page's fold triangle (ft_1_36 rule 10): pointing right while its rows are folded away, down while they show. */
-  folded: art(['w....', 'ww...', 'www..', 'wwww.', 'www..', 'ww...', 'w....']),
-  unfolded: art(['wwwwwww', '.wwwww.', '..www..', '...w...']),
+  /** A song page's fold sign (ft_1_36 rule 10), an open angle so it is not taken for play: pointing right while its rows are folded away, down while they show. */
+  folded: art(['ww...', '.ww..', '..ww.', '...ww', '..ww.', '.ww..', 'ww...']),
+  unfolded: art(['ww...ww', '.ww.ww.', '..www..', '...w...']),
   /** Two white piano keys with their black one, and a lightbulb beside: the key light off and on (ft_Y_06). */
   keyLight: fromAscii(['wwkkkww..www.', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww..www.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),
   keyLightOn: fromAscii(['wwkkkww..ggg.', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww..ggg.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),

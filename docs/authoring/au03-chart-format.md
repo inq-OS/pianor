@@ -29,10 +29,11 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   pairs?: [{ question: { startBar: int>=0, endBar: int>=0 }, answer: { startBar: int>=0, endBar: int>=0 } }]
   chords?: string
   repeats?: [{ startBar: int>=0, endBar: int>=0, endings?: { first: { startBar: int>=0, endBar: int>=0 }, second: { startBar: int>=0, endBar: int>=0 } } }]
-  roadMap?: [{ sign: "segno" | "coda" | "toCoda" | "fine" | "D.C." | "D.C. al Fine" | "D.C. al Coda" | "D.S." | "D.S. al Fine" | "D.S. al Coda", bar: int>=0 }]
+  roadMap?: [{ sign: "segno" | "coda" | "toCoda" | "fine" | "D.C." | "D.C. al Fine" | "D.C. al Coda" | "D.S." | "D.S. al Fine" | "D.S. al Coda", bar: int>=0, upbeat?: int>0 }]
   barRepeats?: [{ track: string, bar: int>0 }]
   restRuns?: [{ startBar: int>=0, endBar: int>=0 }]
   dynamicsBefore?: [{ track: string, dynamic: "pp" | "p" | "mp" | "mf" | "f" | "ff" }]
+  leadBefore?: int>=0
   slurs?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0 }]
   graces?: [{ track: string, voice: int>=1, tick: int>=0, pitch: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, slash: boolean }]
   ornaments?: [{ track: string, voice: int>=1, tick: int>=0, kind: "trill" | "upperMordent" | "lowerMordent" | "turn", upper?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, lower?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } } }]
@@ -51,7 +52,7 @@ Bars, notes and phrases are **0-based** in the chart (`bar`, `startBar`, `endBar
 
 `slurs` (optional, core_09.AC26, d120) lists written slurs as `{ track, voice, startTick, endTick }`: legato from the note starting at `startTick` to the note starting at `endTick`, in one track and voice. Both ends must be notes of that voice, the slur spans two or more different onsets, and slurs of one voice do not overlap. `unrollRepeats` copies a slur into each pass of a repeat, and computer playback holds each slurred note to the next note's onset. The file has no `schemaVersion` bump: older charts without `slurs` read unchanged.
 
-`graces` (optional, core_09.AC31, d121) lists grace notes as `{ track, voice, tick, pitch, slash }`, `tick` the start of the note they go before; several on one note are a group (at most four, core_09.AC60, [d306](../decisions/notation.md#d306)) in the order they are played, as they stand in the list. Two in a row differ in pitch, and the last differs from its note.
+`graces` (optional, core_09.AC31, d121) lists grace notes as `{ track, voice, tick, pitch, slash }`, `tick` the start of the note they go before; several on one note are a group (at most six, core_09.AC60, [d306](../decisions/notation.md#d306)) in the order they are played, as they stand in the list. Two in a row differ in pitch, and the last differs from its note.
 
 A note's `rolled` (optional, core_09.AC95) stands on every note of a chord with the wavy line before it, and `courtesy` (optional, core_09.AC96) on a note whose accidental is printed in brackets as a reminder. `leaning` (core_09.AC97) marks the small note of a long appoggiatura, both its notes standing at the length they are played, and `gliss` (core_09.AC98) a note with a glissando to the next of its voice, by how many half steps up or down it goes. The others are `true` or absent.
 

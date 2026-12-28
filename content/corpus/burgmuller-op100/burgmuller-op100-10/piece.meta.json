@@ -56,9 +56,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 10; an open score file from the Mutopia Project (piece 221, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-10.xml), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 10; an open score file from the Mutopia Project (piece 221, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-10.xml), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and put right where the print differs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -68,7 +69,9 @@
       "part": 1,
       "format": "musicxml",
       "file": "burgmuller-op100-10.xml",
-      "repeats": "1-8,9-24"
+      "repeats": "1-8,9-24",
+      "tempoWord": "Moderato",
+      "metronome": 152
     }
   }
 }

@@ -14,9 +14,9 @@ V:RH
 !1!g2 !5!e'/ d'/ c'/ b/ !1!a/ !3!g/ f/ e/ | !2!g2 !5!e'/ d'/ c'/ b/ a/ !3!g/ f/ e/ | g2 !5!c'/ b/ a/ g/ !1!f/ !3!e/ !2!d/ !1!e/ | !4!g4 !3!f2 |
 !1!f2 !5!d'/ c'/ b/ a/ !1!g/ !3!f/ !2!e/ !1!d/ | !3!f2 !1!g/ !2!a/ !3!b/ !1!c'/ d'/ e'/ f'/ g'/ | !4!f'2 !2!d'2 !1!b2 | !3!c'6 |]
 V:LH
-!4!C !1!G !2!E G E G | C G E G E G | C G E G E G | !5!B, !1!G !3!D G D G | B, G D G D G |
-B, G D G D G | G, F D F D F | C G E G C2 |
+z !1!G !2!E G E G & !4!C6 | z G E G E G & C6 | z G E G E G & C6 | z !1!G !3!D G D G & !5!B,6 | z G D G D G & B,6 |
+z G D G D G & B,6 | z F D F D F & G,6 | C G E G C2 |
 [!2!G!1!B] !5!D [GB] D [GB] D | [Ac] D [Ac] D [Ac] D | [Ac] D [Ac] D [Ac] D | [GB] D [GB] D [GB] D |
 [GB] D [GB] D [GB] D | [Ac] D [Ac] D [Ac] D | [Ac] D [Ac] D [Ac] D | [!3!G!1!B]2 z2 z2 |
-!4!C G E G E G | C G E G E G | C G E G E G | !5!B, G D G D G |
-B, G D G D G | B, G D G D G | !5!G, !1!F D F D F | !4!C G E G C2 |]
+z G E G E G & !4!C6 | z G E G E G & C6 | z G E G E G & C6 | z G D G D G & !5!B,6 |
+z G D G D G & B,6 | z G D G D G & B,6 | z !1!F D F D F & !5!G,6 | !4!C G E G C2 |]

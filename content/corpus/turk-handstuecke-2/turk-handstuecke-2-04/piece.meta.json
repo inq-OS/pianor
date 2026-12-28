@@ -2,7 +2,7 @@
   "id": "turk-handstuecke-2-04",
   "title": "Türk, Handstücke II No. 4",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -27,9 +27,10 @@
     "exercise"
   ],
   "tags": [
-    "turk-handstuecke-2"
+    "turk-handstuecke-2",
+    "print-checked"
   ],
-  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 4; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar. LH staff is printed in the treble clef (bars 1 to 6) and then the bass clef; typed at sounding pitch with clef=treble",
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 4; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar, a second time with the notes read out. LH staff is printed in the treble clef (bars 1 to 6) and then the bass clef; typed at sounding pitch with clef=treble",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

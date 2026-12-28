@@ -5,7 +5,7 @@
 "title": "Czerny, Op. 599 No. 69",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":116}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":2,"mode":"major"}],
 "tracks": [

@@ -2,7 +2,7 @@
   "id": "czerny-op599-37",
   "title": "Czerny, Op. 599 No. 37",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -41,9 +41,10 @@
     "exercise"
   ],
   "tags": [
-    "czerny-op599"
+    "czerny-op599",
+    "print-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 37; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and checked against it bar by bar. chord notes read by pixel measurement, moderately sure; bar 6 LH third note has no printed sharp, typed sharp by carry",
+  "source": "Carl Czerny, Op. 599, No. 37; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and compared with it bar by bar twice, by eye and by machine. Bar 6 LH third note has no sharp of its own in print: the sharp before it holds",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

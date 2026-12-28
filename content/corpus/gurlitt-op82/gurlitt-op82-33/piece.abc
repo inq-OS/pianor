@@ -7,7 +7,7 @@ K:Dm
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-z !5!f !4!e !3!d | !2!^c !4!e !3!d !1!A | z !5!f e d | ^c e d A | z !5!f e d | ^c e d !1!A | !4!B !2!G !1!F !5!A | !2!E !5!A !4!D2 |
+z !5!f !4!e !3!d | !2!^c !4!e !3!d !1!A | z !5!f e d | ^c e d A | z !5!f e d | ^c e d !1!A | !4!B !2!G !1!F !5!A | !2!E !5!A !1!D2 |
 z !4!B !3!A !2!G | !3!A !2!G !3!A !1!F | z !4!B A G | A G A F | z B A G | A G A F | z !4!B A G | A G !1!A g |
 z !5!f e d | ^c e d A | z f e d | ^c e d A | z f e d | ^c e d A | B G F A | E A D2 |]
 V:LH

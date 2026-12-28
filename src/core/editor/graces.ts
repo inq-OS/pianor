@@ -4,10 +4,9 @@
  * tie can carry one, as the ABC compiler allows. Pure.
  */
 import type { Step } from '../chart/pitch.ts';
-import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { keyAtBar } from './changes.ts';
 import {
-  chordOf, findNote, gracesOf, keyAlterOf, replaceGraces, soundingMidi,
+  MAX_EDITOR_GRACES, chordOf, findNote, gracesOf, keyAlterOf, replaceGraces, soundingMidi,
   type Edit, type EditorGrace, type EditorNote, type EditorPiece, type NoteRef, type Refusal,
 } from './model.ts';
 import { spellKey } from './playEntry.ts';
@@ -38,7 +37,7 @@ export function graceWritten(piece: EditorPiece, note: EditorNote): boolean {
 export function setGraces(piece: EditorPiece, ref: NoteRef, graces: readonly Omit<EditorGrace, 'slash'>[], slash: boolean): Edit {
   const note = findNote(piece, ref);
   if (!note) return { ok: false, reason: 'no-note' };
-  if (graces.length > MAX_GRACE_GROUP) return { ok: false, reason: 'grace-full' };
+  if (graces.length > MAX_EDITOR_GRACES) return { ok: false, reason: 'grace-full' };
   const problem = graceProblem(piece, note);
   if (problem) return { ok: false, reason: problem };
   return replaceGraces(piece, ref, graces, slash);
@@ -64,7 +63,7 @@ function addGrace(piece: EditorPiece, ref: NoteRef, pitch: Omit<EditorGrace, 'sl
 export function takesGrace(piece: EditorPiece, ref: NoteRef): Refusal | null {
   const note = findNote(piece, ref);
   if (!note) return 'no-note';
-  return graceProblem(piece, note) ?? (gracesOf(note).length >= MAX_GRACE_GROUP ? 'grace-full' : null);
+  return graceProblem(piece, note) ?? (gracesOf(note).length >= MAX_EDITOR_GRACES ? 'grace-full' : null);
 }
 
 /** Takes the last pre-note away from the note at `ref`: of a group the one just before the note, the one written last. */

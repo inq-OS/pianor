@@ -58,52 +58,10 @@
       ]
     },
     {
-      "name": "Bars 29-32",
+      "name": "Bars 29-30",
       "bars": [
         29,
-        32
-      ]
-    },
-    {
-      "name": "Bars 33-36",
-      "bars": [
-        33,
-        36
-      ]
-    },
-    {
-      "name": "Bars 37-40",
-      "bars": [
-        37,
-        40
-      ]
-    },
-    {
-      "name": "Bars 41-44",
-      "bars": [
-        41,
-        44
-      ]
-    },
-    {
-      "name": "Bars 45-48",
-      "bars": [
-        45,
-        48
-      ]
-    },
-    {
-      "name": "Bars 49-52",
-      "bars": [
-        49,
-        52
-      ]
-    },
-    {
-      "name": "Bars 53-54",
-      "bars": [
-        53,
-        54
+        30
       ]
     }
   ],
@@ -112,9 +70,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 4; an open score file from the PDMX dataset (QmXQUxkVLSZUanTaciCVpsBfNdnovofwRzybJp6aAda382.mxl), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 4; an open score file from the PDMX dataset (QmXQUxkVLSZUanTaciCVpsBfNdnovofwRzybJp6aAda382.mxl), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -123,7 +82,10 @@
       "number": 4,
       "part": 1,
       "format": "musicxml",
-      "file": "QmXQUxkVLSZUanTaciCVpsBfNdnovofwRzybJp6aAda382.mxl"
+      "file": "QmXQUxkVLSZUanTaciCVpsBfNdnovofwRzybJp6aAda382.mxl",
+      "repeats": "7-14,15-30",
+      "tempoWord": "Allegro non troppo",
+      "metronome": 152
     }
   }
 }

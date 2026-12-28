@@ -5,7 +5,7 @@
 "title": "Burgmüller, Op. 100 No. 11",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":158}],
+"tempoMap": [{"tick":0,"bpm":138}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [

@@ -5,7 +5,7 @@
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
-import { printedBar } from '../chart/time.ts';
+import { printedBar } from '../chart/shortBars.ts';
 
 export interface NearCopy {
   /** Printed bar numbers, as the hints say them. */

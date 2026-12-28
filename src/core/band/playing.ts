@@ -4,7 +4,7 @@
  * note is, what is joined to what and where a breath is taken, so that the student can play to it; each musician does that by
  * its nature (ft_1_82 rule 11). Pure.
  */
-import { meterAt, pickupTicks, playbackNotes, pulseTicks, MS_PER_SECOND, type Chart } from '../chart';
+import { barLeads, meterAt, pickupTicks, playbackNotes, pulseTicks, MS_PER_SECOND, type Chart } from '../chart';
 import { swingMaps } from '../chart/swing.ts';
 import type { Dials } from '../character/nature';
 import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote } from '../sound/sceneVoices';
@@ -79,11 +79,11 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
   const loud = Math.min(job === 'tune' ? Infinity : 1, between(TOUCH.loud, firm)), apart = between(TOUCH.apart, firm), swell = between(TOUCH.swell, firm);
   const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0);
   const written = notes.map((note) => chart.notes[note.noteIndexes[0]!]!);
-  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+  const leads = barLeads(chart);
   // in a chord no note is joined to another: they sound together
   const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
-  /** Beats are the meter's, counted from the bar line; a pick-up's from the one after it. */
-  const onBeat = ({ tick, bar }: { tick: number; bar: number }) => (tick - (bar === 0 ? chart.bars[0]!.endTick : chart.bars[bar]!.startTick)) % pulseTicks(meterAt(chart.meterMap, tick)) === 0;
+  /** Beats are the meter's, counted from the bar line; a pick-up's as the last ones of its bar. */
+  const onBeat = ({ tick, bar }: { tick: number; bar: number }) => (tick + leads[bar]! - chart.bars[bar]!.startTick) % pulseTicks(meterAt(chart.meterMap, tick)) === 0;
   const together = new Map<number, number>();
   for (const { tick } of written) together.set(tick, (together.get(tick) ?? 0) + 1);
   const slurs = written.map((note, i) => {
@@ -92,7 +92,7 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
   });
   return notes.map((note, i) => {
     const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, held = (note.endMs - note.startMs) / MS_PER_SECOND;
-    const own = tick >= pickup && tick === chart.bars[bar]!.startTick ? LEVEL.bar : onBeat(written[i]!) ? LEVEL.beat : LEVEL.between;
+    const own = leads[bar] === 0 && tick === chart.bars[bar]!.startTick ? LEVEL.bar : onBeat(written[i]!) ? LEVEL.beat : LEVEL.between;
     const phrase = phraseEnds.findIndex((to) => tick < to), begun = phraseEnds[phrase - 1] ?? 0;
     const through = (tick - begun) / (phraseEnds[phrase]! - begun);
     const level = Math.min(1, loud * (LEVEL.beat + apart * (own - LEVEL.beat)) + swell * (0.5 - (2 * through - 1) ** 2));

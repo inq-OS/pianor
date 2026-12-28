@@ -2,7 +2,7 @@
   "id": "beyer-op101-82",
   "title": "Beyer, Op. 101 No. 82",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -51,17 +51,10 @@
       ]
     },
     {
-      "name": "Bars 25-28",
+      "name": "Bars 25-29",
       "bars": [
         25,
-        28
-      ]
-    },
-    {
-      "name": "Bars 29-31",
-      "bars": [
-        29,
-        31
+        29
       ]
     }
   ],
@@ -71,9 +64,10 @@
   "tags": [
     "beyer-op101",
     "machine-read",
-    "hand-corrected"
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 82; read by machine (Audiveris) from the Peters edition on IMSLP (#81208), pages 55-59, wrong bars corrected by hand against the print",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 82; read by machine (Audiveris) from the Peters edition on IMSLP (#81208), pages 55-59; compared with the print bar by bar and corrected to it",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -84,7 +78,8 @@
       "format": "musicxml",
       "file": "beyer-op101-chunk-10.pdf",
       "reader": "Audiveris",
-      "repeats": "1-8,9-17"
+      "repeats": "0-8,8-16",
+      "tempoWord": "Allegretto"
     }
   }
 }

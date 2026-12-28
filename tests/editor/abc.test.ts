@@ -195,6 +195,16 @@ describe('the chart the editor draws', () => {
     }
   });
 
+  it('core_09.AC30 lists the slurs hand by hand as the compiler does, also when the left hand\'s starts first', () => {
+    const placed = ([['RH', 120, 'C', 5], ['RH', 960, 'D', 5], ['LH', 0, 'C', 3], ['LH', 960, 'D', 3]] as const)
+      .reduce((piece, [hand, start, step, octave]) => (placeNote(piece, { hand, bar: 0, start, length: 'eighth', step, octave }) as Extract<Edit, { ok: true }>).piece, emptyPiece({ title: 'Two slurs', hands: 'both', beats: 4, bars: 1 }));
+    const of = (hand: 'RH' | 'LH') => placed.notes.filter((n) => n.hand === hand);
+    const piece = (['RH', 'LH'] as const).reduce((p, hand) => (arcInto(p, of(hand)[0]!, of(hand)[1]!) as Extract<Edit, { ok: true }>).piece, placed);
+    const chart = check(piece, 5).compiled.chart!;
+    expect(chart.slurs).toHaveLength(2);
+    expect(toChart(piece, { id: 'own-test', level: 5 }).slurs).toEqual(chart.slurs);
+  });
+
   it('shows a tie the ABC writes, and not one whose target is gone', () => {
     const base = emptyPiece({ title: 'Tie', hands: 'RH', beats: 4, bars: 2 });
     const e = (start: number, tieNext?: boolean) => ({ hand: 'RH' as const, bar: 0, start, length: 'quarter' as const, step: 'E' as const, octave: 4, alter: 0 as const, ...(tieNext ? { tieNext } : {}) });

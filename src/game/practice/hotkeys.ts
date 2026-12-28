@@ -10,6 +10,7 @@
  * The space bar starts the play over from the first bar (`reset`); it has no button (the clean-screen rule).
  */
 
+import { barsNumbered } from '../../core/chart/shortBars';
 import { t, type StringKey } from '../../core/text/strings';
 
 export type HotkeyAction = 'section' | 'noteNames' | 'fingers' | 'click' | 'clickFaster' | 'clickSlower' | 'reset' | 'focus' | 'versions';
@@ -80,15 +81,17 @@ export interface ChordContext {
   barCount: number;
   /** A section is being practised (so R goes back to the whole piece). */
   inSection: boolean;
-  /** The piece's first printed bar number: 0 when it starts with a pick-up, else 1 (the default; core_09.AC25). */
-  firstPrinted?: 0 | 1;
+  /** The piece's printed bar numbers (`printedNumbers`; core_09.AC25); without them its bars count from 1. */
+  numbers?: readonly number[];
 }
 
 /** The printed numbers a player can type: from the first bar's (0 for a pick-up) to the last bar's. */
 export function typedBarRange(ctx: ChordContext): { first: number; last: number } {
-  const first = ctx.firstPrinted ?? 1;
-  return { first, last: ctx.barCount - 1 + first };
+  const numbers = numbersIn(ctx);
+  return { first: numbers[0]!, last: numbers.at(-1)! };
 }
+
+const numbersIn = (ctx: ChordContext): readonly number[] => ctx.numbers ?? Array.from({ length: ctx.barCount }, (_, i) => i + 1);
 
 export interface ChordStep {
   chord: Chord;
@@ -104,10 +107,9 @@ function commit(chord: Extract<Chord, { phase: 'first' | 'last' }>, ctx: ChordCo
   const n = Number(chord.digits);
   const range = typedBarRange(ctx);
   if (n < range.first || n > range.last) return { chord: { ...chord, digits: '' }, effect: { kind: 'rejected' } };
-  if (chord.phase === 'first') return { chord: { phase: 'last', first: n - range.first, digits: '' }, effect: { kind: 'first-picked' } };
-  const a = chord.first;
-  const b = n - range.first;
-  return { chord: IDLE, effect: { kind: 'section', first: Math.min(a, b), last: Math.max(a, b) } };
+  if (chord.phase === 'first') return { chord: { phase: 'last', first: numbersIn(ctx).indexOf(n), digits: '' }, effect: { kind: 'first-picked' } };
+  const numbers = numbersIn(ctx), first = numbers[chord.first]!;
+  return { chord: IDLE, effect: { kind: 'section', ...barsNumbered(numbers, Math.min(first, n), Math.max(first, n))! } };
 }
 
 /**

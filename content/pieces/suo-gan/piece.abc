@@ -1,0 +1,17 @@
+X:386
+T:Suo Gan
+M:4/4
+L:1/8
+Q:1/4=69
+K:D
+% A Welsh cradle song: two still notes in the left hand, which only wake up in the middle.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!D3!2!E!3!F!5!A3 | !2!E3!1!D!3!F!2!E3 | !1!D3!2!E!3!F!5!A3 | !2!E2!3!F2!1!D4 |
+!mf!!2!F3!3!G!4!A!2!F3 | !5!B3!3!G!4!A!2!F3 | !1!F3!2!G!3!A!1!F3 | !5!d3!3!B!2!A4 |
+!p!!1!D3!2!E!3!F!5!A3 | !2!E3!1!D!3!F!2!E3 | !1!D3!2!E!3!F!5!A3 | !2!E2!3!F2!1!D4 |]
+V:LH
+[!5!D,!1!A,]8 | [!4!E,!1!A,]8 | [!5!D,!1!A,]8 | [!4!E,!1!A,]4 [!5!D,!1!A,]4 |
+!5!D,4!3!F,4 | !2!G,4!3!F,4 | !5!D,4!3!F,4 | !2!G,4!1!A,4 |
+[!5!D,!1!A,]8 | [!4!E,!1!A,]8 | [!5!D,!1!A,]8 | [!4!E,!1!A,]4 [!5!D,!1!A,]4 |]

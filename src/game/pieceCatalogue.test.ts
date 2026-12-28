@@ -29,6 +29,16 @@ const catalogue = (over: Partial<PieceCatalogueSources> = {}) => new PieceCatalo
 const ids = (pieces: readonly Piece[]) => pieces.map((p) => p.chart.id).sort();
 
 describe('PieceCatalogue', () => {
+  it('ft_0_11.AC5 lays out no bundled piece whose build said whether the staff draws it, and leaves out one it cannot draw', () => {
+    vi.mocked(layoutStaff).mockClear();
+    const built = catalogue({ files: [{ ...file('drawn', 'approved'), drawn: true }, { ...file('not-drawn', 'approved'), drawn: false }], devCharts: [], showDrafts: false });
+    expect(ids(built.list())).toEqual(['drawn']);
+    expect(layoutStaff).not.toHaveBeenCalled();
+    // a file with no answer, and the student's own piece, are still asked here
+    expect(ids(catalogue({ files: [file('unasked', 'approved')], devCharts: [], ownPieces: () => [{ ...own('mine'), status: 'approved' }] }).list())).toEqual(['mine', 'unasked']);
+    expect(layoutStaff).toHaveBeenCalledTimes(2);
+  });
+
   it('offers drafts and the dev samples only when built to show drafts', () => {
     expect(ids(catalogue().list())).toEqual(['approved-tune', 'dev-sample', 'draft-tune']);
     const production = catalogue({ showDrafts: false });
@@ -115,6 +125,20 @@ describe('PieceCatalogue', () => {
     expect(spy).not.toHaveBeenCalled();
     mine = [];
     expect(ids(pieces.list())).not.toContain('my-own-tune');
+  });
+
+  it('ft_1_59.AC9 finds the numbers of an old teaching book without listing them, each once on its book\'s page', () => {
+    const number = (id: string, n: number, part?: number, book = 'old-book'): PieceFile => {
+      const made = file(id, 'approved');
+      return { ...made, meta: { ...made.meta, generator: { name: 'book', params: { book, number: n, ...(part === undefined ? {} : { part }) } } } as unknown as PieceMeta };
+    };
+    const built = catalogue({ files: [number('approved-tune', 1, 1, 'a-third-book'), number('book-2b', 2, 2), number('book-2a', 2, 1)], numbers: [number('book-3', 3), number('book-1', 1)], devCharts: [], showDrafts: false });
+    expect(ids(built.list())).toEqual(['approved-tune', 'book-2a', 'book-2b']);
+    expect(ids(built.numbers())).toEqual(['book-1', 'book-3']);
+    expect(built.find('book-3')?.chart.id).toBe('book-3');
+    expect([...built.bookNumbers('old-book')].map(([n, p]) => [n, p.chart.id])).toEqual([[1, 'book-1'], [2, 'book-2a'], [3, 'book-3']]);
+    expect(built.bookNumbers('another-book').size).toBe(0);
+    expect(built.bundledIds()).toContain('book-1');
   });
 });
 

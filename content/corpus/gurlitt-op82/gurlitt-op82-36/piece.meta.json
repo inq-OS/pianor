@@ -2,7 +2,7 @@
   "id": "gurlitt-op82-36",
   "title": "Gurlitt, Op. 82 No. 36",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -69,9 +69,10 @@
     "exercise"
   ],
   "tags": [
-    "gurlitt-op82"
+    "gurlitt-op82",
+    "print-checked"
   ],
-  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 36; Kalmus (IMSLP #520318); typed from the scan and checked against it bar by bar. Whole-bar rests printed with a 1; fermata on last bar not typed",
+  "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 36; Kalmus (IMSLP 520318); typed from the scan and compared with it bar by bar twice, by eye and by machine. Whole-bar rests printed with a 1; fermata on last bar not typed",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

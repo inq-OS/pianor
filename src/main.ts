@@ -78,6 +78,7 @@ import { WrongSignatureScene } from './game/WrongSignatureScene';
 import { SpotTheSlipScene } from './game/SpotTheSlipScene';
 import { ChordTrainerScene } from './game/ChordTrainerScene';
 import { LessonBookScene } from './game/LessonBookScene';
+import { OriginalBookScene } from './game/OriginalBookScene';
 import { LessonScene } from './game/LessonScene';
 import { KiurAsksScene } from './game/KiurAsksScene';
 import { KiurTunesScene } from './game/KiurTunesScene';
@@ -416,6 +417,7 @@ async function startGame(): Promise<void> {
       BandScene,
       OwnChordsScene,
       LessonBookScene,
+      OriginalBookScene,
       RoadScene,
       TestScene,
       LessonScene,

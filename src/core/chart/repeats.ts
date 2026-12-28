@@ -2,8 +2,9 @@ import { isAtPlace } from './directions.ts';
 import { clefsIn, withClefs } from './clefs.ts';
 import { directionsIn, type Direction } from './directions.ts';
 import { withoutBarSigns } from './barSigns.ts';
-import { playedRanges } from './roadMap.ts';
+import { playedStretches } from './roadMap.ts';
 import type { Chart, ChartGrace } from './schema.ts';
+import { barLeads } from './shortBars.ts';
 
 /** One stretch of written bars in play order: the written ticks `writtenStart` to `writtenEnd` played from `playStart`. */
 export interface PlaySegment {
@@ -52,7 +53,7 @@ function joinSlurParts(chart: Chart, parts: readonly { slur: number; segment: nu
   const out: (NonNullable<Chart['slurs']>[number] & { slur: number; segment: number })[] = [];
   for (const part of parts) {
     const before = [...out].reverse().find((o) => o.slur === part.slur);
-    const straightOn = before !== undefined && before.segment === part.segment - 1 && segments[before.segment]!.lastBar + 1 === segments[part.segment]!.firstBar;
+    const straightOn = before !== undefined && before.segment === part.segment - 1 && segments[before.segment]!.writtenEnd === segments[part.segment]!.writtenStart;
     if (straightOn) {
       before.endTick = part.endTick;
       before.segment = part.segment;
@@ -66,9 +67,9 @@ function playedDirections(written: readonly Direction[], segments: readonly Play
   const out: Direction[] = [];
   for (const direction of written) {
     let before: Direction | undefined;
-    segments.forEach(({ firstBar, writtenStart, writtenEnd, playStart }, s) => {
+    segments.forEach(({ writtenStart, writtenEnd, playStart }, s) => {
       const [part] = directionsIn([direction], writtenStart, writtenEnd, playStart - writtenStart);
-      if (part && before && !isAtPlace(part) && segments[s - 1]!.lastBar + 1 === firstBar) before.endTick = part.endTick;
+      if (part && before && !isAtPlace(part) && segments[s - 1]!.writtenEnd === writtenStart) before.endTick = part.endTick;
       else {
         before = part;
         if (part) out.push(part);
@@ -83,7 +84,6 @@ function playedDirections(written: readonly Direction[], segments: readonly Play
  * (core_09.AC18), the second time through its second ending when it has endings (core_09.AC46), and the way a D.C. or D.S. sends the player (core_09.AC92). A chart without either comes back as it is. The staff keeps drawing the written chart.
  */
 export function unrollRepeats(chart: Chart): PlayChart {
-  const ranges = playedRanges(chart);
   if (!chart.repeats?.length && !chart.roadMap?.length) {
     return { chart, writtenNote: chart.notes.map((_, i) => i), writtenBar: chart.bars.map((_, i) => i), segments: [{ firstBar: 0, lastBar: chart.bars.length - 1, writtenStart: 0, writtenEnd: chart.bars.at(-1)!.endTick, playStart: 0, firstNote: 0 }] };
   }
@@ -99,20 +99,19 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const ornaments: NonNullable<Chart['ornaments']> = [];
   const tuplets: NonNullable<Chart['tuplets']> = [];
   let playStart = 0;
-  for (const [r, [firstBar, lastBar]] of ranges.entries()) {
-    const goesOn = ranges[r + 1]?.[0] === lastBar + 1;
-    const writtenStart = chart.bars[firstBar]!.startTick;
-    const writtenEnd = chart.bars[lastBar]!.endTick;
+  const stretches = playedStretches(chart);
+  for (const [r, { firstBar, lastBar, startTick: writtenStart, endTick: writtenEnd }] of stretches.entries()) {
+    const goesOn = stretches[r + 1]?.startTick === writtenEnd;
     const shift = playStart - writtenStart;
     const barShift = bars.length - firstBar;
     segments.push({ firstBar, lastBar, writtenStart, writtenEnd, playStart, firstNote: notes.length });
     for (let b = firstBar; b <= lastBar; b++) {
       const bar = chart.bars[b]!;
-      bars.push({ index: bars.length, startTick: bar.startTick + shift, endTick: bar.endTick + shift });
+      bars.push({ index: bars.length, startTick: Math.max(bar.startTick, writtenStart) + shift, endTick: Math.min(bar.endTick, writtenEnd) + shift });
       writtenBar.push(b);
     }
     chart.notes.forEach((n, i) => {
-      if (n.bar < firstBar || n.bar > lastBar) return;
+      if (n.tick < writtenStart || n.tick >= writtenEnd) return;
       const { tieNext, gliss, ...rest } = n;
       const keepTie = tieNext === true && n.tick + n.dur < writtenEnd;
       // a glissando goes to the note written after it, which a jump leaves out (core_09.AC98)
@@ -120,7 +119,11 @@ export function unrollRepeats(chart: Chart): PlayChart {
       notes.push({ ...rest, tick: n.tick + shift, bar: n.bar + barShift, ...(keepTie ? { tieNext } : {}), ...(keepGliss ? { gliss } : {}) });
       writtenNote.push(i);
     });
-    for (const r of chart.rests) if (r.bar >= firstBar && r.bar <= lastBar) rests.push({ ...r, tick: r.tick + shift, bar: r.bar + barShift });
+    for (const r of chart.rests) {
+      // a rest may lie over a sign inside its bar: each pass rests for its own part
+      const tick = Math.max(r.tick, writtenStart), end = Math.min(r.tick + r.dur, writtenEnd);
+      if (tick < end) rests.push({ ...r, tick: tick + shift, dur: end - tick, bar: r.bar + barShift });
+    }
     // A slur is copied into each stretch it lies in (core_09.AC26): its part from its first note there to its last, joined below
     // with its part in the stretch before when the music plays straight on, else split at the jump (ft_1_68 rule 3)
     (chart.slurs ?? []).forEach((s, slur) => {
@@ -167,7 +170,9 @@ export function unrollRepeats(chart: Chart): PlayChart {
     ...(chart.clefChanges ? { clefChanges: undefined, ...withClefs(chart.tracks, segments.flatMap((s) => clefsIn(chart, s.writtenStart, s.writtenEnd, s.playStart - s.writtenStart))) } : {}),
     ...(chart.directions ? { directions: playedDirections(chart.directions, segments) } : {}),
   };
-  return { chart: play, writtenNote, writtenBar, segments };
+  // without its signs a two-bar repeat reads as another pick-up than the written one (core_09.AC116)
+  const lead = barLeads(chart)[0]!;
+  return { chart: lead === barLeads(play)[0] ? play : { ...play, leadBefore: lead }, writtenNote, writtenBar, segments };
 }
 
 /** The segment the play position (a play note index) is in. */

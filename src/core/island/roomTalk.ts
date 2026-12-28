@@ -3,6 +3,7 @@
  * visit, and the teacher's check-up when she has landed. Pure: the room scene reads the player's world, curriculum and
  * practice log, keeps whether Kiur reminded today, and draws what this gives. AX-3 provisional.
  */
+import { numberIn, type BarNumbering } from '../chart/shortBars';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber, type EvaluationRules } from '../curriculum/evaluate';
@@ -146,14 +147,14 @@ export interface CheckupPlay {
 
 /**
  * The first whole play of `piece` (every bar, from the first, no section) that ended after `since`, the moment the
- * check-up began; null when there is none (the student left before the end). `firstPrinted` is the piece's
- * `firstPrintedBar`: with a pick-up (0) the bars are named as printed, the pick-up 0 (core_09.AC25).
+ * check-up began; null when there is none (the student left before the end). `numbering` is the piece's:
+ * the bars are named as printed, a pick-up 0 (core_09.AC25).
  */
-export function checkupPlay(log: PracticeLog, piece: PieceId, barCount: number, since: string, rules: EvaluationRules, firstPrinted: 0 | 1 = 1): CheckupPlay | null {
+export function checkupPlay(log: PracticeLog, piece: PieceId, barCount: number, since: string, rules: EvaluationRules, numbering: BarNumbering = 1): CheckupPlay | null {
   const from = Date.parse(since);
   const run = wholePiecePlays(log, piece, barCount).find((r) => Date.parse(r[r.length - 1]!.at) > from && Date.parse(r[0]!.at) >= from);
   if (run === undefined) return null;
-  const barsWithMistakes = run.filter((b) => b.firstTry < b.notes || b.misses.length > 0).map((b) => b.bar + firstPrinted);
+  const barsWithMistakes = run.filter((b) => b.firstTry < b.notes || b.misses.length > 0).map((b) => numberIn(numbering, b.bar));
   return { piece, score: runScore(run, rules), barsWithMistakes };
 }
 

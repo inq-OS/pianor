@@ -8,7 +8,6 @@
 import { z } from 'zod';
 import { keyAlters, type Alter } from '../chart/key.ts';
 import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../chart/pitch.ts';
-import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time.ts';
 import { DYNAMICS, type Dynamic } from '../chart/dynamics.ts';
 import { ARTICULATIONS } from '../chart/articulations.ts';
@@ -56,6 +55,9 @@ export const BPM_MIN = PIECE_BPM.min;
 export const BPM_MAX = PIECE_BPM.max;
 export const BPM_STEP = 5;
 
+/** The most grace notes the piece maker writes before one note (core_09.AC105); a piece in ABC may have more (`MAX_GRACE_GROUP`). */
+export const MAX_EDITOR_GRACES = 4;
+
 export const editorNoteSchema = z.object({
   hand: z.enum(['RH', 'LH']),
   bar: z.int().min(0),
@@ -95,7 +97,7 @@ export const editorNoteSchema = z.object({
     step: z.enum(STEPS),
     octave: z.int().min(-1).max(9),
     alter: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-  })).min(1).max(MAX_GRACE_GROUP - 1).optional(),
+  })).min(1).max(MAX_EDITOR_GRACES - 1).optional(),
   /** An ornament sign over this note (core_09.AC106): a trill, a mordent or a turn. Absent when none. */
   ornament: z.enum(ORNAMENT_KINDS).optional(),
   /** The marks of how the note is played (core_09.AC112): staccato, accent, fermata and the like. Its whole chord has them. Absent when none. */
@@ -243,6 +245,10 @@ export type NoteRef = Pick<EditorNote, 'hand' | 'bar' | 'start' | 'step' | 'octa
 
 export type Refusal =
   | 'bar-line' // it would run past the end of its bar (the staff draws no ties)
+  | 'bar-cross' // a note that moves would lie over a bar line (ft_1_02g.AC8)
+  | 'piece-start' // a note would move to before the piece (ft_1_02g.AC8)
+  | 'line-over' // a slur or line that moves would go over a note that stays (ft_1_02g.AC7)
+  | 'line-way' // a slur or line that moves would meet another one there (ft_1_02g.AC7)
   | 'no-room' // another note of the same hand is in the way (a different start or length)
   | 'duplicate' // the same pitch is already there at that start
   | 'range' // not a key a piece may use
@@ -347,8 +353,12 @@ export function handsOf(piece: Pick<EditorPiece, 'hands'>): EditorHand[] {
 }
 
 const sameRef = (n: NoteRef, ref: NoteRef) => n.hand === ref.hand && n.bar === ref.bar && n.start === ref.start && n.step === ref.step && n.octave === ref.octave;
+/** Which note it is, without what else is written on it. */
+export const refOf = ({ hand, bar, start, step, octave }: NoteRef): NoteRef => ({ hand, bar, start, step, octave });
+/** The same as one word, to look up many notes at once. */
+export const refKey = (n: NoteRef): string => `${n.hand}|${n.bar}|${n.start}|${n.step}|${n.octave}`;
 const sameChord = (n: NoteRef, ref: Pick<NoteRef, 'hand' | 'bar' | 'start'>) => n.hand === ref.hand && n.bar === ref.bar && n.start === ref.start;
-const ordered = (notes: EditorNote[]) => [...notes].sort((a, b) => a.bar - b.bar || a.start - b.start || (a.hand === b.hand ? 0 : a.hand === 'RH' ? -1 : 1) || soundingMidi(a) - soundingMidi(b));
+export const ordered = (notes: EditorNote[]) => [...notes].sort((a, b) => a.bar - b.bar || a.start - b.start || (a.hand === b.hand ? 0 : a.hand === 'RH' ? -1 : 1) || soundingMidi(a) - soundingMidi(b));
 const clampBars = (bars: number) => Math.max(1, Math.min(MAX_BARS, Math.round(bars)));
 
 /** The rests the author placed (none in an older piece). */
@@ -400,7 +410,7 @@ export function mapGraces(note: EditorNote, change: (pitch: GracePitch) => Grace
 }
 
 /** Whether `candidate` can stand in `piece` (ignoring the note `replacing`, when it replaces that one). */
-function check(piece: EditorPiece, candidate: EditorNote, replacing: NoteRef | null): Refusal | null {
+export function noteProblem(piece: EditorPiece, candidate: EditorNote, replacing: NoteRef | null): Refusal | null {
   if (!handsOf(piece).includes(candidate.hand)) return 'hand';
   if (candidate.bar < 0 || candidate.bar >= piece.bars) return 'bar';
   if (candidate.start < 0 || candidate.start % GRID !== 0 || candidate.start >= barLength(piece, candidate.bar)) return 'grid';
@@ -447,7 +457,7 @@ export function pieceProblem(piece: EditorPiece): Refusal | null {
   if (piece.pickup !== undefined && (piece.pickup >= piece.beats || piece.bars < 2 || barLength(piece, piece.bars - 1) <= 0)) return 'pickup';
   for (const [i, note] of piece.notes.entries()) {
     const others = { ...piece, notes: piece.notes.filter((_, j) => j !== i) };
-    const problem = check(others, note, null);
+    const problem = noteProblem(others, note, null);
     if (problem) return problem;
   }
   for (const [i, rest] of placedRests(piece).entries()) {
@@ -468,7 +478,7 @@ function replace(piece: EditorPiece, ref: NoteRef, change: (n: EditorNote) => Ed
   const old = findNote(piece, ref);
   if (!old) return refuse('no-note');
   const next = change(old);
-  const problem = check(piece, next, ref);
+  const problem = noteProblem(piece, next, ref);
   if (problem) return refuse(problem);
   return { ok: true, piece: { ...piece, notes: ordered(piece.notes.map((n) => (sameRef(n, ref) ? next : n))) } };
 }
@@ -476,7 +486,7 @@ function replace(piece: EditorPiece, ref: NoteRef, change: (n: EditorNote) => Ed
 /** Place a note. Without an alter it takes the key's spelling of its letter (core_09.AC8). */
 export function placeNote(piece: EditorPiece, input: NoteInput): Edit {
   const note: EditorNote = { ...input, alter: input.alter ?? keyAlterOf(piece, input.step, input.bar) };
-  const problem = check(piece, note, null);
+  const problem = noteProblem(piece, note, null);
   if (problem) return refuse(problem);
   // a chord has its marks on every note, so they stay when any of them is taken away (core_09.AC112)
   const marks = chordOf(piece, note).find((n) => n.marks)?.marks;

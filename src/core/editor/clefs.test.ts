@@ -6,9 +6,11 @@ import { withMetersPerBar } from './changes';
 import { toChart } from './chart';
 import { changeStandsAt, clefAt, clefStart, clefsWritten, keptPiece, turnClef, turnClefBars } from './clefs';
 import { fromChart } from './fromChart';
+import { pasteHand } from './handBars';
 import { hitTest } from './hitTest';
 import { cursorAt, cursorKept, moveInTime, otherStaff } from './keyCursor';
 import { editorPieceSchema, emptyPiece, fitBars, placeNote, removeNote, setLength, setPickup, wholeFirstBar, type Edit, type EditorHand, type EditorPiece } from './model';
+import { shiftNotes, toOtherHand } from './movePick';
 import { withFixes } from './photoFix';
 import { rebar } from './rebar';
 import { drawnWhileWriting, editorStaff, shadowsFor } from './staff';
@@ -117,12 +119,41 @@ describe('core_09.AC114 clef changes in the piece maker', () => {
     expect(list(ok(insertBars(turnClefBars(plain, 'RH', { from: 1, to: 2 }), 2, clip)))).toEqual(['RH 1:0 bass', 'RH 2:0 treble', 'RH 3:0 bass', 'RH 4:0 treble']);
   });
 
+  it('one hand\'s bars take their clefs along when copied, over as many bars as they fill; the other hand and the bars after keep theirs', () => {
+    const piece = turnClefBars(turnClef(quarters(6), { hand: 'LH', bar: 0, start: 0 }), 'RH', { from: 0, to: 0 });
+    const clip = copyBars(piece, { from: 0, to: 0, hands: ['RH'] });
+    expect(list(ok(pasteHand(piece, 2, clip, 'RH', 2)))).toEqual(['RH 0:0 bass', 'LH 0:0 treble', 'RH 1:0 treble', 'RH 2:0 bass', 'RH 4:0 treble']);
+    // on the other hand the notes stand in the clef that hand has there
+    expect(list(ok(pasteHand(piece, 2, clip, 'LH')))).toEqual(list(piece));
+    // both hands' bars over one hand's: that hand's clefs only
+    expect(list(ok(pasteHand(quarters(6), 2, copyBars(piece, { from: 0, to: 0 }), 'RH')))).toEqual(['RH 2:0 bass', 'RH 3:0 treble']);
+  });
+
+  it('bars of one hand put in between leave the other hand in its own clef', () => {
+    const left = turnClefBars(quarters(4), 'LH', { from: 1, to: 2 });
+    const clip = { ...copyBars(emptyPiece({ title: 'T', hands: 'RH', beats: 4, bars: 4 }), { from: 0, to: 0 }) };
+    expect(list(ok(insertBars(left, 2, clip)))).toEqual(['LH 1:0 treble', 'LH 4:0 bass']);
+    expect(list(ok(replaceBars(left, { from: 1, to: 1 }, clip)))).toEqual(['LH 1:0 treble', 'LH 3:0 bass']);
+  });
+
+  it('notes moved in time or to the other hand leave the clefs where they stand, and keep their sound', () => {
+    const piece = turnClefBars(quarters(4), 'RH', { from: 2, to: 3 }), last = piece.notes.filter((n) => n.bar === 1 && n.start === 1440);
+    const alone = { ...piece, notes: [...piece.notes.filter((n) => n.bar < 2)] };
+    const later = shiftNotes(alone, last, 480), over = toOtherHand(piece, last);
+    if (!later.ok || !over.ok) throw new Error('refused');
+    expect(list(keptPiece(later.piece))).toEqual(['RH 2:0 bass']);
+    expect(list(keptPiece(over.piece))).toEqual(['RH 2:0 bass']);
+    expect(later.piece.notes.find((n) => n.bar === 2)).toMatchObject({ step: 'C', octave: 4, start: 0 });
+  });
+
   it('the cursor on an empty place keeps its line in the other clef, or goes to the middle one where that is off the keyboard; on a note it stays on it', () => {
     const empty = emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 4 }), turned = turnClef(empty, rh(0));
     expect(cursorKept(empty, turned, { ...rh(0), step: 'B', octave: 4 })).toMatchObject({ step: 'D', octave: 3 });
     expect(cursorKept(empty, turned, { ...rh(0), step: 'F', octave: 3 })).toMatchObject({ step: 'D', octave: 3 });
     const piece = quarters(1), on = { ...rh(0), step: 'C' as const, octave: 4 };
     expect(cursorKept(piece, turnClef(piece, rh(0)), on)).toEqual(on);
+    // moved with a note into a place whose clef changed
+    expect(cursorKept(empty, turnClef(piece, rh(0)), on)).toEqual(on);
   });
 
   it('knows a change from the first clef: only a change is taken away', () => {

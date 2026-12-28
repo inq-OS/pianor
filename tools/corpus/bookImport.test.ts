@@ -360,7 +360,7 @@ describe('a typed key split into parts (core_08.AC27)', () => {
     expect(keyFolders(['x-5-part2'], 'x-5')).toEqual([]);
     const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
     const bars = keyFolders(folders, 'beyer-op101-51').flatMap((f) => barsOf(readCorpusPiece(listCorpus('content/corpus').find((p) => p.folder === f)!, levels).chart!));
-    expect(bars).toHaveLength(12);
+    expect(bars).toHaveLength(13);
   });
 });
 

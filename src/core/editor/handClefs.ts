@@ -49,6 +49,10 @@ export function clefsPerBar(piece: Clefed & { bars: number }): BarClefs[] {
   return Array.from({ length: piece.bars }, (_, bar) => ({ RH: ofBar('RH', bar), LH: ofBar('LH', bar) }));
 }
 
+/** The clefs of `bar`, those of `hands` taken from `from`: pasted bars change the clef of the hands they hold only. */
+export const handsClefs = (bar: BarClefs, from: BarClefs, hands: readonly EditorHand[]): BarClefs =>
+  ({ RH: hands.includes('RH') ? from.RH : bar.RH, LH: hands.includes('LH') ? from.LH : bar.LH });
+
 /** The clefs a bar put in after this one has: those in force at its end. */
 export function clefsAtEnd(bar: BarClefs): BarClefs {
   const end = (hand: EditorHand) => ({ first: bar[hand].inside.at(-1)?.clef ?? bar[hand].first, inside: [] });

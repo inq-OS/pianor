@@ -33,16 +33,15 @@ import { PEDAL_HOOK } from '../../../core/layout/pedal';
 import { WORD_SIZE } from '../../../core/layout/words';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
-import { addSheet } from './sheetGround';
+import { addSheet, bareGround } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
 import { MARK, missesMark, shiftMark } from '../../../core/text/marks';
 import { faintSpans, type LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
-import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
+import { SPOT_MARK, spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
-import type { SpotStage } from '../../../core/learn/spots';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, COURTESY_ARC, ORNAMENT_STROKES, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, type Pt } from './glyphs';
 import { drawArticulation, drawClef, drawHairpin } from './markDraw';
@@ -54,7 +53,7 @@ import { PixelImage } from '../pixel/PixelObjects';
 import { SharpImage } from '../sharp/SharpImage';
 import { againShape, countStartShape } from '../sharp/againShapes';
 import type { SharpIcon } from '../sharp/shapes';
-import { STAGE_COLOUR, tagShape, tagWidth } from '../sharp/grindShapes';
+import { tagColour, tagShape, tagWidth, type TagSign } from '../sharp/grindShapes';
 import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
@@ -194,7 +193,7 @@ export interface SectionMarks {
 /** A chip of the grind screen on the staff (ft_1_67 rule 11): its steps, each the chart's note indexes in it, its stage and count. */
 export interface StaffSpot {
   steps: readonly (readonly number[])[];
-  stage: SpotStage;
+  stage: TagSign;
   count: number;
   current: boolean;
   /** The piece's time signature, Pulse's symbol. */
@@ -562,8 +561,8 @@ export class StaffView {
     readonly origin: { x: number; y: number } = { x: 0, y: 0 },
     /** The small numbers above bar lines (`core/layout/barNumbers`); none by default. */
     private readonly barNumbers: readonly BarNumber[] = [],
-    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default. */
-    ground?: { x: number; width: number; above?: number },
+    /** Where the sheet of parchment starts and how wide it is, for a staff moved in from the sides of its area (d119), and how far over the layout it reaches (the exchange's strip); the layout's own area by default; null with no sheet, on a page the scene has painted. */
+    ground?: { x: number; width: number; above?: number } | null,
   ) {
     stavesOf(scene).add(this);
     this.states = layout.notes.map(() => 'pending');
@@ -571,7 +570,7 @@ export class StaffView {
     this.hints = hints;
     // Creation order is draw order: the sheet, its coloured bars, then the highlight boxes, then the staff lines, notes and playhead on top.
     // A strip's sheet is the window's: as tall as the window, under the lines of its first window, and it stays put.
-    this.sheet = addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
+    this.sheet = ground === null ? bareGround(scene) : addSheet(scene, layout.scroll ? firstWindow(layout) : layout, origin, ground);
     // the window ends where the torn edges begin, so no line scrolls out over the desk
     const { top: edgeTop, bottom: edgeBottom } = this.sheet.edges;
     this.strip = layout.scroll ? new StaffStrip(scene, origin, { x: origin.x, y: origin.y + edgeTop, width: layout.width, height: Math.max(1, layout.scroll.view - edgeTop - edgeBottom) }, scrollRange(layout).max, (y) => this.stripMoved(y)) : null;
@@ -919,7 +918,7 @@ export class StaffView {
   }
 
   /**
-   * Mark the counted mistakes of the grind screen (ft_1_67 rule 11): a column in its stage's colour over each step, edged while
+   * Mark the counted mistakes of the grind screen (ft_1_67 rule 11), or the stops on the Analyze screen (core_10 rule 5): a column in its stage's colour over each step, edged while
    * its chip is worked on, and a tag with the stage's symbol and the count over a chip's first step (`spotMarks`).
    */
   setSpots(spots: readonly StaffSpot[]): void {
@@ -1013,11 +1012,11 @@ export class StaffView {
   private drawSpots(): void {
     for (const o of this.spotObjects) o.object.destroy();
     this.spotObjects = [];
-    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height);
+    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height, this.spots.some((s) => s.stage === 'stop') ? SPOT_MARK.stopLeast : undefined);
     const places = spotMarks(this.layout, this.spots.map((s) => ({ steps: s.steps, tagWidth: tagWidth(h, s.count) })), { dots: this.lanes.flatMap((lane) => lane.dots), top: this.sheet.edges.top, tagHeight: h });
     this.spots.forEach((spot, i) => {
       const { columns, tag } = places[i]!;
-      const colour = PALETTE[STAGE_COLOUR[spot.stage]]!;
+      const colour = PALETTE[tagColour(spot.stage)]!;
       for (const c of columns) {
         const g = this.own(this.scene.add.graphics().setDepth(1));
         g.fillStyle(colour, spot.current ? 0.3 : 0.18).fillRoundedRect(this.origin.x + c.x, this.origin.y + c.y, c.w, c.h, 0.4 * S);

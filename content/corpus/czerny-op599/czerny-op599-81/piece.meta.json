@@ -2,7 +2,7 @@
   "id": "czerny-op599-81",
   "title": "Czerny, Op. 599 No. 81",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -43,9 +43,10 @@
   "tags": [
     "czerny-op599",
     "machine-read",
-    "hand-corrected"
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 81; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), page 60, wrong bars corrected by hand against the print; slurs, dynamics and tenuto marks left out",
+  "source": "Carl Czerny, Op. 599, No. 81; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), page 60; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466) and corrected to it; slurs, dynamics and tenuto marks left out",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",

@@ -1,20 +1,25 @@
+import { bookPlace } from '../core/books/place';
 import { parseChart, type Chart, type PieceMeta } from '../core/chart';
 import { difficultyOf } from '../core/difficulty';
 import { GENERATOR_KINDS } from '../core/generate/generators';
 import { PARTS, isBandPart, partPieceId } from '../core/band/tune';
-import { offeredPieces, type Piece } from './pieceList';
+import { offeredPieces, setDrawable, type Piece } from './pieceList';
 
 /** One compiled piece file as `virtual:pieces` gives it (`tools/vite-pieces.ts`). */
 export interface PieceFile {
   meta: PieceMeta;
   chart: Chart;
   difficulty?: number;
+  /** Whether the staff can draw the chart, asked once when the game is built; absent, the game asks itself. */
+  drawn?: boolean;
 }
 
 /** What a catalogue is built from: everything the composition root knows about this page load, passed in once. */
 export interface PieceCatalogueSources {
   /** The compiled pieces of this build, drafts too (they are offered only with `showDrafts`, or approved here). */
   files: readonly PieceFile[];
+  /** The approved numbers of the old teaching books beside the pieces (ft_1_59 rule 7): found, and on their book's pages, never listed. */
+  numbers?: readonly PieceFile[];
   /** Ids of pieces this build left out: still taken, so a piece file cannot claim one. */
   omittedIds: readonly string[];
   /** The hand-written dev sample charts, unparsed; empty in a production build. */
@@ -45,8 +50,8 @@ const samePieces = (a: readonly Piece[], b: readonly Piece[]): boolean =>
 
 /**
  * The pieces the game offers, built once by the composition root and handed to scenes in `GameContext`. The offered
- * list is built on first use and kept: the menu, the results screens and every profile save ask for it, and
- * building it lays out every piece's staff. It is built again when the own pieces are not the ones it was built with.
+ * list is built on first use and kept: the menu, the results screens and every profile save ask for it. Whether the
+ * staff draws a bundled piece the build has said (`drawn`); only the student's own pieces are laid out here (and the dev server's samples). It is built again when the own pieces are not the ones it was built with.
  */
 export class PieceCatalogue {
   private readonly sources: PieceCatalogueSources;
@@ -56,6 +61,7 @@ export class PieceCatalogue {
 
   constructor(sources: PieceCatalogueSources) {
     this.sources = sources;
+    for (const { chart, drawn } of [...sources.files, ...(sources.numbers ?? [])]) if (drawn !== undefined) setDrawable(chart, drawn);
   }
 
   /**
@@ -73,6 +79,26 @@ export class PieceCatalogue {
     const song = this.sources.songPiece?.(chartId);
     // a whole song's difficulty is worked out from its notes, as an own piece's
     return song && scored(song);
+  }
+
+  /** The numbers of the old teaching books that are no pieces of the lists (ft_1_59 rule 7). */
+  numbers(): Piece[] {
+    const { byId } = this.build();
+    return (this.sources.numbers ?? []).flatMap(({ meta }) => byId.get(meta.id) ?? []);
+  }
+
+  /**
+   * What the game has of the old teaching book `book` (ft_1_59), by number: the pieces out of it, wherever they are listed, and the
+   * numbers beside them. Of a number cut in two its first part.
+   */
+  bookNumbers(book: string): Map<number, Piece> {
+    const { byId } = this.build(), found = new Map<number, { piece: Piece; part: number }>();
+    for (const { meta } of [...this.sources.files, ...(this.sources.numbers ?? [])]) {
+      const place = bookPlace(meta), piece = byId.get(meta.id);
+      if (!piece || place?.book !== book || (found.get(place.number)?.part ?? Infinity) <= place.part) continue;
+      found.set(place.number, { piece, part: place.part });
+    }
+    return new Map([...found].sort(([a], [b]) => a - b).map(([number, { piece }]) => [number, piece]));
   }
 
   /** The band's tunes whose four parts are all offered (ft_1_83), by id, the easiest tune part first. */
@@ -109,7 +135,7 @@ export class PieceCatalogue {
 
   /** Ids of the pieces that come with the game (not the player's own), shipped or not: a piece file must not claim one. */
   bundledIds(): string[] {
-    return [...this.sources.files.map(({ meta }) => meta.id), ...this.sources.omittedIds, ...this.devSamples().map((chart) => chart.id)];
+    return [...this.sources.files.map(({ meta }) => meta.id), ...(this.sources.numbers ?? []).map(({ meta }) => meta.id), ...this.sources.omittedIds, ...this.devSamples().map((chart) => chart.id)];
   }
 
   /** The charts of the bundled pieces no generator made: what a passage of First sight must not repeat eight notes of (ft_1_49 rule 1). */
@@ -132,16 +158,16 @@ export class PieceCatalogue {
     if (this.offered && samePieces(this.offered.own, own)) return this.offered;
     const { files, showDrafts } = this.sources;
     const approvedHere = this.sources.approved?.() ?? new Set<string>();
-    const parts = new Set(files.filter(({ meta }) => isBandPart(meta)).map(({ meta }) => meta.id)), isPart = (p: Piece) => parts.has(p.chart.id);
-    const compiled: Piece[] = files.map(({ meta, chart, difficulty }) => ({
+    const parts = new Set(files.filter(({ meta }) => isBandPart(meta)).map(({ meta }) => meta.id)), numbers = this.sources.numbers ?? [], beside = new Set([...parts, ...numbers.map(({ meta }) => meta.id)]), isBeside = (p: Piece) => beside.has(p.chart.id);
+    const compiled: Piece[] = [...files, ...numbers].map(({ meta, chart, difficulty }) => ({
       chart, status: approvedHere.has(meta.id) ? 'approved' : meta.status, level: meta.level, unlockLevel: meta.unlockLevel ?? meta.level, source: meta.source,
       styles: meta.styles, tags: meta.tags, ...(meta.composer === undefined ? {} : { composer: meta.composer }), ...(difficulty === undefined ? {} : { difficulty }),
     }));
     const samples: Piece[] = showDrafts
       ? this.devSamples().map((chart) => ({ chart, status: 'draft' as const, level: chart.level, unlockLevel: chart.level, source: 'dev sample' }))
       : [];
-    const offered = offeredPieces([...compiled, ...samples, ...own.map(scored)], showDrafts), list = offered.filter((p) => !isPart(p));
-    this.offered = { own, list, byId: new Map(offered.map((p) => [p.chart.id, p])), candidates: compiled.filter((p) => p.status === 'draft' && !isPart(p)) };
+    const offered = offeredPieces([...compiled, ...samples, ...own.map(scored)], showDrafts), list = offered.filter((p) => !isBeside(p));
+    this.offered = { own, list, byId: new Map(offered.map((p) => [p.chart.id, p])), candidates: compiled.filter((p) => p.status === 'draft' && !isBeside(p)) };
     return this.offered;
   }
 }

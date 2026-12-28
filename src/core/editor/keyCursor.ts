@@ -40,6 +40,8 @@ export function cursorAt(piece: EditorPiece, cursor: KeyCursor, to: { bar: numbe
 export function cursorKept(before: EditorPiece, after: EditorPiece, c: KeyCursor): KeyCursor {
   const by = octavesUpOf(after, c) - octavesUpOf(before, c);
   if (findNote(before, c)) return by === 0 ? c : { ...c, octave: c.octave + by };
+  // a move put it on its note already (ft_1_02g.AC7)
+  if (findNote(after, c)) return c;
   const moved = { ...c, ...pitchThere(before, c, c, after) };
   return onKeys(moved) ? moved : onMiddleLine(after, c);
 }

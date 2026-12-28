@@ -8,8 +8,10 @@ declare module 'virtual:pieces' {
   type Chart = import('./core/chart').Chart;
   type PieceMeta = import('./core/chart').PieceMeta;
   /** `difficulty` is in points 0 to 100 (d157): from the meta file's confirmed half stars, else the estimator's proposal joined with outside grades (core_08 rule 26). */
-  const pieces: { meta: PieceMeta; chart: Chart; difficulty?: number }[];
+  const pieces: { meta: PieceMeta; chart: Chart; difficulty?: number; drawn: boolean }[];
   /** Ids of the pieces this build left out (the drafts, in a production build). */
   export const omittedIds: string[];
+  /** The approved numbers of the old teaching books that `content/pieces` does not hold (ft_1_59 rule 7), for the shelf: no list of pieces has them. */
+  export const bookNumbers: { meta: PieceMeta; chart: Chart; difficulty: number; drawn: boolean }[];
   export default pieces;
 }

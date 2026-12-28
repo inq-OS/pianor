@@ -1,0 +1,60 @@
+{
+  "id": "red-river-valley",
+  "title": "Red River Valley",
+  "titles": {
+    "et": "Punase jõe org"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Still water",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Do not hurry",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The river flows",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Goodbye",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "North American folk song, in print by 1896, public domain; the notes from the example in the English Wikipedia, the notes before the second line as before the first; the left hand, the second round, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

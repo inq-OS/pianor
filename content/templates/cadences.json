@@ -109,12 +109,8 @@
     1
    ],
    "from": {
-    "pieces": 25,
+    "pieces": 24,
     "places": [
-     {
-      "piece": "beyer-op101-43",
-      "bar": 4
-     },
      {
       "piece": "beyer-op101-51",
       "bar": 4
@@ -208,7 +204,7 @@
     3
    ],
    "from": {
-    "pieces": 15,
+    "pieces": 14,
     "places": [
      {
       "piece": "beyer-op101-01",
@@ -225,10 +221,6 @@
      {
       "piece": "beyer-op101-19",
       "bar": 12
-     },
-     {
-      "piece": "beyer-op101-43",
-      "bar": 2
      }
     ]
    }
@@ -604,12 +596,8 @@
     5
    ],
    "from": {
-    "pieces": 7,
+    "pieces": 6,
     "places": [
-     {
-      "piece": "beyer-op101-46",
-      "bar": 14
-     },
      {
       "piece": "beyer-op101-47",
       "bar": 10

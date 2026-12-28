@@ -1,0 +1,59 @@
+{
+  "id": "sir-roger-de-coverley",
+  "title": "Sir Roger de Coverley",
+  "titles": {
+    "et": "Sir Roger de Coverley"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Two rows",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Hop",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Meet in the middle",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The last bow",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "nine-eight",
+    "eighths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English country dance, in print since the 17th century, public domain; the notes from the Nottingham Music Database, the two notes before the first bar left out, the last bar brought home to G; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

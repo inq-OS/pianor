@@ -41,9 +41,9 @@ export function barSeries(plays: readonly BarPlay[], bar: number): BarSeriesPoin
     .map((p) => ({ at: p.at, accuracy: accuracyOf(p), tempoPercent: p.tempoPercent, mode: p.mode }));
 }
 
-/** A bar play is played well when enough notes were right first time and, in Tempo mode, the timing was good enough. */
+/** A bar play is played well when enough notes were right first time with no stop and, in Tempo mode, the timing was good enough. */
 export function playedWell(play: BarPlay): boolean {
-  return accuracyOf(play) >= PLAYED_WELL.accuracy && (play.timing === null || play.timing >= PLAYED_WELL.timingScore);
+  return accuracyOf(play) >= PLAYED_WELL.accuracy && play.stops === undefined && (play.timing === null || play.timing >= PLAYED_WELL.timingScore);
 }
 
 /** The plays whose bar lies within `first` to `last`, both inclusive, in log order. */

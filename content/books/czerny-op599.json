@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "czerny-op599",
+  "composer": "Carl Czerny",
+  "opus": "Op. 599",
+  "numbers": 100,
+  "chapters": [
+    { "id": "first", "from": 1 },
+    { "id": "fiveFinger", "from": 11 },
+    { "id": "octave", "from": 19 },
+    { "id": "beyond", "from": 27 },
+    { "id": "bass", "from": 32 },
+    { "id": "signs", "from": 36 },
+    { "id": "keys", "from": 39 },
+    { "id": "rests", "from": 43 },
+    { "id": "agility", "from": 58 },
+    { "id": "melodic", "from": 71 },
+    { "id": "grace", "from": 81 }
+  ],
+  "remarks": [
+    { "number": 1, "id": "allEighteen" },
+    { "number": 13, "id": "hold" },
+    { "number": 15, "id": "hold" },
+    { "number": 58, "id": "higher" },
+    { "number": 59, "id": "lower" },
+    { "number": 60, "id": "fSharpBar7" },
+    { "number": 62, "id": "gFlat" },
+    { "number": 65, "id": "dFlat" },
+    { "number": 67, "id": "lower" },
+    { "number": 68, "id": "both" },
+    { "number": 71, "id": "fSharp" },
+    { "number": 77, "id": "hold" },
+    { "number": 84, "id": "both" },
+    { "number": 87, "id": "fSharpSame" },
+    { "number": 98, "id": "both" }
+  ]
+}

@@ -5,7 +5,7 @@
 "title": "Czerny, Op. 599 No. 4",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick":0,"bpm":80}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -14,6 +14,7 @@
 ],
 "notes": [
   {"tick":0,"dur":960,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":0},
+  {"tick":0,"dur":960,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":0},
   {"tick":960,"dur":960,"midi":67,"spelling":{"step":"G","alter":0,"octave":4},"track":"lh","voice":1,"bar":0},
   {"tick":960,"dur":960,"midi":86,"spelling":{"step":"D","alter":0,"octave":6},"track":"rh","voice":1,"bar":0},
   {"tick":1920,"dur":960,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":1},
@@ -66,7 +67,6 @@
   {"tick":28800,"dur":1920,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":15},
   {"tick":28800,"dur":1920,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":15}
 ],
-"rests": [{"tick":0,"dur":960,"track":"rh","voice":1,"bar":0}],
 "bars": [
   {"index":0,"startTick":0,"endTick":1920},
   {"index":1,"startTick":1920,"endTick":3840},

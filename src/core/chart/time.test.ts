@@ -1,7 +1,8 @@
 // Covers ft_0_02.AC2.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { METERS, MS_PER_MINUTE, NOTE_TICKS, PPQ, barIndexAtTick, beamStarts, beamTicks, beatQuarters, pulseTicks, pulsesPerBar, meterName, buildBars, firstPrintedBar, fullBarTicks, printedBar, msPerBeat, pickupTicks, msToTick, noteLengthOf, tickToMs, ticksPerBar } from './time';
+import { printedBar } from './shortBars';
+import { METERS, MS_PER_MINUTE, NOTE_TICKS, PPQ, barIndexAtTick, beamStarts, beamTicks, beatQuarters, pulseTicks, pulsesPerBar, meterName, buildBars, firstPrintedBar, fullBarTicks, msPerBeat, pickupTicks, msToTick, noteLengthOf, tickToMs, ticksPerBar } from './time';
 
 describe('ticksPerBar', () => {
   it('computes common meters at 480 ppq', () => {

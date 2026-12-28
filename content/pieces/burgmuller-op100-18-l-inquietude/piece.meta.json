@@ -58,7 +58,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burgmuller-op100-18-l-inquietude.xml"
+      "file": "burgmuller-op100-18-l-inquietude.xml",
+      "book": "burgmuller-op100",
+      "number": 18,
+      "part": 1
     }
   }
 }
