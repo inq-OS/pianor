@@ -1248,6 +1248,17 @@ export class EditorScene extends PixelScene {
     this.apply({ ok: true, piece: edit.piece }, null, undefined, this.barSel ? [] : edit.notes);
   }
 
+  /** One note, with its chord, one length longer or shorter. */
+  private stepLength(ref: NoteRef, direction: 1 | -1): void {
+    this.applyLength(direction > 0 ? lengthen(this.piece, ref) : shorten(this.piece, ref), ref, () => stepLengths(this.piece, [ref], direction));
+  }
+
+  /** A length of one note; one that goes on over the bar line is `over` it tied notes, all picked, so the next change takes the whole note (ft_1_02g.AC14). */
+  private applyLength(edit: Edit, ref: NoteRef, over: () => NotesEdit): void {
+    if (edit.ok || edit.reason !== 'bar-line') this.apply(edit, ref);
+    else this.applyToPick(over());
+  }
+
   /** What is picked moved to the other hand or in time: the notes stay picked at their new place, the cursor on the first (ft_1_02g.AC7, AC8). */
   private movePick(move: PickEdit): void {
     const notes = this.toolNotes();
@@ -1336,7 +1347,7 @@ export class EditorScene extends PixelScene {
     if (this.pickWaits()) return this.endPick(ref);
     this.keyCursor = ref;
     this.select(ref);
-    if (action === 'place') this.apply(ctrl ? shorten(this.piece, ref) : lengthen(this.piece, ref), ref);
+    if (action === 'place') this.stepLength(ref, ctrl ? -1 : 1);
   }
 
   /** An empty spot picked without writing (the bubble of a free place): nothing stays selected, and the next played key goes there (the entry cursor). */
@@ -1649,7 +1660,7 @@ export class EditorScene extends PixelScene {
     }
     if (!shift && !ctrl && findNote(this.piece, c)) {
       this.keyCursor = c;
-      return this.apply(alt ? longestFit(this.piece, c) : lengthen(this.piece, c), c);
+      return alt ? this.apply(longestFit(this.piece, c), c) : this.stepLength(c, 1);
     }
     if (!shift) {
       const clef = c.hand === 'LH' ? 'bass' : 'treble';
@@ -1710,7 +1721,7 @@ export class EditorScene extends PixelScene {
   /** Shift + left or right: the note under the cursor, with its chord, one length shorter or longer. */
   private lengthAtCursor(c: KeyCursor, direction: 1 | -1): void {
     if (!findNote(this.piece, c)) return this.say(t('editor.cursor.none'), MESSAGE_MS);
-    this.apply(direction > 0 ? lengthen(this.piece, c) : shorten(this.piece, c), c);
+    this.stepLength(c, direction);
   }
 
   /** The cursor on the staff: a thin line across its staff at its time, and a ring at its pitch (on the page shown). */
@@ -1785,7 +1796,7 @@ export class EditorScene extends PixelScene {
       // over a note that is picked the wheel turns them all
       const notes = this.pick() ? this.toolNotes() : [];
       if (notes.some((n) => sameRef(n, ref))) return this.applyToPick(wheelAction(this.wheelChanges, ctrl) === 'length' ? stepLengths(this.piece, notes, dy < 0 ? 1 : -1) : moveNotes(this.piece, notes, dy < 0 ? 1 : -1, 'step'));
-      if (wheelAction(this.wheelChanges, ctrl) === 'length') this.apply(dy < 0 ? lengthen(this.piece, ref) : shorten(this.piece, ref), ref);
+      if (wheelAction(this.wheelChanges, ctrl) === 'length') this.stepLength(ref, dy < 0 ? 1 : -1);
       else this.apply(stepChord(this.piece, ref, dy < 0 ? 1 : -1), ref);
       return;
     }
@@ -2452,7 +2463,8 @@ export class EditorScene extends PixelScene {
     this.length = length;
     this.showLength();
     if (this.pick()) return this.applyToPick(setLengths(this.piece, this.toolNotes(), length));
-    if (this.selected) this.apply(setLength(this.piece, this.selected, length), this.selected);
+    const one = this.selected;
+    if (one) this.applyLength(setLength(this.piece, one, length), one, () => setLengths(this.piece, [one], length));
   }
 
   /**

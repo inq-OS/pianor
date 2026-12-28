@@ -1433,7 +1433,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.empty': 'Pane kõigepealt noodid joonestikule.',
   'editor.notDrawable': 'Mäng ei saa seda lugu veel näidata. Proovi noodi muuta.',
   'editor.why.bar-line': 'See ei mahu enne takti joont.',
-  'editor.why.bar-cross': 'Noot jääks üle taktijoone.',
+  'editor.why.bar-cross': 'Noot ei saa üle kordusmärgi edasi kesta.',
   'editor.why.piece-start': 'See on loo algus.',
   'editor.why.line-over': 'Selle kaar või joon läheks üle teiste nootide.',
   'editor.why.line-way': 'Seal on ees teine kaar või joon.',

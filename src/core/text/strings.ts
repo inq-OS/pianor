@@ -1454,7 +1454,7 @@ export const strings = {
   'editor.empty': 'Put some notes on the staff first.',
   'editor.notDrawable': 'The game cannot show this piece yet. Try changing a note.',
   'editor.why.bar-line': 'That does not fit before the bar line.',
-  'editor.why.bar-cross': 'A note would lie over the bar line.',
+  'editor.why.bar-cross': 'A note cannot go on over a repeat sign.',
   'editor.why.piece-start': 'That is the start of the piece.',
   'editor.why.line-over': 'Its slur or line would go over other notes.',
   'editor.why.line-way': 'Another slur or line is in the way there.',
