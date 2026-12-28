@@ -56,18 +56,17 @@ interface Candidate {
   readonly share: number;
 }
 
-/** What a number offers, each lesson once, by its fact worth most here. */
+/** What a number offers: each fact enough of its bars show, so a lesson may stand here more than once. */
 function candidatesOf(facts: ReadonlyMap<NumberFact, number>, table: LessonTieTable): Candidate[] {
-  const best = new Map<string, Candidate>();
-  for (const [fact, share] of facts) {
+  return [...facts].flatMap(([fact, share]) => {
     const row = table.facts[fact];
-    if (share < row.least) continue;
-    const topic = 'topic' in row ? row.topic : null, key = 'topic' in row ? row.topic : row.gap;
-    const had = best.get(key);
-    if (!had || had.weight * had.share < row.weight * share) best.set(key, { key, topic, weight: row.weight, again: row.again ?? row.weight, share });
-  }
-  return [...best.values()];
+    if (share < row.least) return [];
+    return [{ key: 'topic' in row ? row.topic : row.gap, topic: 'topic' in row ? row.topic : null, weight: row.weight, again: row.again ?? row.weight, share }];
+  });
 }
+
+/** The first of each lesson, in the order given. */
+const onceEach = <T extends { readonly key: string }>(all: readonly T[]): T[] => all.filter((c, i) => all.findIndex((o) => o.key === c.key) === i);
 
 /**
  * The ties of a book's numbers, given in print order by their facts. A topic is new until a number leads to it, so the
@@ -77,13 +76,14 @@ function candidatesOf(facts: ReadonlyMap<NumberFact, number>, table: LessonTieTa
 export function lessonTies(numbers: readonly ReadonlyMap<NumberFact, number>[], table: LessonTieTable): NumberTies[] {
   const offers = numbers.map((facts) => candidatesOf(facts, table));
   const total = new Map<string, number>();
-  for (const c of offers.flat()) total.set(c.key, (total.get(c.key) ?? 0) + c.share);
+  for (const c of offers.flatMap((offer) => onceEach([...offer].sort((a, b) => b.share - a.share)))) total.set(c.key, (total.get(c.key) ?? 0) + c.share);
   const usual = (key: string) => total.get(key)! / numbers.length;
   const met = new Set<string>();
   return offers.map((offer) => {
-    const ranked = offer
+    // each fact is valued first, then the best of each lesson kept: which one is best changes once the lesson was met
+    const ranked = onceEach(offer
       .map((c) => ({ ...c, isNew: !met.has(c.key), value: met.has(c.key) ? c.again * c.share * (1 - usual(c.key)) : c.weight * (1 + c.share) }))
-      .sort((a, b) => b.value - a.value || a.key.localeCompare(b.key));
+      .sort((a, b) => b.value - a.value || a.key.localeCompare(b.key)));
     const [first, ...others] = ranked.filter((c) => c.topic !== null);
     const alike = (topic: string) => table.alike.some((pair) => pair.includes(topic) && pair.includes(first!.topic!));
     const second = others.find((c) => c.value >= SECOND_AT_LEAST && !alike(c.topic!));

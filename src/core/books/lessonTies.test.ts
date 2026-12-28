@@ -31,6 +31,12 @@ describe('the lessons of a book number (ft_1_59.AC16)', () => {
     expect(got.at(-1)![0]).toBe('C14');
   });
 
+  it('ft_1_59.AC16 values each fact of a lesson by itself: the one that trains it still counts when the one that brought it no longer does', () => {
+    const got = said([number({ rests: 1, notes: 1 }), number({ fiveFingers: 1 }), number({ rests: 1, offBeatEntry: 0.85, fiveFingers: 0.5 })]);
+    expect(got[0]).toContain('new C3');
+    expect(got[2]).toContain('C3');
+  });
+
   it('ft_1_59.AC16 gives no two lessons that the same notes ask for, and leaves out what too few bars show', () => {
     expect(said([number({ alberti: 1, twoVoices: 0.9 })])).toEqual([['new H13']]);
     expect(said([number({ notes: 1, triplets: 0.05 })])).toEqual([['new C2']]);
