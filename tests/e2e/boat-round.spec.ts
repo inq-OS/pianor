@@ -4,6 +4,7 @@
 // AC15: a third voice, another character's. AC16: the round people sing for a beginner.
 import { type Page } from '@playwright/test';
 import { BOAT_RULES } from '../../src/core/boatround/voyage';
+import { pickNext, whatNow } from './exchanges';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
 import { KNOLL, talkToGame, walkToKnoll } from './turns';
@@ -134,7 +135,7 @@ test.describe('the boat round (ft_1_86)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_86.AC10 once the boat sails on it waits for nobody: a student who stops misses their notes, the round ends by itself, and so does the page that comes once more', async ({ page }) => {
+  test('ft_1_86.AC10 once the boat sails on it waits for nobody: a student who stops misses their notes, the round ends by itself, and is sailed once more when asked for', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await openRound(page, ['waits', 'sails']);
     await playWithVirtualPiano(page, await keys(page));
@@ -153,8 +154,11 @@ test.describe('the boat round (ft_1_86)', () => {
       transport!.follow(33_600, window.__game.registry.get('context').audio.clock.nowMs());
     }, HUT);
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('✓0/8');
-    await expect.poll(async () => (await state(page))?.phase, { timeout: 10_000 }).toBe('alone');
-    await expect.poll(() => state(page), { timeout: 30_000 }).toBeNull();
+    await expect.poll(() => state(page), { timeout: 10_000 }).toBeNull();
+    // asked what comes now, the round is sailed once more
+    await expect.poll(() => whatNow(page, HUT)).toMatchObject({ who: 'fisherman', result: { right: 0, of: 8 }, again: true });
+    await pickNext(page, 'Play again', HUT);
+    await expect.poll(async () => (await state(page))?.phase).toBe('alone');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ step: 'behind', of: 8, right: 0, counted: false });
     expectNoErrors(errors);
   });

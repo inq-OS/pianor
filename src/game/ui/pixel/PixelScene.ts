@@ -1350,8 +1350,8 @@ export abstract class PixelScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.pianoNavigator = null; });
     this.pianoNavigator = new PianoNavigator({
       scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
-      free: () => this.pianoFree(), asking: () => this.pianoAsking(),
-      targets: () => (this.pianoWrites ? this.pianoWriting.targets(this.pianoBoard()) : [...this.pianoTargets(), ...this.pianoHelp(), ...this.pianoReport()]),
+      free: () => this.pianoFree(), asking: () => this.pianoAsking(), dark: () => this.pianoDark,
+      targets: () => (this.pianoWrites ? this.pianoWriting.targets(this.pianoBoard()) : [...this.pianoTargets(), ...(this.pianoAsksAlone() ? [] : [...this.pianoHelp(), ...this.pianoReport()])]),
       firstPage: () => (this.pianoWrites ? Infinity : this.pianoFirstPage()),
       home: () => !this.pianoWrites && this.pianoHome(),
       back: () => { if (!this.pianoWrites || !this.pianoWriting.back()) this.pianoBack(); },
@@ -1411,6 +1411,9 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pianoAsking(): EndKeys | null {
     return null;
   }
+
+  /** How the piano's lights are lit is not known yet here (`PianoScreen.dark`). */
+  protected readonly pianoDark: boolean = false;
 
   /** What the piano's keys can press here: an open option's choices alone, else the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
   protected pianoTargets(buttons: readonly PixelButton[] = this.menu?.outer?.some((b) => !b.disabled) ? this.menu.outer : this.focusables()): PianoTarget[] {
@@ -1491,6 +1494,11 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   private pianoLineMark: Phaser.GameObjects.Graphics | null = null;
+
+  /** A question stands whose answers alone have notes: none for the help and the report in the corner. */
+  protected pianoAsksAlone(): boolean {
+    return false;
+  }
 
   /** How many things stand on the first page of notes: as many as there are notes, unless a full screen keeps it to the most wanted. */
   protected pianoFirstPage(): number {

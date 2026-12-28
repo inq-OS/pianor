@@ -16,7 +16,7 @@ export interface PlayedOver {
 /** A line stands at least this long before a key of the piano goes on, so the last note of the play skips nothing (ms). `AX-3 provisional:` */
 export const KEY_GOES_ON_MS = 1200;
 /** And only after this long with no key, so a child who plays on reads the line first (ms). `AX-3 provisional:` */
-const QUIET_MS = 500;
+export const QUIET_MS = 500;
 
 /** At the end of what is played over a scene any key of the piano goes on, as a press on the screen does (ft_1_90 rule 12); each page of a long line stands its while. */
 export function goOnByKey(scene: Phaser.Scene, view: () => PlayedOver | null): void {

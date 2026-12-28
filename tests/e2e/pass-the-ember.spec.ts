@@ -3,8 +3,9 @@
 import { type Page } from '@playwright/test';
 import { EMBER_RULES } from '../../src/core/ember/game';
 import { FASTER } from '../../src/core/turns';
+import { pickNext, whatNow } from './exchanges';
 import { expect, test } from './fixtures';
-import { handsAsked, KNOLL, playOnTime, readsBothStaves, rounds, talkState, talkToGame, toEndOfRound, turnsState as state, walkToKnoll, type Turns, type TurnsPlace } from './turns';
+import { handsAsked, KNOLL, playOnTime, readsBothStaves, rounds, talkState, talkToGame, toEndOfRound, turnsState as state, walkToKnoll, type TurnsPlace } from './turns';
 import { clickButton, expectNoErrors, openGame, sceneButton } from './helpers';
 
 /** What the musicians of the band play. */
@@ -31,7 +32,7 @@ async function openEmber(page: Page, done: readonly string[] = [], visitor?: str
 }
 
 test.describe('pass the ember (ft_1_87)', () => {
-  test('ft_1_87.AC4 ft_1_87.AC5 from the menu to the fire, the ember passed round to the end: a wrong key costs its round the coin, clean rounds go faster, the game is kept and pays, and its page is there once more', async ({ page }) => {
+  test('ft_1_87.AC4 ft_1_87.AC5 from the menu to the fire, the ember passed round to the end: a wrong key costs its round the coin, clean rounds go faster, the game is kept and pays, and is played once more', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await openEmber(page);
     expect(await state(page)).toMatchObject({ step: 'whole', bpm: EMBER_RULES.pace, glow: EMBER_RULES.glow.first });
@@ -54,20 +55,11 @@ test.describe('pass the ember (ft_1_87)', () => {
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('✓6/7');
     expect(await state(page)).toMatchObject({ clean: [false, true, true, true, true, true, true], glow: EMBER_RULES.glow.most });
     expect((await state(page))!.bpm).toBeCloseTo(EMBER_RULES.pace * FASTER ** 5, 3);
-    // the page is there once more; a key still played just then begins nothing
-    const after = await page.evaluate((k) => new Promise<Turns | null>((done) => {
-      const place = window.__game.scene.getScene(k) as unknown as TurnsPlace;
-      const look = () => {
-        if (place.turnsState?.phase !== 'ready') return void setTimeout(look, 20);
-        window.__virtualDevice!.press(60, 80);
-        window.__virtualDevice!.release(60);
-        done(place.turnsState);
-      };
-      look();
-    }), KNOLL);
-    expect(after).toMatchObject({ phase: 'ready', clean: [], fact: null, bpm: EMBER_RULES.pace });
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'whole', of: 7, right: 6, wrong: 1, counted: true, xp: played - 1 });
-    // once more, by a key and with no talk, and left
+    // once more with no talk, and left
+    await expect.poll(() => whatNow(page), { timeout: 10_000 }).toMatchObject({ who: 'fisherman', result: { right: 6, of: 7 }, gave: { xp: played - 1 }, again: true });
+    await pickNext(page, 'Play again');
+    await expect.poll(() => state(page)).toMatchObject({ phase: 'ready', clean: [], fact: null, bpm: EMBER_RULES.pace });
     expect(await playOnTime(page, 2)).toBe(2);
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();

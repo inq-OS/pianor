@@ -97,6 +97,8 @@ export class PianoSetupScene extends PixelScene {
     return this.pianoAsking() !== null;
   }
 
+  protected override readonly pianoDark = true;
+
   protected override pianoAsking(): EndKeys | null {
     const { low, high, step } = this.walk;
     return this.connected && !this.sounding && !this.saving && low !== null && high !== null && ANSWERED_BY_NOTE.has(step) ? { low, high } : null;

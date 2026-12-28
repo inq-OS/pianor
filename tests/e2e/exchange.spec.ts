@@ -5,7 +5,7 @@ import { type Page } from '@playwright/test';
 import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, LITTLE_STEPS, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, setShortPiano, waitForScene } from './helpers';
-import { answerKeys, askForExchange, endPhrase, exchange, type ExchangeView, knoll, LEARNED, openExchange, seedStudent } from './exchanges';
+import { answerKeys, askForExchange, endPhrase, exchange, type ExchangeView, knoll, LEARNED, openExchange, seedStudent, pickNext, whatNow } from './exchanges';
 
 /** The student's own way from the pieces to the knoll: the room, its door, the map of Keri. */
 async function walkToKnoll(page: Page): Promise<void> {
@@ -292,17 +292,6 @@ const answerSteps = (page: Page): Promise<number[][]> => page.evaluate((k) => {
   return [...new Set(notes.map((n) => n.tick))].sort((a, b) => a - b).map((tick) => notes.filter((n) => n.tick === tick).map((n) => n.midi));
 }, knoll);
 
-/** The again button of a lost exchange, pressed with the mouse. */
-async function pressAgain(page: Page): Promise<void> {
-  const at = await page.evaluate((k) => {
-    const scene = window.__game.scene.getScene(k) as unknown as { scale: { width: number }; children: { list: { list?: { name: string; getBounds(): { centerX: number; centerY: number } }[] }[] } };
-    const { centerX, centerY } = scene.children.list.flatMap((o) => o.list ?? []).find((o) => o.name === 'exchangeAgainPress')!.getBounds();
-    return { x: centerX, y: centerY, width: scene.scale.width };
-  }, knoll);
-  const canvas = (await page.locator('canvas').first().boundingBox())!, zoom = canvas.width / at.width;
-  await page.mouse.click(canvas.x + at.x * zoom, canvas.y + at.y * zoom);
-}
-
 const shot = async (page: Page, name: string) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };
 
 /** The knoll with one visitor whose exchange is won or lost by the test: its first question answered with no wrong key, so its move comes next. */
@@ -423,14 +412,15 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expect(first.fact).toMatch(/^✓\d+\/\d+$/);
     await turn(page, 2);
     await turn(page, 2);
-    // its result stands, kept already, with the again button on the picture; one press on it and the visitor asks again
+    // its result stands a moment, kept already, and then it is asked what comes now; one press and the visitor asks again
     await expect.poll(async () => (await exchange(page))?.done).toBe('lost');
     await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.exchanges ?? []).length)).toBe(1);
-    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/lost-again.png` });
-    // a press beside the button leaves the result standing
-    await page.mouse.click(400, 300);
-    expect((await exchange(page))?.done).toBe('lost');
-    await pressAgain(page);
+    await expect.poll(() => whatNow(page)).toMatchObject({ who: 'puuvaim', result: { right: 0, of: 3 }, again: true });
+    // a press beside the board leaves it standing
+    await page.waitForTimeout(1300);
+    await page.mouse.click(200, 300);
+    expect(await whatNow(page)).not.toBeNull();
+    await pickNext(page, 'Play again');
     await expect.poll(async () => { const now = await exchange(page); return [now?.turn, now?.who, now?.done]; }).toEqual([0, 'visitor', undefined]);
     expect(await activeScenes(page)).toContain(knoll);
     // and won: one wrong key cracks the token but keeps it
@@ -578,7 +568,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     for (let i = 0; i < 3; i++) await play(2);
     await expect.poll(async () => (await exchange(page))?.done).toBe('lost');
     // asked again and won on the same questions, one token given away so every question is met
-    await pressAgain(page);
+    await pickNext(page, 'Play again');
     await expect.poll(async () => { const now = await exchange(page); return [now?.turn, now?.done]; }).toEqual([0, undefined]);
     expect((await exchange(page))!.warmUp).toBeNull();
     for (const wrong of [2, 2, 0, 0, 0]) await play(wrong);

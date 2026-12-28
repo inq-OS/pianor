@@ -17,10 +17,8 @@ import { PixelImage, type RgbaArt } from '../ui/pixel/PixelObjects';
 import type { SharpImage } from '../ui/sharp/SharpImage';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
 import { markStandIns } from './awaitedKeys';
-import { AGAIN_MS, AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
+import { AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
 
-/** Offered once more, it begins only by a key pressed after this long without one: not by what is still played after the end. */
-const QUIET_MS = 1000;
 /** The next round is made ready this long before it begins, so its first note may come early; its clicks a moment before. */
 const READY_MS = 420;
 const CLICKS_MS = 200;
@@ -34,8 +32,8 @@ const FLY = { over: 2.4, times: 1, ms: 220 } as const;
 /** The face of who plays a bar, in fine pixels, at the bar's end over the staff, or after the clef: staff spaces from the bar line, from the clef to its far side and over the staff, and how far it rises while they play. AX-3 provisional. */
 const FACE = { side: 20, in: 0.3, start: 3.2, over: 0.3, rises: 0.5 } as const;
 
-/** What was played, and whether the student went to the end and did not press to leave there: then the page comes once more. */
-export interface TurnsEnd { readonly round: ReturnType<typeof turnsRoundOf>; readonly firstTry: number; readonly again: boolean }
+/** What was played. */
+export interface TurnsEnd { readonly round: ReturnType<typeof turnsRoundOf>; readonly firstTry: number }
 
 export interface TurnsHandlers {
   /** Which of the others plays, by their place in the circle; null: none. */
@@ -147,7 +145,7 @@ export class TurnsView extends SheetGame {
 
   press(): void {
     if (this.phase === 'ready') this.begin(0);
-    else if (this.phase === 'over') this.finish(false, false);
+    else if (this.phase === 'over') this.finish(false);
   }
 
   /** The last line stands and waits for a press (`goOnByKey`). */
@@ -156,7 +154,7 @@ export class TurnsView extends SheetGame {
   }
 
   leave(): void {
-    this.finish(this.phase !== 'over', false);
+    this.finish(this.phase !== 'over');
   }
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): all falls silent, and the round is begun again after. */
@@ -199,16 +197,11 @@ export class TurnsView extends SheetGame {
   /** The page is there to be read for as long as the student likes; any key, or a press, begins. */
   private getReady(): void {
     this.phase = 'ready';
-    const { again, devices: { clock } } = this.input;
-    let last = again ? clock.nowMs() : -Infinity;
     this.stopKeys = this.keyboard.onNote((event) => {
       if (!(event.kind === 'on' && event.velocity > 0) || this.held || this.done) return;
-      const quiet = clock.nowMs() - last >= QUIET_MS;
-      last = again ? clock.nowMs() : last;
-      if (quiet) this.begin(0);
+      this.begin(0);
     });
     this.draw();
-    if (this.input.again) this.after(AGAIN_MS, () => { if (this.phase === 'ready') this.finish(true); });
   }
 
   /** Round `round` from its first bar, one bar counted in. */
@@ -407,13 +400,13 @@ export class TurnsView extends SheetGame {
     this.after(END_MS, () => this.finish(false));
   }
 
-  private finish(left: boolean, again = !left): void {
+  private finish(left: boolean): void {
     if (this.done) return;
     this.done = true;
     this.halt();
     this.clear();
     this.tellWho(null);
-    this.handlers.ended({ round: turnsRoundOf(this.input.game, this.clean, this.wrong, left), firstTry: this.right.reduce((sum, n) => sum + n, 0), again });
+    this.handlers.ended({ round: turnsRoundOf(this.input.game, this.clean, this.wrong, left), firstTry: this.right.reduce((sum, n) => sum + n, 0) });
   }
 
   /** The round whose page is wanted now, and the one whose page is on the sheet. */

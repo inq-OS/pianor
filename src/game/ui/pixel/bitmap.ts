@@ -130,3 +130,9 @@ export function inkBounds(bitmap: Bitmap): { left: number; top: number; right: n
 export function inkCount(bitmap: Bitmap): number {
   return bitmap.pixels.reduce((sum, index) => sum + (index === 0 ? 0 : 1), 0);
 }
+
+export function zoomed(bitmap: Bitmap, zoom: number): Bitmap {
+  const big = createBitmap(bitmap.width * zoom, bitmap.height * zoom);
+  for (let y = 0; y < big.height; y++) for (let x = 0; x < big.width; x++) big.pixels[y * big.width + x] = bitmap.pixels[Math.floor(y / zoom) * bitmap.width + Math.floor(x / zoom)]!;
+  return big;
+}

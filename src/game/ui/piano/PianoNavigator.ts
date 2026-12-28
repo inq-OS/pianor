@@ -72,10 +72,12 @@ export interface PianoScreen {
   /** The screen everything else is entered from: there is nowhere to go back to, and coming home keeps the notes away, for practising freely. */
   home(): boolean;
   /**
-   * The screen only asks now, and the piano has nothing else to do: the notes stand without the call, on these end keys. Its
-   * lights are left alone, since how they are lit is not known yet (a piano being set up). Null on any other.
+   * The screen only asks now, and the piano has nothing else to do: the notes stand without the call, on these end keys. Null
+   * on any other.
    */
   asking(): EndKeys | null;
+  /** The piano's lights are left alone, since how they are lit is not known yet (a piano being set up). */
+  dark(): boolean;
   /** Go back one step. */
   back(): void;
   /** The notes were put away: what was half chosen with them is given up. */
@@ -487,7 +489,7 @@ export class PianoNavigator {
 
   /** Over whatever the screen itself lights (the next key of a paused piece), which shows again once these go. */
   private light(keys: readonly number[]): void {
-    const context = contextOf(this.screen.scene), on = keys.length > 0 && PIANO_NAV_RULES.lights > 0 && this.screen.asking() === null && keyLightsOnDevice(context);
+    const context = contextOf(this.screen.scene), on = keys.length > 0 && PIANO_NAV_RULES.lights > 0 && !this.screen.dark() && keyLightsOnDevice(context);
     if (!on && !this.lit) return;
     this.lit = on;
     context.lights.showOver?.(on ? keys : null);
