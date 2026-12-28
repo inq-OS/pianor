@@ -248,7 +248,7 @@ export type NoteRef = Pick<EditorNote, 'hand' | 'bar' | 'start' | 'step' | 'octa
 
 export type Refusal =
   | 'bar-line' // it would run past the end of its bar (the staff draws no ties)
-  | 'bar-cross' // a note that moves would lie over a bar line (ft_1_02g.AC8)
+  | 'bar-cross' // a note that moves would lie over a repeat sign, where no tie is written (ft_1_02g.AC14)
   | 'piece-start' // a note would move to before the piece (ft_1_02g.AC8)
   | 'line-over' // a slur or line that moves would go over a note that stays (ft_1_02g.AC7)
   | 'line-way' // a slur or line that moves would meet another one there (ft_1_02g.AC7)
