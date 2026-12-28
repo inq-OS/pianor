@@ -87,7 +87,7 @@ describe('rhythm as text', () => {
     expect(beats('32 32 32 32 32 32 32 32 4 2')).toBeLessThan(45);
   });
 
-  it('ft_1_39.AC13 asks sixteenth notes at a pace a beginner can tap, in 3/8 too, and leaves eighths as they were', () => {
+  it('ft_1_39.AC13 asks sixteenth notes at a pace a beginner can tap, in 3/8 too, and no slower where eighths are the quickest', () => {
     const beats = (text: string) => beatsFor(rhythmItems(text)[0]!, 72);
     expect([beats('2/4: 16 16 16 16 4'), beats('2/4: 8. 16 4'), beats('2/4: 8 8 8 8')]).toEqual([60, 60, 72]);
     expect([beats('3/8: 8 16 16 8'), beats('3/8: 8 8 8')]).toEqual([120, 144]);

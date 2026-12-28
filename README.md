@@ -42,7 +42,7 @@ Pianor is built on one rule: every part of the game has to make the student read
 
 ### Theory lessons and trainers
 
-- **A lesson book** covers 158 of the 173 topics in the game's catalogue of piano theory, from the black keys in twos and threes to chords, forms and ornaments. Each lesson shows, lets you copy, warns of the usual mistake, lets you try, and ends in something played on the keys. What you learned is asked again days later, just before it fades.
+- **A lesson book** covers 160 of the 175 topics in the game's catalogue of piano theory, from the black keys in twos and threes to chords, forms and ornaments. Each lesson shows, lets you copy, warns of the usual mistake, lets you try, and ends in something played on the keys. What you learned is asked again days later, just before it fades.
 - **Trainers** for the skills around the pieces: note names, first sight (a new passage composed on the spot), rhythm, touch (staccato, legato, portato), playing by ear, scales and chords, transposing, and an interactive circle of fifths.
 - **For very young players** the teacher can switch on coloured notes and keys that light up after a wait. The colours fade as each note is learned, until the ordinary printed staff is left.
 

@@ -195,9 +195,9 @@ export function rhythmItems(text: string, notes: readonly number[] | null = null
   });
 }
 
-/** `AX-3 provisional:` a rhythm's quickest notes are asked no closer than this (ms), so one hand can still tap them: sixteenths as slow as the rhythm trainer's first ones, what is quicker still a little closer, or its beat would be too slow to feel. */
+/** `AX-3 provisional:` a rhythm's quickest notes are asked no closer than this (ms), so one hand can still tap them: a sixteenth and longer as slow as the rhythm trainer's first ones, what is quicker still a little closer, or its beat would be too slow to feel. */
 const QUICKEST_MS = { sixteenth: 250, quicker: 180 } as const;
-/** The beats a minute a rhythm is asked at: `beats`, twice as many where a beat is an eighth alone (5/8, 7/8), and fewer where its notes would come too fast. */
+/** The beats a minute a rhythm is asked at: `beats`, twice as many where a beat is an eighth alone (3/8, 5/8, 7/8), and fewer where its notes would come too fast. */
 export function beatsFor({ rhythm }: Pick<LessonItem, 'rhythm'>, beats: number): number {
   const { lengths = [], left = [], meter = COMMON_TIME } = rhythm ?? {}, pulse = pulseTicks(meter), quickest = Math.min(...[...lengths, ...left].filter((l) => !l.rest).map((l) => l.ticks));
   const apart = quickest < PPQ / 4 ? QUICKEST_MS.quicker : QUICKEST_MS.sixteenth;
