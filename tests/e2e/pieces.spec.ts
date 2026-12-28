@@ -171,6 +171,7 @@ test.describe('taking a piece out of the book (ft_1_02c.AC9) and the card\'s but
     // a page turned closes them too, and so does the pin, whose piece goes to the first page
     const openFor = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { setsOpenFor: string | null }).setsOpenFor);
     await openCardChoices(page, left[0]!.id);
+    await page.keyboard.press('PageDown'); // the first press takes the focus to a piece
     await page.keyboard.press('PageDown');
     await expect.poll(openFor).toBeNull();
     const { dots } = await seen();

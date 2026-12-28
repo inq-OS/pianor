@@ -1058,7 +1058,7 @@ export class MenuScene extends BookScene {
     });
     const tools = this.hasParts(piece) ? 2 : 1, step = INFO_SIZE + 3, inward = outer.x < this.px.width / 2 ? 1 : -1;
     // the worksets stand apart, a ribbon before them saying what 1, 2 and 3 are
-    const ribbon = TOOL_ICONS.toWorkset, apart = ribbon.width + 5;
+    const ribbon = recolor(TOOL_ICONS.toWorkset, { [C.white]: C.umberDeep }), apart = ribbon.width + 5;
     const span = (tools + WORKSETS.length - 1) * step + apart, near = outer.x + inward * (step + 4), first = inward === 1 ? near : near - span;
     const slipLeft = Math.round(first - INFO_SIZE / 2 - 3), slipTop = Math.round(outer.y - INFO_SIZE / 2 - 3);
     const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(span + INFO_SIZE + 6, INFO_SIZE + 6, 'bubble')).setName('worksetSlip');
@@ -1272,10 +1272,10 @@ export class MenuScene extends BookScene {
     // a song's part standing on its own in a workset names its song there, as its title alone ("Verse") does not (ft_1_65 rule 6)
     const song = this.workset === null ? undefined : contextOf(this).songs.holding(piece.chart.id);
     const under = song ? `${SONG_MARK} ${pieceTitle(song)}` : piece.composer;
-    // the writing ends before the open choices, the hat and days, or the button
+    // the writing ends before the hat and days, or the button; the open choices stand in its place
     const secondLineEnd = place.secondLineEnd(slipOpen ? -2 : mark ? 1 : 3);
     // a song's title is cut at its end; a composer falls back to the surname
-    const composer = under === undefined ? [] : [this.smallLine(place, song ? [under] : [under, surnameOf(under)], secondLineEnd).setName('composer')];
+    const composer = under === undefined || slipOpen ? [] : [this.smallLine(place, song ? [under] : [under, surnameOf(under)], secondLineEnd).setName('composer')];
     // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs; with no
     // room there, on the second line, after the composer
     if (record) {

@@ -147,9 +147,10 @@ test('ft_1_80.AC6 a workset and a pin hold the song, whichever version was put i
     return results.heldAsSong();
   }, VERSIONS[2])).toBe(true);
   // one press lets go of both pins
-  await openCardChoices(page, VERSIONS[2]!);
+  await openCardChoices(page, VERSIONS[2]);
   await press(page, await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, Button> }).pinButtons.get(id)!.screenCenter(), VERSIONS[2]));
   await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { pinnedPieceIds: string[] } }).profiles.pinnedPieceIds.length)).toBe(0);
+  await openCardChoices(page, VERSIONS[2]);
   // its lit numeral takes the song out of the workset whole
   await press(page, await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { worksetChoices: Map<number, Button> }).worksetChoices.get(2)!.screenCenter()));
   await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { worksetIds(n: number): string[] } }).profiles.worksetIds(2).length)).toBe(0);
