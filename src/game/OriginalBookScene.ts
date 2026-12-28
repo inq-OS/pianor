@@ -6,6 +6,7 @@ import { rectCentre, type Rect } from '../core/layout/rect';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { layoutStaff } from '../core/layout/staff';
 import type { StaffLayout } from '../core/layout/staffTypes';
+import { pieceClef } from '../core/learn/route';
 import type { Workset } from '../core/progression/worksets';
 import { MARK } from '../core/text/marks';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
@@ -16,7 +17,7 @@ import { bookStanding, keepLastBook, type BookStanding } from './bookStanding';
 import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
 import { watchKeyBash } from './practice/bashDoor';
-import { everPlayed, prizeSigns } from './practice/prizeSigns';
+import { clefSpaceFor, drawMedalClef } from './practice/prizeGlyphs';
 import { startScene } from './scenes';
 import { INKS } from './ui/lettering/lettering';
 import { createBitmap } from './ui/pixel/bitmap';
@@ -44,11 +45,9 @@ const TITLE = { xHeight: 7, least: 4 } as const;
 const SCALE = { number: 1.35, learned: 1.6, composer: 1.25, small: 0.85, chapter: 0.8 } as const;
 /** The layout keeps so much bare paper round a staff (cells, across and up): the page has its own, so the staff is laid out that much larger. */
 const BARE = { x: 1.5, y: 1.5 } as const;
-/** The signs of a played number: their size against the piece book's, so all of them fit under a staff, and the room between two. */
-const SIGN = { scale: 0.8, gap: 3 } as const;
-/** How much of a chapter is learned, a line filling up under its numbers. */
-const DONE_LINE = { h: 1.4, under: 2 } as const;
-/** The pips of a number in parts: their size, from one to the next, under their press's top: between the number and its clef. */
+/** The prize in front of a number: its height, and the room the figures have after it. */
+const PRIZE = { h: 13, clear: 3.5 } as const;
+/** The pips of a number in parts: their size, from one to the next, under their press's top. */
 const PIP = { radius: 1.2, step: 3.8, under: 5.5 } as const;
 /** A number shows so many bars at its start, or fewer where its notes would be smaller than `least` layout cells a staff space. AX-3 provisional. */
 const BARS = { most: 4, least: 0.95 } as const;
@@ -209,8 +208,6 @@ export class OriginalBookScene extends PixelScene {
       numbers.setX(row.x + row.w - numbers.width * numbers.scaleX - 1);
       const text = this.line(row.x + 6, y, name, numbers.x - row.x - 9, colour, SCALE.chapter);
       const sign = here ? this.label(row.x, y, MARK.late, C.gold) : null;
-      const done = [...learned].filter((n) => n >= chapter.from && n <= chapter.to).length;
-      if (done > 0) this.doneLine(chapter.id, { x: numbers.x, y: y + CAP_HEIGHT + DONE_LINE.under, w: numbers.width * numbers.scaleX }, done / (chapter.to - chapter.from + 1));
       const button = this.button({
         ...rectCentre(row), width: row.w, height: row.h, label: name, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
         onClick: () => this.turnTo(spreadOf(this.book, chapter.from)),
@@ -218,12 +215,6 @@ export class OriginalBookScene extends PixelScene {
       button.attach(text, numbers, ...(sign ? [sign] : []));
       this.chapterButtons.push(button);
     });
-  }
-
-  /** Under a chapter's numbers a pale line, filled from the left as far as its numbers are learned. */
-  private doneLine(chapter: string, at: { x: number; y: number; w: number }, share: number): void {
-    this.root.add(this.add.rectangle(at.x, at.y, at.w, DONE_LINE.h, PALETTE[C.umber], 0.35).setOrigin(0, 0));
-    this.root.add(this.add.rectangle(at.x, at.y, at.w * share, DONE_LINE.h, PALETTE[C.umberDark]).setOrigin(0, 0).setName(`done:${chapter}`));
   }
 
   /** Two pages of numbers under their chapter's heading, which leads back to the chapters. */
@@ -251,7 +242,8 @@ export class OriginalBookScene extends PixelScene {
     const held = this.shown(number), off = held !== undefined && !contextOf(this).profiles.isPieceOn(held.chart.id);
     const piece = off ? undefined : held, next = number === this.standing.next;
     const figures = this.label(0, row.number.y, String(number), next ? C.gold : piece ? C.white : C.umber);
-    figures.setScale(SCALE.number).setX(row.number.right - figures.width * SCALE.number);
+    const size = Math.min(SCALE.number, (row.number.right - row.prize.x - PRIZE.clear) / figures.width);
+    figures.setScale(size).setX(row.number.right - figures.width * size);
     const remark = this.book.remarks.find((r) => r.number === number);
     const button = this.button({
       ...rectCentre(row.open), width: row.open.w, height: row.open.h, label: t('book.number', { n: number }), ownLabel: true, look: 'ink', picture: createBitmap(row.open.w, row.open.h),
@@ -272,8 +264,8 @@ export class OriginalBookScene extends PixelScene {
       this.remarkButtons.set(number, sign);
     }
     this.partPips(number, piece, row);
-    const under = everPlayed(contextOf(this), piece) && this.signs(piece, row);
-    this.staff(piece.chart, under ? row.staffOverSigns : row.staff);
+    if (!next) this.prize(piece, row.prize);
+    this.staff(piece.chart, row.staff);
     const more = this.button({
       ...rectCentre(row.dots), width: row.dots.w, height: row.dots.h, label: t('menu.cardMore'), tooltip: t('menu.cardMore'), look: 'ink', icon: TOOL_ICONS.cardMore, iconOnly: true,
       onClick: () => {
@@ -285,24 +277,14 @@ export class OriginalBookScene extends PixelScene {
   }
 
   /**
-   * What the student won on a played number, by the signs of the piece book's card (`prizeSigns`) along the row's foot: the
-   * clef under the number, the others under the staff, and at the line's end the number's own level. True when something stands under the staff.
+   * What the student won on a played number, one sign in front of it: the clef of learning it in its medal, its outline while
+   * it is not learned yet; all else it won is in its details. None on a number never played, nor with learning off.
    */
-  private signs(piece: Piece, { signs: at }: NumberRow): boolean {
-    const context = contextOf(this), [clef, ...others] = prizeSigns(context, piece).reverse();
-    if (clef) this.iconImage(at.clef - (clef.bitmap.width * SIGN.scale) / 2, at.y, clef.bitmap).setScale(SIGN.scale).setName(clef.name);
-    let x = at.x;
-    for (const { bitmap, name } of others) {
-      this.iconImage(x, at.y + ((clef!.bitmap.height - bitmap.height) * SIGN.scale) / 2, bitmap).setScale(SIGN.scale).setName(name);
-      x += bitmap.width * SIGN.scale + SIGN.gap;
-    }
-    const record = context.profiles.recordFor(piece.chart.id);
-    if (!record) return others.length > 0;
-    const level = this.sceneText(0, at.y + 1, t('menu.pieceLevel', { level: record.level.level }), { color: C.umberDeep }).setScale(SCALE.small).setName('pieceLevel');
-    level.setX(at.end - level.width * SCALE.small);
-    if (level.x > x) this.root.add(level);
-    else level.destroy();
-    return true;
+  private prize({ chart }: Piece, at: NumberRow['prize']): void {
+    const { profiles, flags } = contextOf(this), kept = profiles.learnProgressOf(chart.id);
+    if (!flags.learn || (kept.lastDay === null && !profiles.recordFor(chart.id))) return;
+    const medal = pieceClef(chart, kept, profiles.learnSettings, profiles.practiceFor(chart.id));
+    this.root.add(drawMedalClef(this, medal, at, clefSpaceFor(PRIZE.h)).setName(`prize:${medal ?? 'empty'}`));
   }
 
   /** Under a number in parts a pip for each, filled once it is learned, the one the row shows ringed in red; a press shows the next part. */
