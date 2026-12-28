@@ -27,6 +27,8 @@ export const FOREGROUND = 1000;
  * in the room's light and their own warm colours, not as dark cool shapes (the 1991 rooms' foreground papers are golden).
  */
 export const PAPERS = FOREGROUND + 200;
+/** The old teaching books' groups (ft_1_59 rule 8), one a book: a press reaches them, and the room draws a contour round them. */
+export const BOOK_GROUPS: readonly number[] = [PAPERS + 150, PAPERS + 151, PAPERS + 152, PAPERS + 153];
 /** The left sea window's group (ft_1_17.AC1): its frame and sill; its curtains are this plus 100. */
 const LEFT_WINDOW = 300;
 /**
@@ -191,6 +193,43 @@ function book(b: Builder, k: BookAt, group: number): void {
   b.box(mid.x, mid.z, k.w - 2 * over, k.d - over, k.y + board, k.y + k.h - board, k.turn, bookPages(k.seed), group);
   const from = inBlock(k, -k.w / 2, k.back * k.d / 2), to = inBlock(k, k.w / 2, k.back * k.d / 2);
   b.rod([from.x, k.y + k.h / 2, from.z], [to.x, k.y + k.h / 2, to.z], k.h / 2, k.h / 2, bookBack(k.w, k.cover), group);
+}
+
+/** The covers of the old teaching books, dark enough to stand off the pale paper round them. */
+const OLD_COVERS: readonly Colour[] = [0x8a5a36, 0x3e5a78, 0x7a3426, 0xb8782e].map((c) => colour(c));
+const BOOK_BRASS = colour(0xd8a23c), TITLE_PATCH = colour(0x3a2016);
+
+/**
+ * The old teaching books (ft_1_59 rule 8): four fat books stacked crooked on a bed of paper, their backs to the viewer
+ * with brass bands and a dark title patch (no words: no text in art).
+ */
+function oldBooks(b: Builder): void {
+  const at = ROOM.books;
+  // each: along its back, deep, thick, its turn, its cover, and how far it is pushed along x and z
+  const rows = [
+    [0.39, 0.27, 0.075, -32, 0, 0, 0], [0.35, 0.25, 0.062, -18, 1, 0.012, 0],
+    [0.37, 0.25, 0.068, -40, 2, -0.008, 0.008], [0.3, 0.22, 0.056, -24, 3, 0.012, 0],
+  ] as const;
+  let y = at.y0;
+  rows.forEach(([w, d, h, turn, c, dx, dz], i) => {
+    const k = { x: at.x + dx, z: at.z + dz, turn };
+    const cover = OLD_COVERS[c]!, group = BOOK_GROUPS[i]!, seed = 150 + i;
+    const board = Math.max(0.009, h * 0.18), over = 0.016;
+    const cloth = bookBoard(w, d, cover, seed);
+    b.box(k.x, k.z, w, d, y, y + board, turn, cloth, group);
+    b.box(k.x, k.z, w, d, y + h - board, y + h, turn, cloth, group);
+    const mid = inBlock(k, 0, over / 2);
+    b.box(mid.x, mid.z, w - 2 * over, d - over, y + board, y + h - board, turn, bookPages(seed), group);
+    const from = inBlock(k, -w / 2 + h / 4, d / 2), to = inBlock(k, w / 2 - h / 4, d / 2);
+    b.rod([from.x, y + h / 2, from.z], [to.x, y + h / 2, to.z], h / 2, h / 2, (dab) => {
+      if (dab.face !== 0) return tint(dab, cover, 0.6);
+      const along = dab.v / w, patch = Math.abs(along - 0.5) < 0.17;
+      const line = patch && [0.35, 0.65].some((q) => Math.abs(along - q) < 0.016);
+      const band = [0.1, 0.16, 0.84, 0.9].some((q) => Math.abs(along - q) < 0.018);
+      tint(dab, line || band ? BOOK_BRASS : patch ? TITLE_PATCH : cover, 1.08);
+    }, group);
+    y += h;
+  });
 }
 
 // ---- cloth and pictures ----
@@ -1248,6 +1287,7 @@ function music(b: Builder, glow: number): void {
     else if (p.y0 === 0) b.box(p.x, p.z, p.w, p.d, p.y0, p.y1, p.turn, sheaf(p.w, p.d, p.y1 - p.y0, p.seed, glow), group);
     else b.bent(p.x, p.z, p.w, p.d, p.y1, p.turn, sagging(p.w, p.d, 0.01, p.seed), sheaf(p.w, p.d, p.y1 - p.y0, p.seed, glow, LARGE_HAND), group, p.y1 - p.y0 + 0.01, p.seed);
   }
+  oldBooks(b);
   for (const r of musicRolls()) {
     const len = Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1], r.b[2] - r.a[2]);
     b.rod(r.a, r.b, r.r, r.r, paperRoll(r.r, len, r.seed, glow), PAPERS + 120 + r.on);

@@ -113,6 +113,8 @@ export const ROOM = {
    */
   chest: CHEST,
   desk: DESK,
+  /** The old teaching books in their stack by the door (ft_1_59 rule 8), in the foreground: the box round all four. */
+  books: { x: 1.25, z: 3.73, w: 0.39, d: 0.27, y0: 0.19, y1: 0.451, turn: -32 } as Block,
   /**
    * How the openings lean, as nothing in a drawn room is plumb: metres along the wall for each metre a window or the
    * door rises. The set and the holes in its walls are built from these.
@@ -327,6 +329,8 @@ export interface RoomPlan {
   phone: Rect;
   /** The desk, the student's board once a list came from home (ft_Y_17 step 6): its button in layout cells. */
   desk: Rect;
+  /** The stack of old teaching books (ft_1_59 rule 8): its button in layout cells. */
+  books: Rect;
 }
 
 /**
@@ -356,6 +360,7 @@ export function roomPlan(portrait: { w: number; h: number } = PORTRAIT_MAX): Roo
     shield,
     phone: button(blockCorners(ROOM.phone, ROOM.leans.table)),
     desk: button(blockCorners(ROOM.desk)),
+    books: button(blockCorners(ROOM.books)),
   };
 }
 

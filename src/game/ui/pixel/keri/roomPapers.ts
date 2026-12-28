@@ -224,24 +224,22 @@ export function sagging(w: number, d: number, sag: number, seed: number): (lx: n
 
 /**
  * How a loose sheet lies: which side of it hangs out over the edge of what it lies on and how far, how high the corner
- * that curls up stands (which corner: its signs along the sheet's width and depth), and, for a sheet that lies down the
- * side of a slumped pile, the slope it follows: from `from` along its width it falls `fall` metres over `run` metres.
+ * that curls up stands (which corner: its signs along the sheet's width and depth).
  */
-export interface Hang { side: 'near' | 'left' | 'right' | 'none'; out: number; curl: number; corner: readonly [number, number]; slope?: { from: number; run: number; fall: number } }
+export interface Hang { side: 'near' | 'left' | 'right' | 'none'; out: number; curl: number; corner: readonly [number, number] }
 
 /**
  * The height of a sheet `w` by `d` above where it lies, at a place measured from its middle: level on its pile, falling
- * ever faster where it hangs out past the pile's edge, following a slumped pile's side down, rising toward the corner
+ * ever faster where it hangs out past the pile's edge, rising toward the corner
  * that curls, and nowhere quite flat.
  */
 export function sheetLift(w: number, d: number, hang: Hang): (lx: number, lz: number) => number {
-  const hw = w / 2, hd = d / 2, slope = hang.slope;
+  const hw = w / 2, hd = d / 2;
   return (lx, lz) => {
     const past = hang.side === 'near' ? lz - (hd - hang.out) : hang.side === 'left' ? -lx - (hw - hang.out) : hang.side === 'right' ? lx - (hw - hang.out) : 0;
     const droop = past > 0 ? -4.5 * past * past - 0.15 * past : 0;
-    const down = slope ? -slope.fall * Math.min(1, Math.max(0, (lx - slope.from) / slope.run)) ** 2 : 0;
     const q = Math.max(0, hang.corner[0] * lx / hw + hang.corner[1] * lz / hd - 1.25);
-    return droop + down + hang.curl * (q / 0.75) ** 2 + 0.003 * (noise2(lx * 7, lz * 7, 100) - 0.5);
+    return droop + hang.curl * (q / 0.75) ** 2 + 0.003 * (noise2(lx * 7, lz * 7, 100) - 0.5);
   };
 }
 
@@ -303,22 +301,18 @@ export const LARGE_HAND = 1.5;
 
 export interface PaperPiece { stack: number; kind: 'book' | 'sheaf' | 'sheet'; x: number; z: number; w: number; d: number; y0: number; y1: number; turn: number; seed: number; hang?: Hang }
 
-/**
- * A stack of the warden's music: where the middle of its foot stands, how it is turned (its long side to the viewer),
- * the size of its sheets, how high its pile is, how many loose sheets lie on top. A pile with `low` has slumped: from
- * that height up each sheaf is shorter than the one under it, their ends a stair that falls along the pile's width
- * from `top` to `low`, and its loose sheets lie down that stair.
- */
-interface Stack { x: number; z: number; turn: number; w: number; d: number; top: number; low?: number; sheets: number }
+/** A stack of the warden's music: where the middle of its foot stands, how it is turned (its long side to the viewer), the size of its sheets, how high its pile is, how many loose sheets lie on top. */
+interface Stack { x: number; z: number; turn: number; w: number; d: number; top: number; sheets: number }
 
 /**
- * The stacks on the floor by the door, where the firewood lay, their tops as the reference outline draws them: a tall
- * one in the corner, a slumped one against it that falls toward it, a low one to their left. They stand far enough
- * into the room for their sides to be seen: a pile of paper is known by its side, leaf on leaf (the map maker's pile).
+ * The stacks on the floor by the door, where the firewood lay: a tall one in the corner, a low bed of paper beside it
+ * that the old teaching books stand on (`oldBooks` in `roomSet`, no loose sheets on it), and a low one to their left.
+ * They stand far enough into the room for their sides to be seen: a pile of paper is known by its side, leaf on leaf (the
+ * map maker's pile).
  */
 const STACKS: readonly Stack[] = [
   { x: 1.633, z: 3.927, turn: -49, w: 0.5, d: 0.36, top: 0.42, sheets: 3 },
-  { x: 1.357, z: 3.772, turn: -32.7, w: 0.4, d: 0.34, top: 0.44, low: 0.2, sheets: 3 },
+  { x: 1.357, z: 3.772, turn: -32.7, w: 0.4, d: 0.34, top: 0.19, sheets: 0 },
   { x: 1.004, z: 3.583, turn: -20, w: 0.5, d: 0.34, top: 0.23, sheets: 2 },
 ];
 
@@ -326,9 +320,6 @@ const STACKS: readonly Stack[] = [
 const FOOT = 0.1;
 
 const SIDES = ['near', 'left', 'right'] as const;
-
-/** How much of a slumped pile's width its stair takes. */
-const STAIR = 0.7;
 
 /**
  * The stacks of music, from the floor up: a plain foot, then thin sheaves, each turned and pushed its own way so that
@@ -340,22 +331,19 @@ export function musicStacks(): PaperPiece[] {
   const pieces: PaperPiece[] = [];
   STACKS.forEach((stack, n) => {
     const t = stack.turn * Math.PI / 180, sin = Math.sin(t), cos = Math.cos(t);
-    const low = stack.low ?? stack.top;
     let y = 0, i = 0;
     // a piece `out` metres toward a side of the pile: along the pile's own width and depth, said along the room's x and z
     const toward = (side: Hang['side'], out: number): readonly [number, number] => side === 'near' ? [out * sin, out * cos] : side === 'left' ? [-out * cos, out * sin] : side === 'right' ? [out * cos, -out * sin] : [0, 0];
-    /** How much of the pile's width a piece at height `at` has: all of it, less up a slumped pile's stair. */
-    const share = (at: number): number => at <= low ? 1 : 1 - STAIR * Math.min(1, (at - low) / (stack.top - low));
     const lay = (kind: PaperPiece['kind'], thick: number, wide: number, spread: number, hang?: Hang): void => {
       const h = (k: number): number => hash2(i, n, k);
-      const part = share(y), small = kind === 'book' ? Math.min(part, 0.72) : part;
+      const small = kind === 'book' ? 0.72 : 1;
       // a sheet that hangs lies that far out of the pile, so that what droops has nothing under it; a shorter piece lies at the pile's left end
       const [ox, oz] = hang ? toward(hang.side, hang.out) : [0, 0];
-      const [sx, sz] = hang?.slope ? [0, 0] : toward('left', stack.w * (1 - small) / 2);
+      const [sx, sz] = toward('left', stack.w * (1 - small) / 2);
       pieces.push({
         stack: n, kind, y0: y, y1: y + thick, seed: n * 32 + i, ...(hang ? { hang } : {}),
         x: stack.x + (h(80) - 0.5) * wide + ox + sx, z: stack.z + (h(81) - 0.5) * wide + oz + sz,
-        w: stack.w * (hang?.slope ? 1 : small) * (0.92 + 0.14 * h(82)), d: stack.d * (kind === 'book' ? 0.72 : 1) * (0.92 + 0.14 * h(83)),
+        w: stack.w * small * (0.92 + 0.14 * h(82)), d: stack.d * (kind === 'book' ? 0.72 : 1) * (0.92 + 0.14 * h(83)),
         turn: stack.turn + (h(84) - 0.5) * spread,
       });
       y += thick;
@@ -363,19 +351,15 @@ export function musicStacks(): PaperPiece[] {
     };
     lay('sheaf', FOOT, 0, 0);
     while (y < stack.top - 0.012) {
-      const k = i, room = stack.top - y, stair = y >= low;
+      const k = i, room = stack.top - y;
       if (k % 5 === 3 && room > 0.09) lay('book', 0.04 + 0.02 * hash2(k, n, 85), 0.04, 22);
-      else if (k % 3 === 2 && !stair) lay('sheet', SHEET, 0.02, 12, { side: SIDES[Math.floor(hash2(k, n, 87) * 3)]!, out: 0.07 + 0.06 * hash2(k, n, 88), curl: 0, corner: [1, 1] });
-      else lay('sheaf', Math.min(room, (stair ? 0.016 : 0.018) + (stair ? 0.014 : 0.03) * hash2(k, n, 86)), stair ? 0.02 : 0.06, stair ? 10 : 20);
+      else if (k % 3 === 2) lay('sheet', SHEET, 0.02, 12, { side: SIDES[Math.floor(hash2(k, n, 87) * 3)]!, out: 0.07 + 0.06 * hash2(k, n, 88), curl: 0, corner: [1, 1] });
+      else lay('sheaf', Math.min(room, 0.018 + 0.03 * hash2(k, n, 86)), 0.06, 20);
     }
-    const run = STAIR * stack.w, fall = stack.top - low;
     for (let s = 0; s < stack.sheets; s++) {
       const k = i, curl = 0.02 + 0.03 * hash2(k, n, 89), corner = [hash2(k, n, 90) > 0.5 ? 1 : -1, s === 0 ? -1 : 1] as const;
-      // a slumped pile's sheets lie down its stair, just clear of the steps' corners
-      // (each turned its own way and a different length, so that their ends do not line up; the last curls at its upper corner)
-      if (fall > 0) lay('sheet', SHEET, 0.03, 34, { side: 'none', out: 0, curl: s === stack.sheets - 1 ? 0.05 : curl, corner: [-1, s === stack.sheets - 1 ? -1 : corner[1]], slope: { from: stack.w / 2 - run + 0.025, run, fall } });
-      // on a level pile the first hangs out over its near edge; those on it lie turned every way
-      else lay('sheet', SHEET, 0.03, s === 0 ? 40 : 56, { side: s === 0 ? 'near' : 'none', out: s === 0 ? 0.07 + 0.03 * hash2(k, n, 88) : 0, curl, corner });
+      // the first hangs out over the pile's near edge; those on it lie turned every way
+      lay('sheet', SHEET, 0.03, s === 0 ? 40 : 56, { side: s === 0 ? 'near' : 'none', out: s === 0 ? 0.07 + 0.03 * hash2(k, n, 88) : 0, curl, corner });
     }
   });
   return pieces;

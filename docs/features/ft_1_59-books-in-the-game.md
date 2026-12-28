@@ -109,7 +109,6 @@ Planned, tagged per slice as each is built: a study that moved keeps its stars, 
 
 - TODO(R2): Beyer No. 2 (both parts) and Czerny Nos. 3 and 6 are written in C and come to rest on G, so the linter says they miss the tonic: read the print's key and tell a home from the written key (core_18) before any of them serves a tune trainer.
 - TODO(painter, R2): the study's dumbbell on the card (`DUMBBELL` in `iconArt.ts`) is a plain sketch.
-- TODO(painter, R2): the stack of books by the room's door (slice 4).
 - TODO(R2): the move of the studies (slice 4, Moving the 22 studies), once the maintainer has seen the book's pages at work.
 - TODO(R2): the rest of rule 10 (slice 4): a remark that can be done (the number a semitone higher too) as a button that moves the number; the remarks on Czerny Nos. 74 and 80, which are small staves and are left out so far; the theory pages as links to our lessons; the preface.
 - TODO(R3): found phrases in the exchanges (slice 6): the characters who ask them, such as a historian, an archaeologist or a player of the classics, proposed to the maintainer as a cast before any is built.

@@ -109,10 +109,6 @@ describe('paper as the rooms of the 1991 game paint it (ft_1_18.AC3)', () => {
     const curls = sheetLift(w, d, { ...level, curl: 0.04, corner: [1, -1] });
     expect(curls(0.25, -0.18)).toBeGreaterThan(0.03);
     expect(Math.abs(curls(-0.25, 0.18))).toBeLessThan(0.002);
-    const slumped = sheetLift(w, d, { ...level, slope: { from: 0, run: 0.2, fall: 0.15 } });
-    expect(Math.abs(slumped(-0.1, 0))).toBeLessThan(0.002);
-    expect(slumped(0.1, 0)).toBeLessThan(-0.03);
-    expect(slumped(0.24, 0)).toBeCloseTo(-0.15, 2);
   });
 
   it('ft_1_18.AC3 a sheaf sags toward its edges as soft paper does, and its side is leaf on leaf in several tones, its top a written page', () => {

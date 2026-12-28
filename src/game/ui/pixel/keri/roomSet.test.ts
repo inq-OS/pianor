@@ -38,35 +38,32 @@ describe('the foreground of the warden\'s room (ft_1_18.AC3)', () => {
     expect(share({ x: W / 4, y: 248, w: W / 2, h: H - 248 })).toBeLessThan(0.2);
   });
 
-  it('ft_1_18.AC3 the stacks of music by the door are ragged piles of thin sheaves with loose sheets on top, one of them slumped, no two pieces alike', () => {
+  it('ft_1_18.AC3 the stacks of music by the door are ragged piles of thin sheaves with loose sheets on the outer two, no two pieces alike', () => {
     // the foreground holds stacks of music notation, not logs; the first try's
     // slabs looked like blocks of stone
     const pieces = musicStacks();
     expect(MUSIC_STACKS).toBe(3);
     for (let n = 0; n < MUSIC_STACKS; n++) {
       const stack = pieces.filter((p) => p.stack === n);
-      // loose sheets lie on top, and under them many thin sheaves, not a few slabs
-      expect(stack.at(-1)!.kind, `stack ${n}`).toBe('sheet');
-      expect(stack.at(-1)!.hang, `stack ${n}`).toBeDefined();
-      expect(stack.filter((p) => p.kind === 'sheaf').length, `stack ${n}`).toBeGreaterThan(2);
+      // thin sheaves, not a few slabs, and loose sheets on top; the middle one is the books' low bed, with none
+      if (n !== 1) {
+        expect(stack.at(-1)!.kind, `stack ${n}`).toBe('sheet');
+        expect(stack.at(-1)!.hang, `stack ${n}`).toBeDefined();
+      }
+      expect(stack.filter((p) => p.kind === 'sheaf').length, `stack ${n}`).toBeGreaterThan(1);
       for (const p of stack.slice(1)) expect(p.y1 - p.y0, `stack ${n} ${p.kind}`).toBeLessThanOrEqual((p.kind === 'sheet' ? SHEET : 0.065) + 1e-9);
     }
     expect(SHEET).toBeLessThanOrEqual(0.01);
     expect(pieces.some((p) => p.kind === 'book')).toBe(true);
     // a sheet hangs out of a pile's side here and there and droops
-    expect(pieces.filter((p) => p.hang && p.hang.side !== 'none' && p.hang.out > 0.05).length).toBeGreaterThan(2);
-    // one pile has slumped: its sheaves grow shorter upward and its top sheets lie down the stair they make
-    const slumped = pieces.filter((p) => p.hang?.slope);
-    expect(new Set(slumped.map((p) => p.stack)).size).toBe(1);
-    const stair = pieces.filter((p) => p.stack === slumped[0]!.stack && p.kind === 'sheaf');
-    expect(stair.at(-1)!.w).toBeLessThan(stair[0]!.w * 0.6);
+    expect(pieces.filter((p) => p.hang && p.hang.side !== 'none' && p.hang.out > 0.05).length).toBeGreaterThan(1);
     // no stack is a tidy block: each piece is turned and sized its own way
     expect(new Set(pieces.map((p) => `${p.w.toFixed(4)} ${p.d.toFixed(4)} ${p.turn.toFixed(2)}`)).size).toBe(pieces.length);
   });
 
   it('ft_1_18.AC3 the stacks stand far enough into the room for their sides to be seen, their tops where the reference outline puts them', () => {
-    // in fine pixels of the tall picture: a tall block at the right edge with its top at about 270, a pile beside
-    // it that peaks at about (519, 276), a low one whose top is at about 304: near the eye, in the lower right corner
+    // in fine pixels of the tall picture: a tall block at the right edge with its top at about 270, the old books beside
+    // it, their top at about 276, a low one whose top is at about 304: near the eye, in the lower right corner
     const pieces = musicStacks();
     const top = (n: number): { x: number; y: number } => {
       let best = { x: 0, y: Infinity };
@@ -78,8 +75,10 @@ describe('the foreground of the warden\'s room (ft_1_18.AC3)', () => {
       return best;
     };
     expect(Math.abs(top(0).y - 270)).toBeLessThan(6);
-    expect(Math.abs(top(1).y - 276)).toBeLessThan(6);
-    expect(Math.abs(top(1).x - 519)).toBeLessThan(30);
+    const books = Math.min(...blockCorners(ROOM.books).map((c) => projectPoint(plan.camera, c[0], c[1], c[2]).y));
+    expect(Math.abs(books - 276)).toBeLessThan(6);
+    // the books lie on their bed of paper
+    expect(Math.abs(Math.max(...pieces.filter((p) => p.stack === 1).map((p) => p.y1)) - ROOM.books.y0)).toBeLessThan(0.01);
     expect(Math.abs(top(2).y - 304)).toBeLessThan(6);
     // the tall pile's front is in the picture for a hand's breadth and more below its top: leaf on leaf is seen
     const tall = pieces.filter((p) => p.stack === 0), high = Math.max(...tall.map((p) => p.y1));
@@ -95,9 +94,8 @@ describe('the foreground of the warden\'s room (ft_1_18.AC3)', () => {
       stack.slice(1).forEach((p, i) => {
         const under = stack[i]!;
         expect(p.y0, `stack ${n} piece ${i + 1}`).toBeCloseTo(under.y1, 9);
-        // its middle is over the piece under it, so it does not hang in the air (a sheet that lies down a slumped
-        // pile's stair rests on every step of it)
-        if (!p.hang?.slope && !under.hang?.slope) expect(Math.hypot(p.x - under.x, p.z - under.z), `stack ${n} piece ${i + 1}`).toBeLessThan(Math.max(under.w, under.d) / 2);
+        // its middle is over the piece under it, so it does not hang in the air
+        expect(Math.hypot(p.x - under.x, p.z - under.z), `stack ${n} piece ${i + 1}`).toBeLessThan(Math.max(under.w, under.d) / 2);
       });
     }
   });
