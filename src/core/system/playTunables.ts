@@ -275,7 +275,6 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     first: { feature: 'ft_1_25', note: 'Characters out on the island at once at first, each in a place of its own', unit: 'count', min: 1, max: 9, step: 1 },
     most: { feature: 'ft_1_25', note: 'Characters out at once when two have the level to stand together', unit: 'count', min: 1, max: 9, step: 1 },
     together: { feature: 'ft_1_25', note: 'Level with the student from which characters may stand in one place, and each who reaches it brings a new one. Every character starts at level 1 and rises by playing with it', unit: 'levels', min: 1, max: 30, step: 1 },
-    music: { feature: 'ft_1_25', note: 'Level from which a character plays with others on an evening of music: three by the fire, two in a waltz; nobody else is out by the fire', unit: 'levels', min: 1, max: 30, step: 1 },
     well: { feature: 'ft_1_25', note: 'Notes right at the first try for a day with a character to be worth a whole level', unit: 'share', min: 0, max: 1, step: 0.05 },
     fair: { feature: 'ft_1_25', note: 'Notes right at the first try for half a level; a day below it is worth a quarter', unit: 'share', min: 0, max: 1, step: 0.05 },
     notes: { feature: 'ft_1_25', note: 'Notes a day with a character needs before it is worth anything', unit: 'count', min: 1, max: 100, step: 1 },

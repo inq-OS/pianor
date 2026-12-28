@@ -25,8 +25,6 @@ export const COMPANY_RULES = {
   most: 3,
   /** From this level on a character may stand in one place with another who has it too, and each who reaches it brings a new one. */
   together: 5,
-  /** From this level on a character plays with others on an evening of music (by the fire, a waltz for two). */
-  music: 2,
   /** The same ones are out for so many days, or until they were played with for `stayLevels` levels in all. */
   stayDays: 3,
   stayLevels: 2,
@@ -59,8 +57,8 @@ export function fromPlays(plays: readonly (PlayedNotes & { readonly at: string; 
 /** The level of `id` with the student, 1 for one never played with. */
 export const levelWith = (played: PlayedWith, id: CharacterId): number => 1 + Math.floor(played[id]?.points ?? 0);
 
-/** Who is out on a day: `order` those the student may meet, the first to come first, `most` of them at once; those of `together` may share a place, those of `music` play with others of an evening. */
-export interface Company { readonly order: readonly CharacterId[]; readonly most: number; readonly together: ReadonlySet<CharacterId>; readonly music: ReadonlySet<CharacterId> }
+/** Who is out on a day: `order` those the student may meet, the first to come first, `most` of them at once; those of `together` may share a place. */
+export interface Company { readonly order: readonly CharacterId[]; readonly most: number; readonly together: ReadonlySet<CharacterId> }
 
 /** What of the world says who is known and what is left open. */
 type CompanyWorld = Pick<WorldState, 'met' | 'helped' | 'carried' | 'band'>;
@@ -83,5 +81,5 @@ export function companyOn(day: DayString, played: PlayedWith, may: readonly Char
   // each its own draw, so that a level gained by one moves nobody else
   const draws = new Map(met.map((id) => [id, Random.derive('company', id, ...stay).next() ** (2 ** (level(id) - lowest))]));
   const known = [...met].sort((a, b) => draws.get(b)! - draws.get(a)!), open = known.filter((id) => waits(world, id, day));
-  return { order: [...open, ...fresh, ...known.filter((id) => !open.includes(id))], most: high.length >= 2 ? rules.most : rules.first, together: new Set(high), music: new Set(may.filter((id) => level(id) >= rules.music)) };
+  return { order: [...open, ...fresh, ...known.filter((id) => !open.includes(id))], most: high.length >= 2 ? rules.most : rules.first, together: new Set(high) };
 }

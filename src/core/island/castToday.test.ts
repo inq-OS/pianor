@@ -170,15 +170,14 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
       expect(Object.keys(at({}, days[0]!, { openScenes: haunts(['docks']) }).picked)).toHaveLength(1);
     });
 
-    it('ft_1_25.AC14 the evening by the fire brings three the student has played with, whatever their level, and nobody else is out then', () => {
+    it('ft_1_25.AC14 the evening by the fire has its three players whatever their level, and nobody else is out then', () => {
       const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes: [{ id: 'haul', kind: 'sea' }] as const };
-      expect(days.some((day) => at({ fisherman: 5, b: 5, c: 1 }, day, { fireBook }, 'dusk').fire !== undefined)).toBe(false);
-      const evenings = days.map((day) => at({ fisherman: 2, b: 2, c: 2 }, day, { fireBook }, 'dusk')).filter((cast) => cast.fire !== undefined);
+      const evenings = days.map((day) => at({}, day, { fireBook }, 'dusk')).filter((cast) => cast.fire !== undefined);
       expect(evenings.length).toBeGreaterThan(5);
       for (const { picked, fire } of evenings) expect(new Set(Object.keys(picked))).toEqual(new Set(fire!.who));
     });
 
-    it('ft_1_25.AC14 the one who plays alone in a storm is one of as many as are out, and an evening for two needs two the student has played with', () => {
+    it('ft_1_25.AC14 the one who plays alone in a storm is one of as many as are out, and an evening for two has both', () => {
       for (const day of days) {
         const { picked, lone } = at({}, day, { ballads: ['air'] }, 'dusk', 3);
         expect(lone).toBeDefined();
@@ -188,8 +187,9 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
         expect(traveller).toBeDefined();
         expect(Object.keys(at({}, day, { ballads: ['air'], outing: unknown }).picked)).toHaveLength(2);
       }
-      const duo = (levels: Record<string, number>) => days.some((day) => at(levels, day, { styles: ['knoll-labajalg'] }, 'dusk').lone !== undefined);
-      expect([duo({ fisherman: 5 }), duo({ traveller: 5 }), duo({ fisherman: 2, traveller: 2 })]).toEqual([false, false, true]);
+      const duos = days.map((day) => at({}, day, { styles: ['knoll-labajalg'] }, 'dusk')).filter(({ lone }) => lone?.partner !== undefined);
+      expect(duos.length).toBeGreaterThan(5);
+      for (const { picked } of duos) expect(picked).toEqual({ fisherman: 'knoll', traveller: 'knoll' });
     });
 
     it('ft_1_25.AC13 a wanderer who comes by itself takes the place of the last of them, one the teacher sends comes besides', () => {

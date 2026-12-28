@@ -167,12 +167,12 @@ export function companyOf({ day, characters, curriculum }: Pick<PresenceInput, '
 /**
  * The evening by the fire (ft_1_82 rule 22) with those the student may meet by now and whose hours it falls in; none on the day of the
  * fair, whose band is on the plaza. All of it as it stood when the student set out, so nobody moves while they are out
- * (ft_1_25.AC8), and only of those of the level for it (AC14).
+ * (ft_1_25.AC8).
  */
-function fireOf(input: PresenceInput, outing: Outing, company: Company | null, rules: PresenceRules): FireEvening | null {
+function fireOf(input: PresenceInput, outing: Outing, rules: PresenceRules): FireEvening | null {
   const { day, fireBook, openScenes } = input;
   if (!fireBook || (openScenes && !openScenes.some(({ id }) => id === FIRE_RULES.scene))) return null;
-  const free = input.characters.filter((def) => (!company || company.music.has(def.id)) && mayPlayIn(def, FIRE_RULES.scene, input, outing, rules));
+  const free = input.characters.filter((def) => mayPlayIn(def, FIRE_RULES.scene, input, outing, rules));
   return fireEvening(day, outing.moment, fireBook, free.map(({ id }) => id));
 }
 
@@ -190,7 +190,7 @@ function inOrder(company: Company, own: readonly CharacterDef[], { day, curricul
  */
 export function presence(input: PresenceInput, rules: PresenceRules): Presence {
   const n = dayNumber(input.day), outing = input.outing ?? PLAIN_OUTING, fair = fairGoers(input, rules);
-  const company = companyOf(input, outing, rules), fire = fair.length > 0 ? null : fireOf(input, outing, company, rules);
+  const company = companyOf(input, outing, rules), fire = fair.length > 0 ? null : fireOf(input, outing, rules);
   /** Where the music has it today, whatever its own draw says. */
   const called = (id: CharacterId): SceneId | undefined => (fair.includes(id) ? FAIR_RULES.scene : fire?.who.includes(id) ? FIRE_RULES.scene : input.partner?.id === id ? input.partner.scene : undefined);
   /** Whether its own days and chance bring it today: the teacher's cast (ft_1_37.AC1 to AC3): off, not one of its weekdays, or its own chance. */

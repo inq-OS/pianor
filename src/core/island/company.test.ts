@@ -38,7 +38,7 @@ describe('which characters are out, by the playing with them (ft_1_25)', () => {
   });
 
   it('ft_1_25.AC13 two are out at first, the first two of the island, and three once two have the level to stand together', () => {
-    expect(on({}, empty)).toEqual({ order: ['fisherman', 'oak'], most: 2, together: new Set(), music: new Set() });
+    expect(on({}, empty)).toEqual({ order: ['fisherman', 'oak'], most: 2, together: new Set() });
     expect(on(at({ oak: 5 }), met('oak', 'fisherman'))).toMatchObject({ most: 2, together: new Set(['oak']) });
     expect(on(at({ oak: 5, fisherman: 6 }), met('oak', 'fisherman'))).toMatchObject({ most: 3, together: new Set(['oak', 'fisherman']) });
     expect(on(at(Object.fromEntries(all.map((id) => [id, 30]))), met(...all)).most).toBe(3);

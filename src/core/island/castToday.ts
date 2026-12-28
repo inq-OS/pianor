@@ -12,11 +12,10 @@ import type { PracticeLog } from '../progression/practiceLog';
 import { practiceMinutes } from '../progression/practiceTime';
 import { helperToday, type Helper } from '../plans/helper';
 import { castSettingOf } from './cast';
-import type { Company } from './company';
 import { fairGoers } from './fairDay';
 import type { FireBook, FireHere } from './fireEvening';
 import { PLAIN_OUTING, type Outing } from './habits';
-import { keptAlone, STORM_RULES, stormEvening, type LoneEvening } from './stormEvening';
+import { keptAlone, stormEvening, type LoneEvening } from './stormEvening';
 import { rainyEvening, styleEvening } from './styleEvening';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
@@ -95,10 +94,9 @@ export function comesToday({ picked, fire, lone }: Pick<CastToday, 'picked' | 'f
 }
 
 /** The evening of music that calls the traveler today (ft_1_82 rules 23, 24), and who plays at the band's fair: settled as the student sets out. */
-function eveningOf(input: CastTodayInput, company: Company | null, rules: PresenceRules): { readonly evening: Omit<LoneEvening, 'guest'> | null; readonly fair: readonly CharacterId[] } {
+function eveningOf(input: CastTodayInput, rules: PresenceRules): { readonly evening: Omit<LoneEvening, 'guest'> | null; readonly fair: readonly CharacterId[] } {
   const outing = input.outing ?? PLAIN_OUTING, island = { curriculum: input.curriculum, open: input.openScenes };
-  // only those of the level for it play together (ft_1_25.AC14)
-  const mayJoin = (id: CharacterId, scene: SceneId) => (!company || (company.music.has(id) && company.music.has(STORM_RULES.who))) && input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules));
+  const mayJoin = (id: CharacterId, scene: SceneId) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules));
   const styles = input.styles ?? [], ballad = stormEvening(input.day, outing.moment, input.ballads ?? [], island);
   const music = ballad ? rainyEvening(input.day, ballad, outing.moment, styles) : styleEvening(input.day, outing.moment, styles, { ...island, mayJoin });
   // nor one who plays on the plaza with the band that day, or whose hours are over as the student sets out: settled then, so nobody moves while they are out
@@ -109,7 +107,7 @@ function eveningOf(input: CastTodayInput, company: Company | null, rules: Presen
 
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
   const minutes = practiceMinutes(input.log, input.day, input.dayOf);
-  const company = companyOf(input, input.outing ?? PLAIN_OUTING, rules.presence), { evening, fair } = eveningOf(input, company, rules.presence);
+  const company = companyOf(input, input.outing ?? PLAIN_OUTING, rules.presence), { evening, fair } = eveningOf(input, rules.presence);
   // nobody else is where one wants to be alone
   const openScenes = input.openScenes.filter(({ id }) => id !== keptAlone(evening));
   const today = presence({
