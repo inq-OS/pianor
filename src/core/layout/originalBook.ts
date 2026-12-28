@@ -4,7 +4,7 @@ import type { Rect } from './rect';
 
 /**
  * An old teaching book's pages (ft_1_59 rule 9): the title page's lines and its chapters, and a spread of numbers, each row
- * with the sign of the book's remark, the number over its medal, its first bars and its three dots. Pure: the scene writes and
+ * with the sign of the book's remark, its prize, the number, its first bars and its three dots. Pure: the scene writes and
  * draws what this places. Layout cells.
  */
 /** Bare page kept inside the pages, so no word touches the painted page's edge or the gutter. */
@@ -13,10 +13,8 @@ const INSET = 1;
 const FOLIO = 11;
 /** From the page's top to its first row: the heading's line. */
 const HEAD = 13;
-/** Along a row from its outer left: the sign of a remark, the number's column up to `number`, the staff, the dots' press at the end. */
-const ROW = { number: 23, staff: 27, dots: 15, gap: 1 } as const;
-/** The line of signs at a played number's foot, and the bare room under it, so it reads with the notes over it and not with the next number's. */
-const SIGNS = 8, UNDER_SIGNS = 1.5;
+/** Along a row from its outer left: the prize over the sign of a remark, the number's column up to `number`, the staff, the dots' press at the end. */
+const ROW = { number: 27, staff: 30, dots: 15, gap: 1 } as const;
 /** The most a chapter's row takes on the title page. */
 const CHAPTER_ROW = 17;
 
@@ -29,17 +27,15 @@ export interface NumberRow {
   readonly open: Rect;
   /** The press of the book's remark, the row's whole height. */
   readonly remark: Rect;
-  /** The top left of the remark's sign: beside the medal, below the figures, which are wide enough to reach it from 10 on. */
+  /** The top left of the remark's sign: below the prize and the figures. */
   readonly remarkSign: { readonly x: number; readonly y: number };
   /** Where the number's figures end, and its rows' top. */
   readonly number: { readonly right: number; readonly y: number };
-  /** The line of a played number's signs along the row's foot: its first sign, the clef, stands under the number, the others under the staff. */
-  readonly signs: { readonly clef: number; readonly y: number; readonly x: number; readonly end: number };
+  /** The one sign of what was won on the number, in front of it: its centre; the next number's mark stands there instead. */
+  readonly prize: { readonly x: number; readonly y: number };
   /** The press of the parts of a number in parts, over the lower half of the number's column; it lies over `open`. */
   readonly parts: Rect;
   readonly staff: Rect;
-  /** The staff of a played number, over the line of its signs. */
-  readonly staffOverSigns: Rect;
   /** The three dots' press, the row's whole height. */
   readonly dots: Rect;
 }
@@ -64,10 +60,9 @@ export function numberPages(book: Rect): { left: NumberPage; right: NumberPage }
           remarkSign: { x: x + 2, y: y + 16 },
           open: { x: x + 9, y, w: dots.x - x - 9, h },
           number: { right: x + ROW.number, y: y + 4 },
-          signs: { clef: x + ROW.number - 4, y: y + h - SIGNS - UNDER_SIGNS, x: x + ROW.staff + 2, end: dots.x - 2 },
+          prize: { x: x + 4, y: y + 8 },
           parts: { x: x + 9, y: y + 13, w: ROW.staff - 9, h: h - 13 },
           staff: { x: x + ROW.staff, y, w: dots.x - x - ROW.staff, h },
-          staffOverSigns: { x: x + ROW.staff, y, w: dots.x - x - ROW.staff, h: h - SIGNS - UNDER_SIGNS },
           dots,
         };
       }),

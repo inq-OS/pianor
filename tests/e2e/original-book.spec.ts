@@ -279,22 +279,22 @@ test('ft_1_59.AC14 the title page leads to the other book, the stack opens it ag
   expectNoErrors(errors);
 });
 
-/** The signs on the page the old book is open at: the prizes, the numbers' own levels, the lines under the chapters. */
-const signsOn = (page: Page, scene = 'originalBook') => page.evaluate((key) => {
-  const { root } = window.__game.scene.getScene(key) as unknown as { root: { list: { name: string; text?: string }[] } };
-  return root.list.filter((o) => /Prize:|^pieceLevel$|^done:/.test(o.name)).map((o) => (o.name === 'pieceLevel' ? o.text! : o.name));
-}, scene);
+/** The prizes in front of the numbers on the page the old book is open at. */
+const prizes = (page: Page) => page.evaluate(() => {
+  const { root } = window.__game.scene.getScene('originalBook') as unknown as { root: { list: { name: string }[] } };
+  return root.list.map((o) => o.name).filter((n) => n.startsWith('prize:'));
+});
 
-test('ft_1_59.AC15 a number played from the old book shows its level there, a number with prizes the signs of the piece book, one never played nothing', async ({ page }) => {
+test('ft_1_59.AC15 a number played from the old book has one prize in front of it, one never played none', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await toRoom(page);
   await press(page, 'Old piano books', 'profile');
   await waitForScene(page, 'originalBook');
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await book(page)).open).toBe(1);
-  expect(await signsOn(page)).toEqual([]);
+  expect(await prizes(page)).toEqual([]);
 
-  // learned, with Pulse's time signature won and Tempo begun
+  // learned, and with more won than its clef
   await page.evaluate(async (id) => {
     const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { saveLearnProgress(id: string, progress: object): Promise<void> } };
     await profiles.saveLearnProgress(id, {
@@ -324,12 +324,14 @@ test('ft_1_59.AC15 a number played from the old book shows its level there, a nu
   await press(page, 'Back to the book', 'results');
   await waitForScene(page, 'originalBook');
   expect((await book(page)).open).toBe(1);
-  const shown = await signsOn(page);
-  expect(shown).toEqual(['clefPrize:silver', 'signaturePrize:gold', 'eyePrize:won', expect.stringMatching(/^Level \d$/)]);
+  expect(await prizes(page)).toEqual(['prize:silver']);
 
-  // the chapters say how far each is
-  await page.keyboard.press('Home');
-  await expect.poll(async () => (await book(page)).open).toBe(0);
-  expect(await signsOn(page)).toHaveLength(1);
+  // a number played but not learned has the outline, unless it is the next one
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { learnProgressOf(id: string): object; saveLearnProgress(id: string, progress: object): Promise<void> } };
+    for (const id of ['czerny-op599-02', 'czerny-op599-03']) await profiles.saveLearnProgress(id, { ...profiles.learnProgressOf(id), step: 1, medals: ['gold'], lastDay: '1998-11-18' });
+    (window.__game.scene.getScene('originalBook') as unknown as { redraw(): void }).redraw();
+  });
+  await expect.poll(() => prizes(page)).toEqual(['prize:silver', 'prize:empty']);
   expectNoErrors(errors);
 });

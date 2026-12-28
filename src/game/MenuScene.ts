@@ -14,8 +14,10 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { prizeSigns, type PrizeSign } from './practice/prizeSigns';
-import { barlinePrize, clefPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { barlinePrize, clefPrize, eyePrize, foxPrize, mendPrize, touchPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { performanceRewards } from '../core/learn/performance';
+import { tempoRewards } from '../core/autotrain/prizes';
+import { autotrainRulesFor } from '../core/autotrain/rules';
 import { CHARACTER_INK } from './ui/pixel/talkArt';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -135,6 +137,9 @@ const FINISHED_HAT: Readonly<Record<Medal | 'none', readonly [number, number, nu
   bronze: [C.orangeLight, C.orange, C.orangeDark],
   none: [C.leafLight, C.leaf, C.leafDark],
 };
+/** A prize on a piece's card, by the stage or quest it is of. */
+interface CardSign { bitmap: Bitmap; name: string; kind: 'mend' | 'ear' | 'touch' | 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }
+
 /** Each order's picture in the order button's choices (ft_1_12.AC11). */
 const ORDER_ICON: Readonly<Record<BookOrder, Bitmap>> = {
   book: TOOL_ICONS.orderBook, achieved: TOOL_ICONS.orderAchieved, deadline: TOOL_ICONS.orderDeadline, difficulty: TOOL_ICONS.steps, title: TOOL_ICONS.orderTitle, recent: TOOL_ICONS.orderRecent,
@@ -1097,11 +1102,68 @@ export class MenuScene extends BookScene {
     return pieceOutline(piece.chart.id, pieceFactsOf(piece.chart)).rows.length > 0;
   }
 
-  /** The prizes on `piece`'s card (`prizeSigns`), the clef its rightmost sign; none in the piece maker. A prize on its way shows the one there was until the new one lands. */
-  private clefSigns(piece: Piece): PrizeSign[] {
-    if (this.maker) return [];
+  /**
+   * The clef prize of learning `piece` (ft_1_32.AC21), the rightmost sign of its card: in its medal once learned, an empty
+   * placeholder before; none in the piece maker or with learning off.
+   */
+  private clefSigns(piece: Piece): CardSign[] {
+    const context = contextOf(this);
+    if (this.maker || !context.flags.learn) return [];
+    const profiles = context.profiles;
+    // the piece whose prize is coming shows the one it had until the new one lands
     const coming = this.flight?.chartId === piece.chart.id ? this.flight : null;
-    return prizeSigns(contextOf(this), piece, coming ? { kind: flightKind(coming), before: coming.before } : null);
+    const kept = profiles.learnProgressOf(piece.chart.id);
+    const kind = coming ? flightKind(coming) : null;
+    const medal = kind === 'clef' ? coming!.before : pieceClef(piece.chart, kept, profiles.learnSettings, profiles.practiceFor(piece.chart.id));
+    const clef = { bitmap: clefPrize(medal), name: `clefPrize:${medal ?? 'empty'}`, kind: 'clef' as const };
+    // Pulse's time signature before the clef once Pulse was played on the piece (ft_1_64 rule 9): its outline, then its medal
+    const meter = piece.chart.meterMap[0];
+    const signs: CardSign[] = [clef];
+    if (kept.pulse && meter) {
+      const sig = kind === 'signature' ? coming!.before : kept.pulse.signature ?? null;
+      signs.unshift({ bitmap: signaturePrize(meter.num, meter.den, sig), name: `signaturePrize:${sig ?? 'empty'}`, kind: 'signature' });
+    }
+    // Tempo's metronome mark before them once the layer was opened on the piece (ft_1_35 rule 13): its outline, then its medal
+    if (kept.tempo) {
+      const mark = tempoRewards(piece.chart, kept.tempo, autotrainRulesFor(profiles.learnSettings)).mark;
+      const shown = kind === 'mark' ? { ...mark, medal: coming!.before, won: coming!.before !== null } : mark;
+      const state = shown.medal ?? (shown.won ? 'won' : 'empty');
+      signs.unshift({ bitmap: metronomePrize(shown.bpm, shown.medal, shown.won), name: `metronomePrize:${state}`, kind: 'mark' });
+    }
+    // Performance's final barline before them once a run was played (ft_1_67 rule 8): its outline, then the stage's medal
+    if (kept.performance) {
+      const medal = kind === 'barline' ? coming!.before : performanceRewards(kept.performance).barline.medal;
+      signs.unshift({ bitmap: barlinePrize(medal), name: `barlinePrize:${medal ?? 'empty'}`, kind: 'barline' });
+    }
+    return [...this.questSigns(piece), ...signs];
+  }
+
+  /** The side quests' prizes on a card, outside the stages' (ft_1_68): the Mend quest's note, the Ear quest's fox, Touch's sign, then First sight's eye, each an outline once begun. */
+  private questSigns(piece: Piece): CardSign[] {
+    const { profiles } = contextOf(this);
+    const kept = profiles.learnProgressOf(piece.chart.id);
+    const signs: CardSign[] = [];
+    // the eye once a passage of the piece was counted (ft_1_68 rule 2): its outline, then won
+    const sightWon = kept.quests?.firstSight !== undefined;
+    if (sightWon || profiles.sightLog.passages.some((r) => r.focus === `piece-${piece.chart.id}`)) {
+      signs.unshift({ bitmap: eyePrize(sightWon), name: `eyePrize:${sightWon ? 'won' : 'empty'}`, kind: 'eye' });
+    }
+    // and the Touch quest's sign once a run of it was played (ft_1_68 rule 3): its outline, then won
+    if (kept.touch?.played) {
+      const won = kept.quests?.touch !== undefined;
+      signs.unshift({ bitmap: touchPrize(won, kept.touch.medal ?? null), name: `touchPrize:${won ? 'won' : 'empty'}`, kind: 'touch' });
+    }
+    // and the Ear quest's fox once a round of it was played (ft_1_68 rule 4): its outline, then won
+    if (kept.ear && kept.ear.rounds > 0) {
+      const won = kept.quests?.ear !== undefined;
+      signs.unshift({ bitmap: foxPrize(won), name: `foxPrize:${won ? 'won' : 'empty'}`, kind: 'ear' });
+    }
+    // and the Mend quest's note once a round of it was played (ft_1_68 rule 6): its outline, then won
+    if (kept.mend && kept.mend.rounds > 0) {
+      const won = kept.quests?.mend !== undefined;
+      signs.unshift({ bitmap: mendPrize(won), name: `mendPrize:${won ? 'won' : 'empty'}`, kind: 'mend' });
+    }
+    return signs;
   }
 
   /**

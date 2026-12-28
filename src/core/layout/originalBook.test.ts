@@ -22,16 +22,12 @@ describe('an old teaching book on the screen (ft_1_59)', () => {
       for (const r of page.rows) {
         expect(apart(r.staff, r.dots)).toBe(true);
         expect(r.number.right).toBeLessThan(r.staff.x);
-        // the remark's sign stands on its press, clear of the figures over it and of the clef beside it
+        // the remark's sign stands on its press, clear of the figures and of the prize over it
         expect(r.remarkSign.y).toBeGreaterThanOrEqual(r.number.y + 12);
+        expect(r.remarkSign.y).toBeGreaterThanOrEqual(r.prize.y + 7);
         expect(r.remarkSign.y + 8).toBeLessThanOrEqual(r.remark.y + r.remark.h);
-        expect(r.remarkSign.x + 8).toBeLessThanOrEqual(r.signs.clef - 3);
-        // a played number's signs have the row's foot to themselves, under its smaller staff
-        expect(r.staffOverSigns).toMatchObject({ x: r.staff.x, y: r.staff.y, w: r.staff.w });
-        expect(r.signs.y).toBeGreaterThanOrEqual(r.staffOverSigns.y + r.staffOverSigns.h);
-        expect(r.signs.y + 8).toBeLessThanOrEqual(r.open.y + r.open.h);
-        expect(r.signs.y).toBeGreaterThanOrEqual(r.number.y + 12);
-        expect(r.signs.end).toBeLessThan(r.dots.x);
+        // the prize stands in front of the number, with room for two figures between it and the staff
+        expect(r.number.right - 18).toBeGreaterThanOrEqual(r.prize.x + 3);
         // big enough for a finger
         expect(r.dots.w).toBeGreaterThanOrEqual(15);
         expect(r.dots.h).toBeGreaterThanOrEqual(20);
