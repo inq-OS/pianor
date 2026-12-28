@@ -86,7 +86,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burgmuller-op100-14-la-styrienne.xml"
+      "file": "burgmuller-op100-14-la-styrienne.xml",
+      "book": "burgmuller-op100",
+      "number": 14,
+      "part": 1
     }
   }
 }

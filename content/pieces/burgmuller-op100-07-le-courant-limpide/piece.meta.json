@@ -51,7 +51,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burgmuller-op100-07-le-courant-limpide.xml"
+      "file": "burgmuller-op100-07-le-courant-limpide.xml",
+      "book": "burgmuller-op100",
+      "number": 7,
+      "part": 1
     }
   }
 }

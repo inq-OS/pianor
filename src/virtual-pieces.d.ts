@@ -11,5 +11,7 @@ declare module 'virtual:pieces' {
   const pieces: { meta: PieceMeta; chart: Chart; difficulty?: number; drawn: boolean }[];
   /** Ids of the pieces this build left out (the drafts, in a production build). */
   export const omittedIds: string[];
+  /** The approved numbers of the old teaching books that `content/pieces` does not hold (ft_1_59 rule 7), for the shelf: no list of pieces has them. */
+  export const bookNumbers: { meta: PieceMeta; chart: Chart; difficulty: number; drawn: boolean }[];
   export default pieces;
 }
