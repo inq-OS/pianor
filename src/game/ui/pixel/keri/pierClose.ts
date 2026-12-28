@@ -20,7 +20,7 @@ export interface Mass { at: readonly Point[]; tone: number }
 export interface Boulder { slabs: readonly Mass[]; from: Point; floor: (x: number) => number; ledge?: Ledge; folds?: number; over?: number }
 /** A part of the rock one can stand on: its outline and the cracks across it. */
 export interface Ledge { readonly rim: readonly Point[]; readonly cracks: readonly (readonly Point[])[] }
-export interface Carved { b: Block; stone: number; inks: ReadonlyMap<number, number> }
+export interface Carved { b: Block; stone: number; inks: Map<number, number> }
 
 /** How light the boulder's great masses are at a place; without a hard step where two meet. */
 function massAt(slabs: readonly Mass[], x: number, y: number): number {

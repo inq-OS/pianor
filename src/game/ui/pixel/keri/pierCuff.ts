@@ -1,6 +1,6 @@
 import { clamp01 } from '../paint/ease.ts';
 import { add, dot, mul, norm, sub, type V3 } from '../paint/stage.ts';
-import { blockAt, type Block } from './carving.ts';
+import { blockAt, idx, type Block, type Point } from './carving.ts';
 import { limb, type Arm } from './pierHold.ts';
 import { carried, sculpt, type Look, type Shape, type Sight } from './pierSculpt.ts';
 
@@ -42,4 +42,18 @@ function discAt(d: number, px: number, tone: number): number {
   const r = DISC / 2, line = (at: number): boolean => Math.abs(d - at) < 0.55 * px;
   if (line(r) || line(r * 0.5)) return tone * 0.3;
   return clamp01(d < r ? tone + 0.12 : tone - 0.12);
+}
+
+/** Her rings, of the chalice's iron: where the band crosses a finger, from its upper edge to its lower one in the picture's pixels, and whether a small round stone sits on it. */
+export interface Ring { from: Point; to: Point; stone?: boolean }
+/** Lays the rings over the hands `on`: a dark band with a cold sheen; it bulges a little toward the fingertip, as a band round a finger does. */
+export function rings(b: Block, all: readonly Ring[], on: readonly number[]): void {
+  for (const { from: [x0, y0], to: [x1, y1], stone } of all) {
+    const long = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / long, dy = (y1 - y0) / long, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    for (let y = Math.floor(Math.min(y0, y1)) - 3; y <= Math.max(y0, y1) + 3; y++) for (let x = Math.floor(Math.min(x0, x1)) - 5; x <= Math.max(x0, x1) + 6; x++) {
+      const i = idx(b, x, y), s = ((x - x0) * dx + (y - y0) * dy) / long, d = (x - x0) * dy - (y - y0) * dx - 1.5 * (1 - (2 * s - 1) ** 2), jewel = stone ? Math.hypot(x - mx - 1.5 * dy, y - my + 1.5 * dx) : 9;
+      if (i < 0 || !on.includes(b.part[i]!)) continue;
+      if (jewel < 3.4) { b.tone[i] = jewel > 2.5 ? 0.06 : x - mx + y - my < -0.6 ? 0.95 : 0.55; b.iron[i] = 1; } else if (s >= 0 && s <= 1 && Math.abs(d) < 2) { b.tone[i] = Math.abs(d) > 1 ? 0.12 : s < 0.5 ? 0.8 : 0.42; b.iron[i] = 1; }
+    }
+  }
 }

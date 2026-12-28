@@ -49,6 +49,8 @@ export function growth(b: Build, mid: V3, prof: readonly Flat[], { end, under, l
       const q = long - from, aim = Math.atan(OPENS) + 0.9 * s, r = at(q, 0, 0).r;
       b.pole(Array.from({ length: 9 }, (_, i) => { const l = 0.03 + (size * i) / 8; return at(q + l * Math.cos(aim), w(q) + (l * Math.sin(aim)) / r, 0.045).p; }), (t) => 0.012 + 0.36 * size * Math.sin(Math.PI * t) ** 0.7, 1, RIB, 8);
     }
+    // it ends in a blossom near the pan's edge, the last hold of the climb
+    blossom(b, at, [long - 0.46, w(long - 0.46)], 0.36);
     // a knot has rotted out: a hole as deep as a hand, where something could be pushed in
     for (const from of knots) {
       const q = long - from, h = w(q), top = at(q, 0, 0).y > under ? 0.2 : 0.1, { p, out, r } = at(q, h, top), way = norm(add(at(q + 0.05, h + (WINDS * 0.05) / r, top).p, mul(p, -1)));
@@ -68,10 +70,16 @@ function shoot(b: Build, at: (q: number, w: number, off: number) => Place, [q0, 
   }
   b.pole(path, (t) => (t > 0.94 ? 0.055 : 0.052 - 0.018 * t), 1, RIB, 8);
 }
+/** An open blossom of five broad petals about a thick heart, its petals lifted off the iron as far as fingers need. */
+function blossom(b: Build, at: (q: number, w: number, off: number) => Place, [q, w]: readonly [number, number], size: number): void {
+  for (let k = 0; k < 5; k++) leaf(b, at, [q, w], 0.5 + (k * 2 * Math.PI) / 5, size, 1.75);
+  const { p, out } = at(q, w, 0);
+  b.pole([add(p, mul(out, 0.02)), add(p, mul(out, 0.09)), add(p, mul(out, 0.16))], (t) => 0.1 - 0.035 * t, 1, RIB, 8);
+}
 /** One leaf that grows out of a rib, `q0` along the outline and at the angle `w0`, and lies on the iron: `aim` is the way it points, from straight up the outline (0) to round the chalice (a quarter turn). It is broad near its stalk, its edge notched, its tip lifted. */
-function leaf(b: Build, at: (q: number, w: number, off: number) => Place, [q0, w0]: readonly [number, number], aim: number, size: number): void {
+function leaf(b: Build, at: (q: number, w: number, off: number) => Place, [q0, w0]: readonly [number, number], aim: number, size: number, broad = 1): void {
   const N = 9, up = Math.cos(aim), round = Math.sin(aim), r = Math.max(0.2, at(q0 + 0.4 * size * up, 0, 0).r), corners = (i: number, s: number) => {
-    const t = i / N, wide = s * 0.27 * size * Math.sin(Math.PI * t ** 0.7) ** 0.8 * (i % 3 === 2 ? 0.8 : 1), along = size * t, a = w0 + (along * round + wide * up) / r, { p, out } = at(q0 + along * up - wide * round, a, 0.05 + 0.12 * size * t ** 3 - 0.03 * Math.abs(s)), tilt: V3 = [-Math.sin(a), 0, Math.cos(a)];
+    const t = i / N, wide = s * 0.27 * broad * size * Math.sin(Math.PI * t ** 0.7) ** 0.8 * (i % 3 === 2 ? 0.8 : 1), along = size * t, a = w0 + (along * round + wide * up) / r, { p, out } = at(q0 + along * up - wide * round, a, 0.05 + 0.12 * size * t ** 3 - 0.03 * Math.abs(s)), tilt: V3 = [-Math.sin(a), 0, Math.cos(a)];
     return corner(p, t, s, norm(add(out, mul(tilt, 0.6 * s))));
   };
   for (let i = 0; i < N; i++) for (const s of [-1, 1]) b.quad(corners(i, 0), corners(i + 1, 0), corners(i + 1, s), corners(i, s), 1, LEAF);

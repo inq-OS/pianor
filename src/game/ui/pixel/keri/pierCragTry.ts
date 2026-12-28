@@ -158,8 +158,23 @@ function stepped(x: number, y: number): number {
   const { over } = ledgeAt(x, y);
   return over > 0.8 ? 0.2 : over > 0.7 ? 0.06 : over < 0.06 ? -0.34 : over < 0.2 ? -0.1 : 0;
 }
+/**
+ * AX-3 provisional: the holds on her gown by which the climb goes from the head of the stairs over to her braid, as turns round her in degrees and
+ * heights in metres. Each is a round socket bored into the stone, a peg's width, with a worn rim; what is pushed into them is not told yet.
+ */
+const HOLDS: readonly (readonly [number, number])[] = [[-122, 2.95], [-100, 2.8], [-82, 3.05], [-68, 3.5], [-55, 4.0], [-43, 4.5]];
+/** How a hold shows at a place, if one is there. */
+function holdAt(x: number, y: number): number | undefined {
+  for (const [turn, high] of HOLDS) {
+    // the paper is told at the boulder's old width: up here she is much slimmer
+    const d = Math.hypot((x - (turn + 40) * DEGREE) * 0.42, y - (HIGH - high) * PX) / PX, up = y < (HIGH - high) * PX;
+    if (d < 0.17) return d < 0.095 ? (up ? 0.02 : 0.12) : d < 0.115 ? 0.1 : up ? 0.62 : 0.95;
+  }
+  return undefined;
+}
 export function tryAt(x: number, y: number, dip: number, light: Light, side: number): Crag {
-  const c = columnAt(x, y), w = worked(x, y, c), { g } = w;
+  const c = columnAt(x, y), w = worked(x, y, c), { g } = w, hold = holdAt(x, y);
+  if (hold !== undefined) return { stone: 'crag', tone: hold };
   if (w.done < 0) { const q = TRY === 'A' ? paintA(x, y, dip, light) : paintB(x, y, dip, light, side); return w.edge < 1.4 && w.done > -0.12 ? { stone: q.stone, tone: w.fall < 0 ? 0.1 : q.tone + 0.14 } : q; }
   const wide = c.a + c.b, seen = 0.6 * light(x + (c.b - c.a) / 2, y) + 0.4 * light(x, y), sunny = clamp01((seen - 0.36) / 0.16), t = (side > 0 ? c.b : c.a) / wide;
   const wash = noise2(x / 24, y / 40, 713), base = lerp(0.38, 0.72, sunny) + (wash > 0.62 ? 0.05 : wash < 0.36 ? -0.05 : 0);
