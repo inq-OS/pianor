@@ -116,9 +116,13 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
 
   it.each([
     [11, 14, 'B4 C#5'], [13, 3, 'C#4 F#4'], [13, 5, 'A4 B4'], [13, 9, 'B4 D#5'], [13, 13, 'C#4 F#4'], [13, 15, 'A4 B4'],
-    [13, 19, 'B4 D#5'], [13, 27, 'C#4 F#4'], [13, 29, 'A4 B4'], [13, 43, 'C#4 F#4'], [13, 45, 'A4 B4'],
+    [13, 19, 'B4 D#5'], [13, 27, 'C#4 F#4'], [13, 29, 'A4 B4'], [13, 31, ''], [13, 43, 'C#4 F#4'], [13, 45, 'A4 B4'], [13, 47, ''],
   ])('core_08.AC44 has the grace notes of Schumann Op. 68 No. %i bar %i as printed', (number, bar, printed) => {
     expect(gracesOf('schumann-op68', number, bar)).toBe(printed);
+  });
+
+  it('core_08.AC44 has Schumann Op. 68 No. 4 in the two half notes the print has', () => {
+    expect(readBook('schumann-op68').find((p) => p.number === 4)!.chart.meterMap).toMatchObject([{ num: 2, den: 2 }]);
   });
 
   it('core_08.AC44 has the first part of Burgmüller Op. 100 No. 14 again at its end, as the print writes it out', () => {
