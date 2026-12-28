@@ -11,14 +11,11 @@ import { AUDIT_DIR } from './paths.ts';
 /** A file that loads and runs longer than this on a CI machine is left out. */
 export const SLOW_FILE_MS = 5_000;
 
-/** Slow, but the only test of the code it reaches, and of nothing else. */
-export const KEPT_THOUGH_SLOW: readonly string[] = ['src/core/listen/listener.test.ts'];
-
 export const SLOW_FILES_JSON = `${AUDIT_DIR}/slow-files.json`;
 
-/** The files over the limit, but for the kept ones, by name. */
+/** The files over the limit, by name. */
 export const slowFiles = (times: ReadonlyMap<string, number>): string[] =>
-  [...times].filter(([file, ms]) => ms > SLOW_FILE_MS && !KEPT_THOUGH_SLOW.includes(file)).map(([file]) => file).sort();
+  [...times].filter(([, ms]) => ms > SLOW_FILE_MS).map(([file]) => file).sort();
 
 /** The names `slowFiles` found, as the areas' jobs get them; none outside the workflow. */
 export const measuredSlow = (json = process.env['PIANOR_SLOW_TESTS']): string[] => (json ? (JSON.parse(json) as string[]) : []);
