@@ -31,7 +31,7 @@ describe('the look at the statue from the ledge at her side', () => {
   it('keeps her belt, her head and the pan over the start screen, for the climb', () => {
     const [x, y] = BESIDE.spot([BOWL.x, bowlAt(0), BOWL.z]);
     expect(y).toBeLessThan(H - 2 * 360 + 100);
-    expect(share([...F.iron, ...F.rust], [Math.round(x) - 10, Math.round(y) - 60, Math.round(x) + 50, Math.round(y) - 20])).toBeGreaterThan(0.9);
+    expect(share([...F.iron, ...F.rust], [Math.round(x) + 5, Math.round(y) - 60, Math.round(x) + 65, Math.round(y) - 20])).toBeGreaterThan(0.9);
     expect(share([...F.iron, ...F.rust], [0, H - 360, W / 4, H - 260])).toBeLessThan(0.02);
     expect(share([...F.crag, ...F.iron], [0, 0, W, 40])).toBe(0);
   });

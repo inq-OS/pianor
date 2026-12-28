@@ -112,11 +112,11 @@ function handShade(b: Block, hands: readonly number[], iron: number): void {
 function carved(): Carved {
   const b = blockAt(0, 0, W, H);
   pan(b, BESIDE);
-  const pans = b.parts, far = arm(b, [3.36, 14.67, 0.69], her(2.2, 12.35, 0.9), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
+  const pans = b.parts, far = arm(b, [3.11, 14.59, 0.91], her(2.2, 12.35, 0.9), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
   const beyond = ++b.parts;
   clothes.add(beyond);
   cloth(b, FAR_SLEEVE, [{ at: [[394, 350], [402, 376], [412, 404], [424, 438]], deep: 1.5 }, { at: [[412, 364], [422, 388], [429, 410], [430, 436]], deep: 0.8 }, { at: [[378, 352], [384, 374], [394, 396], [408, 424]], deep: 1.1 }], 0.5, b.parts, { hem: 4 });
-  const near = arm(b, [-2.19, 14.69, 1.74], her(-2.2, 12.35, 0.9), her(-1, 10.7, 0), NEAR_HAND, 0.02);
+  const near = arm(b, [-2.23, 14.41, 2.09], her(-2.2, 12.35, 0.9), her(-1, 10.7, 0), NEAR_HAND, 0.02);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
   skin.add(throat).add(near);
@@ -130,7 +130,10 @@ function carved(): Carved {
   // the sleeve ends round her shoulder: a dark gap under it, and its shade on her side away from the light
   for (let y = 380; y < 476; y++) for (let x = 226; x < 345; x++) { const i = y * W + x, near = (dx: number, dy: number): boolean => b.part[i - dx - dy * W] === sleeve; if (clothes.has(under[i]!) && b.part[i] !== sleeve) { if (near(1, 1) || near(0, 1)) b.tone[i] = 0.12; else if (near(4, 5) || near(6, 9) || near(0, 7) || near(2, 14) || near(4, 19)) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.32); } }
   plait(b, [[374, 398, 6], [389, 416, 7], [394, 440, 7], [387, 474, 6.6], [383, 506, 6.4], [386, 552, 6], [387, 592, 5], [386, 612, 3]], -0.1, 21);
-  plait(b, [[323, 362, 8], [334, 386, 10.4], [345, 412, 11.6], [351, 440, 11.4], [350, 470, 10.6]], 0.02, 21, true);
+  // her near braid lies on her breast; the sleeve of the raised arm hangs before it and throws its shade on it
+  const dressed = b.part.slice(), shades = b.tone.slice();
+  plait(b, [[334, 366, 8], [341, 388, 10], [349, 413, 11.4], [353, 440, 11.4], [351, 470, 10.6]], 0.02, 21, true);
+  for (let y = 350; y < 440; y++) for (let x = 300; x < 372; x++) { const i = y * W + x; if (dressed[i] === sleeve || dressed[i] === near) { b.part[i] = dressed[i]!; b.tone[i] = shades[i]!; } else if ([2, 3].some((d) => dressed[i - d - (d >> 1) * W] === sleeve) && b.part[i] !== dressed[i]) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.34); }
   darkSide(b, clothes, [far, near], beyond);
   handShade(b, [near, far], pans);
   chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, asCut: face }, 1, MARKS);
