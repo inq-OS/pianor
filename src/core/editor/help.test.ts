@@ -32,7 +32,7 @@ describe('the piece maker help as pictures (ft_1_33)', () => {
   });
 
   it('ft_1_33.AC3 the keys tour shows the cursor, then its bar, then the band, and every word is a string', () => {
-    expect(KEY_TOUR.map((s) => s.spot)).toEqual(['cursor', 'cursor', 'cursor', 'bar', 'bar', 'band']);
+    expect(KEY_TOUR.map((s) => s.spot)).toEqual(['cursor', 'cursor', 'cursor', 'bar', 'bar', 'bar', 'band']);
     for (const key of [...KEY_TOUR.map((s) => s.line), ...Object.values(KEY_CAP)]) expect(t(key)).not.toBe('');
   });
 });

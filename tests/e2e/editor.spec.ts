@@ -1,4 +1,4 @@
-// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18, ft_1_02g.AC1, ft_1_02g.AC2, ft_1_02g.AC3, ft_1_02g.AC4, ft_1_02g.AC5, ft_1_02g.AC6.
+// Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18, ft_1_02g.AC1, ft_1_02g.AC2, ft_1_02g.AC3, ft_1_02g.AC4, ft_1_02g.AC5, ft_1_02g.AC6, ft_1_02g.AC7, ft_1_02g.AC8.
 import { readFileSync } from 'node:fs';
 import { PASTE_CONFIRM_MS } from '../../src/core/editor/bars';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
@@ -2249,6 +2249,51 @@ test.describe('slim tool row with menus', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_02g.AC3 all the B\'s and D\'s of a hand turn flat at once and its other notes stay', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const b = await point(page, 'LH', 1, 0, 'B', 2), d = await point(page, 'LH', 1, 960, 'D', 3), a = await point(page, 'LH', 1, 480, 'A', 2);
+    await page.mouse.click(a.x, a.y);
+    await page.mouse.click(b.x, b.y);
+    await page.keyboard.down('Control');
+    await page.mouse.click(d.x, d.y);
+    await page.keyboard.up('Control');
+    await page.keyboard.press('Control+KeyA');
+    await page.keyboard.press('KeyA');
+    await page.keyboard.press('KeyA');
+    expect((await signed(page)).filter((n) => n.startsWith('LH'))).toEqual(['LH:0:0:B2b', 'LH:0:960:D3b', 'LH:1:0:B2b', 'LH:1:480:A2', 'LH:1:960:D3b']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_02g.AC7 ft_1_02g.AC8 picked notes go to the other hand and in time, by key and from the bubble, and undo gives bars back', async ({ page }) => {
+    const errors = await openTwoHands(page);
+    const before = await signed(page);
+    await boxBars(page, 0, 0, ['LH']);
+    // the B flat would sound with the C and the E, the D with the G: all as chords
+    await page.keyboard.press('KeyX');
+    expect((await signed(page)).filter((n) => n.includes(':0:'))).toContain('RH:0:0:B2b');
+    expect(await notesPicked(page)).toEqual(['RH:0:0:B', 'RH:0:960:D']);
+    await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    expect(await barsPicked(page)).toEqual({ from: 0, to: 0, hands: ['LH'] });
+    // a beat later; an eighth more would lay the last quarter over the bar line, so nothing moves
+    await page.keyboard.press('Shift+BracketRight');
+    await page.keyboard.press('BracketRight');
+    expect((await notesPicked(page)).sort()).toEqual(['LH:0:1440:D', 'LH:0:480:B']);
+    await page.keyboard.press('BracketLeft');
+    expect((await notesPicked(page)).sort()).toEqual(['LH:0:1200:D', 'LH:0:240:B']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    const e = await point(page, 'RH', 0, 0, 'E', 5), c = await point(page, 'RH', 0, 0, 'C', 5);
+    await dragBox(page, { x: e.x - 25, y: e.y - 25 }, { x: c.x + 25, y: c.y + 25 });
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Move'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'A beat later'));
+    expect((await signed(page)).filter((n) => n.startsWith('RH:0'))).toEqual(['RH:0:480:C5', 'RH:0:480:E5', 'RH:0:960:G4']);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02g.AC5 one hand\'s bar copied and pasted over other bars keeps the right hand and every bar line', async ({ page }) => {
     const errors = await openTwoHands(page);
     const right = (await signed(page)).filter((n) => n.startsWith('RH'));
@@ -2864,7 +2909,7 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
     await expect.poll(() => activeScenes(page)).toContain('intro');
     const showing = () => page.evaluate(() => (window.__game.scene.getScene('intro') as unknown as { showing: { step: number; text: string; spot: { x: number; y: number; w: number; h: number } | null } | null }).showing);
     const spots: ({ x: number; y: number; w: number; h: number } | null)[] = [];
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 7; step++) {
       await expect.poll(async () => (await showing())?.step).toBe(step);
       spots.push((await showing())!.spot);
       // a page of help, not the first-run intro: no button to skip it (Esc ends it)
@@ -2873,10 +2918,10 @@ test.describe('piece maker keys on the tools (ft_1_02d.AC19)', () => {
       // a long line has more than one page; Enter turns each
       while ((await showing())?.step === step) await page.keyboard.press('Enter');
     }
-    // every step has its thing lit: the cursor (three times), its bar (twice, wider), the band (the whole width)
+    // every step has its thing lit: the cursor (three times), its bar (three times, wider), the band (the whole width)
     for (const spot of spots) expect(spot).not.toBeNull();
     expect(spots[3]!.w).toBeGreaterThan(spots[0]!.w);
-    expect(spots[5]!.w).toBeGreaterThan(spots[4]!.w);
+    expect(spots[6]!.w).toBeGreaterThan(spots[5]!.w);
     await expect.poll(() => activeScenes(page)).not.toContain('intro');
     // back on the help, and Esc in the tour also ends it there
     expect(await helpCards(page)).toBe(9);

@@ -165,6 +165,12 @@ export const TOOL_ICONS = nameIcons('tool', {
   pickAlike: art(['ww.www.www.ww', 'w...........w', '.............', 'w.ww.ww.ww..w', 'w.ww.ww.ww..w', '.............', 'w...........w', 'ww.www.www.ww']),
   /** The picked bars in the next hands (ft_1_02g.AC2): two staves, one full, one hollow. */
   pickHands: art(['wwwwwwwwwwwww', 'wwwwwwwwwwwww', 'wwwwwwwwwwwww', '.............', '.............', 'wwwwwwwwwwwww', 'w...........w', 'wwwwwwwwwwwww']),
+  /** What is picked an eighth (one arrow) or a beat (two) earlier or later, and to the other hand (ft_1_02g.AC7, AC8). */
+  moveEarlier: art(['...w.....', '..ww.....', '.wwwwwwww', 'wwwwwwwww', '.wwwwwwww', '..ww.....', '...w.....']),
+  moveLater: art(['.....w...', '.....ww..', 'wwwwwwww.', 'wwwwwwwww', 'wwwwwwww.', '.....ww..', '.....w...']),
+  beatEarlier: art(['...w...w...', '..ww..ww...', '.www.wwwwww', 'wwwwwwwwwww', '.www.wwwwww', '..ww..ww...', '...w...w...']),
+  beatLater: art(['...w...w...', '...ww..ww..', 'wwwwww.www.', 'wwwwwwwwwww', 'wwwwww.www.', '...ww..ww..', '...w...w...']),
+  otherHand: art(['..w......', '.www..w..', 'wwwww.w..', '..w...w..', '..w...w..', '..w.wwwww', '..w..www.', '......w..']),
   secondAbove: art(['......www..', '.....wwwww.', '.www..www..', 'w...w......', '.www.......']),
   secondBelow: art(['......www..', '.....w...w.', '.www..www..', 'wwwww......', '.www.......']),
   /** The key and the time from a bar on (core_09.AC109): a bar line, and after it a sharp or a 4 over a 4. */

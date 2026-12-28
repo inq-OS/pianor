@@ -88,5 +88,6 @@ export const KEY_TOUR: readonly { readonly spot: KeyTourSpot; readonly line: Str
   { spot: 'cursor', line: 'editor.tour.shift' },
   { spot: 'bar', line: 'editor.tour.bars' },
   { spot: 'bar', line: 'editor.tour.pick' },
+  { spot: 'bar', line: 'editor.tour.move' },
   { spot: 'band', line: 'editor.tour.band' },
 ];

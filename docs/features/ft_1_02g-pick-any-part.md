@@ -3,8 +3,8 @@ id: "ft_1_02g"
 title: "Picking and changing any part of a piece"
 scope: "One idea for every change in the piece maker: pick any part of a piece (some notes, the notes alike, one hand's bars, both hands'), change it once, and nothing that was not picked moves or changes"
 effort: "large"
-status: "in progress: the picks, every tool on all that is picked, copy and paste of one hand or of chosen notes; not yet the other hand, moving in time, lengths of a passage, notes that follow the key"
-completeness: 55
+status: "in progress: the picks, every tool on all that is picked, copy and paste of one hand or of chosen notes; moves to the other hand and in time; not yet the lengths of a passage, notes that follow the key, a beat put into one hand"
+completeness: 75
 depends_on: ["ft_1_02d"]
 ---
 # ft_1_02g: Picking and changing any part of a piece
@@ -28,11 +28,12 @@ Part of ft_1_02. The author picks a part of the piece, whatever its shape, and d
 - **ft_1_02g.AC5** Copy, cut, clear and paste of one hand's bars leave the other hand and every bar line where they are; one copied bar pasted over a longer pick fills it. The slur, the ties, the marks, the bars played again (ft_1_02f) and the grip act on the hand picked; the grip's ghost bars are red where they would write over notes.
 - **ft_1_02g.AC6** Ctrl + C copies the picked notes, one or many, with the time between them, Ctrl + V writes them from the note or place clicked in that hand, and pasted again they go on right after themselves. The paste is refused whole when a note would cross a bar line or cut a held one, and warns before it writes over notes, as bars do (ft_1_02d.AC37).
 
+- **ft_1_02g.AC7** X, or the move menu, puts what is picked in the other hand at its pitch and time (`toOtherHand`, `src/core/editor/movePick.ts`), without its finger numbers; notes of the same start and length there make a chord with it.
+- **ft_1_02g.AC8** `[` and `]` move what is picked, one note too, an eighth earlier or later, with Shift a beat (the dotted quarter where eighths go in threes), over bar lines too (`shiftNotes`, `shiftBeat`). For both moves: slurs, octave lines and wedges wholly over picked notes go with them, a tie stays only while its two notes follow each other, a placed rest gives way; a note in the way, a bar line through a note or the piece's start refuses the whole move. The move menu stands in the bubble of picked notes (slot 4) and in the menu in slot 5 of picked bars; rings show first where the notes would stand, red the notes in the way (d286).
+
 ## TODO
 
 - TODO(R2): octave lines and wedges that lie wholly over copied notes go with them, as in a copy of bars.
-- TODO(R2): the picked notes to the other hand, keeping their pitch and time.
-- TODO(R2): `[` and `]` move what is picked an eighth earlier or later, with Shift a beat, over what is free there.
 - TODO(R2): the lengths and starts of a passage doubled or halved, so a tune written in quarters becomes one in eighths.
 - TODO(R2): the sign choice "as in the key" on picked notes: each takes the sign the key gives its letter, so a passage follows a key set afterwards.
 - TODO(R2): a beat, not only a bar, put in or taken out of one hand's bar.

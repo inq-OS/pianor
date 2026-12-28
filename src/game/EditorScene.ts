@@ -14,6 +14,7 @@ import { planPaste, type PastePlan } from '../core/editor/pastePlan';
 import { copyNotes, pasteNotes, placeAt, type NoteClip } from '../core/editor/noteClip';
 import { pasteHand } from '../core/editor/handBars';
 import { moveNotes, removeNotes, setAlters, type NotesEdit } from '../core/editor/noteEdits';
+import { EIGHTH, shiftBeat, shiftNotes, toOtherHand } from '../core/editor/movePick';
 import { barsBetween, barsOf, commonAlter, framed, handLayout, nextHands, pickBoxes, pickedNotes, setFingers, setLengths, stepLengths, togglePick, widen, type Part } from '../core/editor/pick';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
@@ -203,6 +204,15 @@ const NOTE_MARKS: readonly Articulation[] = ['staccato', 'tenuto', 'accent', 'ma
 type NoteLine = OctaveLine | Hairpin;
 const lineInto = (piece: EditorPiece, from: NoteRef, into: NoteRef, kind: NoteLine): Edit => (isHairpin(kind) ? wedgeInto(piece, from, into, kind) : octaveInto(piece, from, into, kind));
 /** The accidental item's sign for each alter. */
+/** The moves of what is picked, in the menu's order (ft_1_02g.AC7, AC8). */
+const MOVES = [
+  { name: 'otherHand', label: 'editor.move.otherHand', icon: 'otherHand', edit: toOtherHand },
+  { name: 'beatEarlier', label: 'editor.move.beatEarlier', icon: 'beatEarlier', edit: (piece, refs) => shiftBeat(piece, refs, -1) },
+  { name: 'earlier', label: 'editor.move.eighthEarlier', icon: 'moveEarlier', edit: (piece, refs) => shiftNotes(piece, refs, -EIGHTH) },
+  { name: 'later', label: 'editor.move.eighthLater', icon: 'moveLater', edit: (piece, refs) => shiftNotes(piece, refs, EIGHTH) },
+  { name: 'beatLater', label: 'editor.move.beatLater', icon: 'beatLater', edit: (piece, refs) => shiftBeat(piece, refs, 1) },
+] as const satisfies readonly { name: EditorKeyName; label: StringKey; icon: ToolIconId; edit: (piece: EditorPiece, refs: readonly NoteRef[]) => NotesEdit }[];
+
 /** The earliest of some notes. */
 const firstOf = (notes: readonly NoteRef[]): NoteRef => notes.reduce((a, n) => (n.bar < a.bar || (n.bar === a.bar && n.start < a.start) ? n : a));
 
@@ -1222,6 +1232,33 @@ export class EditorScene extends PixelScene {
     this.apply({ ok: true, piece: edit.piece }, null, undefined, this.barSel ? [] : edit.notes);
   }
 
+  /** What is picked moved to the other hand or in time: the notes stay picked at their new place, the cursor on the first (ft_1_02g.AC7, AC8). */
+  private movePick(move: (typeof MOVES)[number]['edit']): void {
+    const notes = this.toolNotes();
+    if (notes.length === 0) return this.say(t('editor.cursor.none'), MESSAGE_MS);
+    const edit = move(this.piece, notes);
+    if (!edit.ok) return this.refuse(edit.reason, edit.at);
+    this.keyCursor = firstOf(edit.notes);
+    // picked bars become picked notes: the bars where they land may hold others
+    const one = edit.notes.length === 1 && !this.barSel;
+    this.apply({ ok: true, piece: edit.piece }, one ? edit.notes[0]! : null, undefined, one ? [] : edit.notes);
+  }
+
+  /** The moves with keys and pictures; while the pointer rests on one, rings show where the notes would stand, red the notes in the way (d286). */
+  private moveItems(): MenuItem[] {
+    return MOVES.map(({ name, label, icon, edit }, i): MenuItem => ({
+      label: t(label), icon: TOOL_ICONS[icon], tooltip: `${t(label)} (${EDITOR_KEYS[name].label})`, ...(i === 1 ? { apart: true } : {}),
+      preview: (on) => {
+        const g = this.itemGhostGraphics();
+        g.clear();
+        if (!on || !this.layout) return;
+        const made = edit(this.piece, this.toolNotes());
+        this.ringNotes(g, this.layout, made.ok ? made.notes : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
+      },
+      onPick: () => this.movePick(edit),
+    }));
+  }
+
   /** Ctrl + A: what is picked, one size wider: all the same notes, the whole hand, both hands (ft_1_02g.AC3). */
   private widenPick(): void {
     this.disarm();
@@ -1824,6 +1861,7 @@ export class EditorScene extends PixelScene {
       accidentals: () => this.cycleAccidental(),
       ties: () => this.openArcKeyMenu(),
       dynamics: () => this.openDynamicKeyMenu(),
+      ...Object.fromEntries(MOVES.map(({ name, edit }) => [name, () => this.movePick(edit)])),
       fingers: () => this.fingerKey(),
       repeats: () => this.pressRepeat(),
       staff: () => this.openKeyMenu('staff', this.staffItems(), (STAFF_ORDER.indexOf(this.staffMode) + 1) % STAFF_ORDER.length, { w: 40, h: BAR_BUTTON_HEIGHT }, 3),
@@ -2233,6 +2271,7 @@ export class EditorScene extends PixelScene {
     this.resync();
     this.selected = select && findNote(this.piece, select) ? select : null;
     this.picked = picked;
+    if (picked.length > 0) this.barSel = null;
     this.say(this.pickMessage());
     // the A time: a first bar written to its end asks for its time at once
     if (this.askMeter(0)) return;
@@ -4617,13 +4656,18 @@ export class EditorScene extends PixelScene {
         : null,
       { label: t('editor.delete'), icon: TOOL_ICONS.trash, shortcut: EDITOR_KEYS.delete.label, onClick: () => this.deleteSelected() },
       arcs.length > 0 ? { label: t('editor.arc.menu'), icon: itemPicture('curves'), fineIcon: true, shortcut: EDITOR_KEYS.ties.label, onClick: () => undefined, menu: { items: () => this.arcItems(), cell: ITEM_MENU_CELL, columns: arcs.length } } : pick && !sel ? this.widerOption() : null,
-      sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
+      pick && !sel ? this.moveOption() : sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
       sel
         ? this.barsOption(sel)
         : { label: t('editor.finger.menu'), icon: TOOL_ICONS.fingers, shortcut: EDITOR_KEYS.fingers.label, onClick: () => undefined, menu: { items: () => this.fingerItems(), cell: FINGER_MENU_CELL, columns: 6 } },
       pick ? this.pasteOption() : this.besideOption(),
       { label: t('editor.copy'), icon: TOOL_ICONS.copy, shortcut: EDITOR_KEYS.copy.label, onClick: () => this.copyBar() },
     ];
+  }
+
+  /** The moves of the picked notes, one menu. */
+  private moveOption(): ToolbarItem {
+    return { label: t('editor.move'), icon: TOOL_ICONS.otherHand, tooltip: t('editor.move.tip'), onClick: () => undefined, menu: { items: () => this.moveItems(), cell: ITEM_MENU_CELL, columns: MOVES.length } };
   }
 
   /** The pick one size wider, as Ctrl + A, for a hand with no keys (ft_1_02g.AC3); what it would pick is ringed first (d286). */
@@ -4650,8 +4694,8 @@ export class EditorScene extends PixelScene {
   /** What is done to the picked bars as bars: as many empty ones before them, the repeat round them, the other hand, or more of them. */
   private barsOption(sel: BarSelection): ToolbarItem {
     const insert = this.insertOption(sel.from, sel.to - sel.from + 1), repeat = this.repeatOption();
-    const items = (): MenuItem[] => [insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) }));
-    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 } };
+    const items = (): MenuItem[] => [...[insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) })), ...this.moveItems().map((item, i) => (i === 0 ? { ...item, apart: true } : { ...item, apart: false }))];
+    return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 + MOVES.length } };
   }
 
   /** The loudness of the selected note: its dynamic, and the wedge that starts on it (core_09.AC111). */

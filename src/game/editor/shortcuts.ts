@@ -43,6 +43,12 @@ export const EDITOR_KEYS = {
   staff: key('KeyM', 'M'),
   shortTap: key('KeyU', 'U'),
   chord: key('KeyC', 'C'),
+  // what is picked: to the other hand, an eighth or (Shift) a beat earlier or later (ft_1_02g.AC7, AC8)
+  otherHand: key('KeyX', 'X'),
+  earlier: key('BracketLeft', '['),
+  later: key('BracketRight', ']'),
+  beatEarlier: key('BracketLeft', '⇧[', false, true),
+  beatLater: key('BracketRight', '⇧]', false, true),
   // the photo behind the staff after a photo import (ft_Y_04 slice 4): shown or hidden, moved a bar back or on
   photo: key('KeyG', 'G'),
   photoBack: key('Comma', ','),
