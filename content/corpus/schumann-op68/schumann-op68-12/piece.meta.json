@@ -140,9 +140,10 @@
   ],
   "tags": [
     "schumann-op68",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 12; an open score file from the PDMX dataset (QmbWunB17ujTVJRfAHeBUoL75ZwntQNPLaaQAErv1AHZ2b.mxl), read by the game's reader and not checked against a print",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 12; an open score file from the PDMX dataset (QmbWunB17ujTVJRfAHeBUoL75ZwntQNPLaaQAErv1AHZ2b.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -152,7 +153,8 @@
       "part": 1,
       "format": "musicxml",
       "file": "QmbWunB17ujTVJRfAHeBUoL75ZwntQNPLaaQAErv1AHZ2b.mxl",
-      "repeats": "9-24,25-32,33-48"
+      "repeats": "9-24,25-32,33-48",
+      "metronome": 126
     }
   }
 }

@@ -70,9 +70,10 @@
   ],
   "tags": [
     "schumann-op68",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 35; an open score file from the PDMX dataset (QmSzc2FtVV7AhDBxGRELK58b5FtWmc3m9h3H2cnPoquB8K.mxl), read by the game's reader and not checked against a print",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 35; an open score file from the PDMX dataset (QmSzc2FtVV7AhDBxGRELK58b5FtWmc3m9h3H2cnPoquB8K.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -81,7 +82,9 @@
       "number": 35,
       "part": 1,
       "format": "musicxml",
-      "file": "QmSzc2FtVV7AhDBxGRELK58b5FtWmc3m9h3H2cnPoquB8K.mxl"
+      "file": "QmSzc2FtVV7AhDBxGRELK58b5FtWmc3m9h3H2cnPoquB8K.mxl",
+      "repeats": "1-12,13-30|31-32",
+      "tempoWord": "Langsam, zart"
     }
   }
 }

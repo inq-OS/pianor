@@ -98,9 +98,10 @@
   ],
   "tags": [
     "schumann-op68",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 15; an open score file from the PDMX dataset (QmWQGeMMH6h27WrVL62zjr5zRmRx1DA89Bkv5oNNEDLstW.mxl), read by the game's reader and not checked against a print",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 15; an open score file from the PDMX dataset (QmWQGeMMH6h27WrVL62zjr5zRmRx1DA89Bkv5oNNEDLstW.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -109,7 +110,9 @@
       "number": 15,
       "part": 1,
       "format": "musicxml",
-      "file": "QmWQGeMMH6h27WrVL62zjr5zRmRx1DA89Bkv5oNNEDLstW.mxl"
+      "file": "QmWQGeMMH6h27WrVL62zjr5zRmRx1DA89Bkv5oNNEDLstW.mxl",
+      "tempoWord": "Innig zu spielen",
+      "metronome": 84
     }
   }
 }

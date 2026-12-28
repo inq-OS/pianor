@@ -58,10 +58,10 @@
       ]
     },
     {
-      "name": "Bars 29-31",
+      "name": "Bars 29-30",
       "bars": [
         29,
-        31
+        30
       ]
     }
   ],
@@ -70,9 +70,10 @@
   ],
   "tags": [
     "schumann-op68",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 17; an open score file from the PDMX dataset (QmXnQ9fmNqCZQnr5YPyutjTh53qfEHVkvtxgV3egdEbzoC.mxl), read by the game's reader and not checked against a print",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 17; an open score file from the PDMX dataset (QmXnQ9fmNqCZQnr5YPyutjTh53qfEHVkvtxgV3egdEbzoC.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -81,7 +82,9 @@
       "number": 17,
       "part": 1,
       "format": "musicxml",
-      "file": "QmXnQ9fmNqCZQnr5YPyutjTh53qfEHVkvtxgV3egdEbzoC.mxl"
+      "file": "QmXnQ9fmNqCZQnr5YPyutjTh53qfEHVkvtxgV3egdEbzoC.mxl",
+      "repeats": "8-20|21",
+      "tempoWord": "Frisch und kräftig"
     }
   }
 }
