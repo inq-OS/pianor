@@ -1,0 +1,61 @@
+{
+  "id": "staines-morris",
+  "title": "Staines Morris",
+  "titles": {
+    "et": "Stainesi moriskitants"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Slow steps",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Heavy steps",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "A small ring",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "A big ring",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-minor",
+    "eighths",
+    "accidentals",
+    "dotted-quarter",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English morris dance, printed by John Playford (1623-1686/7), public domain; the notes from the Nottingham Music Database, the last strain played once; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

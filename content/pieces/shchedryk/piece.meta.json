@@ -1,0 +1,92 @@
+{
+  "id": "shchedryk",
+  "title": "Shchedryk (Carol of the Bells)",
+  "titles": {
+    "et": "Kellade laul"
+  },
+  "composer": "Mykola Leontovych",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "One bell",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "A big bell",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "More bells",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Higher",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "The highest",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Up the tower",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Further away",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "One bell",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "g-minor",
+    "three-beats",
+    "eighths",
+    "accidentals",
+    "chords",
+    "ostinato",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Mykola Leontovych (1877-1921), Shchedryk, first sung 1916, printed in Kyiv 1921, public domain; the soprano line of the example in the English Wikipedia, shortened to 32 bars; the left hand's fall from G to D is his own, the rest of the left hand ours, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

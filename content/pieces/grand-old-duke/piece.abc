@@ -1,0 +1,23 @@
+X:417
+T:The Grand Old Duke of York
+M:4/4
+L:1/8
+Q:1/4=126
+K:C
+% He marched them up to the top of the hill and marched them down again, and so does the left hand.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!ed | c2!2!G2!1!E2G2 | !5!c3cc2c2 | !3!B2d2d2d2 | d3GAB!1!cd |
+!3!e3ee2g2 | f2e2d2c2 | !3!B2G2!3!cBAB | c6!p!cB |
+!1!A2A2B2c2 | d3dc2B2 | A2A2B2c2 | d2edc2B2 |
+!1!A2A2B2c2 | d2edc2dc | B2cBA2!3!BA | G2G2A2!4!B2 |
+!f!!5!c2G2!1!E2G2 | !5!c3cc2c2 | !3!B2d2d2d2 | d3GAB!1!cd |
+!3!e3ee2g2 | f2e2d2c2 | !3!B2G2!3!cBAB | c6 |]
+V:LH
+z2 | !4!C,2!2!E,2!1!G,2!2!E,2 | !1!C2!2!G,2!3!E,2!4!C,2 | !5!G,,2B,,2D,2B,,2 | !1!G,2!2!D,2!3!B,,2G,,2 |
+!4!C,2!2!E,2!1!G,2!2!E,2 | !1!F,4!3!D,4 | !1!G,4!5!G,,4 | C,6z2 |
+!1!A,8 | ^G,4E,4 | A,8 | ^G,4E,4 |
+!1!A,8 | ^G,4A,4 | !4!D,4D,4 | G,4F,4 |
+!4!C,2!2!E,2!1!G,2!2!E,2 | !1!C2!2!G,2!3!E,2!4!C,2 | !5!G,,2B,,2D,2B,,2 | !1!G,2!2!D,2!3!B,,2G,,2 |
+!4!C,2!2!E,2!1!G,2!2!E,2 | !1!F,4!3!D,4 | !1!G,4!5!G,,4 | C,6 |]

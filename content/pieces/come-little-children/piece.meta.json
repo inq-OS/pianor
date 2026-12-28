@@ -1,0 +1,62 @@
+{
+  "id": "come-little-children",
+  "title": "Come, Little Children",
+  "titles": {
+    "et": "Oh tulge, te lapsed"
+  },
+  "composer": "Johann Abraham Peter Schulz",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Steps",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Quick steps",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Coming in",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Here we are",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "d-major",
+    "two-four",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Johann Abraham Peter Schulz (1747-1800), the tune of Ihr Kinderlein, kommet (1794), public domain; the notes from the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
