@@ -5,7 +5,7 @@ import { directionsIn } from './directions.ts';
 import { dynamicsBefore } from './dynamics.ts';
 import { markLeft } from './loudness.ts';
 import { chartSchema, type Chart } from './schema.ts';
-import { printedBar } from './time.ts';
+import { barLeads, printedBar } from './shortBars.ts';
 
 /** Keep the map entries that apply from `offset` to `end`: the one in force at `offset` becomes tick 0, later ones move back. */
 function shiftMap<T extends { tick: number }>(map: readonly T[], offset: number, end: number): T[] {
@@ -59,7 +59,7 @@ function cut(chart: Chart, firstBar: number, lastBar: number): Chart {
     .filter((p) => p.endBar >= firstBar && p.startBar <= lastBar)
     .map((p) => ({ name: p.name, startBar: Math.max(p.startBar, firstBar) - firstBar, endBar: Math.min(p.endBar, lastBar) - firstBar }));
 
-  return chartSchema.parse({
+  const section = chartSchema.parse({
     ...chart,
     id: `${chart.id}#bars-${firstBar + 1}-${lastBar + 1}`,
     // the id keeps its index-based name (it is a key); the title numbers bars as printed, a pick-up 0 (core_09.AC25)
@@ -69,6 +69,7 @@ function cut(chart: Chart, firstBar: number, lastBar: number): Chart {
     keyMap: shiftMap(chart.keyMap, offset, end),
     // the written chords (ft_1_81 rule 7) name the whole piece's bars
     chords: undefined,
+    leadBefore: undefined,
     dynamicsBefore: before.length > 0 ? before : undefined,
     // the section starts in the clef its staff is in there (core_09.AC90)
     ...(chart.clefChanges ? { clefChanges: undefined, ...withClefs(chart.tracks, clefsIn(chart, offset, end, -offset)) } : {}),
@@ -95,6 +96,9 @@ function cut(chart: Chart, firstBar: number, lastBar: number): Chart {
     ...(chart.directions ? { directions: directionsIn([...chordInForce(chart.directions, offset), ...chart.directions], offset, end, -offset) } : {}),
     range: midis.length > 0 ? { low: Math.min(...midis), high: Math.max(...midis) } : chart.range,
   });
+  // the bars of a section cannot tell a pick-up from the first half of a cut bar (core_09.AC116)
+  const lead = barLeads(chart)[firstBar]!;
+  return lead === barLeads(section)[0] ? section : { ...section, leadBefore: lead };
 }
 
 /** A section's title: the piece's with the bars it holds; the piece's alone when it holds them all. */

@@ -4,8 +4,7 @@
  * the page by abcjs (the review board's pinned copy), so the page needs no build and opens on a phone.
  */
 import { ABCJS_SRI, ABCJS_URL, scriptJson } from '../board/board';
-import type { Ladder } from '../../src/core/concepts';
-import { ladderExample } from './ladderExamples';
+import { ladderExample, type Ladder } from '../../src/core/concepts';
 
 export interface SheetLevel {
   level: number;

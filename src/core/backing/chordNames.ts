@@ -4,7 +4,7 @@
  */
 import { chordSymbols, NO_CHORD } from '../chart/chordSymbols.ts';
 import type { Chart } from '../chart/schema.ts';
-import { firstPrintedBar, pulsesPerBar, pulseTicks } from '../chart/time.ts';
+import { firstPrintedBar, pulsesPerBar, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { STEP_SEMITONES, type Step } from '../chart/pitch.ts';
 import { scaleSpellings } from '../trainer/scaleChart.ts';
 import { CHORD_TONES, chordInKey, degreeIn, type BackingKey, type ChordSuffix, type DegreeChord } from './degree.ts';
@@ -46,6 +46,8 @@ const PLAYED_AS: Readonly<Record<string, ChordSuffix>> = {
 export function chordsOfSymbols(chart: Pick<Chart, 'bars' | 'meterMap' | 'directions'>): string | undefined {
   const symbols = chordSymbols(chart), meter = chart.meterMap[0]!;
   if (symbols.length === 0 || chart.meterMap.length > 1 || meter.groups || symbols.some((s) => s.name === NO_CHORD)) return undefined;
+  // the band plays no piece with a bar cut in two (`firstBar` in songBacking.ts)
+  if (chart.bars.slice(1, -1).some((b) => b.endTick - b.startTick < ticksPerBar(meter))) return undefined;
   const pulse = pulseTicks(meter), beats = pulsesPerBar(meter), first = firstPrintedBar(chart) === 0 ? 1 : 0;
   const bars = chart.bars.slice(first).map(({ startTick }) => {
     const names = Array.from({ length: beats }, (_, b) => symbols.filter((s) => s.tick < startTick + (b + 0.5) * pulse).at(-1)?.name);

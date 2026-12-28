@@ -42,8 +42,9 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
       tick: tickOf(piece, r.bar, r.start), dur: r.length === 'bar' ? wholeBarAt(piece, r.bar) : LENGTH_TICKS[r.length], track: hand.toLowerCase(), voice: 1, bar: r.bar,
     })))
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track));
-  // the slurs, from the first note's start to the last one's, in their hand (core_09.AC30)
-  const slurs = slursOf(piece).map((s) => ({ track: s.hand.toLowerCase(), voice: 1, startTick: tickOf(piece, s.from.bar, s.from.start), endTick: tickOf(piece, s.to.bar, s.to.start) }));
+  // the slurs, from the first note's start to the last one's, in their hand, and hand by hand as the compiler lists them (core_09.AC30)
+  const slurs = slursOf(piece).map((s) => ({ track: s.hand.toLowerCase(), voice: 1, startTick: tickOf(piece, s.from.bar, s.from.start), endTick: tickOf(piece, s.to.bar, s.to.start) }))
+    .sort((a, b) => order(a.track) - order(b.track));
   // the pre-notes the ABC writes (the same rule as abc.ts), on the start of their note, in the compiler's order (core_09.AC35)
   const graces = piece.notes
     .filter((n) => graceWritten(piece, n))

@@ -5,6 +5,7 @@
  * save holds still means what it meant.
  */
 import { z } from 'zod';
+import { numberIn, type BarNumbering } from '../chart/shortBars.ts';
 import type { NoteGlyph, StaffLayout } from './staffTypes';
 
 export const BAR_NUMBER_MODES = ['off', 'first', 'every', 'every2', 'every4'] as const;
@@ -30,15 +31,16 @@ export interface BarNumber {
  * piece (0 unless a section is practised, see `sliceChart`), so a section shows the numbers of the piece, the ones the
  * section chord asks for. Every 2nd bar means bars 1, 3, 5 ... and every 4th bar 1, 5, 9 ... of the piece (each line of 2 or 4
  * bars then starts with a number); the first bar drawn always has one, so a section never starts without.
- * `firstPrinted` is the whole piece's `firstPrintedBar`: 0 when it starts with a pick-up, which is then bar 0 and the first
- * full bar 1, as a printed score numbers them (core_09.AC25).
+ * `numbering` is the whole piece's: 0 when it starts with a pick-up, which is then bar 0 and the first full bar 1, as a
+ * printed score numbers them (core_09.AC25), or every bar's number; a pick-up inside the piece shows none (core_09.AC116).
  */
-export function barNumbersToShow(mode: BarNumberMode, barCount: number, firstBar = 0, firstPrinted: 0 | 1 = 1): BarNumber[] {
+export function barNumbersToShow(mode: BarNumberMode, barCount: number, firstBar = 0, numbering: BarNumbering = 1): BarNumber[] {
   if (mode === 'off') return [];
   const every = mode === 'every' ? 1 : mode === 'every2' ? 2 : mode === 'every4' ? 4 : Infinity;
   const out: BarNumber[] = [];
   for (let index = 0; index < barCount; index++) {
-    const number = firstBar + index + firstPrinted;
+    const number = numberIn(numbering, firstBar + index);
+    if (index > 0 && number === numberIn(numbering, firstBar + index - 1)) continue;
     if (index === 0 || (every !== Infinity && number >= 1 && (number - 1) % every === 0)) out.push({ index, number });
   }
   return out;

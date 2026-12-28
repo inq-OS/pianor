@@ -194,15 +194,10 @@ export function pickupTicks(bars: readonly BarSpan[], meterMap: readonly MeterCh
 
 /**
  * The number a printed score gives a piece's first bar (d120, core_09.AC25): 0 for a pick-up, so the first full bar is 1,
- * else 1. Every bar number shown to people is `printedBar`, never the chart's 0-based index plus one.
+ * else 1. Every bar number shown to people is `printedBar` (`shortBars.ts`), never the chart's 0-based index plus one.
  */
 export function firstPrintedBar(chart: { readonly bars: readonly BarSpan[]; readonly meterMap: readonly MeterChange[]; readonly ppq?: number }): 0 | 1 {
   return pickupTicks(chart.bars, chart.meterMap, chart.ppq ?? PPQ) > 0 ? 0 : 1;
-}
-
-/** The printed number of chart bar `index` (0-based): the index itself with a pick-up, else the index plus one (core_09.AC25). */
-export function printedBar(chart: Parameters<typeof firstPrintedBar>[0], index: number): number {
-  return index + firstPrintedBar(chart);
 }
 
 /** The meter in force at `tick`: the last entry of the meter map at or before it (core_09.AC78). */

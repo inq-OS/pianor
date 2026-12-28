@@ -2,7 +2,7 @@
   "id": "beyer-op101-68",
   "title": "Beyer, Op. 101 No. 68",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -29,9 +29,10 @@
   "tags": [
     "beyer-op101",
     "machine-read",
-    "hand-corrected"
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 68; read by machine (Audiveris) from the Peters edition on IMSLP (#81208), pages 50-54, wrong bars corrected by hand against the print",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 68; read by machine (Audiveris) from the Peters edition on IMSLP (#81208), pages 50-54; compared with the print bar by bar and corrected to it",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -42,7 +43,8 @@
       "format": "musicxml",
       "file": "beyer-op101-chunk-09.pdf",
       "reader": "Audiveris",
-      "repeats": "1-8"
+      "repeats": "1-8",
+      "tempoWord": "Moderato"
     }
   }
 }

@@ -1,5 +1,6 @@
 export * from './pitch.ts';
 export * from './time.ts';
+export * from './shortBars.ts';
 export * from './midi.ts';
 export * from './schema.ts';
 export * from './migrate.ts';

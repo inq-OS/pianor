@@ -19,6 +19,8 @@ import type { StyleList } from '../../src/core/properties/styles.ts';
 import { corpusLevels, readCorpusPiece, type CorpusPiece } from './corpus.ts';
 import { PRINT_CHECKED_TAG, gameNumber, type GameNumberContext } from './gameNumber.ts';
 
+/** A printed step that became a leap where a passage was moved onto the 61 keys (ft_1_59 rule 2). */
+export const TORN_STEP = 'torn-step';
 export const BOOK_INDEX_FILE = 'books.index.json';
 export const BOOK_INDEX_SCHEMA_VERSION = 2;
 
@@ -35,9 +37,9 @@ export interface BookNumber {
   /** What failed, one line each, most telling first; empty when it plays. */
   reasons: string[];
   refusal?: RefusalKind;
-  /** How the number was fitted to the 61 keys: whole octaves moved, or notes folded one by one. */
+  /** How the number was fitted to the 61 keys: whole octaves moved, or notes moved with their passage. */
   fit: { octaves: number; folded: number };
-  /** The linter's warnings with no level limits, by rule: for a reviewer, never a refusal. */
+  /** The linter's warnings with no level limits, by rule, and the steps the fit to the keys tore (`TORN_STEP`): for a reviewer, never a refusal. */
   warnings: Record<string, number>;
   /** A short hash of the number as the game's ABC, so a change of its notes or repeats since the check shows; null when it was not written. */
   notes: string | null;
@@ -67,10 +69,10 @@ export function checkBookNumber(piece: CorpusPiece, ctx: BookCheckContext): Book
   if (!made.ok) return refuse(made.refusal, made.reasons, made.fit ? { fit: made.fit } : {});
   const { fit, check } = made;
   const chart = check.compiled.chart;
-  const warnings: Record<string, number> = {};
+  const warnings: Record<string, number> = made.broken > 0 ? { [TORN_STEP]: made.broken } : {};
   for (const d of check.diagnostics) if (d.severity === 'warning') warnings[d.rule ?? 'other'] = (warnings[d.rule ?? 'other'] ?? 0) + 1;
-  if (!chart || !made.scored) return refuse('write', [`the written ABC does not compile: ${firstErrors(check.diagnostics)}`], { fit, warnings });
-  const profile = profileFor(made.scored, ctx.ladders);
+  if (!chart) return refuse('write', [`the written ABC does not compile: ${firstErrors(check.diagnostics)}`], { fit, warnings });
+  const profile = profileFor(chart, ctx.ladders);
   const errors = check.diagnostics.filter((d) => d.severity === 'error');
   if (errors.length > 0) return refuse('lint', errorLines(errors), { fit, warnings, profile });
 

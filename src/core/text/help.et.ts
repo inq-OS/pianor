@@ -303,6 +303,15 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.lessonBook.at.lesson': 'Tund. Punane tähendab järgmist.',
   'help.lessonBook.at.areas': 'Raamatu osad.',
 
+  'help.originalBook.title': 'Vana klaveriraamat',
+  'help.originalBook.what': 'Ammune klaveriraamat, leht lehe järel. Iga number on lühike lugu.',
+  'help.originalBook.do': 'Vajuta numbrit, et seda õppida. Punane on järgmiseks parim.',
+  'help.originalBook.end': 'Õpitud number saab oma võtme ja alati võid seda uuesti mängida.',
+  'help.originalBook.at.chapter': 'Peatükk. Punane tähendab järgmist.',
+  'help.originalBook.at.number': 'Number oma esimeste taktidega.',
+  'help.originalBook.at.more': 'Kuidas seda mängiti ja sinu valikud.',
+  'help.originalBook.at.next': 'Pöörab lehte.',
+
   'help.lesson.title': 'Tund',
   'help.lesson.what': 'Üks väike asi muusikast, õpitud kuulates ja mängides.',
   'help.lesson.do': 'Kõigepealt kuula ja vaata klahve. Siis mängi ise joonestikul olevad noodid.',
@@ -492,10 +501,9 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.songs.title': 'Laulud',
   'help.songs.what': 'Pikem muusika, osadeks jagatud.',
-  'help.songs.do': 'Vajuta pealkirja, et näha selle osi, või kolmnurka, et kõike mängida.',
+  'help.songs.do': 'Vajuta pealkirja, et laul avada, ja mängi seal kogu laulu või üht osa.',
   'help.songs.end': 'Laul avaneb. Nool nurgas toob tagasi.',
   'help.songs.at.new': 'Sinu oma uus laul. Kuldne järjehoidja lisab laulu failist.',
-  'help.songs.at.play': 'Mängi kogu laulu.',
   'help.songs.at.stars': 'Kui raske see on: rohkem punaseid tähti, raskem. Vajuta, et näha lähemalt.',
   'help.songs.at.book': 'Tagasi üksikute lugude juurde.',
 
@@ -788,7 +796,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
 
   'help.yourCard.title': 'Sinu kaart',
   'help.yourCard.what': 'Kuhu oled jõudnud: sinu aste, kogu XP ja kuus oskust.',
-  'help.yourCard.do': 'Vajuta oskust, et näha, millest see koosneb, ja seda harjutada.',
+  'help.yourCard.do': 'Vajuta oskust, et näha, millest see koosneb, ja seda harjutada. Vajuta täppide rida, et näha, mis tuleb järgmisena.',
   'help.yourCard.end': 'XP ainult kasvab. Miski ei võta seda ära.',
   'help.yourCard.at.look': 'Muuda oma välimust.',
   'help.yourCard.at.reading': 'Lugemine: noodid joonestikult.',
@@ -797,6 +805,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.yourCard.at.ear': 'Kuulmine: leida, mida kuuled.',
   'help.yourCard.at.theory': 'Teooria: kuidas muusika on üles ehitatud.',
   'help.yourCard.at.pieces': 'Lood: mida oled mänginud ja õppinud.',
+  'help.yourCard.at.next': 'Üks täpp on üks aste. Vajuta rida, et näha ja kuulda, mis tuleb järgmisena.',
   'help.yourCard.at.train': 'Harjuta seda oskust kohe.',
 
   'help.kiurBoard.title': 'Mida Kiur pakub',

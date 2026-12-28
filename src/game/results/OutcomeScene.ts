@@ -11,7 +11,7 @@ import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { paintSeal } from '../ui/pixel/paint/card';
 import { risenMarks } from '../ui/pixel/risenMarks';
-import { bandOf, goBackFrom, placeOf, type SongReturn } from '../songReturn';
+import { bandOf, goBackFrom, originalOf, placeOf, type SongReturn } from '../songReturn';
 
 /** The big XP line and the steps after it; the level line, the gap to its bar and the gap under the bar. */
 /** How far a bar written on a card stays in from the card's torn edge, in cells. */
@@ -69,13 +69,14 @@ export abstract class OutcomeScene extends PixelScene {
 
   /** The back button's picture: a book, the pieces' or the phrase book it was opened from (ft_1_22.AC18), or the songs. */
   private backIcon(): Bitmap {
-    return this.fromSong && !placeOf(this.fromSong) ? TOOL_ICONS.songs : TOOL_ICONS.bookOpen;
+    return this.fromSong && !placeOf(this.fromSong) && !originalOf(this.fromSong) ? TOOL_ICONS.songs : TOOL_ICONS.bookOpen;
   }
 
   /** The back button's name: to the pieces, or to the song or songs list a song's play started from. */
   private backLabel(): string {
     const from = this.fromSong;
     if (placeOf(from)) return t('results.place');
+    if (originalOf(from)) return t('results.book');
     return t(from === undefined ? 'results.pieces' : from === 'songs' ? 'results.songs' : bandOf(from) ? 'results.band' : 'results.song');
   }
 

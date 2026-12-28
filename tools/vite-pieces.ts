@@ -12,7 +12,8 @@ import { staffDraws } from '../src/core/layout/drawable.ts';
 import { difficultyOf, shownPoints } from '../src/core/difficulty/index.ts';
 import { BAND_DIR, checkBandTune, listBandTunes } from './piece/band.ts';
 import { contentStyles } from './piece/styles.ts';
-import { approvedNumbers, bookPlace, gameNumber, placedMeta } from './corpus/gameNumber.ts';
+import { approvedNumbers, gameNumber, placedMeta } from './corpus/gameNumber.ts';
+import { bookPlace } from '../src/core/books/place.ts';
 import { PLACES_FILE, PRIVATE_PLACES_FILE, readPlaces } from './piece/outsidePlaces.ts';
 
 const VIRTUAL_ID = 'virtual:pieces';
@@ -121,8 +122,8 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       }
       diagnostics.push(...made.check.diagnostics.map((d) => ({ ...d, file: `${corpusDir}/${piece.book}/${d.file}` })), ...made.left.map((message) => ({ severity: 'warning' as const, file, message })));
       const meta = placedMeta(piece, made, ctx), { chart } = made.check.compiled;
-      if (!made.check.ok || !made.scored || !meta || !chart || places.has(placeKey(meta))) continue;
-      found.push({ meta, chart, difficulty: shownPoints(meta.difficulty, difficultyOf(made.scored), outside.get(meta.id)) });
+      if (!made.check.ok || !meta || !chart || places.has(placeKey(meta))) continue;
+      found.push({ meta, chart, difficulty: shownPoints(meta.difficulty, difficultyOf(chart), outside.get(meta.id)) });
     }
     return { pieces: found, diagnostics };
   };

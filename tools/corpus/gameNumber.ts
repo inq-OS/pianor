@@ -5,14 +5,13 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pickupTicks, type Chart, type LevelDefinition, type PieceMeta } from '../../src/core/chart/index.ts';
+import type { Chart, LevelDefinition, PieceMeta } from '../../src/core/chart/index.ts';
 import { difficultyOf } from '../../src/core/difficulty/index.ts';
 import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
 import { withPrintedFine, withPrintedRepeats, type PrintedRepeats } from '../../src/core/import/printedRepeats.ts';
 import { chartToAbc } from '../../src/core/import/toAbc.ts';
 import { checkPiece, type PieceCheck } from '../../src/core/piece/check.ts';
 import type { StyleList } from '../../src/core/properties/styles.ts';
-import { phrasesOf } from './openImport.ts';
 import { corpusLevels, listCorpus, readCorpusPiece, type CorpusPiece } from './corpus.ts';
 
 /** The tag of a number whose notes were compared with the print bar by bar: without it none is approved (ft_1_59 rule 7). */
@@ -27,8 +26,8 @@ export interface GameNumberContext {
 }
 
 export type GameNumber =
-  /** `check` is the number, written as `abc`, compiled and linted; `left` says what the game's ABC could not hold; `scored` is what its difficulty is read from, every printed bar once. */
-  | { ok: true; fit: { octaves: number; folded: number }; abc: string; check: PieceCheck; left: string[]; scored: Chart | null }
+  /** `check` is the number, written as `abc`, compiled and linted; `broken` counts the printed steps the fit to the keys tore into leaps; `left` says what the game's ABC could not hold. */
+  | { ok: true; fit: { octaves: number; folded: number }; broken: number; abc: string; check: PieceCheck; left: string[] }
   /** The first step that failed; `fit` is null when it was not read. */
   | { ok: false; refusal: 'read' | 'write'; reasons: string[]; fit: { octaves: number; folded: number } | null };
 
@@ -42,17 +41,11 @@ export function noLimitsLevel(levels: readonly LevelDefinition[]): LevelDefiniti
   return { ...last, range: { low: 36, high: 96 }, bars: { min: 1, max: 10_000 }, maxLeapSteps: 1_000 };
 }
 
-/** What the meta says of the number's place in its book; a piece of `content/pieces` that is a book's number says it too. */
-export function bookPlace(meta: Pick<PieceMeta, 'generator'>): { book: string; number: number; part: number } | null {
-  const { book, number, part } = meta.generator.params ?? {};
-  return typeof book === 'string' && typeof number === 'number' ? { book, number, part: typeof part === 'number' ? part : 1 } : null;
-}
-
 /** The number with what its meta says of the way through it: the printed repeats (`repeats`), then the *Fine* of a D.C. al Fine (`fine`). */
 function asPrinted(chart: Chart, { repeats, fine }: Readonly<Record<string, unknown>>): PrintedRepeats {
-  const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart, writtenOut: false } : prefixed('repeats', withPrintedRepeats(chart, repeats, typeof fine === 'number' ? fine : undefined));
-  // a played-out number has its way to the Fine played out too
-  if (!repeated.ok || repeated.writtenOut || typeof fine !== 'number') return repeated;
+  const repeated: PrintedRepeats = typeof repeats !== 'string' ? { ok: true, chart } : prefixed('repeats', withPrintedRepeats(chart, repeats, typeof fine === 'number' ? fine : undefined));
+  // where the signs stand inside bars, the Fine is in with them
+  if (!repeated.ok || repeated.chart.roadMap || typeof fine !== 'number') return repeated;
   return prefixed('fine', withPrintedFine(repeated.chart, fine));
 }
 
@@ -64,27 +57,23 @@ export function gameNumber(piece: CorpusPiece, ctx: GameNumberContext): GameNumb
   if (!read.chart || !read.meta) return { ok: false, refusal: 'read', reasons: read.errors.length > 0 ? read.errors.slice(0, 3) : ['no notes read'], fit: null };
   const repeated = asPrinted(read.chart, read.meta.generator.params ?? {});
   if (!repeated.ok) return { ok: false, refusal: 'read', reasons: [repeated.reason], fit: null };
-  const { chart: fitted, ...fit } = fitToKeyboard(repeated.chart);
+  const { chart: fitted, broken, ...fit } = fitToKeyboard(repeated.chart);
   const written = chartToAbc(fitted);
   if (!written.ok) return { ok: false, refusal: 'write', reasons: [`not written as the game's ABC: ${written.reason}`], fit };
   const level = noLimitsLevel(ctx.levels), { meta: printed } = read;
-  const checked = (abc: string, phrases: PieceMeta['phrases']) =>
-    checkPiece({ folder: piece.folder, abc, meta: JSON.stringify({ ...printed, level: level.level, hands: written.hands, phrases, difficulty: undefined }), levels: [level], styles: ctx.styles });
-  const check = checked(written.abc, repeated.writtenOut ? phrasesOf(fitted.bars.length - (pickupTicks(fitted.bars, fitted.meterMap) > 0 ? 1 : 0)) : printed.phrases);
-  // a repeat adds nothing to learn: a number whose repeats had to be played out scores as its print, beside those that have their signs
-  const once = repeated.writtenOut ? chartToAbc(fitToKeyboard(read.chart).chart) : null;
-  const scored = once?.ok ? checked(once.abc, printed.phrases).compiled.chart : check.compiled.chart;
-  return { ok: true, fit, abc: written.abc, check, left: written.warnings, scored };
+  const meta = JSON.stringify({ ...printed, level: level.level, hands: written.hands, difficulty: undefined });
+  const check = checkPiece({ folder: piece.folder, abc: written.abc, meta, levels: [level], styles: ctx.styles });
+  return { ok: true, fit, broken, abc: written.abc, check, left: written.warnings };
 }
 
 /** The meta the game shows a number by: the lowest level whose notes and page hold it, and its place by how hard it is (rule 6). */
 export function placedMeta(piece: CorpusPiece, number: Extract<GameNumber, { ok: true }>, ctx: GameNumberContext): PieceMeta | null {
-  const { meta } = number.check.compiled;
-  if (!meta || !number.scored) return null;
+  const { meta, chart } = number.check.compiled;
+  if (!meta || !chart) return null;
   const levels = corpusLevels(ctx.levels);
   const last = Math.max(...levels.map((l) => l.level));
   const fits = checkPiece({ folder: piece.folder, abc: number.abc, meta: JSON.stringify(meta), levels, styles: ctx.styles }).fitsLevels;
-  return { ...meta, level: Math.min(last, ...fits), unlockLevel: meta.unlockLevel ?? (difficultyOf(number.scored).points <= EASY_POINTS ? 5 : 6) };
+  return { ...meta, level: Math.min(last, ...fits), unlockLevel: meta.unlockLevel ?? (difficultyOf(chart).points <= EASY_POINTS ? 5 : 6) };
 }
 
 /** The numbers of the corpus a reviewer approved, by their meta files alone: only these are compiled for the game. */

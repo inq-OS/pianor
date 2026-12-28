@@ -2,7 +2,7 @@
   "id": "beyer-op101-66",
   "title": "Beyer, Op. 101 No. 66",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -49,9 +49,10 @@
   ],
   "tags": [
     "beyer-op101",
-    "machine-read"
+    "machine-read",
+    "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 66; read by machine (Audiveris) from the Peters edition on IMSLP (#81208), pages 45-49, and not checked against a print",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 66; read by machine (Audiveris) from the Peters edition on IMSLP (#81208), pages 45-49; compared with the print bar by bar",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -61,7 +62,9 @@
       "part": 1,
       "format": "musicxml",
       "file": "beyer-op101-chunk-08.pdf",
-      "reader": "Audiveris"
+      "reader": "Audiveris",
+      "tempoWord": "Allegretto",
+      "repeats": "9-20"
     }
   }
 }

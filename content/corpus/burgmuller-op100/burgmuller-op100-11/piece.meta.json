@@ -2,65 +2,58 @@
   "id": "burgmuller-op100-11",
   "title": "Burgmüller, Op. 100 No. 11",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
   ],
   "phrases": [
     {
-      "name": "Bars 1-4",
+      "name": "Bars 1-6",
       "bars": [
         1,
-        4
+        6
       ]
     },
     {
-      "name": "Bars 5-8",
+      "name": "Bars 7-10",
       "bars": [
-        5,
-        8
+        7,
+        10
       ]
     },
     {
-      "name": "Bars 9-12",
+      "name": "Bars 11-14",
       "bars": [
-        9,
-        12
+        11,
+        14
       ]
     },
     {
-      "name": "Bars 13-16",
+      "name": "Bars 15-18",
       "bars": [
-        13,
-        16
+        15,
+        18
       ]
     },
     {
-      "name": "Bars 17-20",
+      "name": "Bars 19-22",
       "bars": [
-        17,
-        20
+        19,
+        22
       ]
     },
     {
-      "name": "Bars 21-24",
+      "name": "Bars 23-26",
       "bars": [
-        21,
-        24
+        23,
+        26
       ]
     },
     {
-      "name": "Bars 25-28",
+      "name": "Bars 27-30",
       "bars": [
-        25,
-        28
-      ]
-    },
-    {
-      "name": "Bars 29-30",
-      "bars": [
-        29,
+        27,
         30
       ]
     }
@@ -70,9 +63,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 11; an open score file from the Mutopia Project (piece 222, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-11.xml), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 11; an open score file from the Mutopia Project (piece 222, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-11.xml), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and put right where the print differs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -81,7 +75,10 @@
       "number": 11,
       "part": 1,
       "format": "musicxml",
-      "file": "burgmuller-op100-11.xml"
+      "file": "burgmuller-op100-11.xml",
+      "repeats": "7-14,15-22|23",
+      "tempoWord": "Allegretto",
+      "metronome": 138
     }
   }
 }

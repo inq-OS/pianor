@@ -26,7 +26,7 @@ describe('the piece maker keys (ft_1_02d.AC19)', () => {
     expect(editorKeyOf(press('KeyC'))).toBe('chord');
     expect(editorKeyOf(press('KeyC', { ctrl: true }))).toBe('copy');
     expect(editorKeyOf(press('KeyN', { shift: true }))).toBeNull();
-    expect(editorKeyOf(press('KeyQ'))).toBeNull();
+    expect(editorKeyOf(press('KeyL'))).toBeNull();
     expect(digitOf('Digit3')).toBe(3);
     expect(digitOf('Numpad8')).toBe(8);
     expect(digitOf('KeyD')).toBeNull();
@@ -54,6 +54,8 @@ describe('the vim keys of the piece maker (ft_1_02e)', () => {
   it('ft_1_02e.AC7 F1 names a tool whose letter vim takes by its : word, a length by its N digit', () => {
     expect(vimLabelOf(EDITOR_KEYS.listen.label)).toBe(':pl');
     expect(vimLabelOf(EDITOR_KEYS.accidentals.label)).toBe('~');
+    // x deletes a note in vim, so the moves show their words, and each word is a tool's (ft_1_02g.AC7, AC8)
+    for (const name of ['otherHand', 'earlier', 'later', 'beatEarlier', 'beatLater', 'pickRest', 'inKey'] as const) expect(vimWordOf(vimLabelOf(EDITOR_KEYS[name].label).slice(1))).toBe(name);
     expect(vimLabelOf('4')).toBe('n4');
     expect(vimLabelOf(EDITOR_KEYS.notes.label)).toBe('N');
     expect(vimLabelOf(EDITOR_KEYS.save.label)).toBe('^S');

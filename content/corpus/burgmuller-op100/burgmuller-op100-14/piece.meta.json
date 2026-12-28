@@ -72,10 +72,45 @@
       ]
     },
     {
-      "name": "Bars 37-38",
+      "name": "Bars 37-40",
       "bars": [
         37,
-        38
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    },
+    {
+      "name": "Bars 53-56",
+      "bars": [
+        53,
+        56
+      ]
+    },
+    {
+      "name": "Bars 57-60",
+      "bars": [
+        57,
+        60
       ]
     }
   ],
@@ -84,9 +119,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 14; an open score file from the Mutopia Project (piece 225, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-14.xml), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 14; an open score file from the Mutopia Project (piece 225, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-14.xml), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and written again from that print, which writes out the repeat of the first part",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -95,7 +131,10 @@
       "number": 14,
       "part": 1,
       "format": "musicxml",
-      "file": "burgmuller-op100-14.xml"
+      "file": "burgmuller-op100-14.xml",
+      "repeats": "4-12,12-28,28-36,36-44,44-60",
+      "tempoWord": "Mouvement de valse",
+      "metronome": 176
     }
   }
 }

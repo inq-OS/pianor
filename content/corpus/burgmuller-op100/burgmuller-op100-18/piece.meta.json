@@ -70,9 +70,10 @@
   ],
   "tags": [
     "burgmuller-op100",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 18; an open score file from the Mutopia Project (piece 230, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-18.xml), read by the game's reader and not checked against a print",
+  "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 18; an open score file from the Mutopia Project (piece 230, converted from its LilyPond file and checked note for note against its MIDI file) (burgmuller-op100-18.xml), read by the game's reader; compared bar by bar, by eye and by machine, with Edition Peters, ed. Adolf Ruthardt (IMSLP 57500), and put right where the print differs",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -81,7 +82,10 @@
       "number": 18,
       "part": 1,
       "format": "musicxml",
-      "file": "burgmuller-op100-18.xml"
+      "file": "burgmuller-op100-18.xml",
+      "repeats": "9-24|25",
+      "tempoWord": "Allegro agitato",
+      "metronome": 138
     }
   }
 }

@@ -4,6 +4,7 @@ import { directionsIn, type Direction } from './directions.ts';
 import { withoutBarSigns } from './barSigns.ts';
 import { playedStretches } from './roadMap.ts';
 import type { Chart, ChartGrace } from './schema.ts';
+import { barLeads } from './shortBars.ts';
 
 /** One stretch of written bars in play order: the written ticks `writtenStart` to `writtenEnd` played from `playStart`. */
 export interface PlaySegment {
@@ -169,7 +170,9 @@ export function unrollRepeats(chart: Chart): PlayChart {
     ...(chart.clefChanges ? { clefChanges: undefined, ...withClefs(chart.tracks, segments.flatMap((s) => clefsIn(chart, s.writtenStart, s.writtenEnd, s.playStart - s.writtenStart))) } : {}),
     ...(chart.directions ? { directions: playedDirections(chart.directions, segments) } : {}),
   };
-  return { chart: play, writtenNote, writtenBar, segments };
+  // without its signs a two-bar repeat reads as another pick-up than the written one (core_09.AC116)
+  const lead = barLeads(chart)[0]!;
+  return { chart: lead === barLeads(play)[0] ? play : { ...play, leadBefore: lead }, writtenNote, writtenBar, segments };
 }
 
 /** The segment the play position (a play note index) is in. */
