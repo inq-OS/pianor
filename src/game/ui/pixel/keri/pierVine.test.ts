@@ -2,32 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { Build, type V3 } from '../paint/stage.ts';
 import { CUP } from './pierBeside.ts';
 import { outlined } from './pierPan.ts';
-import { LEAF, LOOP, vine } from './pierVine.ts';
+import { growth, LEAF, RIB } from './pierVine.ts';
 
 const build = new Build(), outline = outlined(CUP);
-vine(build, [0, 0, 0], outline.slice(2, outline.findIndex(([r]) => r > CUP.wide - 0.05)), { end: 0, under: CUP.bowl, grip: CUP.grip });
-/** Every leaf and loop as one place: the middle of its triangles, which are laid one thing after another. */
-function places(part: number, tris: number): V3[] {
-  const own = build.tris.filter((t) => t.part === part), out: V3[] = [];
-  for (let i = 0; i < own.length; i += tris) out.push([0, 1, 2].map((k) => own.slice(i, i + tris).reduce((sum, t) => sum + (t.a.p[k]! + t.b.p[k]! + t.c.p[k]!) / 3, 0) / tris) as unknown as V3);
-  return out;
-}
+growth(build, [0, 0, 0], outline.slice(2, outline.findIndex(([r]) => r > CUP.wide - 0.05)), { end: 0, under: CUP.bowl, steps: CUP.steps });
+const places = (part: number): V3[] => build.tris.filter((t) => t.part === part).flatMap((t) => [t.a.p, t.b.p, t.c.p]), thick = (p: V3): number => Math.hypot(p[0], p[2]);
+/** How far a place lies from the chalice's own skin. */
+const off = (p: V3): number => Math.min(...outline.slice(1).map(([r1, y1], i) => {
+  const [r0, y0] = outline[i]!, l = (r1 - r0) ** 2 + (y1 - y0) ** 2, t = l ? Math.max(0, Math.min(1, ((thick(p) - r0) * (r1 - r0) + (p[1] - y0) * (y1 - y0)) / l)) : 0;
+  return Math.hypot(thick(p) - r0 - t * (r1 - r0), p[1] - y0 - t * (y1 - y0));
+}));
 
-describe('the vine round the chalice', () => {
-  const leaves = places(LEAF, 28), holds = [...leaves, ...places(LOOP, 2 * 6 * 8 + 4 * 6)];
-  const up = (p: V3): number => p[1], out = (p: V3): number => Math.hypot(p[0], p[2]);
-
-  it('is a way up: from the foot to the edge of the pan one hold is never more than an arm from the next', () => {
-    const [first, ...rest] = [...holds].sort((a, b) => up(a) - up(b));
-    const reached = [first!], left = new Set(rest);
-    for (const at of reached) for (const p of left) if (Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 1.1) { left.delete(p); reached.push(p); }
-    expect(up(first!)).toBeLessThan(CUP.stem[0]![1] + 0.6);
-    expect(left.size).toBe(0);
-    expect(Math.max(...reached.map(out))).toBeGreaterThan(CUP.wide - 0.4);
+describe('the growth in the chalice', () => {
+  it('is part of the chalice: no rib and no leaf stands off its iron further than a hand is thick', () => {
+    expect(Math.max(...places(RIB).map(off), ...places(LEAF).map(off))).toBeLessThan(0.21);
   });
 
-  it('has loops to hold on to only under the pan, and no leaf where her hands close round the stem', () => {
-    expect(places(LOOP, 2 * 6 * 8 + 4 * 6).every((p) => up(p) > CUP.bowl - 0.4)).toBe(true);
-    expect(leaves.filter((p) => CUP.grip.some(([from, to]) => up(p) > from + 0.25 && up(p) < to - 0.1))).toEqual([]);
+  it('runs in one piece from the foot to the edge of the pan', () => {
+    const ribs = places(RIB);
+    expect(Math.min(...ribs.map((p) => p[1]))).toBeLessThan(CUP.stem[0]![1] + 0.2);
+    expect(Math.max(...ribs.map(thick))).toBeGreaterThan(CUP.wide - 0.3);
+  });
+
+  it('can be climbed: under the pan the next thing to hold is always within an arm', () => {
+    const holds = [...places(RIB), ...places(LEAF)].filter((p) => p[1] > CUP.bowl);
+    for (let r = 0.5; r < CUP.wide - 0.3; r += 0.3) for (let k = 0; k < 24; k++) {
+      const x = r * Math.cos((k * Math.PI) / 12), z = r * Math.sin((k * Math.PI) / 12);
+      expect(Math.min(...holds.map((p) => Math.hypot(p[0] - x, p[2] - z)))).toBeLessThan(0.75);
+    }
   });
 });

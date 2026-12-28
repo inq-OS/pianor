@@ -1,62 +1,53 @@
-import { add, Build, cross, mul, norm, type V3 } from '../paint/stage.ts';
+import { add, mul, norm, type Build, type V3 } from '../paint/stage.ts';
 import { corner, type Flat } from './plazaBuild.ts';
 
 /**
- * The vine of green bronze that winds round the worshipper's chalice (`pierPan.ts`), ornament and ladder in one: from the edge of the
- * foot up the stem, round the vase, and in one wide turn under the pan out to its edge, where it hooks over. Its leaves stand out as
- * steps, and under the pan, where nobody can stand, tendrils bent into loops are there to hold on to.
+ * The growth in the worshipper's chalice (`pierPan.ts`), ornament and hidden ladder in one. Nothing of it is set on the chalice: the
+ * chalice itself is cast as a plant. Ribs rise from the edge of the foot, twist round the stem as its own ridges, open over the vase and
+ * run on in the same spiral under the pan, till they sink into its edge. Where a rib swells a leaf grows out of it, flat on the iron,
+ * only its tip lifted: a step for a toe. Under the pan, where nobody can stand, the ribs stand off the iron between two leaves, so
+ * that a hand closes round them.
  */
 
-/** How long a stretch of vine lies between two leaves, in metres; how thick it is; how steeply it winds (the turn it makes for each metre it climbs, times how thick the stem is there). */
-const STEP = 0.4, THICK = 0.075, STEM_WINDS = 1.75, PAN_WINDS = 8.6;
+/** How many ribs; how fast they wind on the stem and under the pan (the turn for each metre along the iron, times how thick the chalice is there); how thick they are on the stem and under the pan. */
+const RIBS = 5, WINDS = 1.2, OPENS = 2.3, SLIM = 0.05, THICK = 0.07;
 /** The parts of the mesh, for its painter. */
-export const VINE = 1, LEAF = 2, LOOP = 3;
+export const RIB = 1, LEAF = 2;
 
-interface Node { p: V3; out: V3; flat: boolean; y: number }
-/** The vine's middle line, laid on the outline `prof` (how thick, how high) turned round `mid`; it comes to the outline's end at the angle `end`. */
-function winding(mid: V3, prof: readonly Flat[], end: number, under: number): Node[] {
-  const steps: { r: number; y: number; nr: number; ny: number; turn: number }[] = [];
-  let turn = 0;
-  for (let i = 1; i < prof.length; i++) {
-    const [r0, y0] = prof[i - 1]!, [r1, y1] = prof[i]!, long = Math.hypot(r1 - r0, y1 - y0), n = Math.max(1, Math.round(long / 0.04));
-    for (let k = 0; k < n; k++) {
-      const t = k / n, r = r0 + (r1 - r0) * t;
-      steps.push({ r, y: y0 + (y1 - y0) * t, nr: (y1 - y0) / long, ny: (r0 - r1) / long, turn });
-      turn += ((long / n) * (y0 < under ? STEM_WINDS : PAN_WINDS)) / Math.max(0.42, r);
-    }
-  }
-  // it lies over the grooves of the turned stem, not in them
-  const smooth = (i: number, of: (s: (typeof steps)[number]) => number): number => { let sum = 0, n = 0; for (let k = Math.max(0, i - 3); k <= Math.min(steps.length - 1, i + 3); k++) { sum += of(steps[k]!); n++; } return sum / n; };
-  return steps.map(({ y: at, turn: a }, i) => {
-    const nr = smooth(i, (s) => s.nr), ny = smooth(i, (s) => s.ny), l = Math.hypot(nr, ny) || 1, w = end + a - turn, c = Math.cos(w), s = Math.sin(w), r = smooth(i, (q) => q.r) + (0.7 * THICK * nr) / l, y = smooth(i, (q) => q.y) + (0.7 * THICK * ny) / l;
-    return { p: add(mid, [r * c, y, r * s]), out: [(nr / l) * c, ny / l, (nr / l) * s], flat: at > under, y: at };
-  });
-}
-/** One leaf from `base` along `dir`: broad near its stalk, a sharp tip, its two halves folded up a little from the rib. */
-function leaf(b: Build, base: V3, dir: V3, face: V3, long: number, wide: number): void {
-  const side = norm(cross(dir, face)), up = norm(cross(side, dir)), N = 7;
-  const at = (i: number, s: number) => {
-    const t = i / N, w = wide * Math.sin(Math.PI * t ** 0.62) ** 0.85 * (i % 2 ? 1 : 0.86);
-    return corner(add(add(base, mul(dir, long * t)), add(mul(side, s * w), mul(up, 0.3 * Math.abs(s) * w - 0.12 * long * t * t))), t, s, norm(add(up, mul(side, -0.45 * s))));
+interface Place { p: V3; out: V3; r: number; y: number }
+/** The chalice's skin by the way along its outline and the angle round it, its grooves smoothed. */
+function skin(mid: V3, prof: readonly Flat[]): { long: number; at: (q: number, w: number, off: number) => Place } {
+  const far = [0];
+  for (let i = 1; i < prof.length; i++) far.push(far[i - 1]! + Math.hypot(prof[i]![0] - prof[i - 1]![0], prof[i]![1] - prof[i - 1]![1]));
+  const long = far.at(-1)!, spot = (q: number): Flat => {
+    const t = Math.max(0, Math.min(long, q)), i = Math.max(1, far.findIndex((f) => f >= t)), f = (t - far[i - 1]!) / (far[i]! - far[i - 1]! || 1), [r0, y0] = prof[i - 1]!, [r1, y1] = prof[i]!;
+    return [r0 + (r1 - r0) * f, y0 + (y1 - y0) * f];
   };
-  for (let i = 0; i < N; i++) for (const s of [-1, 1]) b.quad(at(i, 0), at(i + 1, 0), at(i + 1, s), at(i, s), 1, LEAF);
+  return { long, at: (q, w, off) => {
+    const [r, y] = [-0.08, -0.04, 0, 0.04, 0.08].reduce<Flat>((sum, d) => { const s = spot(q + d); return [sum[0] + s[0] / 5, sum[1] + s[1] / 5]; }, [0, 0]), a = spot(q - 0.1), b = spot(q + 0.1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nr = (b[1] - a[1]) / l, ny = (a[0] - b[0]) / l, c = Math.cos(w), s = Math.sin(w), R = r + off * nr;
+    return { p: add(mid, [R * c, y + off * ny, R * s]), out: [nr * c, ny, nr * s], r, y };
+  } };
 }
-/** Lays the vine on the chalice. `grip`: heights where her hands close round the stem, with no leaf between her fingers. */
-export function vine(b: Build, mid: V3, prof: readonly Flat[], { end, under, grip }: { end: number; under: number; grip: readonly (readonly [number, number])[] }): void {
-  const line = winding(mid, prof, end, under), last = line.length - 1;
-  b.pole(line.map((n) => n.p), (t) => THICK * (1 - 0.35 * t), 1, VINE, 8);
-  let gone = 0.2, side = 1;
-  for (let i = 1; i < last - 2; i++) {
-    const { p, out, flat, y } = line[i]!, was = line[i - 1]!.p, along = norm([p[0] - was[0], p[1] - was[1], p[2] - was[2]]), across = norm(cross(along, out));
-    gone += Math.hypot(p[0] - was[0], p[1] - was[1], p[2] - was[2]);
-    if (gone < (flat ? STEP * 0.8 : STEP) || grip.some(([from, to]) => y > from && y < to)) continue;
-    gone = 0; side = -side;
-    if (!flat) { leaf(b, p, norm(add(add(mul(out, 0.9), [0, 0.28, 0]), mul(along, 0.35))), [0, 1, 0], 0.4, 0.15); continue; }
-    leaf(b, p, norm(add(add(mul(across, side), mul(along, 0.5)), mul(out, 0.25))), out, 0.42, 0.15);
-    // the tendril opposite the leaf bends down into a loop and comes back to the vine
-    b.pole(Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * Math.PI; return add(p, add(add(mul(along, -0.15 * Math.cos(a)), mul(out, 0.24 * Math.sin(a))), mul(across, -0.1 * side * Math.sin(a)))); }), () => 0.03, 1, LOOP, 6);
+/** Lays the ribs and their leaves on the outline `prof` (how thick, how high) turned round `mid`; the first rib ends at the angle `end`. `steps`: how far along the outline, in metres from its end, leaves grow, and how long they are. */
+export function growth(b: Build, mid: V3, prof: readonly Flat[], { end, under, steps }: { end: number; under: number; steps: readonly (readonly [number, number])[] }): void {
+  const { long, at } = skin(mid, prof), N = 170, turns = [0];
+  for (let i = 1; i <= N; i++) { const { r, y } = at(((i - 0.5) / N) * long, 0, 0); turns.push(turns[i - 1]! + ((long / N) * (y > under ? OPENS : WINDS)) / Math.max(0.3, r)); }
+  const turn = (q: number): number => { const k = Math.max(0, Math.min(N - 0.001, (q / long) * N)), i = Math.floor(k); return turns[i]! + (turns[i + 1]! - turns[i]!) * (k - i) - turns[N]!; };
+  for (let k = 0; k < RIBS; k++) {
+    const w = (q: number): number => end + (k * 2 * Math.PI) / RIBS + turn(q);
+    b.pole(Array.from({ length: N + 1 }, (_, i) => {
+      const q = (i / N) * long, flat = at(q, 0, 0).y > under, near = Math.min(...steps.map(([s]) => Math.abs(long - s - q)));
+      return at(q, w(q), flat ? 0.02 + 0.075 * Math.min(1, near / 0.3) * Math.min(1, (long - q) / 0.4) : 0.01).p;
+    }), (t) => (at(t * long, 0, 0).y > under ? THICK : SLIM) * Math.min(1, 0.2 + 9 * t, 0.15 + 7 * (1 - t)), 1, RIB, 8);
+    // a leaf turns away from its rib, under the pan by turns inward and outward
+    for (const [n, [from, size]] of steps.entries()) { const q = long - from, flat = at(q, 0, 0).y > under; leaf(b, at, [q, w(q)], Math.atan(flat ? OPENS : WINDS) + (flat && n % 2 ? 0.7 : -0.75), size); }
   }
-  // at the edge it curls up and hooks over
-  const { p } = line[last]!, inward = norm([mid[0] - p[0], 0, mid[2] - p[2]]);
-  b.pole(([[0, 0], [-0.16, 0.06], [-0.3, 0.2], [-0.34, 0.4], [-0.24, 0.56], [-0.06, 0.58], [0.06, 0.46]] as const).map(([o, up]) => add(p, [o * inward[0], up, o * inward[2]])), (t) => THICK * (0.66 - 0.2 * t), 1, VINE, 8);
+}
+/** One leaf that grows out of a rib, `q0` along the outline and at the angle `w0`, and lies on the iron: `aim` is the way it points, from straight up the outline (0) to round the chalice (a quarter turn). It is broad near its stalk, its edge notched, its tip lifted. */
+function leaf(b: Build, at: (q: number, w: number, off: number) => Place, [q0, w0]: readonly [number, number], aim: number, size: number): void {
+  const N = 9, up = Math.cos(aim), round = Math.sin(aim), r = Math.max(0.2, at(q0 + 0.4 * size * up, 0, 0).r), corners = (i: number, s: number) => {
+    const t = i / N, wide = s * 0.27 * size * Math.sin(Math.PI * t ** 0.7) ** 0.8 * (i % 3 === 2 ? 0.8 : 1), along = size * t, a = w0 + (along * round + wide * up) / r, { p, out } = at(q0 + along * up - wide * round, a, 0.05 + 0.12 * size * t ** 3 - 0.03 * Math.abs(s)), tilt: V3 = [-Math.sin(a), 0, Math.cos(a)];
+    return corner(p, t, s, norm(add(out, mul(tilt, 0.6 * s))));
+  };
+  for (let i = 0; i < N; i++) for (const s of [-1, 1]) b.quad(corners(i, 0), corners(i + 1, 0), corners(i + 1, s), corners(i, s), 1, LEAF);
 }

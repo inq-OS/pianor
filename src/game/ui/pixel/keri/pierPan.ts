@@ -4,7 +4,7 @@ import { Build, dot, norm, Stage, type V3 } from '../paint/stage.ts';
 import { set, type Block } from './carving.ts';
 import { BOWL, bowlAt } from './pierBelowHer.ts';
 import { fromHer, type Look } from './pierSculpt.ts';
-import { LEAF, vine } from './pierVine.ts';
+import { growth, LEAF } from './pierVine.ts';
 import { lathe, type Flat } from './plazaBuild.ts';
 
 /** The pan from below: hammered iron in plates round a boss, two rings of rivets, rust that ran down to its lowest place. */
@@ -27,8 +27,8 @@ export function pan(b: Block, look: Look): void {
   }
 }
 
-/** The pan on a stem, as a chalice: where it stands, the outline of foot and stem from below (how thick, how high), the lines cut round it, where it swells into a fluted vase, the pan: how high its lowest place and its edge are, how wide it is; and between which heights her hands hold it. */
-export interface Chalice { at: V3; stem: readonly Flat[]; cuts: readonly number[]; vase: readonly [number, number]; bowl: number; rim: number; wide: number; grip: readonly (readonly [number, number])[] }
+/** The pan on a stem, as a chalice: where it stands, the outline of foot and stem from below (how thick, how high), the lines cut round it, the pan: how high its lowest place and its edge are, how wide it is; and where its ribs grow leaves (`pierVine.ts`). */
+export interface Chalice { at: V3; stem: readonly Flat[]; cuts: readonly number[]; bowl: number; rim: number; wide: number; steps: readonly (readonly [number, number])[] }
 /** The chalice's outline from the middle of its foot up to its edge. */
 export function outlined({ stem, bowl, rim, wide }: Chalice): Flat[] {
   const prof: Flat[] = [[0, stem[0]![1]], stem[0]!], neck = stem.at(-1)![0];
@@ -39,47 +39,49 @@ export function outlined({ stem, bowl, rim, wide }: Chalice): Flat[] {
 /** The chalice from below: the pan's own hammered iron, the stem and the foot turned and worn smooth by the hands. */
 export function chalice(b: Block, look: Look, cup: Chalice): number {
   const { w: W, h: H } = look, build = new Build(), stage = new Stage(W, H, look.view), part = ++b.parts, mid = fromHer([cup.at[0], 0, cup.at[2]]), [rx, , rz] = stage.view.right, sun = norm([-0.8 * rx, -0.1, -0.8 * rz]);
-  const outline = outlined(cup), green = ++b.parts, leaves = ++b.parts;
+  const outline = outlined(cup), raised: number[] = [];
   lathe(build, mid, outline, () => 1, 0, 96);
-  vine(build, mid, outline.slice(2, outline.findIndex(([r]) => r > cup.wide - 0.05)), { end: Math.atan2(-rz, -rx), under: cup.bowl, grip: cup.grip });
+  growth(build, mid, outline.slice(2, outline.findIndex(([r]) => r > cup.wide - 0.05)), { end: Math.atan2(-rz, -rx), under: cup.bowl, steps: cup.steps });
   stage.lay(build.tris, () => false);
   for (let i = 0; i < stage.made.length; i++) {
     if (!stage.made[i]) continue;
     const x = i % W, y = Math.floor(i / W), dx = stage.at[i * 3]! - mid[0], up = stage.at[i * 3 + 1]!, dz = stage.at[i * 3 + 2]! - mid[2], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx) / (2 * Math.PI) + 0.5, l = dot([stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun);
     if (stage.part[i]) {
-      // bronze gone green: paler where it stands to the light, a dark rib down each leaf
-      const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], leaf = stage.part[i] === LEAF, away = leaf && dot(n, stage.view.ahead) > 0 ? -1 : 1, lit = 0.5 + 0.5 * away * dot(n, sun) + 0.1 * (noise2(x / 2, y / 2, 323) - 0.5);
-      set(b, x, y, leaf ? leaves : green, leaf && Math.abs(stage.uv[i * 2 + 1]!) < 0.12 ? 0.2 : lit > 0.8 ? 0.95 : lit > 0.6 ? 0.8 : lit > 0.4 ? 0.62 : lit > 0.22 ? 0.42 : 0.24, 3);
+      // the growth is the same iron, worn a little paler where hands and rain reach it; a dark rib down each leaf
+      const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], leaf = stage.part[i] === LEAF, v = Math.abs(stage.uv[i * 2 + 1]!), lit = (leaf ? 0.5 : 0.42) + (leaf ? 0.4 : 0.62) * dot(n, sun) + 0.1 * (noise2(x / 3, y / 3, 323) - 0.5);
+      set(b, x, y, part, leaf && v < 0.13 ? 0.1 : leaf && v > 0.84 && lit > 0.3 ? 0.8 : lit > 0.8 ? 0.84 : lit > 0.6 ? 0.68 : lit > 0.4 ? 0.52 : lit > 0.2 ? 0.36 : 0.22, 1);
+      raised.push(i);
       continue;
     }
     if (up < cup.bowl) { set(b, x, y, part, turned(cup, r, up, l, a), 1); continue; }
     if (r > cup.wide - 0.11) { set(b, x, y, part, clamp01(0.46 + 0.42 * l + 0.22 * (fbm(a * 46, r * 9, 2, 311) - 0.5)), 1); continue; }
-    const { t, rust } = iron((r * 2.93) / (cup.wide - 0.11), a, l, dx * 1.2, dz * 1.2);
+    const { t, rust } = iron((r * 2.93) / (cup.wide - 0.11), a, l, dx * 1.2, dz * 1.2, true);
     set(b, x, y, part, t, 1);
     if (rust && noise2(x / 1.6, y / 2.4, 315) > 0.36) b.iron[(y - b.y0) * b.w + x - b.x0] = 2;
   }
+  // what stands up from the iron throws a narrow shade on it, away from the light
+  const up = new Set(raised);
+  for (const i of raised) for (const d of [1, W + 1]) if (stage.made[i + d] && !up.has(i + d)) { b.tone[i + d] = Math.min(b.tone[i + d]!, 0.1); b.iron[i + d] = 1; }
   return part;
 }
-/** The iron of foot and stem in a few flat tones round the bar, the cut lines, the vase's flutes, and the dark right under the pan. */
-function turned({ stem, cuts, vase, bowl }: Chalice, r: number, up: number, l: number, a: number): number {
+/** The iron of foot and stem in a few flat tones round the bar, the cut lines, and the dark right under the pan. */
+function turned({ stem, cuts, bowl }: Chalice, r: number, up: number, l: number, a: number): number {
   const [wide, low] = stem[0]!;
   if (up < low + 0.02) return r > wide * 0.84 ? 0.34 : Math.abs(r - wide * 0.74) < 0.025 ? 0.06 : 0.2 + 0.1 * (fbm(a * 20, r * 5, 2, 321) - 0.5);
   if (cuts.some((y) => Math.abs(up - y) < 0.022)) return 0.05;
-  const lobe = up > vase[0] && up < vase[1] ? (((a * 16) % 1) + 1) % 1 : 0.4;
-  if (lobe < 0.12) return 0.1;
-  const t = 0.4 + 0.52 * l + 0.24 * (0.4 - lobe) + 0.14 * (fbm(a * 9, up * 3, 2, 322) - 0.5) - 0.28 * clamp01((up - bowl + 0.4) / 0.4);
+  const t = 0.4 + 0.52 * l + 0.14 * (fbm(a * 9, up * 3, 2, 322) - 0.5) - 0.28 * clamp01((up - bowl + 0.4) / 0.4);
   return t > 0.72 ? 0.86 : t > 0.54 ? 0.62 : t > 0.36 ? 0.46 : t > 0.16 ? 0.3 : 0.16;
 }
-/** The pan's iron at a place on its underside: `r` from its middle, `a` the part of a turn, `l` how it takes the light. */
-function iron(r: number, a: number, l: number, dx: number, dz: number): { t: number; rust: boolean } {
-  const PLATES = 14, row = r < 0.42 ? 0 : r < 1.62 ? 1 : 2, many = row === 1 ? PLATES / 2 : PLATES, turn = a * many + (row === 1 ? 0.3 : 0), plate = Math.floor(turn), f = turn - plate, arc = Math.min(f, 1 - f) * ((2 * Math.PI * r) / many);
-  const dent = 0.62 * (fbm(a * 34 + 0.7 * r, r * 2.3, 2, 312) - 0.5) + 0.5 * (fbm(dx * 6, dz * 6, 2, 319) - 0.5), ring = Math.min(Math.abs(r - 1.62), Math.abs(r - 0.42));
+/** The pan's iron at a place on its underside: `r` from its middle, `a` the part of a turn, `l` how it takes the light; `whole`: cast in one piece, with no plates, so no seams. */
+function iron(r: number, a: number, l: number, dx: number, dz: number, whole = false): { t: number; rust: boolean } {
+  const PLATES = 14, row = r < 0.42 ? 0 : r < 1.62 ? 1 : 2, many = row === 1 ? PLATES / 2 : PLATES, turn = a * many + (row === 1 ? 0.3 : 0), plate = Math.floor(turn), f = turn - plate, arc = whole ? 9 : Math.min(f, 1 - f) * ((2 * Math.PI * r) / many);
+  const dent = 0.62 * (fbm(a * 34 + 0.7 * r, r * 2.3, 2, 312) - 0.5) + 0.5 * (fbm(dx * 6, dz * 6, 2, 319) - 0.5), ring = whole ? 9 : Math.min(Math.abs(r - 1.62), Math.abs(r - 0.42));
   let t = 0.36 + 0.34 * l + 0.2 * (hash2(plate, row, 313) - 0.5) + 0.42 * dent;
   t = [0.62, 0.48, 0.34, 0.2].reduce((flat, from, k) => (t > from && flat === 0.16 ? [0.7, 0.54, 0.4, 0.27][k]! : flat), 0.16);
   if (row && arc < 0.022) t = 0.04; else if (row && arc < 0.05) t += 0.12;
-  if (ring < 0.03) t = 0.04; else if (r > 1.62 && r < 1.7) t += 0.14;
+  if (ring < 0.03) t = 0.04; else if (!whole && r > 1.62 && r < 1.7) t += 0.14;
   // rivets on both sides of the rings and round the rim
-  for (const [at, count] of [[1.78, 28], [2.76, 42], [0.56, 9]] as const) {
+  for (const [at, count] of whole ? ([[2.76, 42]] as const) : ([[1.78, 28], [2.76, 42], [0.56, 9]] as const)) {
     const q = a * count, k = Math.round(q), u = ((q - k) * 2 * Math.PI * r) / count, v = r - at, d = Math.hypot(u, v);
     // one here and there is lost, its hole black
     if (hash2(k, count, 320) > 0.88) { if (d < 0.05) t = 0.02; continue; }
@@ -89,5 +91,5 @@ function iron(r: number, a: number, l: number, dx: number, dz: number): { t: num
   // rust weeps from the rivets down toward the middle and dries out, and sits along the seams where the rain stands
   const weeps = ([at, count, reach]: readonly [number, number, number]): boolean => { const q = a * count, k = Math.round(q), wide = Math.abs(((q - k) * 2 * Math.PI * r) / count), long = reach * (0.3 + 0.7 * hash2(k, count, 314)); return r < at && r > at - long && hash2(k, count, 316) > 0.45 && wide < 0.07 * (1 - (at - r) / long) + 0.015; };
   const seam = Math.min(row ? arc : 9, ring) < 0.05 + 0.13 * noise2(dx * 4, dz * 4, 317) && noise2(dx * 1.7, dz * 1.7, 318) > 0.6;
-  return { t: clamp01(t), rust: seam || weeps([1.76, 28, 0.9]) || weeps([2.7, 42, 0.8]) };
+  return { t: clamp01(t), rust: seam || (!whole && weeps([1.76, 28, 0.9])) || weeps([2.7, 42, 0.8]) };
 }

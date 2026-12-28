@@ -114,7 +114,7 @@ function handShade(b: Block, hands: readonly number[], iron: number): void {
 
 /** Her fire pan stands on a turned stem, as a chalice: she holds it out before her with both hands, one over the other on the stem's two slim places, the pan well above her head. */
 export const CUP: Chalice = {
-  at: her(0.35, 0, 4.2), bowl: 13.8, rim: 14.75, wide: 2.3, vase: [13.12, 13.7], cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74], grip: [[11, 11.8], [12.05, 12.92]],
+  at: her(0.35, 0, 4.2), bowl: 13.8, rim: 14.75, wide: 2.3, cuts: [10.42, 10.8, 11.01, 11.79, 12.11, 12.87, 13.06, 13.74], steps: [[0.66, 0.68], [1.16, 0.62], [2.74, 0.7]],
   stem: [[0.95, 10.2], [1, 10.28], [0.9, 10.4], [0.5, 10.6], [0.34, 10.8], [0.42, 10.9], [0.27, 11.02], [0.27, 11.75], [0.44, 11.9], [0.44, 12], [0.27, 12.14], [0.27, 12.85], [0.42, 12.95], [0.3, 13.06], [0.62, 13.36], [0.66, 13.55], [0.45, 13.8]],
 };
 
