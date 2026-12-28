@@ -2,7 +2,7 @@
   "id": "beyer-op101-46",
   "title": "Beyer, Op. 101 No. 46",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -30,10 +30,10 @@
       ]
     },
     {
-      "name": "Bars 13-16",
+      "name": "Bars 13-17",
       "bars": [
         13,
-        16
+        17
       ]
     }
   ],
@@ -41,9 +41,10 @@
     "exercise"
   ],
   "tags": [
-    "beyer-op101"
+    "beyer-op101",
+    "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 46, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and checked against it bar by bar. Tempo word Comodo, taken as Moderato (88). Second ending kept (bar 16), first ending left out",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 46, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and compared with it bar by bar twice, by eye and by machine",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
@@ -51,8 +52,8 @@
       "book": "beyer-op101",
       "number": 46,
       "part": 1,
-      "tempoWord": "Moderato",
-      "repeats": "9-15"
+      "repeats": "9-16|17",
+      "tempoWord": "Comodo"
     }
   }
 }

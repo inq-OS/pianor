@@ -42,6 +42,9 @@ export interface PieceRunOptions {
   endsAt?: (judged: readonly JudgeEvent[]) => boolean;
 }
 
+/** A clock that stands after a fermata for this long (ms) finds the player playing on: the note they let slip is played after all. */
+const PLAY_ON_MS = 5000;
+
 /**
  * One headless run of a piece by a player of `grade` (ft_1_57): the same moves the auto-player makes at the keyboard, fed
  * straight to the judge on a song clock that jumps from key to key. Pure and seeded: the engine of the model's own
@@ -64,6 +67,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   let order = 0;
   let now = 0;
   let planned: number | null = null;
+  let playOnAt = Infinity;
   let lastKeys: readonly number[] = [];
   let strays = 0;
   let strayAt: number | null = null;
@@ -73,15 +77,16 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   const down = new Set<number>();
   const msOf = (tick: number) => (heardMs(chart, tick) * 100) / (options.tempoPercent ?? 100);
 
-  const announce = () => {
+  const announce = (again = false) => {
     const state = mode.getState();
-    if (state.done || state.awaiting.length === 0 || state.stepIndex === planned) return;
+    if (state.done || state.awaiting.length === 0 || (state.stepIndex === planned && !again)) return;
     planned = state.stepIndex;
     // a new step: the presses not made yet go; the keys down keep their own time to go up
     queue = queue.filter((q) => q.kind === 'off' && down.has(q.midi));
     const tick = steps[state.stepIndex]!.tick;
     const before = state.stepIndex === 0 ? null : steps[state.stepIndex - 1]!.tick;
     const dueAtMs = transport?.timeOfTick(tick) ?? undefined;
+    playOnAt = Math.max(now, dueAtMs ?? now) + PLAY_ON_MS;
     const gapMs = before === null ? undefined : msOf(tick) - msOf(before);
     const after = steps[state.stepIndex + 1]?.tick;
     const nextGapMs = after === undefined ? undefined : msOf(after) - msOf(tick);
@@ -126,7 +131,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
       }
       now += 100;
       events.push(...(mode.advance?.(now) ?? []));
-      announce();
+      announce(now > playOnAt);
       continue;
     }
     now = Math.max(now, next.atMs);
