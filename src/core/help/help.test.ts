@@ -1,6 +1,9 @@
 // Covers ft_1_97.AC2 (every topic has its words, in both languages and short enough) and the finding of buttons for AC3.
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../text/language';
+import { NOTE_PALETTES } from '../layout/noteColours';
+import { colourWords } from '../text/colourWords';
+import { t } from '../text/strings';
 import { helpText } from '../text/help';
 import { helpTextEt } from '../text/help.et';
 import { HELP_ROWS, helpPartKey, helpPartKeys, helpParts, helpRowKey, helpTitleKey, isLabelOf } from './help';
@@ -20,9 +23,14 @@ describe('the words of the help', () => {
 
   it('ft_1_97.AC2 every topic has a title, its three rows and a line for each thing it points at, in both languages', () => {
     for (const [key, limit] of asked) for (const words of [helpText, helpTextEt]) {
-      const line = (words as Record<string, string>)[key];
-      expect(line?.length, key).toBeGreaterThan(0);
-      expect(line!.length, `${key}: ${line}`).toBeLessThanOrEqual(limit);
+      setLanguage(words === helpText ? 'en' : 'et');
+      expect((words as Record<string, string>)[key]?.length, key).toBeGreaterThan(0);
+      // as it is read, with the colours' names in the palette with the longest ones
+      for (const palette of NOTE_PALETTES) {
+        const line = t(key, colourWords(palette));
+        expect(line, key).not.toMatch(/\{\w+\}/);
+        expect(line.length, `${key}: ${line}`).toBeLessThanOrEqual(limit);
+      }
     }
   });
 

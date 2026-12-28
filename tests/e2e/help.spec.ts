@@ -1,10 +1,19 @@
 // Covers ft_1_97.AC1, AC3 to AC8: the help of a screen by F1, the "?" and the piano, what it tells of each thing, and the intro again from the room.
 import { type Page } from '@playwright/test';
 import { helpText } from '../../src/core/text/help';
+import { colourWords } from '../../src/core/text/colourWords';
+import { setLanguage } from '../../src/core/text/language';
+import { t } from '../../src/core/text/strings';
 import { expect, test } from './fixtures';
 import { knoll, openExchange } from './exchanges';
 import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, openPiece, playWithVirtualPiano, sceneButton, sceneTexts, useOneLine, waitForScene } from './helpers';
 import { call, choose, shot } from './pianoKeys';
+
+/** A text of the help with the names of the standard palette's colours, as the English game writes it. */
+const inWords = (key: 'help.colours' | 'help.coloursInTime') => {
+  setLanguage('en');
+  return t(key, colourWords('standard'));
+};
 
 interface Showing { topic: string; view: string; parts: string[]; says: string[] }
 const showing = (page: Page) => page.evaluate(() => (window.__game.scene.getScenes(true).find((s) => s.scene.key === 'help') as unknown as { showing: Showing | null } | undefined)?.showing ?? null);
@@ -143,7 +152,7 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await page.keyboard.press('F1');
     await expect.poll(() => topic(page)).toBe('practiceWait');
     // the staff's note tells the colours of notes that are waited for (d384)
-    expect(await staffSays(page)).toBe(`${helpText['help.practiceWait.at.staff']} ${helpText['help.colours']}`);
+    expect(await staffSays(page)).toBe(`${helpText['help.practiceWait.at.staff']} ${inWords('help.colours')}`);
     await playWithVirtualPiano(page, [64, 65]);
     await letGameRun(page, 3);
     expect(await played(page)).toBe(2);
@@ -176,7 +185,7 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await expect.poll(asked, { timeout: 40_000 }).toBe(true);
     const ear = await helpOf(page);
     expect(ear.parts).toContain('gap');
-    expect(ear.says[ear.parts.indexOf('staff')]).toContain(helpText['help.colours']);
+    expect(ear.says[ear.parts.indexOf('staff')]).toContain(inWords('help.colours'));
     await open('lessonBook');
     await waitForScene(page, 'lessonBook');
     await page.keyboard.press('F1');
@@ -199,7 +208,7 @@ test.describe('the help on every screen (ft_1_97)', () => {
     await expect.poll(() => topic(page)).toBe('learnPerformance');
     expect((await showing(page))!.parts).toEqual(expect.arrayContaining(['count', 'plays', 'rings']));
     // and here of notes on a clock
-    expect(await staffSays(page)).toBe(`${helpText['help.learnPerformance.at.staff']} ${helpText['help.coloursInTime']}`);
+    expect(await staffSays(page)).toBe(`${helpText['help.learnPerformance.at.staff']} ${inWords('help.coloursInTime')}`);
     const told: Record<string, string> = {};
     for (const part of ['count', 'plays', 'rings']) {
       await pressLight(page, part);

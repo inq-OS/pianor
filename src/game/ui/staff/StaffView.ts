@@ -13,7 +13,8 @@ import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layou
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
-import { mixColour, RETRIED_GREEN, RIGHT_GREEN, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
+import { noteColours } from '../../../core/layout/noteColours';
+import { mixColour, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
 import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
@@ -48,7 +49,7 @@ import { drawArticulation, drawHairpin } from './markDraw';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
-import { C, PALETTE } from '../pixel/palette';
+import { C, hexCss, PALETTE } from '../pixel/palette';
 import { PixelImage } from '../pixel/PixelObjects';
 import { SharpImage } from '../sharp/SharpImage';
 import { againShape, countStartShape } from '../sharp/againShapes';
@@ -119,10 +120,11 @@ export const DEFAULT_THEME: StaffTheme = {
   // the flat colour of the parchment the staff lies on (d119): what is drawn in the sheet's own colour, a half note's inside
   paper: PARCHMENT_PAPER,
   ink: STAFF_INK,
-  correct: RIGHT_GREEN,
+  // the notes' colours in the player's palette, read as they are drawn (`noteColours`)
+  get correct() { return noteColours().right; },
   // right in the end, not at the first try; orange is for a note off the beat alone (d384)
-  retried: RETRIED_GREEN,
-  wrong: SCORE_COLOURS.missed,
+  get retried() { return noteColours().retried; },
+  get wrong() { return noteColours().wrong; },
   cursor: 0x2b6cff,
   // Halfway between the old highlight (0xdbe7ff) and the paper, so the box is softer.
   cursorFill: 0xeceff1,
@@ -148,7 +150,12 @@ export interface PartMarks {
  * The touch marks' colours (ft_1_60): the band asked a light green that stands off the parchment, the hold green when right, orange when let go too early and
  * blue when held too long (orange and blue stay apart for colour-blind eyes). AX-3 provisional.
  */
-export const TOUCH_COLOURS = { band: 0x9ccfae, right: RIGHT_GREEN, short: SCORE_COLOURS.mistimedWorst, long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK } as const;
+export const TOUCH_COLOURS = {
+  get band() { return noteColours().band; },
+  get right() { return noteColours().right; },
+  get short() { return noteColours().mistimedWorst; },
+  long: 0x2b6cff, unjudged: 0x9a9a9a, filling: STAFF_INK, target: STAFF_INK,
+} as const;
 
 /** AX-3 provisional: a marker's red from a pale pink at the threshold (shade near 0) to a full red (1). */
 const MARKER_LIGHT = [0xf2, 0xa8, 0xa8] as const;
@@ -233,7 +240,6 @@ const FADED_SHARE = 0.7;
 const TINTED_LINE = 1.6;
 /** The played key's name and its octave mark are as strong as its head, so they read on the paper (d312). */
 const PLAYED_NAME_ALPHA = 0.85;
-const PLAYED_INK = '#d7263d';
 const PLAYED_NAME_GAP = 1.7;
 /** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
 export const SCROLL_NUMBERS_MS = 5000;
@@ -1395,7 +1401,7 @@ export class StaffView {
       g.lineStyle(Math.max(1.5, 0.28 * S), markerColour(m.shade), 1);
       g.strokeCircle(m.x, m.y, MARKER_RING.radius * S);
     }
-    g.fillStyle(SCORE_COLOURS.missed, 1);
+    g.fillStyle(this.theme.wrong, 1);
     for (const u of this.uneven) {
       if (!this.onPage(u.system)) continue;
       // a bracket under the bar, its ends turned up toward the staff
@@ -1404,7 +1410,7 @@ export class StaffView {
       g.fillRect(u.x + u.width - u.height, u.y - u.rise, u.height, u.rise + u.height);
     }
     // a wrong key in the bar (d312): a cross under the bracket's middle. AX-3 provisional.
-    g.lineStyle(Math.max(1.5, 0.3 * this.layout.staffSpace), SCORE_COLOURS.missed, 1);
+    g.lineStyle(Math.max(1.5, 0.3 * this.layout.staffSpace), this.theme.wrong, 1);
     for (const u of this.wrongKey) {
       if (!this.onPage(u.system)) continue;
       const half = 0.4 * this.layout.staffSpace;
@@ -2571,7 +2577,7 @@ export class StaffView {
     // a young player's wrong key shows its colour: no name under it
     if (mark && this.onPage(mark.system) && !this.colourLook) {
       const S = this.layout.staffSpace;
-      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.1)}px`, color: PLAYED_INK };
+      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.1)}px`, color: hexCss(this.theme.wrong) };
       this.playedName = this.own(this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.nameUnder + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA));
       // an octave off names its reason as a mark (d312): an 8 right of the played head, which stands an octave from the awaited one
       if (octave) this.playedOctave = this.own(this.scene.add.text(this.origin.x + mark.x + mark.rx + 0.5 * S, this.origin.y + mark.y, MARK.octave, style).setOrigin(0, 0.5).setAlpha(PLAYED_NAME_ALPHA));
