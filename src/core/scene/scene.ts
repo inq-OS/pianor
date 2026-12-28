@@ -24,7 +24,7 @@ export interface SceneData {
   readonly musicTie?: StringKey;
 }
 /** @public */
-export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId; /** The game it opens while a character is there (ft_1_87). */ readonly game?: 'ember' }
+export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId; /** The game it opens while a character is there (ft_1_87). */ readonly game?: 'ember'; /** Where one must stand to see it, in a place one walks round (ft_1_19.AC17); absent, it is always seen. */ readonly stand?: string }
 /** @public */
 export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number; /** who is here sits: on a log, or on a ledge with the legs over it, seen from the side */ readonly seat?: Seat; /** who is here is seen through the picture: all that stands before its sky covers them */ readonly beyond?: true }
 /** The ground of a scene as its picture shows it: the lines one walks on, how large one is at a height of the picture, and where the ways out leave it. */
@@ -45,6 +45,8 @@ export interface Exit {
   readonly name: StringKey;
   /** Which way its arrow points (ft_1_24.AC9): the way the path leaves the picture. */
   readonly arrow: ExitWay;
+  /** As a hotspot's `stand`. */
+  readonly stand?: string;
 }
 
 /** What a person on a place may sit on; the place's point is then the seat, a log's the ground before it. */
@@ -62,6 +64,7 @@ const hotspotSchema = z.strictObject({
   look: stringKeySchema,
   place: z.exactOptional(idSchema),
   game: z.exactOptional(z.literal('ember')),
+  stand: z.exactOptional(idSchema),
 });
 
 const standingPlaceSchema = z.strictObject({
@@ -82,7 +85,7 @@ const groundSchema = z.strictObject({
 });
 
 /** `to` is a scene id or one of the two places every scene can lead to; both are kebab ids. */
-const exitSchema = z.strictObject({ id: idSchema, area: rectSchema, to: idSchema, name: stringKeySchema, arrow: z.enum(EXIT_WAYS) });
+const exitSchema = z.strictObject({ id: idSchema, area: rectSchema, to: idSchema, name: stringKeySchema, arrow: z.enum(EXIT_WAYS), stand: z.exactOptional(idSchema) });
 
 export const sceneDataSchema: z.ZodType<SceneData> = z.strictObject({
   schemaVersion: z.literal(1),

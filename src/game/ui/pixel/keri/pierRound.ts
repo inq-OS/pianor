@@ -1,3 +1,4 @@
+import { PIER_FINE, PIER_FOOT, PIER_PLATFORM_HORIZON, PIER_WALK } from '../../../../core/layout/pier.ts';
 import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
@@ -26,10 +27,12 @@ import { DEG } from './plazaBuild.ts';
  * painted on stone and water is told in metres too, so that it stays where it is from one picture to the next.
  */
 
-/** The walk, in degrees: from which turn round her, which is her front, at which one the circle ends, and how far on from there the view swings to the right, away from her and out over the harbour; how far off and how high the viewer's eyes are, and the pixels a metre takes a metre off. */
-export const WALK = { from: -106, round: 104, to: 166, front: -40, far: 11.5, high: 2.7, k: 538 } as const;
+/** How far off her and how high the viewer's eyes are, and the pixels a metre takes a metre off. Which turns there are is in `PIER_WALK` (`src/core/layout/pier.ts`). */
+const WALK = { round: PIER_WALK.round, far: 11.5, high: 2.7, k: 538 } as const;
 /** The screen, and the row of the horizon on it; the look up goes on over it for `START` rows. */
-export const SCREEN = { w: 640, h: 360, horizon: 85 } as const, START = 770 - SCREEN.horizon;
+export const SCREEN = { ...PIER_FINE, horizon: PIER_PLATFORM_HORIZON - PIER_FOOT } as const;
+/** How far down the look up the walk's pictures start, counted from under the open sky over it. */
+const START = 770 - SCREEN.horizon;
 type Put = (x: number, y: number, colour: number) => void;
 
 /** What every picture of the walk is made of, built once. */
@@ -162,7 +165,7 @@ export function layLoose(put: Put, stage: Stage, horizon: number, visitor = fals
   moored(put, stage, horizon, visitor);
 }
 
-/** One picture of the walk, a screen large: `at` in degrees, from `WALK.from` to `WALK.to`; `visitor`: whether a boat lies at the berth. */
+/** One picture of the walk, a screen large: `at` in degrees, from `PIER_WALK.from` to `PIER_WALK.to`; `visitor`: whether a boat lies at the berth. */
 export function paintPierRound(at: number, visitor = false): Bitmap {
   const { w, h, horizon } = SCREEN, pic = new Uint8Array(w * h), put: Put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) pic[Math.floor(y) * w + Math.floor(x)] = c; };
   roundSky(pic, wayOf(stopAt(at)));

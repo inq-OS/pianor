@@ -43,6 +43,9 @@ const PLACE_OF: ReadonlyMap<string, AmbientPlace> = new Map([
   ['docks-hut-inside', 'hut'],
   ['lighthouse-foot', 'tower'],
   ['lighthouse-back', 'tower'],
+  ['pier', 'shore'],
+  ['pier-platform', 'shore'],
+  ['pier-down', 'shore'],
   ['crossroads', 'village'],
   ['plaza', 'village'],
 ]);

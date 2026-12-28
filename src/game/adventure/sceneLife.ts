@@ -6,6 +6,10 @@ import { LIGHTHOUSE_FOOT_DEPTH, LIGHTHOUSE_FOOT_HORIZON, LIGHTHOUSE_GULLS, LIGHT
 import { KNOLL_MOON, KNOLL_WAY, knollPlan, knollView } from '../../core/layout/knoll';
 import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan, plazaView } from '../../core/layout/plaza';
 import { UNDER_WATER_FINE, underWaterView } from '../../core/layout/underWater';
+import {
+  PIER_FINE, PIER_FOOT, PIER_FRONT, PIER_GULLS, PIER_HIGH_GULLS, PIER_HORIZON, PIER_PLATFORM_HORIZON, PIER_PLATFORM_WAY, PIER_ROCK, PIER_STANDS, PIER_TOP, PIER_WAY, pierSceneView,
+} from '../../core/layout/pier';
+import type { StringKey } from '../../core/text/strings';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
@@ -14,6 +18,10 @@ import type { Lamp } from '../ui/pixel/keri/fireLight';
 import { PAN } from '../ui/pixel/keri/hutFairy';
 import { hutFireBox, hutFireBurns, hutGlow, layHutFire } from '../ui/pixel/keri/hutFire';
 import { BLAZE_BOX, blazeGlow, layBlaze } from '../ui/pixel/keri/knollFeast';
+import { breath, BREATH } from '../ui/pixel/keri/pierBreath';
+import { layFireOver, layPierFire, pierFireBurns, pierGlow } from '../ui/pixel/keri/pierFire';
+import { F as PIER_INKS } from '../ui/pixel/keri/pierInks';
+import { laySwell, swellOf } from '../ui/pixel/keri/pierSwell';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import type { LoadedPictures, Overlay } from '../ui/pixel/pack';
 import type { LiveWater } from '../ui/pixel/paint/live';
@@ -100,6 +108,23 @@ export interface SceneTower {
   readonly arrow: Rect;
 }
 
+/**
+ * A place one walks round (the platform at the stone woman's foot, ft_1_19.AC17): stands in a row, and between each two of them the
+ * pictures of the way, which the game shows one after the other. The visit starts at the first stand. At `front` one sees the scene's
+ * own picture, from which one may look up (`tower`); at the others the picture of the way there. A hotspot or exit of the scene file with a
+ * `stand` is there only at that one.
+ */
+export interface SceneRound {
+  readonly stands: readonly string[];
+  readonly front: number;
+  /** The legs by the stand each sets out from: the pictures to the next stand, both with it. */
+  readonly legs: LoadedPictures<string, readonly Bitmap[]>;
+  /** The horizon's row on the way, where the scene's own picture is taller. */
+  readonly horizon: number;
+  /** What a press on the way on or back is called. */
+  readonly name: StringKey;
+}
+
 /** Whether the fireflies fly: not by day, and never in the rain. */
 const firefliesOut = ({ phase, weather }: Pick<SceneLook, 'phase' | 'weather'>): boolean => phase !== 'day' && weather !== 'rain';
 
@@ -142,6 +167,8 @@ export interface SceneLife<P extends ScenePicture = ScenePicture> {
   readonly dive?: SceneDive<P>;
   /** Where the picture is taller than the screen: how one looks up it. */
   readonly tower?: SceneTower;
+  /** Where one walks round the place: its stands and the way between them. */
+  readonly round?: SceneRound;
   /**
    * The figures this picture paints for a script's actors, by the actor's sheet id (ft_1_24.AC6): its looks in the picture's
    * palette and lit for the hour, stepped `ms` each, laid behind the layer marked `cover`. The actor file's size and anchor
@@ -337,6 +364,72 @@ const PLAZA_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.plaza.ready>>>
   gulls: { n: 4, span: 3, box: { x: 60, y: 52, w: 270, h: 46 } },
 };
 
+/** The light on the swell round the pier, over the whole of a `picture`, its sea under row `horizon`. */
+function swellLayer(picture: Bitmap, horizon: number, way: WindWay): LiveLayer {
+  const swell = swellOf(picture, PIER_INKS.sea, horizon, way);
+  return { x: 0, y: 0, w: picture.width, h: picture.height, draw: (time, out) => laySwell(out, swell, time) };
+}
+
+/** The lamps the great pan's fire was made of when it was last drawn, for its glow. */
+let pierLamps: readonly Lamp[] = [];
+
+/** The southern pier from the sea (ft_1_19): the stone woman's fire burns live at dusk and night and lights the pier and the sea past its pan. */
+const PIER_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.pier.ready>>> = {
+  pictures: PAINTED.pier,
+  living: SCENE_LIVING.pier!,
+  view: pierSceneView,
+  horizon: PIER_HORIZON,
+  way: PIER_WAY,
+  leastClouds: 4,
+  layers: () => [],
+  live: ({ frames, fire }, look) => [
+    swellLayer(frames[0]!, PIER_HORIZON, PIER_WAY),
+    ...(pierFireBurns(look.phase) ? [{ x: 0, y: 0, ...PIER_FINE, draw: (time: number, out: Uint8Array) => { pierLamps = layPierFire(out, fire, look.phase, time); } }] : []),
+  ],
+  motes: (_picture, look) => (pierFireBurns(look.phase) ? [{ source: () => pierGlow(pierLamps, look.phase), most: 3 }] : []),
+  gulls: { n: 3, span: 5, box: PIER_GULLS },
+};
+
+/**
+ * The round platform at the stone woman's foot (ft_1_19.AC17): one walks round it from the stairs to the harbour, and looks up her from
+ * before her. The clouds of the walk are painted, for they turn with the view.
+ */
+const PIER_PLATFORM_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['pier-platform']['ready']>>> = {
+  pictures: PAINTED['pier-platform'],
+  living: SCENE_LIVING['pier-platform']!,
+  view: pierSceneView,
+  horizon: PIER_PLATFORM_HORIZON,
+  way: PIER_PLATFORM_WAY,
+  leastClouds: 0,
+  layers: () => [],
+  live: ({ frames, fire }, look) => {
+    const picture = frames[0]!, tall = picture.height > PIER_FINE.h, up = tall && fire && pierFireBurns(look.phase) ? fire : null;
+    return [
+      swellLayer(picture, PIER_PLATFORM_HORIZON - (tall ? 0 : PIER_FOOT), PIER_PLATFORM_WAY),
+      ...(up ? [{ ...up.box, draw: (time: number, out: Uint8Array) => { pierLamps = layFireOver(out, up, time); } }] : []),
+    ];
+  },
+  motes: ({ frames, fire }, look) => (fire && frames[0]!.height > PIER_FINE.h && pierFireBurns(look.phase) ? [{ source: () => pierGlow(pierLamps, look.phase, fire, 420), most: 3 }] : []),
+  gulls: { n: 3, span: 6, box: PIER_HIGH_GULLS },
+  tower: { foot: PIER_FOOT, top: PIER_TOP, wall: PIER_ROCK, arrow: PIER_ROCK },
+  round: { stands: PIER_STANDS.map(({ id }) => id), front: PIER_FRONT, legs: PAINTED['pier-walk'] as LoadedPictures<string, readonly Bitmap[]>, horizon: PIER_PLATFORM_HORIZON - PIER_FOOT, name: 'scene.pier.round' },
+};
+
+/** Down from the rocks beside the pier's stairs (ft_1_19): a few feet of an old stair under the water, and then the dark. */
+const PIER_DOWN_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['pier-down']['ready']>>> = {
+  pictures: PAINTED['pier-down'],
+  living: SCENE_LIVING['pier-down']!,
+  view: pierSceneView,
+  horizon: 1,
+  way: PIER_WAY,
+  leastClouds: 0,
+  layers: () => [],
+  live: ({ frames, tones }) => [
+    swellLayer(frames[0]!, 60, PIER_WAY),
+    { ...BREATH, draw: (time, out) => breath((x, y, t) => { const i = (y - BREATH.y) * BREATH.w + x - BREATH.x; if (x >= BREATH.x && x < BREATH.x + BREATH.w && y >= BREATH.y && y < BREATH.y + BREATH.h) out[i] = tones[Math.round(t * (tones.length - 1))]!; }, time) },
+  ],
+};
+
 /** Down into the water beside the statue (ft_1_19): no sky and no wind; everything that moves is drawn live over the still picture. */
 const UNDER_WATER_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['under-water']['ready']>>> = {
   pictures: PAINTED['under-water'],
@@ -359,5 +452,8 @@ export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   'lighthouse-back': lighthouseLife('lighthouse-back'),
   crossroads: CROSSROADS_LIFE,
   plaza: PLAZA_LIFE,
+  pier: PIER_LIFE,
+  'pier-platform': PIER_PLATFORM_LIFE,
+  'pier-down': PIER_DOWN_LIFE,
   'under-water': UNDER_WATER_LIFE,
 };

@@ -13,8 +13,8 @@
         "w": 290,
         "h": 74
       },
-      "to": "map",
-      "name": "map.scene.pier",
+      "to": "pier-down",
+      "name": "map.scene.pier-down",
       "arrow": "up"
     }
   ]

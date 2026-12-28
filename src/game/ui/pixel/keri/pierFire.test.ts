@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { layPierFire, pierFireBurns, pierGlow } from './pierFire.ts';
+import { layPierFire, PAN, pierFireBurns, pierGlow } from './pierFire.ts';
 import { F } from './pierInks.ts';
 import { paintPier, PIER_W } from './pierPicture.ts';
-import { PAN } from './pierStatue.ts';
 
 const night = paintPier('night'), ember = new Set<number>(F.ember);
 /** The picture with the fire of a moment, the wind held at `blow`. */

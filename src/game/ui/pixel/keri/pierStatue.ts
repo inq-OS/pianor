@@ -45,12 +45,12 @@ const plait = (b: Block, bones: readonly Bone[], lift: number, broken = false): 
 const HELD = level(FROM_SEA, [CUP.at[0], 11.9, CUP.at[2]]), RIM = HELD.spot([CUP.at[0], CUP.rim, CUP.at[2]]);
 /** The way from the pan's middle to its edge nearest the viewer, in her own metres. */
 const NEAREST = norm(sub([FROM_SEA.ray(0, 0)[0][0], 0, FROM_SEA.ray(0, 0)[0][2]], [CUP.at[0], 0, CUP.at[2]]));
-/** The pan's mouth in the picture's pixels, for the fire in it: its middle, the row its near edge rises to, its half width, and how many rows that edge falls off to the sides. */
-export const PAN = { x: Math.round(RIM[0]), y: Math.round(HELD.spot([CUP.at[0] + CUP.wide * NEAREST[0], CUP.rim, CUP.at[2] + CUP.wide * NEAREST[2]])[1]), half: Math.round(CUP.wide * RIM[2]), lie: 3 } as const;
+/** The pan's mouth in the picture's pixels, as the chalice's own metres have it (the fire in it stands by the same numbers, `PAN` in `pierFire.ts`): its middle, the row its near edge rises to, its half width, and how many rows that edge falls off to the sides. */
+export const PAN_SEEN = { x: Math.round(RIM[0]), y: Math.round(HELD.spot([CUP.at[0] + CUP.wide * NEAREST[0], CUP.rim, CUP.at[2] + CUP.wide * NEAREST[2]])[1]), half: Math.round(CUP.wide * RIM[2]), lie: 3 } as const;
 /** What is left of the last fire: a few charred ends stand up out of the pan. */
 function charred(b: Block): void {
   const part = ++b.parts;
-  for (const [x0, y0, x1, y1, r] of [[-11, 2, -17, -4, 2.4], [0, 2, -5, -6, 2.6], [5, 2, 14, -5, 2.5]] as const) limbPx(b, [[PAN.x + x0, PAN.y + y0, r], [PAN.x + x1, PAN.y + y1, r * 0.8]], -0.75, part);
+  for (const [x0, y0, x1, y1, r] of [[-11, 2, -17, -4, 2.4], [0, 2, -5, -6, 2.6], [5, 2, 14, -5, 2.5]] as const) limbPx(b, [[PAN_SEEN.x + x0, PAN_SEEN.y + y0, r], [PAN_SEEN.x + x1, PAN_SEEN.y + y1, r * 0.8]], -0.75, part);
 }
 
 const EDGE = (line: readonly Point[], y: number): number => { if (y <= line[0]![0]) return line[0]![1]; for (let i = 1; i < line.length; i++) if (y <= line[i]![0]) { const q = (k: number): number => line[Math.max(0, Math.min(line.length - 1, k))]![1]; return bend(q(i - 2), q(i - 1), q(i), q(i + 1), (y - line[i - 1]![0]) / (line[i]![0] - line[i - 1]![0])); } return line[line.length - 1]![1]; };

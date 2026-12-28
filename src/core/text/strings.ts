@@ -39,6 +39,8 @@ export const strings = {
   'map.scene.crossroads': 'Crossroads',
   'map.scene.plaza': 'Village plaza',
   'map.scene.pier': 'The pier',
+  'map.scene.pier-platform': 'At the statue\'s foot',
+  'map.scene.pier-down': 'Down to the water',
   'map.scene.under-water': 'Under the water',
   'map.scene.docks': 'The jetty',
   'map.scene.docks-hut': 'The thatched hut',
@@ -63,6 +65,7 @@ export const strings = {
   // the lighthouse's foot (ft_1_19): the view glides up the tower and back down, and the way leads round it
   'scene.lookUp': 'Look up',
   'scene.lookDown': 'Look back down',
+  'scene.pier.round': 'Round the statue',
   'scene.lighthouse.round': 'Round the lighthouse',
   'scene.lighthouse.doors': 'Iron doors',
   'scene.lighthouse.doorsLook': 'Shut tight.',

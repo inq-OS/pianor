@@ -19,7 +19,7 @@ const KERI: World = loadWorld(keriJson);
  * round (ft_1_17.AC4). A scene without one is painted on the map but is no button and is not visited.
  */
 /** The scenes of Keri that have a screen, by their scene key. */
-export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'lighthouse-foot' | 'lighthouse-back' | 'crossroads' | 'plaza' | 'under-water';
+export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'lighthouse-foot' | 'lighthouse-back' | 'crossroads' | 'plaza' | 'pier' | 'pier-platform' | 'pier-down' | 'under-water';
 
 export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: () => string }>> = {
   knoll: { scene: 'knoll', label: () => t('map.scene.knoll') },
@@ -30,6 +30,9 @@ export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: 
   'lighthouse-back': { scene: 'lighthouse-back', label: () => t('map.scene.lighthouse-back') },
   crossroads: { scene: 'crossroads', label: () => t('map.scene.crossroads') },
   plaza: { scene: 'plaza', label: () => t('map.scene.plaza') },
+  pier: { scene: 'pier', label: () => t('map.scene.pier') },
+  'pier-platform': { scene: 'pier-platform', label: () => t('map.scene.pier-platform') },
+  'pier-down': { scene: 'pier-down', label: () => t('map.scene.pier-down') },
   'under-water': { scene: 'under-water', label: () => t('map.scene.under-water') },
 };
 

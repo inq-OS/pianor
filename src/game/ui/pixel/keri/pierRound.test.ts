@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { PIER_FRONT, PIER_STANDS, PIER_WALK } from '../../../../core/layout/pier.ts';
 import { CRAG_COLOURS } from './pierCrag.ts';
 import { F, SHARED } from './pierInks.ts';
-import { paintPierRound, SCREEN, WALK } from './pierRound.ts';
+import { paintPierRound, SCREEN } from './pierRound.ts';
 
 const { w: W, h: H, horizon } = SCREEN;
 const share = (pixels: Uint8Array, run: readonly number[], [x0, y0, x1, y1]: readonly [number, number, number, number]): number => {
@@ -12,7 +13,7 @@ const share = (pixels: Uint8Array, run: readonly number[], [x0, y0, x1, y1]: rea
 };
 
 describe('the walk round the lower platform', () => {
-  const turns = [WALK.from, WALK.front, 60, WALK.round], pictures = turns.map((turn) => paintPierRound(turn).pixels);
+  const turns = [PIER_WALK.from, PIER_STANDS[PIER_FRONT].at, 60, PIER_WALK.round], pictures = turns.map((turn) => paintPierRound(turn).pixels);
 
   it('is a whole screen at every turn, in colours its palette holds', () => {
     const last = SHARED.at('day').length;
@@ -32,7 +33,7 @@ describe('the walk round the lower platform', () => {
   });
 
   it('is no bare stone: the stones are of more than one colour and something grows in their joints at every stretch', () => {
-    for (let at = WALK.from; at <= WALK.to; at += 34) {
+    for (let at = PIER_WALK.from; at <= PIER_WALK.to; at += 34) {
       const p = paintPierRound(at).pixels, ground = [0, horizon + 20, W, H] as const;
       expect(share(p, F.bush, ground), `green at ${at}`).toBeGreaterThan(0.004);
       expect(share(p, [...F.iron, ...F.rust, ...F.far, ...F.lime.slice(0, 11), ...F.tan], ground), `colour at ${at}`).toBeGreaterThan(0.03);
@@ -40,7 +41,7 @@ describe('the walk round the lower platform', () => {
   });
 
   it('leaves the circle at the end: sheltered water with a free berth, where a visitor\'s boat can lie', () => {
-    const berth = [200, 200, 400, 300] as const, free = paintPierRound(WALK.to).pixels, taken = paintPierRound(WALK.to, true).pixels;
+    const berth = [200, 200, 400, 300] as const, free = paintPierRound(PIER_WALK.to).pixels, taken = paintPierRound(PIER_WALK.to, true).pixels;
     expect(share(free, F.sea, berth)).toBeGreaterThan(0.98);
     expect(share(free, [...CRAG_COLOURS, ...F.bush], [0, 220, 60, 300]), 'the platform is still there').toBeGreaterThan(0.8);
     expect(share(taken, F.boards, berth)).toBeGreaterThan(0.25);

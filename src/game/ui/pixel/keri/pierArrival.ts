@@ -1,7 +1,9 @@
+import { PIER_FOOT, PIER_FRONT, PIER_STANDS } from '../../../../core/layout/pier.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
+import { starField } from '../paint/stars.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { blockAt, hand, plait, type Block, type Point } from './carving.ts';
 import { grown, type SkyCloud } from './kit/clouds.ts';
@@ -17,12 +19,13 @@ import { sleeve } from './pierSleeve.ts';
 import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
 import { chalice } from './pierPan.ts';
 import { closeSky, layCarved, OVER, rooted, type Carved, type RawStone } from './pierClose.ts';
-import { F } from './pierInks.ts';
-import { paintGround, paintPierRound, rawRock, START, WALK } from './pierRound.ts';
-import { layFireOver, pierFireBurns } from './pierFire.ts';
-import { gull } from './pierStage.ts';
+import { F, R, SHARED } from './pierInks.ts';
+import { paintGround, paintPierRound, rawRock } from './pierRound.ts';
+import { fireRoom, pierFireBurns, type FireOver } from './pierFire.ts';
 import { ARRIVAL, BELOW, level } from './pierSculpt.ts';
 
+/** The turn of the walk one looks up from. */
+const FRONT = PIER_STANDS[PIER_FRONT].at;
 /** The picture without the open sky over it. */
 const { w: W, h: H, horizon: HORIZON } = ARRIVAL, SIZE = { w: W, h: H };
 export const HELD = level(BELOW, [CUP.at[0], 11.9, CUP.at[2]]);
@@ -97,25 +100,27 @@ const CLOUDS: readonly SkyCloud[] = [
   { at: [-60, 262], shape: grown(SHAPES.ribbon, 1, 107) },
   { at: [20, 46], shape: grown(SHAPES.claw, 1.5, 108) },
 ];
+/** The look up as the game has it: the picture without its fire, and where the fire stands in it (none by day). */
+export interface PierLookUp extends Bitmap { palette: readonly number[]; gull: number; fire: FireOver | null }
 /**
- * Paints the look up at her from where she faces, the turn `WALK.front` of the walk round the platform (`pierRound.ts`): its lowest 360 rows
+ * Paints the look up at her from where she faces, the turn `FRONT` of the walk round the platform (`pierRound.ts`): its lowest 360 rows
  * are that turn's own picture, and the screen glides up from there to the fire with no cut.
  */
-export function paintPierArrival(phase: SkyPhase = 'day', moment = 9200): Bitmap {
+export function paintPierArrival(phase: SkyPhase = 'day'): PierLookUp {
   const all = new Uint8Array(W * (H + OVER)), pic = all.subarray(W * OVER);
   const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= -OVER && px < W && py < H) all[(py + OVER) * W + px] = c; };
   closeSky(put, CLOUDS, W, HORIZON);
-  const stage = paintGround(pic, WALK.front, { w: W, h: H, horizon: HORIZON });
-  for (const [x, y, size] of [[128, 168, 13], [164, 188, 9], [520, 128, 10], [96, 432, 7]] as const) gull(put, x, y, size);
+  if (phase === 'night') starField({ x0: 0, x1: W, top: -OVER, bottom: 560, seed: 24 }, R.star, put);
+  const stage = paintGround(pic, FRONT, { w: W, h: H, horizon: HORIZON });
   const burns = pierFireBurns(phase), her = carved(burns, rawRock(stage));
-  if (burns) layFireOver(put, HELD, moment);
-  layCarved(put, her, SIZE, H);
+  const [mx, my, k] = HELD.spot([CUP.at[0], CUP.rim, CUP.at[2]]), spot = { x: Math.round(mx), y: Math.round(my) + OVER, half: Math.round(CUP.wide * k * 0.88) }, box = fireRoom(spot.x, spot.y, spot.half, W), before = new Uint8Array(box.w * box.h);
+  layCarved((x, y, c) => { put(x, y, c); const i = (y + OVER - box.y) * box.w + x - box.x; if (x >= box.x && x < box.x + box.w && y + OVER >= box.y && y + OVER < box.y + box.h) before[i] = 1; }, her, SIZE, H);
   // the raw rock is roughest, her cloth and hair smoother, her skin and the sky stay even
   const place = (i: number): readonly [number, number] => [i % W, Math.floor(i / W)], rough = (i: number): boolean => { const [x, y] = place(i); return y > 600 + 60 * noise2(x / 9, y / 16, 343) + (x > 250 && x < 440 ? 40 : 0); }, skin = (i: number): boolean => { const [x, y] = place(i); return y < 306 || (x > 290 && x < 366 && y < 440); };
   grain(pic, W, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i) });
   grain(pic, W, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i) || skin(i) });
   grain(pic, W, [F.iron, F.rust], { seed: 13, strength: 0.14 });
   // the lowest screen is the walk's own picture: she stands over it
-  pic.set(paintPierRound(WALK.front).pixels, START * W);
-  return { width: W, height: H + OVER, pixels: all };
+  all.set(paintPierRound(FRONT).pixels, PIER_FOOT * W);
+  return { width: W, height: H + OVER, pixels: all, palette: SHARED.at(phase), gull: F.cloud[0]!, fire: burns ? { ...spot, box, before } : null };
 }

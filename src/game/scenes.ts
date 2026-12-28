@@ -192,6 +192,9 @@ export interface SceneData {
   'lighthouse-foot': VisitData | undefined;
   'lighthouse-back': VisitData | undefined;
   'plaza': VisitData | undefined;
+  pier: VisitData | undefined;
+  'pier-platform': VisitData | undefined;
+  'pier-down': VisitData | undefined;
   'under-water': VisitData | undefined;
 }
 

@@ -1,19 +1,24 @@
+import { PIER_FINE, PIER_GULLS, PIER_WAY } from '../../../../core/layout/pier.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
-import type { Bitmap } from '../bitmap.ts';
+import { blit, type Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
+import { starField } from '../paint/stars.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
 import { Stage } from '../paint/stage.ts';
 import { paintBowBoat } from './bowBoat.ts';
 import { grown, paintClouds, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { brushOn } from './kit/kit.ts';
+import { paintSky } from './kit/sky.ts';
 import { leanRock } from './leanRock.ts';
-import { F, fromVillage, of, SHARED } from './pierInks.ts';
+import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
 import { statueShape } from './pierHold.ts';
 import { buildPier, EYE, HORIZON, MADE, openArch, pierView } from './pierShape.ts';
-import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
-import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
+import { pierFireBurns, type PierFire } from './pierFire.ts';
+import { pierFire } from './pierFireLit.ts';
+import { closed, dryOn, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { paintStatue, split } from './pierStatue.ts';
 import type { Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
@@ -26,12 +31,19 @@ import { creels, sailing } from './plazaProps.ts';
  * `pierStatue.ts` paints her.
  */
 
-export const PIER_W = 640, PIER_H = 360;
+export const PIER_W = PIER_FINE.w, PIER_H = PIER_FINE.h;
 const W = PIER_W, H = PIER_H;
 type Put = (x: number, y: number, c: number) => void;
 
-/** The picture without its fire, and what the fire lights (`pierFire.ts` lays it over for each moment). */
-export interface PierPicture extends Bitmap { fire: PierFire }
+/** The picture as it stands without its fire, and the parts the game shows it from: with its sky bare, the clouds that drift over that sky, what stands before them, and what the fire lights (`pierFire.ts` lays it over for each moment). */
+export interface PierPicture extends Bitmap {
+  palette: readonly number[];
+  frames: Bitmap[];
+  clouds: { x: number; y: number; bitmap: Bitmap }[];
+  fore: Overlay;
+  gull: number;
+  fire: PierFire;
+}
 
 /** Paints the pier at an hour. */
 export function paintPier(phase: SkyPhase = 'day'): PierPicture {
@@ -41,11 +53,9 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   closed(stage, HORIZON);
   const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < W && py < H) pic[py * W + px] = c; };
   const brush = brushOn({ width: W, height: H, pixels: pic }, SHARED, phase, -0.7);
-  const dry = dryOn(stage), water = seaUnder(stage, HORIZON), frame = { w: W, h: H, horizon: HORIZON };
-  paintSky(put);
-  clouds(put);
-  paintSea(brush, pic, water, { ...frame, glint: 308, stands: ROCKS.filter(([, , wide]) => wide > 9).map(([x, y, r]) => ({ x, y, r, leg: false })), trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
-  mirrored(pic, tris, view, water, shaded, frame);
+  const dry = dryOn(stage), water = seaUnder(stage, HORIZON), box = { w: W, h: H, horizon: HORIZON };
+  paintSea(brush, pic, water, { ...box, glint: 308, stands: ROCKS.filter(([, , wide]) => wide > 9).map(([x, y, r]) => ({ x, y, r, leg: false })), trough: phase === 'day' ? F.deep : F.sea.slice(0, 2) });
+  mirrored(pic, tris, view, water, shaded, box);
   sunken(pic, stage);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
   outline(stage, pic, dry);
@@ -53,7 +63,6 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   rocks(put);
   const ring = boat(put);
   sailing((x, y, c) => put(x, y, fromVillage(c)), 103, 143);
-  for (const [x, y, size] of [[232, 64, 8], [254, 80, 5]] as const) gull(put, x, y, size);
   moored(put, ring);
   gear(put);
   // what the fire's light never meets: she, in the shadow of her own pan, and the skerries, which turn their backs to it
@@ -68,17 +77,19 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   grain(pic, W, [F.crag], { seed: 9, strength: 0.2, keep: smooth });
   // against the burning sky and the lit sea she stands darker
   if (pierFireBurns(phase)) pic.forEach((c, i) => { const k = apart[i] ? F.crag.indexOf(c) : -1; if (k > 1) pic[i] = F.crag[Math.max(1, k - (i > 100 * W ? 3 : 2))]!; });
-  return { width: W, height: H, pixels: pic, fire: pierFire(pic, W, stage, water, (i) => !apart[i]) };
+  const clouds = paintClouds(CLOUDS, PIER_WAY, F.cloud), reach = W * Math.max(PIER_GULLS.y + PIER_GULLS.h, ...clouds.map((c) => c.y + c.bitmap.height));
+  const fore = cropTogether([{ width: W, height: H, pixels: pic.map((c, i) => (i < reach ? c : 0)) }]), frame: Bitmap = { width: W, height: H, pixels: new Uint8Array(W * H) }, fire = pierFire(pic, W, stage, water, (i) => !apart[i]);
+  paintSky((x, y, c) => { frame.pixels[y * W + x] = c; }, F.sky, { width: W, horizon: HORIZON });
+  if (phase === 'night') starField({ x0: 0, x1: W, top: 0, bottom: HORIZON - 34, seed: 23 }, R.star, (x, y, c) => { frame.pixels[y * W + x] = c; });
+  pic.forEach((c, i) => { if (c) frame.pixels[i] = c; });
+  const still = { ...frame, pixels: frame.pixels.slice() };
+  for (const c of clouds) blit(still, c.bitmap, c.x, c.y);
+  blit(still, fore.frames[0]!, fore.x, fore.y);
+  return { ...still, palette: SHARED.at(phase), frames: [frame], clouds, fore, gull: F.cloud[0]!, fire };
 }
 
 // ---- sky and sea
 
-function paintSky(put: Put): void {
-  for (let y = 0; y <= HORIZON; y++) for (let x = 0; x < W; x++) {
-    const row = y >> 1;
-    put(x, y, of(F.sky, clamp01(0.16 + 0.8 * (y / HORIZON) ** 1.15 + 0.12 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5))));
-  }
-}
 /** The clouds, back to front, their heads to the right: the wind's way. */
 const CLOUDS: readonly SkyCloud[] = [
   { at: [-18, 112], shape: grown(SHAPES.pair, 1, 121), far: 0.9 },
@@ -89,9 +100,6 @@ const CLOUDS: readonly SkyCloud[] = [
   { at: [470, 52], shape: grown(SHAPES.bank, 0.75, 126), far: 0.2 },
   { at: [-40, 22], shape: grown(SHAPES.swell, 0.7, 127) },
 ];
-function clouds(put: Put): void {
-  for (const { x, y, bitmap: { width, height, pixels } } of paintClouds(CLOUDS, 1, F.cloud)) { for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) { const c = pixels[j * width + i]!; if (c && y + j < HORIZON) put(x + i, y + j, c); } }
-}
 
 /** The rocks that stand in the water, back to front: a column, the row of the foot, half the width, the height. In small groups, all leaning one way. */
 const ROCKS: readonly (readonly [number, number, number, number])[] = [

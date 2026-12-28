@@ -1,3 +1,4 @@
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Bitmap } from '../bitmap.ts';
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
@@ -9,7 +10,7 @@ import { seaUnder } from './pierStage.ts';
 /**
  * Down from the lowest dry rock of the way under the water (`pierStones.ts`): what a player sees who hops on to the rocks
  * without the diving gear. Under the water the rocks turn into a real stair, old and worn: a few feet of it show, each step
- * dimmer than the last, and then there is only the dark, with a breath of bubbles coming up out of it. Nothing over the water tells of that stair.
+ * dimmer than the last, and then there is only the dark, with a breath of bubbles coming up out of it (`pierBreath.ts`). Nothing over the water tells of that stair.
  */
 
 export const DOWN_W = 640, DOWN_H = 360;
@@ -19,23 +20,22 @@ export const downView = (): ReturnType<typeof viewFrom> => viewFrom([46.05, 5.6,
 /** How many metres down the last of a step can be made out: about five feet. */
 export const SIGHT = 1.7;
 
-const light = (c: number): number => 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255), day = SHARED.at('day');
-/** The water from the black of the deep to foam. */
-const WATER = [...new Set([F.iron[0]!, ...F.deep, ...F.sea])].sort((a, b) => light(day[a]!) - light(day[b]!));
+const light = (c: number): number => 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
+/** The water at an hour from the black of the deep to foam: which of its colours is the lighter one changes with the hour. */
+export const waterAtHour = (phase: SkyPhase): readonly number[] => { const at = SHARED.at(phase); return [...new Set([F.iron[0]!, ...F.deep, ...F.sea])].sort((a, b) => light(at[a]!) - light(at[b]!)); };
 
-export function paintPierDown(): Bitmap {
+export function paintPierDown(phase: SkyPhase = 'day'): Bitmap {
   const view = downView(), stage = new Stage(W, H, view), pic = new Uint8Array(W * H);
   const stone = buildPier();
   oldFlight(stone);
   stage.lay(stone.tris, openArch);
-  const sea = seaUnder(stage, -1);
+  const sea = seaUnder(stage, -1), water = waterAtHour(phase);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     // worn stone has no straight edge, and the swell bends what lies under it row by row
     const dry = look(stage, x, y, 5, 7, 5), wet = !(stage.made[dry]! && height(stage, dry) > 0.02 * noise2(x / 9, 1, 860));
-    pic[y * W + x] = wet ? waterAt(stage, sea, x, y) : stoneAt(stage, dry, x, y);
+    pic[y * W + x] = wet ? of(water, waterAt(stage, sea, x, y)) : stoneAt(stage, dry, x, y);
   }
   edges(stage, pic);
-  bubbles((x, y, t) => { if (x >= 0 && y >= 0 && x < W && y < H) pic[Math.round(y) * W + Math.round(x)] = of(WATER, t); });
   return { width: W, height: H, pixels: pic };
 }
 const height = (stage: Stage, i: number): number => stage.at[i * 3 + 1]!;
@@ -74,7 +74,7 @@ function waterAt(stage: Stage, sea: readonly (V3 | undefined)[], x: number, y: n
   }
   // the sky lies on the swell in broken strokes, fewer the steeper one looks down
   if (g) { const f = net(x * 0.8, y * 1.5) * noise2(x / 50 + 9, y / 24, 876); if (f > 0.42 + 0.0006 * y) t += 0.2 - 0.0002 * y; }
-  return of(WATER, Math.round(clamp01(t) * 17) / 17);
+  return Math.round(clamp01(t) * 17) / 17;
 }
 /** Whether a place lies on the front edge of a step or a rock's top, rounded by the sea and pale. */
 const nosed = (stage: Stage, i: number): number => (i + 3 * W < W * H && stage.made[i + 3 * W] === MADE.hewnSide ? 1 : 0);
@@ -97,14 +97,5 @@ function edges(stage: Stage, pic: Uint8Array): void {
     const far = Math.abs(stage.far[here]! - stage.far[over]!) > 0.12 || Math.abs(stage.far[here]! - stage.far[side]!) > 0.12;
     if (far) { pic[i] = F.crag[0]!; if (dry(i - W) && hash2(x, y, 882) > 0.5) pic[i - W] = F.crag[1]!; }
     else if (stage.made[here] === MADE.hewnSide && stage.made[over] === MADE.hewn) { pic[i - W] = of(F.crag, 0.95); pic[i] = of(F.crag, 0.12); }
-  }
-}
-
-/** A breath that comes up out of the dark, wider apart and larger the nearer it is to the air. */
-function bubbles(put: (x: number, y: number, t: number) => void): void {
-  for (let k = 0; k < 9; k++) {
-    const y = 338 - 15 * k - 6 * hash2(k, 1, 883), x = 592 + 7 * Math.sin(k * 1.4) + 5 * hash2(k, 2, 883), r = 1.1 + 0.34 * k * (0.6 + 0.6 * hash2(k, 3, 883));
-    for (let a = 0; a < 6.3; a += 0.15) put(x + r * Math.cos(a), y + r * Math.sin(a), a > 3.3 && a < 5.3 ? 0.95 : 0.4 + 0.03 * k);
-    if (r > 2) put(x - r * 0.4, y - r * 0.4, 1);
   }
 }

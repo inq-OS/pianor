@@ -1,12 +1,8 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Mote } from '../motes.ts';
 import { noise2 } from '../paint/noise.ts';
-import { mul, seen, type Stage, type V3, type View } from '../paint/stage.ts';
-import { lampsOf, LEAST, lightAt, litPlaces, type FirePlaces, type Lamp, type LitPlace } from './fireLight.ts';
-import { CUP } from './pierHold.ts';
+import { lampsOf, LEAST, lightAt, type FirePlaces, type Lamp } from './fireLight.ts';
 import { F, R } from './pierInks.ts';
-import { fromHer, type Sight } from './pierSculpt.ts';
-import { PAN } from './pierStatue.ts';
 import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type Breeze } from './windFire.ts';
 
 /**
@@ -25,39 +21,15 @@ export const pierFireBurns = (phase: SkyPhase): boolean => HOUR[phase].burns;
 /** The sea wind out here: mostly from the right, and it turns. */
 export const PIER_WIND = breeze(-0.25, 0.5, 5);
 
+/** The pan's rim as the view from the sea has it: its middle, half its width, and how far its near edge stands over the ends (`pierStatue.ts` paints it there). */
+export const PAN = { x: 350, y: 99, half: 37, lie: 3 } as const;
+
 /** The light is counted as for a pan of 13 pixels' half width, so it reaches as many pans far here as it does at the docks. */
-const COUNTED = 13, GRAIN = PAN.half / COUNTED, GRID = fireGrid(PAN.half * 0.88);
+export const COUNTED = 13, GRAIN = PAN.half / COUNTED, GRID = fireGrid(PAN.half * 0.88);
 
 /** What the fire lights: the stone, and the sea with its light worked out once for each `CELL` of it. */
 export interface PierFire { stone: FirePlaces; sea: FirePlaces; water: { at: Uint32Array; own: Uint8Array; cell: Uint16Array }; w: number }
-const CELL = 4;
 
-/** How a place in metres lies from the middle of the pan's rim (`pierHold.ts`), as the light counts it: right, down, toward the viewer; and the same for a way. */
-export function fromPan(view: View): { place: (p: V3) => V3; way: (n: V3) => V3 } {
-  const pan = fromHer([CUP.at[0], CUP.rim, CUP.at[2]]), far = seen(view, pan)[2], flat = Math.hypot(view.ahead[0], view.ahead[2]), ahead = [view.ahead[0] / flat, view.ahead[2] / flat] as const;
-  const right = seen(view, [pan[0] + ahead[1], pan[1], pan[2] - ahead[0]])[0] > seen(view, pan)[0] ? 1 : -1, k = view.k / far / GRAIN;
-  const way = ([x, y, z]: V3): V3 => [right * (x * ahead[1] - z * ahead[0]), -y, -(x * ahead[0] + z * ahead[1])];
-  return { way, place: (p) => mul(way([p[0] - pan[0], p[1] - pan[1], p[2] - pan[2]]), k) };
-}
-
-/** Finds what the fire can light in the painted picture. `open` tells the places that belong to neither her nor the dark skerries, `water` where the sea lies. */
-export function pierFire(pic: Uint8Array, w: number, stage: Stage, water: readonly (V3 | undefined)[], open: (i: number) => boolean): PierFire {
-  const { place, way } = fromPan(stage.view), own = new Map<number, number>(), waves = new Map(F.sea.map((c, k) => [c, k / (F.sea.length - 1)]));
-  for (const run of [F.crag, F.tan, F.boards, F.shingle, F.bush, F.iron, F.lime]) run.forEach((c, k) => own.set(c, k / (run.length - 1)));
-  const stone = new Map<number, LitPlace>(), cells = new Map<number, LitPlace>(), at: number[] = [], tones: number[] = [], of: number[] = [];
-  const three = (a: Float32Array, i: number): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!], wide = Math.ceil(w / CELL);
-  for (let i = 0; i < pic.length; i++) {
-    if (!open(i)) continue;
-    const g = water[i], wave = waves.get(pic[i]!), tone = own.get(pic[i]!), x = i % w, y = (i - x) / w;
-    if (g && wave !== undefined) {
-      const cell = Math.floor(y / 2) * wide + Math.floor(x / CELL);
-      if (!cells.has(cell)) cells.set(cell, { from: place(g), faces: [0, -1, 0], dim: 0, own: 1 });
-      at.push(i); tones.push(wave * 255); of.push(cell);
-    } else if (tone !== undefined && (g || stage.made[i])) stone.set(i, { from: place(g ? [g[0], 0.4, g[2]] : three(stage.at, i)), faces: g ? [0, -0.6, 0.8] : way(three(stage.n, i)), dim: 0, own: tone });
-  }
-  const sea = litPlaces(cells, COUNTED), index = new Map(Array.from(sea.at, (cell, k) => [cell, k])), lit = at.map((_, k) => k).filter((k) => index.has(of[k]!));
-  return { stone: litPlaces(stone, COUNTED), sea, water: { at: Uint32Array.from(lit, (k) => at[k]!), own: Uint8Array.from(lit, (k) => tones[k]!), cell: Uint16Array.from(lit, (k) => index.get(of[k]!)!) }, w };
-}
 
 /** Lays the fire as it burns at `t` ms, and its light, over a copy of the picture. By day it leaves it alone. Tells the lamps the fire is made of, for its glow. */
 export function layPierFire(pic: Uint8Array, fire: PierFire, phase: SkyPhase, t: number, wind: Breeze = PIER_WIND): readonly Lamp[] {
@@ -92,14 +64,23 @@ export function layPierFire(pic: Uint8Array, fire: PierFire, phase: SkyPhase, t:
   return lamps;
 }
 
-/** The fire at `t` ms as the close views of her see it, from under the pan: only what stands over the pan's edge is seen, so the pan is painted after it. */
-export function layFireOver(put: (x: number, y: number, colour: number) => void, held: Sight, t: number, wind: Breeze = PIER_WIND): void {
-  const [mx, my, k] = held.spot([CUP.at[0], CUP.rim, CUP.at[2]]), grid = fireGrid(Math.round(CUP.wide * k * 0.88)), { tones, sparks } = windFireAt(t, grid, FIREPAN_LOOK, wind, 3), x0 = Math.round(mx) - grid.cx, y0 = Math.round(my) - grid.rim;
+/** Where the look up her has the fire: the middle of the pan's rim and half the bed's width, and in the box round it what stands before the fire (1), which hides it. */
+export interface FireOver { x: number; y: number; half: number; box: { x: number; y: number; w: number; h: number }; before: Uint8Array }
+/** The box the fire of a bed `half` wide needs round the middle of the rim, in a picture `w` wide. */
+export function fireRoom(x: number, y: number, half: number, w: number): FireOver['box'] {
+  const grid = fireGrid(half), left = Math.max(0, x - grid.cx - 40), top = Math.max(0, y - grid.rim - 40);
+  return { x: left, y: top, w: Math.min(w, x + grid.w - grid.cx + 40) - left, h: y + 40 - top };
+}
+/** Lays the fire at `t` ms as the look up her sees it, into `out`, the size of its box: only what stands over the pan's edge is seen. Tells the lamps it is made of, for its glow. */
+export function layFireOver(out: Uint8Array, { x, y, half, box, before }: FireOver, t: number, wind: Breeze = PIER_WIND): readonly Lamp[] {
+  const grid = fireGrid(half), { tones, sparks } = windFireAt(t, grid, FIREPAN_LOOK, wind, 3), x0 = x - grid.cx - box.x, y0 = y - grid.rim - box.y;
+  const put = (px: number, py: number, c: number): void => { const i = py * box.w + px; if (px >= 0 && py >= 0 && px < box.w && py < box.h && !before[i]) out[i] = c; };
   tones.forEach((v, i) => { if (v) put(x0 + (i % grid.w), y0 + Math.floor(i / grid.w), R.ember[v - 1]!); });
-  laySparks(sparks, grid.rim, (x, y, tone) => put(x0 + x, y0 + y, R.ember[tone - 1]!));
+  laySparks(sparks, grid.rim, (px, py, tone) => put(Math.round(x0 + px), Math.round(y0 + py), R.ember[tone - 1]!));
+  return lampsOf(tones, grid);
 }
 
 /** The fire's glow in the air: a soft see-through light round each of its lamps, laid over the picture. */
-export function pierGlow(lamps: readonly Lamp[], phase: SkyPhase): Mote[] {
-  return lamps.map((l) => ({ x: PAN.x + l.x, y: PAN.y + l.y, glow: Math.min(0.25, HOUR[phase].glow * 0.4 * l.power), colour: 0xe86a1c, size: 220 }));
+export function pierGlow(lamps: readonly Lamp[], phase: SkyPhase, at: { x: number; y: number } = PAN, size = 220): Mote[] {
+  return lamps.map((l) => ({ x: at.x + l.x, y: at.y + l.y, glow: Math.min(0.25, HOUR[phase].glow * 0.4 * l.power), colour: 0xe86a1c, size }));
 }

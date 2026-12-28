@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { F } from './pierInks.ts';
-import { PAN, paintStatue } from './pierStatue.ts';
+import { PAN } from './pierFire.ts';
+import { PAN_SEEN, paintStatue } from './pierStatue.ts';
 
 describe('the worshipper of the seas', () => {
   const laid = new Map<string, number>();
@@ -10,6 +11,7 @@ describe('the worshipper of the seas', () => {
     const rows = [...laid.keys()].map((k) => Number(k.split(',')[1]));
     expect(Math.min(...rows)).toBeGreaterThan(72);
     expect(Math.max(...rows)).toBeLessThan(329);
+    expect(PAN).toEqual(PAN_SEEN);
     expect(PAN.x - PAN.half).toBeGreaterThan(306);
     for (let y = 100; y < 122; y++) for (let x = 286; x < 308; x++) expect(laid.has(`${x},${y}`)).toBe(false);
   });

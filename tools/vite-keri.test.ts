@@ -15,8 +15,8 @@ describe('the picture loaders table', () => {
 
 describe('a picture at an hour is a module of its own', () => {
   it('finds every picture at its hour, one with a hyphen in its name too, and nothing else', async () => {
-    const { KERI_PICTURES } = await import('./keri-painters.ts');
-    for (const name of KERI_PICTURES) expect(pictureHour(`\0virtual:keri-pictures/${name}-night`)).toEqual({ name, phase: 'night' });
+    const { KERI_PICTURES, partsOf } = await import('./keri-painters.ts');
+    for (const name of KERI_PICTURES) for (const part of partsOf(name)) expect(pictureHour(`\0virtual:keri-pictures/${name}-${part}`)).toEqual({ name, part });
     for (const other of ['room', 'room-noon', 'nowhere-day', '-day', '']) expect(pictureHour(`\0virtual:keri-pictures/${other}`)).toBeNull();
   });
 });

@@ -21,7 +21,7 @@ import { BESIDE, level } from './pierSculpt.ts';
 import { groundSeen, layLoose, rawRock } from './pierRound.ts';
 import { sleeve } from './pierSleeve.ts';
 import { DEG } from './plazaBuild.ts';
-import { layFireOver, pierFireBurns } from './pierFire.ts';
+import { fireRoom, layFireOver, pierFireBurns } from './pierFire.ts';
 import { gull } from './pierStage.ts';
 
 /**
@@ -138,7 +138,11 @@ export function paintPierBeside(phase: SkyPhase = 'day', moment = 9200): Bitmap 
   const stage = groundSeen(pic, view, Math.atan2(view.ahead[2], view.ahead[0]) / DEG, { w: WIDE, h: H, horizon }), rock = rawRock(stage);
   layLoose(put, stage, horizon);
   for (const [x, y, size] of [[118, 120, 12], [152, 142, 8], [606, 316, 9]] as const) gull(put, x, y, size);
-  if (pierFireBurns(phase)) layFireOver((x, y, c) => put(x - BACK, y, c), HELD, moment);
+  if (pierFireBurns(phase)) {
+    const [mx, my, k] = HELD.spot([CUP.at[0], CUP.rim, CUP.at[2]]), spot = { x: Math.round(mx), y: Math.round(my) + OVER, half: Math.round(CUP.wide * k * 0.88) }, box = fireRoom(spot.x, spot.y, spot.half, CARVED.w), fire = new Uint8Array(box.w * box.h);
+    layFireOver(fire, { ...spot, box, before: new Uint8Array(fire.length) }, moment);
+    fire.forEach((c, i) => { if (c) put(box.x + (i % box.w) - BACK, box.y + Math.floor(i / box.w) - OVER, c); });
+  }
   layCarved((x, y, c) => put(x - BACK, y, c), carved(pierFireBurns(phase), { at: (x, y) => (x >= BACK ? rock.at(x - BACK, y) : undefined) }), CARVED, H - 2);
   const rough = (x: number, y: number): boolean => y > 690 + 60 * noise2(x / 9, y / 16, 343) + (x > 230 - BACK && x < 420 - BACK ? 60 : 0), skin = (x: number, y: number): boolean => y < 262 || (x > 300 - BACK && y < 400);
   grain(pic, WIDE, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % WIDE, Math.floor(i / WIDE)) });

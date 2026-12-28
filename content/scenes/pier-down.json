@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "pier-down",
+  "picture": "pier-down",
+  "hotspots": [],
+  "places": [],
+  "exits": [
+    {
+      "id": "to-platform",
+      "area": {
+        "x": 0,
+        "y": 0,
+        "w": 640,
+        "h": 96
+      },
+      "to": "pier-platform",
+      "name": "map.scene.pier-platform",
+      "arrow": "up"
+    },
+    {
+      "id": "to-deep",
+      "area": {
+        "x": 222,
+        "y": 132,
+        "w": 250,
+        "h": 180
+      },
+      "to": "under-water",
+      "name": "map.scene.under-water",
+      "arrow": "down"
+    }
+  ]
+}

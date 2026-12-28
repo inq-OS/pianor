@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { PIER_FOOT, PIER_FRONT, PIER_STANDS, PIER_TALL } from '../../../../core/layout/pier.ts';
 import { paintPierArrival } from './pierArrival.ts';
 import { CUP } from './pierHold.ts';
 import { OVER } from './pierClose.ts';
 import { CRAG_COLOURS } from './pierCrag.ts';
 import { F, SHARED } from './pierInks.ts';
-import { paintPierRound, START, WALK } from './pierRound.ts';
+import { paintPierRound } from './pierRound.ts';
 import { ARRIVAL, BELOW } from './pierSculpt.ts';
 
-const picture = paintPierArrival();
+const picture = paintPierArrival(), FRONT = PIER_STANDS[PIER_FRONT].at, START = PIER_FOOT - OVER;
 const { w: W, h: H } = ARRIVAL;
 /** The colour at a place, its row counted as the view does: from under the open sky over it. */
 const at = (x: number, y: number): number => picture.pixels[(y + OVER) * W + x]!;
@@ -21,6 +22,7 @@ const share = (run: readonly number[], [x0, y0, x1, y1]: readonly [number, numbe
 describe('the look up at the statue from the platform', () => {
   it('is one tall picture as wide as the screen, in colours its palette holds', () => {
     expect([picture.width, picture.height]).toEqual([W, H + OVER]);
+    expect(PIER_TALL).toEqual({ w: W, h: H + OVER });
     expect(W).toBe(640);
     expect(H).toBeGreaterThan(2 * 360);
     const last = SHARED.at('day').length;
@@ -28,7 +30,7 @@ describe('the look up at the statue from the platform', () => {
   });
 
   it('goes on without a jump from the walk round the platform: its lowest screen is that turn\'s picture', () => {
-    const walk = paintPierRound(WALK.front);
+    const walk = paintPierRound(FRONT);
     expect(walk.pixels.every((c, i) => c === at(i % W, START + Math.floor(i / W)))).toBe(true);
     // and no seam shows where the two meet: the rock runs on over it
     const rgb = SHARED.at('day'), light = (x: number, y: number): number => { const c = rgb[at(x, y)]!; return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255); };

@@ -31,7 +31,7 @@ import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { C, PALETTE } from '../ui/pixel/palette';
 import { ICONS, NOTE } from '../ui/pixel/iconArt';
-import { PixelImage, PixelText, type PixelButton, type PixelButtonOptions, type RgbaArt } from '../ui/pixel/PixelObjects';
+import { LiveImage, PixelImage, PixelText, type PixelButton, type PixelButtonOptions, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '../ui/pixel/swimMotion';
 import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
@@ -169,7 +169,7 @@ import { songQuestions, songRules } from '../../core/exchange/songRound';
 import { songIdOfChart } from '../../core/song/chartId';
 import { lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
-import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
+import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, type SceneLife, type ScenePicture, type SceneRound, type SceneTower } from './sceneLife';
 import type { HelpColours, HelpTopic } from '../../core/help/topics';
 import { areaOfPicture } from '../help/areas';
 
@@ -180,6 +180,9 @@ const FLAMES = { w: 16, h: 24 };
 const meets = (press: { x: number; y: number; width: number; height: number }, at: Rect): boolean => press.x < at.x + at.w && press.x + press.width > at.x && press.y < at.y + at.h && press.y + press.height > at.y;
 /** How long it takes to look up a tall picture, or back down it (ft_1_19.AC15; AX-3 provisional): slow enough to feel how high it is. */
 const LOOK_UP_MS = 2600;
+/** How long each picture of the way round a place shows (ft_1_19.AC17; AX-3 provisional), and the areas at the picture's sides that lead on round it (layout cells from its corner). */
+const TURN_MS = 62;
+const ROUND_WAY = { y: 40, w: 36, h: 104 } as const;
 
 const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
@@ -248,7 +251,7 @@ export class AdventureScene extends PixelScene {
   };
   /** Nothing is chosen with the keys while the view glides, as nothing shows to be pressed. */
   protected override focusables(): PixelButton[] {
-    if (this.glidingUp !== null) return [];
+    if (this.glidingUp !== null || this.turningTo !== null) return [];
     const all = super.focusables();
     if (!this.boardAsks) return all;
     const board = all.filter(({ labelText }) => this.boardWords.includes(labelText));
@@ -336,6 +339,10 @@ export class AdventureScene extends PixelScene {
   private deep = false;
   /** Whether a gliding view (`glide`) is on its way up or down, else null: a scene drawn again on the way is drawn where it was going. */
   private glidingUp: boolean | null = null;
+  /** Where one stands in a place one walks round (`SceneLife.round`), the way to another stand while one turns there, and the layer the turning is shown in. */
+  private stand = 0;
+  private turningTo: number | null = null;
+  private roundOver: Phaser.GameObjects.Container | null = null;
   /** A tall picture and all that lives in it, which glides as one, and what lies still over it (ways, press areas). */
   private tall: { picture: Phaser.GameObjects.Container; over: Phaser.GameObjects.GameObject[] } | null = null;
   /** The gulls and the school, kept while the scene is open so a redraw (a look, a resize) does not start them again. */
@@ -491,6 +498,8 @@ export class AdventureScene extends PixelScene {
     this.look = null;
     this.deep = false;
     this.glidingUp = null;
+    this.stand = 0;
+    this.turningTo = null;
     this.hintTimer = null;
     this.flocks = {};
     this.panning = false;
@@ -801,6 +810,12 @@ export class AdventureScene extends PixelScene {
       this.glidingUp = null;
       if (this.sys.isActive()) this.hintWays();
     }
+    if (this.turningTo !== null) {
+      this.stand = this.turningTo;
+      this.turningTo = null;
+      if (this.sys.isActive()) this.hintWays();
+    }
+    this.roundOver = null;
     this.tall = null;
     this.exitArrows.clear();
     this.figures.clear();
@@ -832,11 +847,15 @@ export class AdventureScene extends PixelScene {
     const now = sky.now ?? Date.now();
     // an evening has its own hour, whenever it is played
     this.look ??= lookNow(this);
-    const dry = this.loaded(this.life.pictures, this.look.phase);
-    if (!dry) return;
+    const own = this.loaded(this.life.pictures, this.look.phase);
+    if (!own) return;
+    // in a place one walks round, the picture of where one stands
+    const turned = this.turnedFrom(own);
+    if (turned === 'loading') return;
+    const dry = turned ?? own;
     // what burns is on the layers over the picture (`lit`), and goes on glowing in the rain
     const { wind, weather } = this.look, { picture, lit } = inWeather(dry, weather), { palette } = picture;
-    const { tower } = this.life;
+    const tower = turned ? undefined : this.life.tower, horizon = this.horizonHere;
     // the whole picture's corner: a tall one starts far above the screen until one looks up
     const origin = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL - (tower ? tower[this.deep ? 'top' : 'foot'] : 0) };
     const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }, colours = palette) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, colours));
@@ -868,9 +887,9 @@ export class AdventureScene extends PixelScene {
     // the water's strokes, glints, bands and surf, each on its own course (`paint/live.ts`)
     this.liveWater(picture.water, origin, palette, GUST_MS[wind]!, seed, air);
     // in the rain the sky is closed, the day's clouds hanging before it
-    if (weather === 'rain') this.overcast({ ...origin, w: width, h: picture.frames[0]!.height }, this.life.horizon, cloudTones(picture.clouds, palette), air, seed);
+    if (weather === 'rain') this.overcast({ ...origin, w: width, h: picture.frames[0]!.height }, horizon, cloudTones(picture.clouds, palette), air, seed);
     // each cloud on its own course; one higher in the sky is nearer and goes faster
-    const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / this.life.horizon) }));
+    const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / horizon) }));
     const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
     this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, weather === 'rain' ? rainClouds(picture.clouds, palette) : palette, air);
     this.flight(picture, origin, air, seed);
@@ -885,6 +904,7 @@ export class AdventureScene extends PixelScene {
     if (tower) {
       this.rainOver('near', whole, air, seed);
       this.standBefore(root, tower, at, strip);
+      this.wayRound(at, palette);
       this.drawOverScene();
       return;
     }
@@ -898,6 +918,7 @@ export class AdventureScene extends PixelScene {
     this.rainOver('near', whole, air, seed);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
+    this.wayRound(at, palette);
     this.drawOverScene();
     // a script is watched where it plays: the view does not dive away from it
     if (dive && !this.scripted) this.hotspot(at, dive.diveAt, t('scene.dive'), () => this.pan(true));
@@ -908,7 +929,7 @@ export class AdventureScene extends PixelScene {
    * under a roof there is only what falls `beyond`, over the sea and behind the posts.
    */
   private rainOver(depth: 'beyond' | 'far' | 'near', whole: Rect, air: Air, seed: number): void {
-    const { look, life: { horizon, roofed = false } } = this;
+    const { look, horizonHere: horizon, life: { roofed = false } } = this;
     if (look?.weather !== 'rain' || roofed !== (depth === 'beyond')) return;
     if (depth === 'beyond') this.rain('far', { ...whole, h: horizon }, air, look.phase, seed);
     else this.rain(depth, whole, air, look.phase, seed, depth === 'far' ? { ...whole, y: whole.y + horizon, h: whole.h - horizon } : undefined);
@@ -1151,6 +1172,85 @@ export class AdventureScene extends PixelScene {
     });
   }
 
+  /** The horizon's row in the picture of where one stands. */
+  private get horizonHere(): number {
+    const { round, horizon } = this.life;
+    return round && this.stand !== round.front ? round.horizon : horizon;
+  }
+
+  /** In a place one walks round, the key of the leg between two stands beside each other. */
+  private legKey(round: SceneRound, a: number, b: number): string {
+    return round.stands[Math.min(a, b)]!;
+  }
+
+  /** The place's picture where one stands, away from its front (`SceneLife.round`): `own` with that picture in it; null where `own` itself is seen, 'loading' until it is there. */
+  private turnedFrom(own: ScenePicture): ScenePicture | 'loading' | null {
+    const { round } = this.life, { stand } = this;
+    if (!round) return null;
+    const last = round.stands.length - 1, beside = stand < last ? stand + 1 : stand - 1;
+    // the legs to both sides are fetched while one stands here, so that the way on starts at once
+    for (const to of [stand - 1, stand + 1]) if (to >= 0 && to <= last) round.legs.load(this.legKey(round, stand, to)).catch((error: unknown) => console.warn('the way round did not load', error));
+    if (stand === round.front) return null;
+    const leg = this.loaded(round.legs, this.legKey(round, stand, beside));
+    if (!leg) return 'loading';
+    return { palette: own.palette, frames: [leg[stand < last ? 0 : leg.length - 1]!], clouds: [], fore: { x: 0, y: 0, frames: [] } };
+  }
+
+  /** The ways on round the place, to the left and to the right, over all else that is pressed there. */
+  private wayRound(at: Rect, palette: readonly number[]): void {
+    const { round } = this.life;
+    if (!round || this.deep) return;
+    if (!this.visiting) {
+      const side = (to: number, way: 'left' | 'right'): void => {
+        if (to < 0 || to >= round.stands.length) return;
+        this.way(`round-${way}`, { x: way === 'left' ? at.x : at.x + at.w - ROUND_WAY.w, y: at.y + ROUND_WAY.y, w: ROUND_WAY.w, h: ROUND_WAY.h }, way, t(round.name), () => { void this.turn(to, at, palette); });
+      };
+      side(this.stand - 1, 'left');
+      side(this.stand + 1, 'right');
+    }
+    this.roundOver = this.add.container(0, 0);
+    this.root.add(this.roundOver);
+  }
+
+  /**
+   * Walks round to the stand beside this one (ft_1_19.AC17): the pictures of the way one after the other, over everything that is seen or
+   * pressed here. With reduced motion one is there at once.
+   */
+  private async turn(to: number, at: Rect, palette: readonly number[]): Promise<void> {
+    const { round } = this.life, { stand } = this;
+    if (!round || this.panning || this.overScene.length > 0) return;
+    this.turningTo = to;
+    this.panning = true;
+    this.overWays.clear();
+    this.showArrows();
+    this.lookTimer?.remove();
+    this.lookTimer = this.looking = null;
+    const { visit } = this, leg = await round.legs.load(this.legKey(round, stand, to)).catch(() => null);
+    // left, or drawn again meanwhile
+    if (this.visit !== visit || this.turningTo !== to) return;
+    if (!leg || !this.roundOver || !motionAllowed()) return this.redraw();
+    const { width, height } = leg[0]!, view = new LiveImage(this, at.x, at.y, width, height, palette).setScale(1 / ART_DETAIL).setName('turning');
+    this.roundOver.add(view);
+    const far = leg.length - 1, steps = (time: number): Bitmap => { const come = glideAt(time, far * TURN_MS, far); return leg[to > stand ? come : far - come]!; };
+    view.show(steps(0).pixels);
+    let start: number | null = null, shown = steps(0), landed = false;
+    this.animators.push((time) => {
+      if (landed) return;
+      start ??= time;
+      const now = steps(time - start);
+      if (now !== shown) view.show((shown = now).pixels);
+      if (time - start < far * TURN_MS) return;
+      landed = true;
+      // drawn again after this frame's animators, not in the middle of them
+      this.time.delayedCall(0, () => this.redraw());
+    });
+  }
+
+  /** Whether a hotspot or an exit of the scene file is there where one stands. */
+  private hereabouts({ stand }: { stand?: string }): boolean {
+    return stand === undefined || stand === this.life.round?.stands[this.stand];
+  }
+
   /**
    * The scene's hotspots and exits (ft_1_24.AC1, AC4), each a press area over the picture (fine pixels in the scene file).
    * A hotspot's look line is said by the student over it, in the student's colour, for its reading time or until the next
@@ -1161,7 +1261,7 @@ export class AdventureScene extends PixelScene {
     const boxOf = (area: Rect): Rect => areaBox(origin, area);
     const pressArea = (box: Rect, label: string, onClick: () => void) =>
       this.button({ ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick });
-    for (const spot of this.sceneData.hotspots) {
+    for (const spot of this.sceneData.hotspots.filter((s) => this.hereabouts(s))) {
       const box = boxOf(spot.area), press = pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
       if (spot.game === 'ember') this.flames = { press, area: { x: box.x + (box.w - FLAMES.w) / 2, y: box.y + box.h - FLAMES.h, ...FLAMES } };
     }
@@ -1203,7 +1303,7 @@ export class AdventureScene extends PixelScene {
   private get looks(): { id: string; area: Rect; look: string }[] {
     const solved = this.solved === null ? undefined : storyPuzzle(this.solved);
     return [
-      ...this.sceneData.hotspots.map(({ id, area, look }) => ({ id, area, look: lineText(look) })),
+      ...this.sceneData.hotspots.filter((s) => this.hereabouts(s)).map(({ id, area, look }) => ({ id, area, look: lineText(look) })),
       ...this.storyHere.filter(({ opens }) => !opens).map(({ thing, line }) => ({ id: thing.id, area: thing.area, look: storyLine(line) })),
       ...(solved?.done ? [{ id: solved.id, area: solved.area, look: storyLine(solved.done) }] : []),
     ];
@@ -1221,7 +1321,7 @@ export class AdventureScene extends PixelScene {
 
   /** The ways out shown now: none while the screensaver visits (any input goes back to the room), none to a closed scene (d113). */
   private ways(): SceneData['exits'] {
-    return this.visiting ? [] : shownExits(this, this.sceneData.exits);
+    return this.visiting ? [] : shownExits(this, this.sceneData.exits.filter((exit) => this.hereabouts(exit)));
   }
 
   /** Whether the ways' arrows show without a pointer over them: as the visit opens, on a screen with no hover, or once a touch was seen. */
