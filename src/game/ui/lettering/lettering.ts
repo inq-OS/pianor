@@ -111,7 +111,7 @@ export function letteringAdvance(text: string, set: LetteringSet = 'angled', cap
 }
 
 /** The strokes of `text` in `set`, placed along the line. */
-function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
+export function letteringStrokes(text: string, set: LetteringSet, caps = false): Stroke[] {
   const { hand, wander, tracking } = SETS[set];
   const out: Stroke[] = [];
   let x = 0,
@@ -129,7 +129,7 @@ function placed(text: string, set: LetteringSet, caps = false): Stroke[] {
 }
 
 /** The set's turn from the letters' own frame (units, y up) to the line on the screen. */
-function setTransform(lean: number, turn: number): (p: Pt) => Pt {
+export function setTransform(lean: number, turn: number): (p: Pt) => Pt {
   const t = Math.tan((lean * Math.PI) / 180);
   const c = Math.cos((turn * Math.PI) / 180),
     s = Math.sin((turn * Math.PI) / 180);
@@ -142,7 +142,7 @@ function setTransform(lean: number, turn: number): (p: Pt) => Pt {
 /** The coverage of `text` (0 to 1 per pixel), with where its line starts and ends, before it is painted. */
 export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'set' | 'xHeight' | 'caps'>, margin = 0): Coverage {
   const set = SETS[opts.set];
-  return strokeCoverage(placed(text, opts.set, opts.caps), {
+  return strokeCoverage(letteringStrokes(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
     turn: setTransform(set.lean, set.turn),
@@ -154,7 +154,7 @@ export function letteringCoverage(text: string, opts: Pick<LetteringOptions, 'se
 /** `text` in the display lettering, painted, as an RGBA picture with a clear background. */
 export function renderLettering(text: string, opts: LetteringOptions): LetteringPicture {
   const set = SETS[opts.set];
-  return paintStrokes(placed(text, opts.set, opts.caps), {
+  return paintStrokes(letteringStrokes(text, opts.set, opts.caps), {
     unit: opts.xHeight / X_HEIGHT,
     pen: set.pen,
     turn: setTransform(set.lean, set.turn),

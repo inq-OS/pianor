@@ -1,3 +1,4 @@
+import { MAP_MAIN, MAP_ROOM } from '../../../../core/layout/keriMap.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
@@ -8,11 +9,12 @@ import { paintClouds, grown, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, type KitBrush } from './kit/kit.ts';
-import { alongShore, bent, inland, landHeight, lineAt, MAP_ROOM, MAP_TOP, MAP_VIEW, offWay, onLand, onPlaza, seaAt, SPOT, SUN, TAIL, upBank, wayAt, type Flat } from './mapTopGround.ts';
+import { alongShore, bent, inland, landHeight, lineAt, MAP_VIEW, offWay, onLand, onPlaza, seaAt, SPOT, SUN, TAIL, upBank, wayAt, type Flat } from './mapTopGround.ts';
 import { compass, mapTopScroll, type MapScroll } from './mapTopChart.ts';
 import { F, INKS, of } from './mapTopInks.ts';
 import { MADE, mapTopBuild, SHADELESS } from './mapTopThings.ts';
-import { fireShine, mapFiresBurn, mapWindowsLit } from './mapTopLights.ts';
+import type { MapFire } from './mapFire.ts';
+import { fireShine, mapFiresBurn, mapTopFires, mapWindowsLit } from './mapTopLights.ts';
 import { thingTone } from './mapTopTones.ts';
 import { leanRock } from './leanRock.ts';
 import { seaRock } from './seaRock.ts';
@@ -26,25 +28,28 @@ import { seaRock } from './seaRock.ts';
 
 type Put = (x: number, y: number, colour: number) => void;
 /**
- * The picture is painted larger than the part every screen shows (`MAP_TOP`): more sea left and right and more sky above. Columns
+ * The picture is painted larger than the part every screen shows (`MAP_MAIN`): more sea left and right and more sky above. Columns
  * and rows count from that part's corner, so `X0` and `Y0` are below nought; `put` and `near` take them so, `cell` is a pixel's place in the picture.
  */
-const { w: MAIN, h: H } = MAP_TOP, X0 = -MAP_ROOM.side, Y0 = -MAP_ROOM.up, X1 = MAIN + MAP_ROOM.side, W = X1 - X0, ROWS = H - Y0;
+const { w: MAIN, h: H } = MAP_MAIN, X0 = -MAP_ROOM.side, Y0 = -MAP_ROOM.up, X1 = MAIN + MAP_ROOM.side, W = X1 - X0, ROWS = H - Y0;
 const cell = (x: number, y: number): number => (y - Y0) * W + x - X0;
 const inPicture = (x: number, y: number): boolean => x >= X0 && x < X1 && y >= Y0 && y < H;
 
 export const MAP_TOP_CLOUDS: readonly SkyCloud[] = [
   { at: [186, 26], shape: grown(SHAPES.hook, 0.62, 141) },
   { at: [330, 22], shape: grown(SHAPES.comet, 0.66, 142) },
-  { at: [556, 212], shape: grown(SHAPES.heap, 0.42, 143, 0.9) },
+  { at: [560, 66], shape: grown(SHAPES.heap, 0.42, 143, 0.9) },
 ];
 
 export interface MapTopPicture {
   palette: readonly number[];
+  /** The picture with the sea in two states: the ripples a step nearer the shore, the swell's strokes gone on. */
   frames: Bitmap[];
   clouds: { x: number; y: number; bitmap: Bitmap }[];
   /** The parchment with the island's name, a picture with colours of its own, laid over all. */
   scroll: MapScroll;
+  /** The fires that burn at this hour, laid over it as the game runs. */
+  fires: MapFire[];
 }
 
 /** How far each pixel lies from the land in the picture, in pixels; a step down counts more, for the sea lies aslant. */
@@ -66,7 +71,7 @@ function shoal(x: number, z: number): { shallow: number; off: number; along: num
   return { shallow: clamp01(1.5 - 1.05 * Math.abs(off)), off, along: q.along };
 }
 
-function sea(put: Put, off: Float32Array): void {
+function sea(put: Put, off: Float32Array, state: 0 | 1): void {
   for (let y = Y0; y < H; y++) for (let x = X0; x < X1; x++) {
     const at = seaAt(rayOf(MAP_VIEW, x, y)), i = cell(x, y);
     if (!at) { put(x, y, of(F.sky, 0.72 + 0.3 * smooth(0, 14, y) - 0.4 * smooth(0, Y0, y + 7 * (fbm(x / 60, y / 7, 2, 688) - 0.5)))); continue; }
@@ -77,7 +82,7 @@ function sea(put: Put, off: Float32Array): void {
     t = Math.max(t, d < 2.6 ? 1 : d < 5.4 ? 0.86 : d < 9 ? 0.74 : 0.69 - 0.14 * smooth(9, 26, d) - 0.34 * smooth(26, 120, d) + 0.1 * (fbm(x / 22, y / 9, 2, 689) - 0.5));
     // ripples: thin dark lines that keep to the shore's shape, broken
     const ring = (from: number, wide: number, seed: number): boolean => Math.abs(d + 2.4 * (noise2(x / 21, y / 13, seed) - 0.5) - from) < wide && noise2(x / 15, y / 11, seed + 1) > 0.44;
-    if (ring(12, 0.62, 674) || ring(18.5, 0.55, 676) || (ring(27, 0.5, 678) && noise2(x / 9, y / 9, 680) > 0.45)) t = Math.max(0.12, t - 0.36);
+    if (ring(12 - 2 * state, 0.62, 674) || ring(18.5 - 2.4 * state, 0.55, 676) || (ring(27 - 3 * state, 0.5, 678) && noise2(x / 9, y / 9, 680) > 0.45)) t = Math.max(0.12, t - 0.36);
     const s = at.x > 90 && at.z < 0 ? shoal(at.x, at.z) : null;
     if (s && s.shallow > 0.1 + 0.16 * noise2(x / 6, y / 3, 681)) {
       const bed = clamp01(s.shallow * (0.72 + 0.24 * smooth(260, 60, s.along)) + 0.3 * (fbm(x / 9, y / 2.6, 2, 682) - 0.5) - (Math.abs(noise2(x / 19, y / 5, 687) - 0.5) < 0.035 ? 0.2 : 0));
@@ -89,8 +94,8 @@ function sea(put: Put, off: Float32Array): void {
   for (let n = 0; n < 230 + 60; n++) {
     const across = hash2(n, 1, 683), y = Math.floor(14 + (H - 16) * hash2(n, 2, 683));
     // the last ones lie beside the part every screen shows
-    const x = Math.floor(n < 230 ? MAIN * across : across < 0.5 ? X0 * 2 * across : MAIN + (X1 - MAIN) * (across * 2 - 1));
-    if (off[cell(x, y)]! < 34) continue;
+    const x = Math.floor(n < 230 ? MAIN * across : across < 0.5 ? X0 * 2 * across : MAIN + (X1 - MAIN) * (across * 2 - 1)) + 4 * state;
+    if (x >= X1 || off[cell(x, y)]! < 34) continue;
     const at = seaAt(rayOf(MAP_VIEW, x, y));
     if (at && at.x > 90 && at.z < 0 && shoal(at.x, at.z).shallow > 0) continue;
     const long = 3 + Math.round((2 + y / 46) * hash2(n, 3, 683));
@@ -248,7 +253,10 @@ export function paintMapTop(phase: SkyPhase): MapTopPicture {
   // the water's edge runs between the net's knots: what lies under it is sea
   for (let i = 0; i < pic.length; i++) if (stage.made[i] === MADE.land && inland(stage.uv[i * 2]!, stage.uv[i * 2 + 1]!) < 0.6 * noise2(column(i) / 5, (i / W + Y0 - X0 / W) / 4, 688)) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
   const off = offLand((i) => stage.made[i] !== 0 && stage.at[i * 3 + 1]! < 6 + (stage.made[i] === MADE.land ? 99 : 0));
-  sea(put, off);
+  sea(put, off, 1);
+  const second = pic.slice();
+  sea(put, off, 0);
+  const first = pic.slice();
   breakers((x, y, c) => { if (!stage.made[cell(Math.round(x), Math.round(y))]) put(x, y, c); });
   for (let i = 0; i < pic.length; i++) {
     const made = stage.made[i]!;
@@ -264,10 +272,15 @@ export function paintMapTop(phase: SkyPhase): MapTopPicture {
   const whole = brushOn(out, INKS, phase, 0.6), brush: KitBrush = { ...whole, put, under: (x, y) => whole.under?.(x - X0, y - Y0) };
   stones(put, near);
   growth(put, near, brush, (x, y) => stage.made[cell(Math.round(x), Math.round(y))] === MADE.land);
-  grain(pic, W, [F.water, F.shoal, F.turf, F.cliff, F.lime, F.crag, F.tin, F.red, F.boards, F.thatch], { seed: 720, strength: 0.27, corner: { x: X0, y: Y0 } });
-  if (mapFiresBurn(phase)) fireShine(pic, stage);
+  // the sea's second state wherever the open water still shows as it was laid
+  for (let i = 0; i < pic.length; i++) if (stage.made[i] || pic[i] !== first[i]) second[i] = pic[i]!;
+  const washed = [F.water, F.shoal, F.turf, F.cliff, F.lime, F.crag, F.tin, F.red, F.boards, F.thatch];
+  const wear = { seed: 720, strength: 0.27, corner: { x: X0, y: Y0 } };
+  for (const state of [pic, second]) grain(state, W, washed, wear);
+  if (mapFiresBurn(phase)) for (const state of [pic, second]) fireShine(state, stage);
   compass(put, 588, 322, 24);
-  return { palette: INKS.at(phase), frames: [out], clouds: paintClouds(MAP_TOP_CLOUDS, 1, INKS.run.cloud), scroll: mapTopScroll() };
+  compass((x, y, c) => { second[cell(x, y)] = c; }, 588, 322, 24);
+  return { palette: INKS.at(phase), frames: [out, { width: W, height: ROWS, pixels: second }], clouds: paintClouds(MAP_TOP_CLOUDS, 1, INKS.run.cloud), scroll: mapTopScroll(), fires: mapTopFires(phase) };
 }
 
 function stones(put: Put, near: (x: number, y: number, far: number) => boolean): void {
@@ -282,8 +295,6 @@ function stones(put: Put, near: (x: number, y: number, far: number) => boolean):
     else seaRock(worn, F.crag, 1, { x, foot, wide, high, lean: lean * 0.7, dip: -0.5 * lean, seed });
   };
   ROCKS.forEach(([x, y, w, h, lean, block], n) => rock(x, y, w, h, lean, 730 + n, 9e8, block === 1));
-  const [dx, dy, df] = seen(MAP_VIEW, [SPOT.docks[0], 0, SPOT.docks[1]]);
-  rock(Math.round(dx), Math.round(dy) + 8, 24, 34, 0.1, 765, df + 6, true);
   const [sx, sy, sf] = seen(MAP_VIEW, [SPOT.statue[0], 0, SPOT.statue[1]]);
   rock(Math.round(sx) - 1, Math.round(sy) + 4, 16, 19, 0.2, 762, sf + 2, true);
 }

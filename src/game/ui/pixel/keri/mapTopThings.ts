@@ -1,5 +1,5 @@
 import { hash2, noise2 } from '../paint/noise.ts';
-import { add, Build, cross, mul, norm, sub, type Corner, type V3 } from '../paint/stage.ts';
+import { add, dot, Build, cross, mul, norm, sub, type Corner, type V3 } from '../paint/stage.ts';
 import { bent, landHeight, onLand, SLIP, SPOT, type Flat } from './mapTopGround.ts';
 
 /**
@@ -9,31 +9,32 @@ import { bent, landHeight, onLand, SLIP, SPOT, type Flat } from './mapTopGround.
 
 export const MADE = {
   none: 0, land: 1, plaster: 2, ochre: 3, boards: 4, sauna: 5, tin: 6, redTin: 7, plank: 8, drum: 9, rim: 10, iron: 11, glass: 12, dome: 13, brick: 14, post: 15,
-  thatch: 16, deck: 17, pier: 18, pierSide: 19, carved: 20, pan: 21, bed: 22, hollow: 24, cloth: 25, slab: 26, log: 27, ash: 28, hutWall: 29, pot: 30, sign: 31, plaque: 32, walk: 33, leg: 34, rail: 35,
+  thatch: 16, deck: 17, pier: 18, pierSide: 19, carved: 20, pan: 21, bed: 22, hollow: 24, cloth: 25, slab: 26, log: 27, ash: 28, hutWall: 29, pot: 30, sign: 31, plaque: 32, walk: 33, leg: 34, rail: 35, boulder: 36, lamp: 37, stake: 38, ball: 39, pennant: 40,
 } as const;
 
 const DEG = Math.PI / 180;
 const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
 
-interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; made: number; tiles: number; seed: number }
+interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; made: number; tiles: number; seed: number; /** How far it is lifted over the ground at its middle, on a footing of stone, where the plaza before it lies higher. */ up?: number }
 /** Half sizes in metres; `turn` from the east. The tall roofs, the flared walls and the lean are the maps' own. */
 export const HOUSES: readonly House[] = [
   { at: [36.2, 17], long: 18, short: 8.8, turn: -30, wall: 10, roof: 11, flare: 0.1, lean: [-0.4, 1.4], made: MADE.plaster, tiles: MADE.tin, seed: 1 },
-  { at: [73, -1], long: 12, short: 9, turn: -68, wall: 10.5, roof: 11, flare: 0.12, lean: [0.8, -1.8], made: MADE.plaster, tiles: MADE.tin, seed: 2 },
+  { at: [73, -1], long: 12, short: 9, turn: -68, wall: 10.5, roof: 11, flare: 0.12, lean: [0.8, -1.8], made: MADE.plaster, tiles: MADE.redTin, seed: 2, up: 8 },
   { at: [-6, -26], long: 14, short: 8, turn: 79, wall: 9, roof: 11, flare: 0.1, lean: [-0.8, 0.8], made: MADE.ochre, tiles: MADE.redTin, seed: 3 },
   { at: [15.5, -43], long: 12, short: 7, turn: 80, wall: 8, roof: 9.5, flare: 0.14, lean: [1, -1.4], made: MADE.boards, tiles: MADE.plank, seed: 4 },
   { at: [-33, 104], long: 8, short: 6.6, turn: -17, wall: 9, roof: 9, flare: 0.14, lean: [-0.6, 1.2], made: MADE.sauna, tiles: MADE.tin, seed: 5 },
   { at: [-184, 67], long: 24, short: 9.5, turn: -4, wall: 10.4, roof: 11.8, flare: 0.05, lean: [0, 0.6], made: MADE.plaster, tiles: MADE.tin, seed: 6 },
 ];
 
+const footOf = (h: House): number => landHeight(h.at[0], h.at[1]) + (h.up ?? 0);
 /** Walls that widen upward, a roof that sags along its ridge and turns up at its corners. Parts: 0 to 3 the walls (3 the gable toward the viewer), 4 and 5 the roof. */
 function house(b: Build, h: House, k: number): void {
-  const u: V3 = [Math.cos(h.turn * DEG), 0, Math.sin(h.turn * DEG)], w: V3 = [-u[2], 0, u[0]], L = h.long, W = h.short, foot = landHeight(h.at[0], h.at[1]);
+  const u: V3 = [Math.cos(h.turn * DEG), 0, Math.sin(h.turn * DEG)], w: V3 = [-u[2], 0, u[0]], L = h.long, W = h.short, foot = footOf(h);
   const at = (a: number, c: number, y: number, s: number): V3 => add([h.at[0] + (h.lean[0] * y) / h.wall, foot + y, h.at[1] + (h.lean[1] * y) / h.wall], add(mul(u, a * s), mul(w, c * s)));
   const wide = (y: number): number => 1 + h.flare * Math.max(0, Math.min(1, y / h.wall)) ** 1.6;
   const rings: readonly (readonly [Flat, Flat, V3, number])[] = [[[-1, 1], [1, 1], w, L], [[1, -1], [-1, -1], mul(w, -1), L], [[1, 1], [1, -1], u, W], [[-1, -1], [-1, 1], mul(u, -1), W]];
   for (const [f, [from, to, n, half]] of rings.entries()) for (let j = -1; j < 4; j++) {
-    const c = (t: number, dj: number): Corner => { const y = j + dj < 0 ? -7 : (h.wall * (j + dj)) / 4; return corner(at((from[0] + (to[0] - from[0]) * t) * L, (from[1] + (to[1] - from[1]) * t) * W, y, wide(y)), (t * 2 - 1) * half, y, n); };
+    const c = (t: number, dj: number): Corner => { const y = j + dj < 0 ? -7 - (h.up ?? 0) : (h.wall * (j + dj)) / 4; return corner(at((from[0] + (to[0] - from[0]) * t) * L, (from[1] + (to[1] - from[1]) * t) * W, y, wide(y)), (t * 2 - 1) * half, y, n); };
     b.quad(c(0, 0), c(1, 0), c(1, 1), c(0, 1), h.made, k * 10 + f);
   }
   const over = 1.5, EX = 1 + (over * 0.8) / L, EY = 1 + over / W;
@@ -57,7 +58,7 @@ function house(b: Build, h: House, k: number): void {
 /** A crooked chimney on a house's ridge, `along` metres from its middle. */
 function chimney(b: Build, k: number, along: number, s: number, part: number): void {
   const h = HOUSES[k]!, u: V3 = [Math.cos(h.turn * DEG), 0, Math.sin(h.turn * DEG)], y = h.wall + 0.82 * h.roof, lean = y / h.wall;
-  const at: V3 = [h.at[0] + h.lean[0] * lean + u[0] * along, landHeight(h.at[0], h.at[1]) + y - 2.6, h.at[1] + h.lean[1] * lean + u[2] * along];
+  const at: V3 = [h.at[0] + h.lean[0] * lean + u[0] * along, footOf(h) + y - 2.6, h.at[1] + h.lean[1] * lean + u[2] * along];
   for (let i = 0; i < 3; i++) b.box(add(at, [0.25 * s * i * (i % 2 ? 1 : 0.4), (1 + 1.9 * i) * s, 0.2 * s * i]), [1.25 * s, 0, 0], [0, s, 0], [0, 0, 1.25 * s], MADE.brick, part);
   b.box(add(at, [0.3 * s, 5.8 * s, 0.3 * s]), [1.55 * s, 0, 0], [0, 0.45 * s, 0], [0, 0, 1.55 * s], MADE.pot, part + 1);
 }
@@ -105,7 +106,7 @@ function well(b: Build): void {
 }
 const FLAGPOLE = 945, FLAG = 946, CROSS = 9421;
 /** These thin things cast no shade: a line or a crumb of it on the grass reads as a crack. */
-export const SHADELESS: ReadonlySet<number> = new Set([FLAGPOLE, FLAG, CROSS]);
+export const SHADELESS: ReadonlySet<number> = new Set([FLAGPOLE, FLAG, CROSS, 1130, 1200, 1201, 1202, 1203]);
 function memorial(b: Build): void {
   const o = onLand(SPOT.memorial);
   b.box(add(o, [0, 0.8, 0]), [7.4, 0, -3], [0, 1.4, 0], [2.7, 0, 6.6], MADE.slab, 940);
@@ -120,20 +121,37 @@ function memorial(b: Build): void {
   const flag = (t: number, y: number): Corner => corner(add(f, [1.2 * Math.sin(t * 5), y - 1.6 * t, -0.5 - 9 * t]), t, 0, [-1, 0, 0]);
   for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) b.quad({ ...flag(i / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 22.5 - 1.9 * j), v: j + 1 }, { ...flag(i / 6, 22.5 - 1.9 * j), v: j + 1 }, MADE.cloth, FLAG);
 }
-/** The hut on its boulder, its deck and its thatch; the boulder is a sprite. */
-export const DOCKS = { deck: 13.6, half: 9.9 } as const;
-function docks(b: Build): void {
-  const o: V3 = [SPOT.docks[0], 0, SPOT.docks[1]], { deck, half } = DOCKS;
-  lathe(b, o, [[half - 3, deck - 3], [half, deck - 1.3], [half + 0.2, deck], [0, deck + 0.1]], (i) => (i === 3 ? MADE.deck : MADE.leg), 950, 28);
-  // the hut's wall of boards, set back under the eaves, and the posts that carry them; a rail between the posts
-  lathe(b, add(o, [0, deck, 0]), [[6.1, 0], [6.1, 9.4]], MADE.hutWall, 952, 26);
-  for (let i = 0; i < 9; i++) {
-    const at = (k: number, y: number): V3 => { const a = k * 0.698 + 0.42; return add(o, [(half - 0.9) * Math.cos(a), deck + y, (half - 0.9) * Math.sin(a)]); };
-    b.pole([at(i, 0), at(i, 9.7)], () => 0.8, MADE.leg, 953, 6);
-    if (i !== 5) b.pole([at(i, 3.2), at(i + 1, 3)], () => 0.5, MADE.leg, 954, 5);
+/** The hut on its boulder in the proportions of its own scene (`hutTimber.ts`), its metres times `k`: a wide round bell of straw on open posts, on a rock about as high as the hut. Seen from so high up, the posts and the straw are drawn taller, or the roof would hide the hut. */
+export const DOCKS = { deck: 13.2, k: 3.7 } as const;
+/** The boulder: rough blocks in three courses, each face flat and one tone, broader below the floor than the hut's posts. */
+function boulder(b: Build, o: V3): void {
+  const rows = [[-2, 12.4], [4.6, 12], [9.4, 11.2], [DOCKS.deck, 9.8]] as const, sides = 9;
+  const at = (i: number, k: number): V3 => { const [y, r] = rows[k]!, j = (i + sides) % sides, a = ((j + 0.34 * (k % 2) + 0.4 * (hash2(j, k, 628) - 0.5)) / sides) * Math.PI * 2, out = r * (0.9 + 0.2 * hash2(j, k, 629)); return add(o, [out * Math.cos(a), y + (k === 1 || k === 2 ? 2.4 * (hash2(j, k, 630) - 0.5) : 0), out * Math.sin(a)]); };
+  for (let i = 0; i < sides; i++) {
+    for (let k = 0; k + 1 < rows.length; k++) {
+      const p = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)] as const, m = norm(cross(sub(p[2], p[0]), sub(p[3], p[1]))), n = dot(m, sub(p[0], o)) < 0 ? mul(m, -1) : m;
+      const c = (j: 0 | 1 | 2 | 3, u: number, v: number): Corner => corner(p[j], u, v, n);
+      b.quad(c(0, 0, 0), c(1, 1, 0), c(2, 1, 1), c(3, 0, 1), MADE.boulder, 9500 + i * 10 + k);
+    }
+    const top = (q: V3): Corner => corner(q, 0.5, 0.5, [0, 1, 0]);
+    b.quad(top(at(i, 3)), top(at(i + 1, 3)), top(add(o, [0, DOCKS.deck, 0])), top(at(i, 3)), MADE.boulder, 9500 + i * 10 + 3);
   }
-  lathe(b, add(o, [0, deck + 8.7, 0]), [[11.9, 0], [10.7, 2.2], [7.3, 5.6], [3.7, 9.4], [1.3, 12.4], [1, 13.1], [1.2, 14.5], [0, 15.2]], MADE.thatch, 960, 30);
-  lathe(b, add(o, [0, deck + 8.7, 0]), [[11.8, 0.1], [6.8, 2.2], [0, 3.4]], MADE.hollow, 961, 24);
+}
+function docks(b: Build): void {
+  const o: V3 = [SPOT.docks[0], 0, SPOT.docks[1]], { deck, k } = DOCKS, eaves = deck + 2.85 * k;
+  boulder(b, o);
+  const post = (deg: number, y: number, out = 2.1): V3 => add(o, [out * k * Math.cos(deg * DEG), y, out * k * Math.sin(deg * DEG)]);
+  // the posts and the rails between them, open to the side the stair comes up
+  const POSTS = [204, 237, 270, 331, 392, 455, 520] as const;
+  POSTS.forEach((deg, i) => b.pole([post(deg, deck), post(deg + 5 * (hash2(i, 1, 31) - 0.5), eaves + 1)], () => 0.8, MADE.stake, 953, 6));
+  POSTS.forEach((deg, i) => { const to = POSTS[i + 1]; if (to !== undefined && deg !== 270) for (const y of [2.2, 4.4]) b.pole([post(deg, deck + y), post((deg + to) / 2, deck + y - 0.3, 2.06), post(to, deck + y)], () => 0.42, MADE.stake, 954, 5); });
+  // a lamp stands on the floor
+  lathe(b, add(o, [-3.4, deck, 0]), [[1.3, 0], [1.3, 2.6], [0, 3.4]], MADE.lamp, 955, 8);
+  // the straw: a round bell, its peak nodding to one side, its lip hanging low
+  const bell = Array.from({ length: 11 }, (_, i): Flat => { const q = 1 - i / 10; return [Math.max(0.1, 3.2 * q) * k, (2.3 * Math.max(0, 1 - q ** 1.4) - Math.max(0, q - 0.84) * 0.7) * k]; });
+  lathe(b, add(o, [0, eaves, 0]), [[3.1 * k, -0.5 * k], ...bell], MADE.thatch, 960, 34);
+  lathe(b, add(o, [0, eaves, 0]), [[3.08 * k, -0.46 * k], [2.2 * k, 0.4], [0, 1.2 * k]], MADE.hollow, 961, 24);
+  b.pole([add(o, [0, eaves + 2.1 * k, 0]), add(o, [0.2, eaves + 2.65 * k, 0.4])], (t) => 0.85 - 0.3 * t, MADE.leg, 963, 7);
   boardwalk(b);
 }
 /** Where the boardwalk goes: off the beach, before the boulder and round it to a landing on its far side; it never touches the stone. */
@@ -221,8 +239,24 @@ function firePlace(b: Build): void {
 }
 function plaza(b: Build): void {
   const o = onLand(SPOT.plaza);
-  lathe(b, o, [[4.4, -0.5], [4.4, 1.9], [3.4, 2], [3.3, 1.2], [0, 1.6]], (i) => (i > 3 ? MADE.bed : MADE.slab), 1030, 20);
-  for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3, p = onLand([SPOT.plaza[0] + 16.4 * Math.cos(a), SPOT.plaza[1] + 12.8 * Math.sin(a)]); lathe(b, p, [[1.2, -1], [1.1, 4.4], [1.5, 4.6], [1.5, 5.4], [0, 6.6]], MADE.slab, 1031 + i, 8); }
+  lathe(b, o, [[4.6, -0.5], [4.6, 1.9], [3.5, 2], [3.4, 1.2], [0, 1.9]], (i) => (i > 3 ? MADE.bed : MADE.ball), 1030, 20);
+  // eight posts of pale stone, each with a ball on top
+  for (let i = 0; i < 8; i++) {
+    const a = i * 0.785 + 0.3, p = onLand([SPOT.plaza[0] + 16.4 * Math.cos(a), SPOT.plaza[1] + 12.8 * Math.sin(a)]);
+    b.box(add(p, [0, 1.6, 0]), [1.35, 0, 0], [0, 2.4, 0], [0, 0, 1.35], MADE.ball, 1040 + i * 10);
+    lathe(b, add(p, [0, 4, 0]), [[0.5, 0], [1.5, 1], [1.5, 2.1], [0, 3.2]], MADE.ball, 1041 + i * 10, 8);
+  }
+  bunting(b);
+}
+/** The string of flags over the way into the plaza, tied to the ends of two ridges: red shed and side building. Those from roof to roof read as crumbs from so high. */
+function bunting(b: Build): void {
+  const end = (k: number, g: number): V3 => { const h = HOUSES[k]!, y = h.wall + h.roof - 0.5, t = y / h.wall; return [h.at[0] + h.lean[0] * t + g * h.long * Math.cos(h.turn * DEG), footOf(h) + y, h.at[1] + h.lean[1] * t + g * h.long * Math.sin(h.turn * DEG)]; };
+  for (const [n, [j, k]] of ([[2, 0]] as const).entries()) {
+    const pairs = [-1, 1].flatMap((g) => [-1, 1].map((f) => [end(j, g), end(k, f)] as const)), [p, q] = pairs.reduce((m, c) => (Math.hypot(...sub(c[0], c[1])) < Math.hypot(...sub(m[0], m[1])) ? c : m)), long = Math.hypot(...sub(p, q));
+    const at = (t: number): V3 => add(add(mul(p, 1 - t), mul(q, t)), [0, -0.1 * long * 4 * t * (1 - t), 0]), flags = Math.max(3, Math.round(long / 3.2));
+    b.pole(Array.from({ length: 13 }, (_, i) => at(i / 12)), () => 0.3, MADE.rail, 1130 + n, 4);
+    for (let i = 0; i < flags; i++) b.box(add(at((i + 0.5) / flags), [0, -1.1, 0]), [0.9, 0, 0], [0, 0.95, 0], [0, 0, 0.9], MADE.pennant, 1200 + ((i * 3 + n) % 4) + 10 * n);
+  }
 }
 
 /** The land itself as a net of two metres; `u`, `v` are its place. */

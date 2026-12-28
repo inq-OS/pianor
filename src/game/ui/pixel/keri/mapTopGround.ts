@@ -1,3 +1,4 @@
+import { MAP_MAIN } from '../../../../core/layout/keriMap.ts';
 import { add, cross, dot, norm, sub, type V3, type View } from '../paint/stage.ts';
 import { fbm, noise2 } from '../paint/noise.ts';
 
@@ -10,10 +11,6 @@ import { fbm, noise2 } from '../paint/noise.ts';
  */
 
 export type Flat = readonly [x: number, z: number];
-
-/** The part of the picture every screen shows, in fine pixels, and what is painted beside and above it for larger windows. */
-export const MAP_TOP = { w: 640, h: 360 } as const;
-export const MAP_ROOM = { side: 80, up: 44 } as const;
 
 /** The drawn shore, round the whole island; its western end lies behind the viewer. */
 const COAST: readonly Flat[] = [
@@ -89,6 +86,9 @@ export type WayKind = 'slabs' | 'trail' | 'slip';
 const ring = (from: number, to: number): Flat[] => Array.from({ length: 28 }, (_, i): Flat => { const a = ((from + ((to - from) * i) / 27) * Math.PI) / 180; return [11 + 22 * Math.cos(a), 31.5 + 22 * Math.sin(a)]; });
 /** From the boat shack's gable down into the bay behind the pier. */
 export const SLIP: readonly Flat[] = [[17.5, -55], [24, -66], [32, -77], [41, -90], [46, -99]];
+/** From the pier, where the boats come in, past the boat shed's back to the plaza. */
+const ROAD: readonly Flat[] = [[80, -72], [79, -60], [75, -46], [69, -33], [60, -22]];
+const ROAD_LONG = ROAD.slice(1).reduce((sum, [x, z], i) => sum + Math.hypot(x - ROAD[i]![0], z - ROAD[i]![1]), 0);
 /** The ways, each with its half width in metres. */
 export const WAYS: readonly { kind: WayKind; half: number; line: readonly Flat[] }[] = [
   { kind: 'slabs', half: 2.7, line: [[-225, 46], [-185, 45], [-155, 46], [-134, 49], [-122, 53], [-106, 50], [-92, 46], [-73, 40], [-56, 32], [-40, 26], [-14, 15], [0, 12], [9, 6.6], [10.3, -11.7], [11.8, -30]] },
@@ -98,6 +98,7 @@ export const WAYS: readonly { kind: WayKind; half: number; line: readonly Flat[]
   // round the back of the tower and of the building that leans on it, to the plaza
   { kind: 'slabs', half: 2.2, line: [...ring(-95, -352), [47, 30], [58, 21], [61, 8], [55, -2]] },
   { kind: 'slip', half: 4.2, line: SLIP },
+  { kind: 'slabs', half: 3.6, line: ROAD },
 ];
 /** How far a point lies outside the nearest way's edge, in metres (below 0 on it), its edges worn. */
 export function offWay(x: number, z: number): number {
@@ -155,6 +156,9 @@ export function landHeight(x: number, z: number): number {
   // the boats' slip runs down through the bank in a cutting, wider on the viewer's side so that it is seen to the water
   const cut = lineAt(SLIP, x, z), open = smooth(cut.side > 0 ? 13 : 40, 6, cut.off);
   if (open > 0) h += open * (Math.min(h, 14.5 * Math.max(0, 1 - cut.along / 45) + 0.4 + 0.03 * cut.off) - h);
+  // the road up from the pier climbs evenly to the plaza, with no hump before it that would hide it
+  const road = lineAt(ROAD, x, z), even = smooth(12, 5, road.off);
+  if (even > 0) h += even * (5 + (14.4 * road.along) / ROAD_LONG - h);
   return h * (1 - level) + (17 + 0.16 * (x - SPOT.plaza[0])) * level;
 }
 /** On the bank: 0 at its foot, 1 at its brow; below 0 the beach, above 1 the turf. */
@@ -172,7 +176,7 @@ export function bent([x, y, z]: V3): V3 {
 }
 export const MAP_VIEW: View = (() => {
   const ahead = norm(sub([0, 0, 26], EYE)), right = norm(cross([0, 1, 0], ahead));
-  return { eye: EYE, ahead, right, up: cross(ahead, right), k: 718.7, cx: MAP_TOP.w / 2, cy: 230.1 };
+  return { eye: EYE, ahead, right, up: cross(ahead, right), k: 718.7, cx: MAP_MAIN.w / 2, cy: 230.1 };
 })();
 /** The sea's place seen at a pixel's look, or null for the sky. */
 export function seaAt(look: V3): { x: number; z: number; far: number } | null {

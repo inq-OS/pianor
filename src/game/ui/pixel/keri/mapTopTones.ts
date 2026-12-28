@@ -1,6 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import type { V3 } from '../paint/stage.ts';
+import { SPOT } from './mapTopGround.ts';
 import { F, of } from './mapTopInks.ts';
 import { HOUSES, MADE, TALL } from './mapTopThings.ts';
 
@@ -66,11 +67,8 @@ const HOOPS = [1.7, 4.5, 6.6, 10.2] as const, WINDOWS = [[-2.62, 8.3], [2.9, 12.
 function drum(q: Spot): number {
   const y = q.v / TALL, turn = q.u > Math.PI ? q.u - 2 * Math.PI : q.u, sun = 1.15 * q.sun - 0.16, dark = sun < 0, row = Math.floor(y / 1.25), cut = turn * 6.5 + 0.5 * (row & 1) + 0.2 * hash2(row, 1, 640), id = Math.floor(cut);
   const light = dark ? 0.2 + 0.2 * clamp01(1 + 1.4 * sun) : 0.5 + 0.52 * clamp01(sun + 0.1 * (hash2(id, row, 641) - 0.5));
-  for (const [n, h] of HOOPS.entries()) {
-    if (Math.abs(y - h) < 0.2) return noise2(turn * 7, n, 645) > 0.62 ? of(F.cliff, dark ? 0.2 : 0.36) : of(F.crag, dark ? 0.06 : 0.2);
-    // rust run down from the iron
-    const run = noise2(turn * 24, n * 3, 646), down = h - y;
-    if (down > 0 && run > 0.74 && down < (run - 0.74) * 11) return of(F.cliff, (dark ? 0.36 : 0.66) + 0.1 * down);
+  for (const h of HOOPS) {
+    if (Math.abs(y - h) < 0.2) return of(F.crag, dark ? 0.06 : 0.2);
   }
   for (const [t, up] of WINDOWS) {
     const x = (turn - t) * 6.6;
@@ -84,10 +82,11 @@ function drum(q: Spot): number {
 /** Bands down a round iron thing: a lit stripe, its body, its shade. */
 const round = (run: readonly number[], sun: number, top = 0.8): number => of(run, sun > 0.78 ? top : sun > 0.5 ? top - 0.16 : sun > 0.16 ? top - 0.32 : sun > -0.2 ? 0.24 : 0.1);
 
+/** Straw in long strands that run down from the peak, each its own tone, their ends dark and ragged along the lip. */
 function thatch(q: Spot): number {
-  const id = Math.floor(q.u * 11 + 0.8 * noise2(q.v / 2, q.u * 3, 650)), own = hash2(id, Math.floor(q.v / 3.2 + hash2(id, 2, 651)), 652), dark = q.sun < 0.12;
-  const lap = ((q.v / 3.6) % 1) < 0.24 && own > 0.4;
-  return of(F.thatch, clamp01((dark ? 0.32 : 0.5 + 0.4 * q.sun) + 0.24 * (own - 0.5) - (lap ? 0.2 : 0) - (q.v < 1 ? 0.2 * own : 0)));
+  const id = Math.floor(q.u * 9 + 0.7 * noise2(q.v / 3, q.u * 3, 650)), own = hash2(id, Math.floor(q.v / 9 + hash2(id, 2, 651)), 652), dark = q.sun < 0.12;
+  if (q.v < -0.6 - 1.5 * hash2(Math.floor(q.u * 13), 3, 653)) return of(F.boards, dark ? 0.04 : 0.16);
+  return of(F.thatch, clamp01((dark ? 0.32 : 0.52 + 0.4 * q.sun) + 0.42 * (own - 0.5) - (own < 0.14 ? 0.2 : 0)));
 }
 
 /** What the simple tones share: whether it lies in shade, its light, and the roughness of its stuff. */
@@ -98,8 +97,13 @@ function pierTop(q: Spot, light: number): number {
   const row = Math.floor(q.u / 3.4), id = Math.floor(q.v * 1.5 + 0.5 * (row & 1));
   return of(F.crag, light + 0.14 * (hash2(row, id, 661) - 0.5) - (q.u / 3.4 - row < 0.26 ? 0.16 : 0) + (Math.abs(q.v) > 0.8 ? 0.1 : 0));
 }
-/** The hut's old boards, its dark door toward the jetty. */
-const hutTone = (q: Spot): number => Math.abs(q.u - 4.3) < 0.24 && q.v < 8 ? of(q.lit ? F.ember : F.boards, q.lit ? 0.8 : 0) : of(F.boards, 0.2 + 0.14 * hash2(Math.floor(q.u * 6), 1, 663) - (q.v > 7 ? 0.14 : 0));
+/** The docks' boulder: each face a tone of its own, worn pale along its brow, cracked. */
+const boulderTone = (q: Spot): number => {
+  // the hut's floor, dark under the straw but for its edge
+  if (q.n[1] > 0.9) return of(F.crag, Math.hypot(q.at[0] - SPOT.docks[0], q.at[2] - SPOT.docks[1]) < 7 ? 0.08 : q.sun < 0 ? 0.4 : 0.78);
+  const lit = q.sun < 0 ? 0.14 + 0.16 * hash2(q.part, 1, 663) : 0.4 + 0.34 * clamp01(q.sun) + 0.14 * (hash2(q.part, 1, 663) - 0.5);
+  return of(F.crag, clamp01(lit + (q.v > 0.86 ? 0.16 : 0) - (Math.abs(noise2(q.at[1] / 2.2, q.u * 2 + q.part, 664) - 0.5) < 0.05 ? 0.3 : 0) + 0.12 * (noise2(q.u * 5, q.v * 3, 665) - 0.5)));
+};
 const flagTone = (q: Spot): number => (q.v < 1 ? of(F.tin, 0.62) : q.v < 2 ? of(F.crag, 0.02) : of(F.lime, 0.96));
 
 /** A tarred board weathered red-brown: each its own tone, a streak along it, dark where it ends. */
@@ -137,10 +141,16 @@ const TONES: Readonly<Record<number, (q: Spot, l: Light) => number>> = {
   // paler than the rock she is hewn from, and than the iron she holds
   [MADE.carved]: (q, l) => of(F.crag, (l.dark ? 0.44 : 0.62 + 0.3 * clamp01(q.sun)) + l.rough),
   [MADE.pan]: (_, l) => of(F.crag, l.dark ? 0.08 : 0.26),
-  [MADE.bed]: (_, l) => of(F.turf, l.light + 2 * l.rough),
+  // dark earth in the middle, low roses along the kerb
+  [MADE.bed]: (q, l) => (q.v < 1.62 ? (hash2(Math.floor(q.u * 3.2), Math.floor(q.v * 9), 666) > 0.55 ? of(F.red, 0.96) : of(F.turf, 0.4)) : of(F.cliff, 0.18 + l.rough)),
+  [MADE.ball]: (q, l) => of(F.lime, (l.dark ? 0.26 : 0.6 + 0.3 * clamp01(q.sun)) + l.rough),
+  [MADE.pennant]: (q, l) => of([F.red, F.ochre, F.lime, F.tin][q.part % 4]!, l.dark ? 0.6 : 0.9),
   [MADE.cloth]: flagTone,
   [MADE.slab]: (_, l) => of(F.crag, l.light + 0.08 + l.rough),
-  [MADE.hutWall]: hutTone,
+  [MADE.boulder]: boulderTone,
+  // red-brown posts, that stand out from the dark under the straw
+  [MADE.stake]: (q, l) => of(F.cliff, (l.dark ? 0.46 : 0.62) + l.rough),
+  [MADE.lamp]: (q) => (q.lit ? of(F.ember, 0.86) : of(F.thatch, 0.4)),
   [MADE.pot]: (q) => of(F.crag, q.n[1] > 0.6 ? 0.34 : 0.2),
   [MADE.hollow]: () => of(F.boards, 0),
   [MADE.ash]: (_, l) => of(F.crag, 0.14 + l.rough),

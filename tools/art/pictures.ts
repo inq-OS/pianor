@@ -3,7 +3,7 @@ import { LIGHTHOUSE_FOOT_HORIZON, LIGHTHOUSE_WAYS } from '../../src/core/layout/
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON, DOCKS_HUT_WAY } from '../../src/core/layout/docksHut.ts';
 import { DOCKS_WAY, docksPlan } from '../../src/core/layout/docks.ts';
 import { LANTERN_WAY, lanternPlan } from '../../src/core/layout/lantern.ts';
-import { keriMapPlan, MAP_WAY } from '../../src/core/layout/keriMap.ts';
+import { MAP_ROOM, MAP_WAY } from '../../src/core/layout/keriMap.ts';
 import { CROSSROADS_WAY, crossroadsPlan } from '../../src/core/layout/crossroads.ts';
 import { KNOLL_WAY, knollPlan } from '../../src/core/layout/knoll.ts';
 import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan } from '../../src/core/layout/plaza.ts';
@@ -27,10 +27,7 @@ import { paintHut } from '../../src/game/ui/pixel/keri/hutPicture.ts';
 import { hutPalette, hutRuns } from '../../src/game/ui/pixel/keri/hutScene.ts';
 import { smokeFrames } from '../../src/game/ui/pixel/paint/smoke.ts';
 import { INKS as MAP_TOP_INKS } from '../../src/game/ui/pixel/keri/mapTopInks.ts';
-import { MAP_ROOM } from '../../src/game/ui/pixel/keri/mapTopGround.ts';
 import { paintMapTop } from '../../src/game/ui/pixel/keri/mapTopPicture.ts';
-import { mapRuns, paintMap } from '../../src/game/ui/pixel/keri/mapPicture.ts';
-import { BEAM_HALF_TURN_MS, drawBeam } from '../../src/game/ui/pixel/keri/beam.ts';
 import { roomArt } from '../../src/game/ui/pixel/keri/roomLife.ts';
 import type { WindWay } from '../../src/game/ui/pixel/paint/motion.ts';
 import type { Overlay } from '../../src/game/ui/pixel/pack.ts';
@@ -136,29 +133,10 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     // the island in its windows is painted from the shared runs, which lie after the room's own in its palette (d128)
     return { bitmap: picture.looks[0]!, palette: picture.palette, day: roomPalette('day'), runs: { ...roomRuns(), ...roomViewRuns() }, kinds: { ...SHARED_KINDS, fire: 'light' }, banded: true, moving };
   },
+  // the travel map; its scroll, its boats and its beam have colours of their own and lie over it
   map(phase) {
-    const picture = paintMap(keriMapPlan(world()), phase);
-    // the clouds drift in the game; here they stand in a row over the map's top
-    let x = 20;
-    const clouds = picture.clouds.map((bitmap) => {
-      const at = { bitmap, x, y: 8 };
-      x += bitmap.width + 40;
-      return at;
-    });
-    // the beam the game draws as it turns (`beam.ts`), at four moments of a half turn and the day's glint
-    const beam = [0, 1, 2, 3].map((k) => {
-      const pixels = new Uint8Array(picture.beam.w * picture.beam.h);
-      drawBeam(picture.beam, (k * BEAM_HALF_TURN_MS) / 4 + 520, pixels);
-      return { width: picture.beam.w, height: picture.beam.h, pixels };
-    });
-    const moving = [...picture.frames.slice(1), ...beam];
-    // the map's palette is the same at every hour: the hour picks other places of it
-    return { bitmap: laid(picture.frames[0]!, ...clouds), palette: picture.palette, day: picture.palette, clouds: picture.clouds, way: MAP_WAY, runs: mapRuns(), kinds: { seaDay: 'sky', seaNight: 'sky', seaTwilight: 'sky', moon: 'light' }, moving };
-  },
-  // the map's top half drawn anew, not in the game yet; its scroll has colours of its own and lies over it
-  'map-top'(phase) {
     const picture = paintMapTop(phase);
-    return { bitmap: laid(picture.frames[0]!, ...picture.clouds.map((c) => ({ ...c, x: c.x + MAP_ROOM.side, y: c.y + MAP_ROOM.up }))), palette: picture.palette, day: MAP_TOP_INKS.at('day'), clouds: picture.clouds.map((c) => c.bitmap), way: MAP_WAY, runs: Object.fromEntries(Object.entries(MAP_TOP_INKS.fine).filter(([, run]) => run.length > 0)), kinds: { ...SHARED_KINDS, firelit: 'light' }, shared: true, moving: [] };
+    return { bitmap: laid(picture.frames[0]!, ...picture.clouds.map((c) => ({ ...c, x: c.x + MAP_ROOM.side, y: c.y + MAP_ROOM.up }))), palette: picture.palette, day: MAP_TOP_INKS.at('day'), clouds: picture.clouds.map((c) => c.bitmap), way: MAP_WAY, runs: Object.fromEntries(Object.entries(MAP_TOP_INKS.fine).filter(([, run]) => run.length > 0)), kinds: { ...SHARED_KINDS, firelit: 'light' }, shared: true, moving: picture.frames.slice(1) };
   },
   knoll(phase) {
     const plan = knollPlan();

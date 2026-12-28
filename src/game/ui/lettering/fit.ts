@@ -124,7 +124,7 @@ export function keptLettering(key: string): LetteredPicture | undefined {
 const inkKey = (ink: Ink): string => [ink.shadow, ink.edge, ink.body, ink.shade, ink.light].map((c) => (c === null ? '-' : c.toString(16))).join('.');
 
 /** The box of the picture's pixels that carry ink (half opaque or more); the whole picture when it has none. */
-function inkBox(pic: LetteringPicture): LetteredPicture['ink'] {
+export function inkBox(pic: LetteringPicture): LetteredPicture['ink'] {
   let left = pic.width,
     top = pic.height,
     right = 0,

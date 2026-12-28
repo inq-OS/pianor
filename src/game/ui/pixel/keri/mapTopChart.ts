@@ -1,30 +1,15 @@
-import { createBitmap, type Bitmap } from '../bitmap.ts';
-import { noise2 } from '../paint/noise.ts';
-import { paintParchmentScroll, PARCHMENT_SCROLL_PALETTE, SCROLL_SLOPE } from '../paint/parchmentScroll.ts';
-import { NAME_STROKES, smoothRun } from './mapName.ts';
+import type { Bitmap } from '../bitmap.ts';
+import { paintParchmentScroll, PARCHMENT_SCROLL_PALETTE } from '../paint/parchmentScroll.ts';
 import { F, of } from './mapTopInks.ts';
 
 /** What makes the island map's top half a chart: the parchment with the island's name, and the compass. They lie on the map, not in the scenery. */
 
 export interface MapScroll { x: number; y: number; picture: Bitmap; shadow: Bitmap; palette: readonly number[] }
 
-/** The shared parchment scroll in the sea's upper left, "Keri" inked on it in dark red, its letters tilted with the sheet. */
+/** The shared parchment scroll in the sea's upper left. The island's name is laid on it by the game (`ui/lettering/mapName.ts`), its line starting at `MAP_NAME_AT` (`keriMap.ts`). */
 export function mapTopScroll(): MapScroll {
-  const s = paintParchmentScroll(58, 44), out = createBitmap(s.picture.width, s.picture.height), first = PARCHMENT_SCROLL_PALETTE.length;
-  out.pixels.set(s.picture.pixels);
-  const palette = [...PARCHMENT_SCROLL_PALETTE, 0x4a1216, 0x8a2420, 0xb0503a], tall = 30, left = 37, top = 70;
-  const dot: readonly (readonly [number, number, number])[] = [[2.13, 0.14, 0.09], [2.19, 0.16, 0.09]];
-  for (const stroke of [...NAME_STROKES, dot]) for (const [x, y, half] of smoothRun(stroke)) {
-    // the swash is drawn shorter than on the open sea: it keeps to the sheet
-    const px = left + Math.min(x, 2.3) * tall * 0.8, py = top + y * tall - (px - left) * SCROLL_SLOPE * 1.6, r = Math.max(0.7, half * tall * 0.9);
-    for (let dy = Math.floor(-r); dy <= r; dy++) for (let dx = Math.floor(-r); dx <= r; dx++) {
-      if (Math.hypot(dx, dy) > r) continue;
-      const X = Math.round(px + dx), Y = Math.round(py + dy), i = Y * out.width + X;
-      // the pen ran dry here and there
-      if (out.pixels[i]) out.pixels[i] = first + (noise2(X / 3, Y / 3, 750) > 0.74 ? 1 : 0) + (noise2(X / 2, Y / 5, 751) > 0.88 ? 1 : 0);
-    }
-  }
-  return { x: -9, y: 14, picture: out, shadow: s.shadow, palette };
+  const { picture, shadow } = paintParchmentScroll(58, 44);
+  return { x: -9, y: 26, picture, shadow, palette: PARCHMENT_SCROLL_PALETTE };
 }
 
 /** The compass at `cx`, `cy`: four long points, four short, each half in light; the red one shows north, which is on the left here. */
