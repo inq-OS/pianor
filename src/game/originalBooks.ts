@@ -1,25 +1,12 @@
+import beyerOp101 from '../../content/books/beyer-op101.json';
+import burgmullerOp100 from '../../content/books/burgmuller-op100.json';
 import czernyOp599 from '../../content/books/czerny-op599.json';
-import { loadOriginalBook, nextNumber, type OriginalBook } from '../core/books/originalBook';
-import { pieceLearned } from '../core/learn/route';
-import type { GameContext } from './context';
-import { demandOn } from './pieceMap/suggestion';
-import type { Piece } from './pieceList';
+import duvernoyOp176 from '../../content/books/duvernoy-op176.json';
+import gurlittOp82 from '../../content/books/gurlitt-op82.json';
+import lemoineOp37 from '../../content/books/lemoine-op37.json';
+import { loadOriginalBook, type OriginalBook } from '../core/books/originalBook';
 
-/** The old teaching books on the stack by the room's door (ft_1_59 rule 8), the first on top. */
-export const ORIGINAL_BOOKS: readonly OriginalBook[] = [czernyOp599].map(loadOriginalBook);
+/** The old teaching books on the stack by the room's door (ft_1_59 rule 8), the one with the easiest start on top: those the game has at least half the numbers of. */
+export const ORIGINAL_BOOKS: readonly OriginalBook[] = [beyerOp101, gurlittOp82, czernyOp599, duvernoyOp176, lemoineOp37, burgmullerOp100].map(loadOriginalBook);
 
 export const originalBook = (id: string): OriginalBook | undefined => ORIGINAL_BOOKS.find((b) => b.id === id);
-
-/** An old book as it stands for the active player: the numbers the game has, those learned, and the one marked next. */
-export interface BookStanding {
-  readonly held: ReadonlyMap<number, Piece>;
-  readonly learned: ReadonlySet<number>;
-  readonly next: number | null;
-}
-
-export function bookStanding({ pieces, profiles }: Pick<GameContext, 'pieces' | 'profiles'>, book: OriginalBook): BookStanding {
-  const held = pieces.bookNumbers(book.id);
-  const learned = new Set([...held].filter(([, { chart }]) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map(([n]) => n));
-  const next = nextNumber([...held].map(([number, { chart }]) => ({ number, demand: demandOn(chart), learned: learned.has(number) })), profiles.ladderLevels);
-  return { held, learned, next };
-}

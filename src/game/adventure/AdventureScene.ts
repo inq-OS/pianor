@@ -1864,7 +1864,7 @@ export class AdventureScene extends PixelScene {
   private hummedBy(id: CharacterId): RecallInput['hummed'] {
     const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id);
     const bandTitleOf = (id: string) => { const part = pieces.find(partPieceId(id, 'tune')); return part && bandTitle(part.chart); };
-    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, { bandTitleOf, nameOf: characterName, by: id }) : null;
+    return tune ? toldOf(tune, pieces.all(), profiles.hiddenPieces, { bandTitleOf, nameOf: characterName, by: id }) : null;
   }
 
   /** The hour, the wind and the weather the scene shows. */

@@ -64,14 +64,18 @@ const bookNumber = (title: string): { book: string; number: string } | null => {
   return found ? { book: found[1]!, number: found[2]! } : null;
 };
 
-/** The drawers of one book's numbers, five a drawer in their order, labelled with the numbers they hold (`Be 4-8`: a whole name is too wide for the plate); null when `pieces` are not all of one book. */
+/** The signs of a range of numbers that fit a drawer's plate after the book's two letters (`9-13`). */
+const RANGE_FITS = 4;
+
+/** The drawers of one book's numbers, five a drawer in their order, labelled with the numbers they hold (`Be 4-8`: a whole name is too wide for the plate), or with the first alone where both do not fit (`Be 14`); null when `pieces` are not all of one book. */
 function numbered<P extends DrawerPiece>(pieces: readonly P[]): Drawer<P>[] | null {
   const numbers = pieces.map((p) => bookNumber(p.title));
   if (numbers.some((n) => n === null || n.book !== numbers[0]?.book)) return null;
   const drawers: Drawer<P>[] = [];
   for (let i = 0; i < pieces.length; i += DRAWER_SIZE) {
     const held = numbers.slice(i, i + DRAWER_SIZE), first = held[0]!, last = held.at(-1)!;
-    drawers.push({ label: `${[...first.book].slice(0, 2).join('')} ${first.number === last.number ? first.number : `${first.number}-${last.number}`}`, pieces: pieces.slice(i, i + DRAWER_SIZE) });
+    const range = first.number === last.number ? first.number : `${first.number}-${last.number}`;
+    drawers.push({ label: `${[...first.book].slice(0, 2).join('')} ${range.length > RANGE_FITS ? first.number : range}`, pieces: pieces.slice(i, i + DRAWER_SIZE) });
   }
   return drawers;
 }

@@ -89,15 +89,16 @@ export function homesOf(phrase: KnownPhrase): Home[] {
 
 /**
  * The whole phrase at another home, every interval kept (core_19 rule 8): `key` with the way named, and also where no note meets
- * the new signature. Refused as `key` is where most notes newly need a ledger line or one a double sharp or flat.
+ * the new signature. Refused as `key` is where most notes newly need a ledger line or one a double sharp or flat; with
+ * `asAsked`, a move a book asks for, such a note is named by the next letter instead, and the fingers stay or go as it says.
  */
-export function atHome(phrase: KnownPhrase, home: Home): Changed | Refusal {
+export function atHome(phrase: KnownPhrase, home: Home, asAsked?: { readonly fingers: boolean }): Changed | Refusal {
   const from = keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick).fifths;
-  const to = (s: Spelling) => lettersAway(s, home.letters, from, home.fifths);
+  const away = (s: Spelling) => lettersAway(s, home.letters, from, home.fifths), to = asAsked ? (s: Spelling) => singleSign(away(s)) : away;
   const notes = notesIn(phrase);
   const off = notes.find((n) => spellingToMidi(to(n.spelling)) !== n.midi + home.semitones);
   if (off) return refuse('bad-argument', `${home.letters} letters and ${home.fifths} fifths are not ${home.semitones} semitones away`);
-  const fingers = leftPosition(phrase) === null && !notes.some((n) => (n.finger === 1 || n.finger === 5) && isBlackKey(n.midi + home.semitones));
+  const fingers = asAsked?.fingers ?? (leftPosition(phrase) === null && !notes.some((n) => (n.finger === 1 || n.finger === 5) && isBlackKey(n.midi + home.semitones)));
   const moved = moveAll(phrase, to, fingers);
   return 'reason' in moved ? moved : inKeyOf(phrase, moved, home.fifths);
 }
@@ -128,6 +129,13 @@ function moveAll(phrase: KnownPhrase, to: (s: Spelling) => Spelling, fingers: bo
   if ([...moves.values()].some((s) => Math.abs(s.alter) > 1)) return refuse('nothing-to-change', 'a note would need a double sharp or flat');
   if (mostlyOnLedgers(phrase.chart, moves)) return refuse('ledger', 'most of the notes would stand on ledger lines they did not need');
   return { hand: handFor({ kind: 'shift', arg: 1 }, phrase), ...rebuilt(phrase.chart, moves, { move: (n) => to(n.spelling), fingers }) };
+}
+
+/** The same key by the next letter where `s` has a double sharp or flat, else `s`. */
+function singleSign(s: Spelling): Spelling {
+  if (Math.abs(s.alter) < 2) return s;
+  const letter = diatonicIndex(s) + Math.sign(s.alter), next = { step: STEPS[((letter % 7) + 7) % 7]!, octave: Math.floor(letter / 7), alter: 0 };
+  return { ...next, alter: spellingToMidi(s) - spellingToMidi(next) };
 }
 
 const midiAway = (s: Spelling, letters: number, from: number, to = from) => spellingToMidi(lettersAway(s, letters, from, to));

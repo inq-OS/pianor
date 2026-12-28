@@ -39,7 +39,7 @@ export const HELP_TOPICS = {
   colorRow: { dots: null, again: 'young.row.again', next: 'young.row.next' },
   colorShelf: { songs: null },
   lessonBook: { lesson: null, areas: ['lessons.area.A', 'menu.next'] },
-  originalBook: { chapter: null, number: null, more: null, next: 'menu.next' },
+  originalBook: { chapter: null, book: null, number: null, more: null, lessons: null, next: 'menu.next' },
   lesson: { staff: '#staff', steps: null, listen: 'ear.playAgain' },
   test: { staff: '#staff' },
   road: {},

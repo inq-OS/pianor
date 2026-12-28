@@ -80,7 +80,7 @@ import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall'
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
 import { learnBook, takeTurns } from './ui/pixel/standArt';
-import { ORIGINAL_BOOKS } from './originalBooks';
+import { bookOnTop } from './bookStanding';
 import { tunePile, tunesPicture } from './ui/pixel/tuneSheets';
 import { tunesWait } from '../core/placing';
 import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
@@ -898,7 +898,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const label = t('room.books');
     this.button({
       ...rectCentre(r), label, tooltip: label, picture: createBitmap(r.w, r.h),
-      onHover: open, onClick: () => startScene(this, 'originalBook', { book: ORIGINAL_BOOKS[0]!.id }),
+      onHover: open, onClick: () => startScene(this, 'originalBook', { book: bookOnTop(contextOf(this)) }),
     });
   }
 
@@ -1811,7 +1811,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const visit = this.worldVisit;
     const { profiles, pieces } = contextOf(this);
     if (call.kind === 'deliver') {
-      const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
+      const learned = tunePieces(pieces.all()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
       const piece = errandPiece(call.list, learned);
       if (piece === undefined) {
         // AX-3 provisional: with no piece learned yet the list comes with no play

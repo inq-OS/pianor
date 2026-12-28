@@ -66,7 +66,6 @@ export async function startAnalyseDemo(): Promise<void> {
   warnings.dataset.testid = 'score-warnings';
   const panel = createDifficultyPanel(() => {});
   detail.append(warnings, panel.element);
-  document.body.append(heading, hint, input, table, detail);
 
   let models: LearnedModel[] = [];
   try {
@@ -147,4 +146,6 @@ export async function startAnalyseDemo(): Promise<void> {
     void add(e.dataTransfer?.files ?? []);
   });
   render();
+  // shown only now that a file chosen is read: the learned models above are waited for
+  document.body.append(heading, hint, input, table, detail);
 }

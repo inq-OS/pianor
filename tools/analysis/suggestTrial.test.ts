@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { shippedLadders } from '../../tests/helpers/ladders';
 import { NUMBERS_HOME, readNumbers } from './learnerFiles';
-import { offeredPieces, suggestJourney, suggestStudents, type SuggestRow } from './suggestTrial';
+import { offeredPieces, openOn, suggestJourney, suggestStudents, type SuggestRow, type TrialPiece } from './suggestTrial';
 
 const ladders = shippedLadders('reading', 'values', 'intervals', 'hands', 'ear');
 const offered = offeredPieces(ladders);
@@ -35,5 +35,13 @@ describe('the suggestion on simulated students (core_26 rule 8)', () => {
     const row = journey('reads everything');
     expect(row.exerciseDays).toBeGreaterThan(0);
     expect(row.pieceDays).toBe(row.exerciseDays);
+  });
+
+  it('ft_1_59.AC13 of an old book only the next number is offered, a tune of it counts towards that and stays offered', () => {
+    const at = (number: number, shelved: boolean) => ({ id: `n${number}`, demand: {}, points: 5, place: { book: 'b', number }, shelved }) as unknown as TrialPiece;
+    const pieces = [at(1, false), at(2, true), at(3, true)], open = (...known: string[]) => openOn(pieces, new Set(known), {}).map((p) => p.id);
+    expect(open()).toEqual(['n1']);
+    expect(open('n1')).toEqual(['n1', 'n2']);
+    expect(open('n1', 'n2')).toEqual(['n1', 'n3']);
   });
 });

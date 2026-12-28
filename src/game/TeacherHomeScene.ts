@@ -141,7 +141,7 @@ export class TeacherHomeScene extends TeacherPage {
       has: (id) => ctx.ownPieces.has(id),
       importFile: (text) => ctx.ownPieces.importFile(text, {
         reservedIds: ctx.pieces.bundledIds(),
-        takenTitles: ctx.pieces.list().flatMap((p) => [p.chart.title, ...(p.chart.titles?.et ? [p.chart.titles.et] : [])]),
+        takenTitles: ctx.pieces.all().flatMap((p) => [p.chart.title, ...(p.chart.titles?.et ? [p.chart.titles.et] : [])]),
         blankTitle: t('editor.importedTitle'),
       }),
     }).then((fixed) => {

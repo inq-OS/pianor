@@ -1,4 +1,4 @@
-import { demandOf, playsTogether } from '../../core/concepts';
+import { playsTogether } from '../../core/concepts';
 import type { Chart } from '../../core/chart';
 import { lastPractised, suggestOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
@@ -8,28 +8,17 @@ import { SUGGEST_RULES, suggestable, suggestToday, workedOn, type OfferedPiece }
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
 import { isStudy, piecesThatAreOn, type Piece } from '../pieceList';
-import { HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../profile/ladders';
+import { demandOn, LEVELLED_IDS } from './demand';
+import { bookStanding } from '../bookStanding';
+import { ORIGINAL_BOOKS } from '../originalBooks';
 import { gatesOf } from './pieceInHand';
 
-/** The ladders a piece is measured on, and those that say the student reads it: how the hands play together is not reading, so the held hands level only raises where the student stands (`standingOf`). */
-const LEVELLED = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
-const MEASURED = [...LEVELLED, HANDS_LADDER];
-const LEVELLED_IDS: ReadonlySet<string> = new Set(LEVELLED.map((l) => l.id));
-
-/** Demands already found: a chart is never changed in place. */
-const demands = new WeakMap<Chart, OfferedPiece['demand']>();
 const together = new WeakMap<Chart, boolean>();
 /** Whether both hands play at once in a piece, found once as its demand is. */
 function togetherIn(chart: Chart): boolean {
   const found = together.get(chart) ?? playsTogether(chart);
   together.set(chart, found);
   return found;
-}
-/** What a piece asks on each ladder. */
-export function demandOn(chart: Chart): OfferedPiece['demand'] {
-  const demand = demands.get(chart) ?? demandOf(chart, MEASURED).demand;
-  demands.set(chart, demand);
-  return demand;
 }
 const offeredOf = (piece: Piece): OfferedPiece => ({ id: piece.chart.id, demand: demandOn(piece.chart), points: piece.difficulty ?? 0, study: isStudy(piece), together: togetherIn(piece.chart) });
 
@@ -70,7 +59,10 @@ export function readSuggestion(context: Context, inHand: Chart | null, now: Date
   const { profiles, pieces } = context;
   const today = dayString(now);
   if (!suggestOn(profiles.learnSettings)) return null;
-  const all = pieces.list(), offered = piecesThatAreOn(all, profiles.hiddenPieces).filter((p) => p.status === 'approved' && suggestable(p)), isOffered = new Set(offered);
+  // of an old book on the shelf only its next number, so it is met in its order and crowds no tune out (ft_1_59 rule 11)
+  const next = ORIGINAL_BOOKS.flatMap((book) => { const { held, next: n } = bookStanding(context, book); return n === null ? [] : held.get(n)?.chart.id ?? []; });
+  const all = pieces.all(), open = [...pieces.list(), ...pieces.numbers().filter((p) => next.includes(p.chart.id))];
+  const offered = piecesThatAreOn(open, profiles.hiddenPieces).filter((p) => p.status === 'approved' && suggestable(p)), isOffered = new Set(offered);
   // a phrase a character taught is no piece, and tells through the reading levels what it holds
   const beside = all.filter((p) => !isOffered.has(p) && !p.tags?.includes('phrase') && p.chart.notes.length > 0 && knownTo(context, p.chart)).map(offeredOf);
   const known = new Set(offered.map((p) => p.chart).filter((c) => knownTo(context, c)).map((c) => c.id));
