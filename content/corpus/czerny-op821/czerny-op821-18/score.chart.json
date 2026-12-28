@@ -5,7 +5,7 @@
 "title": "Czerny, Op. 821 No. 18",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":40}],
+"tempoMap": [{"tick":0,"bpm":100}],
 "meterMap": [{"tick":0,"num":3,"den":8}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"major"}],
 "tracks": [
@@ -133,7 +133,7 @@
   {"tick":4800,"dur":60,"midi":50,"spelling":{"step":"D","alter":0,"octave":3},"track":"lh","voice":1,"bar":6},
   {"tick":4800,"dur":240,"midi":72,"spelling":{"step":"C","alter":0,"octave":5},"track":"rh","voice":1,"bar":6},
   {"tick":4800,"dur":240,"midi":74,"spelling":{"step":"D","alter":0,"octave":5},"track":"rh","voice":1,"bar":6},
-  {"tick":4800,"dur":240,"midi":77,"spelling":{"step":"F","alter":0,"octave":5},"track":"rh","voice":1,"bar":6},
+  {"tick":4800,"dur":240,"midi":78,"spelling":{"step":"F","alter":1,"octave":5},"track":"rh","voice":1,"bar":6},
   {"tick":4860,"dur":60,"midi":48,"spelling":{"step":"C","alter":0,"octave":3},"track":"lh","voice":1,"bar":6},
   {"tick":4920,"dur":60,"midi":47,"spelling":{"step":"B","alter":0,"octave":2},"track":"lh","voice":1,"bar":6},
   {"tick":4980,"dur":60,"midi":45,"spelling":{"step":"A","alter":0,"octave":2},"track":"lh","voice":1,"bar":6},
@@ -150,7 +150,9 @@
   {"tick":5460,"dur":60,"midi":47,"spelling":{"step":"B","alter":0,"octave":2},"track":"lh","voice":1,"bar":7},
   {"tick":5520,"dur":240,"midi":43,"spelling":{"step":"G","alter":0,"octave":2},"track":"lh","voice":1,"bar":7}
 ],
-"rests": [{"tick":5520,"dur":240,"track":"rh","voice":1,"bar":7}],
+"rests": [
+  {"tick":5520,"dur":240,"track":"rh","voice":1,"bar":7}
+],
 "bars": [
   {"index":0,"startTick":0,"endTick":720},
   {"index":1,"startTick":720,"endTick":1440},
