@@ -18,7 +18,7 @@ import { tieLinks } from '../../core/chart/ties';
 import { TouchWatch } from '../../core/trainer/touchWatch';
 import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch } from '../../core/trainer/touch';
 import { touchMarks } from '../../core/layout/touchMarks';
-import { barIndexAtTick, beatQuarters, fermataHolds, firstPrintedBar, fullBarTicks, heldBefore, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
+import { barIndexAtTick, beatQuarters, fermataHolds, fullBarTicks, heldBefore, printedNumbers, unrollRepeats, writtenTick, writtenView, type BarNumbering, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
 import { TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
@@ -135,9 +135,9 @@ export interface PlaySessionOptions {
    * What the staff draws instead of `chart` (learning, ft_1_32.AC20): the whole piece, the bars of `faint` (inclusive ranges)
    * very faint; its first notes are `chart`'s, in the same order, so the judge's note indexes are its own; `offset` is the
    * tick of `chart`'s start in it (0 when absent); `only`: a missed note's loop, its first and last tick there, the rest of
-   * its bars faint too (ft_1_32 rule 24); `numbered`: the staff is only a page of a piece, its first bar there and that piece's `firstPrintedBar`.
+   * its bars faint too (ft_1_32 rule 24); `numbered`: the staff is only a page of a piece, its first bar there and that piece's `printedNumbers`.
    */
-  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number }; numbered?: { first: number; printed: 0 | 1 } };
+  shown?: { chart: Chart; faint: readonly { from: number; to: number }[]; offset?: number; look?: 'faint' | 'dim'; only?: { from: number; to: number }; numbered?: { first: number; printed: BarNumbering } };
   /** The awaited notes are missing on the staff (ft_1_68 rule 6): a wrong key stands in their empty place, not beside it. */
   gaps?: boolean;
   /** Nothing on the staff shows which note is awaited (ft_1_68 rule 6): to find it is what the student is asked. */
@@ -922,7 +922,7 @@ export class PlaySession {
   /** The numbers over the bars, as printed: a piece's pick-up is bar 0 (core_09.AC25). A learning run draws the whole piece, numbered from its first bar, a page of a piece as in the piece. */
   private barNumbers(mode: BarNumberSettings['mode'], bars: number): BarNumber[] {
     const { shown, section } = this.options;
-    return barNumbersToShow(mode, bars, shown ? shown.numbered?.first ?? 0 : section?.first ?? 0, shown?.numbered?.printed ?? firstPrintedBar(section?.whole ?? this.written));
+    return barNumbersToShow(mode, bars, shown ? shown.numbered?.first ?? 0 : section?.first ?? 0, shown?.numbered?.printed ?? printedNumbers(section?.whole ?? this.written));
   }
 
   /**

@@ -15,6 +15,7 @@ import { isChordSymbol } from '../chart/chordSymbols.ts';
 import { isOctaveLine } from '../chart/octaveLines.ts';
 import { isPedal } from '../chart/pedal.ts';
 import { meterText, PPQ } from '../chart/time.ts';
+import { barLeads } from '../chart/shortBars.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
   barLength, BPM_MAX, isMeter, unitTicks, type EditorMeter, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
@@ -143,7 +144,13 @@ class Taker {
 
   constructor(private readonly chart: Chart, private readonly frame: Frame, private readonly warnings: string[]) {
     this.piece = frame.piece;
+    this.leads = barLeads(chart);
+    const inside = chart.bars.filter((b) => b.index > 0 && b.index < Math.min(frame.bars, chart.bars.length - 1) && b.endTick - b.startTick < wholeBarAt(frame.piece, b.index)).map((b) => b.index + 1);
+    if (inside.length > 0) warnings.push(`${inside.length === 1 ? 'bar' : 'bars'} ${inside.join(', ')} shorter than the meter (a repeat sign inside a printed bar): the piece maker writes whole bars, so rests fill them`);
   }
+
+  /** What each bar lacks before its first beat (`barLeads`). */
+  private readonly leads: readonly number[];
 
   private barAt(tick: number): number {
     return Math.max(0, this.chart.bars.findIndex((b) => b.startTick <= tick && tick < b.endTick));
@@ -152,13 +159,14 @@ class Taker {
   /**
    * Where a tick lies in its bar of the piece. A short first bar (a pick-up, or a bar the recogniser read a beat short) becomes
    * a whole bar with its notes at its end, as a pick-up is played: the last beats of a bar. A later short bar keeps its notes
-   * from its start (the MusicXML reader keeps those whole). The first bar is named to check by hand (`shortFirstBar`).
+   * from its start, but a pick-up inside the piece (core_09.AC116) has them at its end as well; both become whole bars, which the
+   * piece maker says. The first bar is named to check by hand (`shortFirstBar`).
    * A pick-up the piece maker can write keeps its own length (core_09.AC30).
    */
   private startIn(bar: number, tick: number): number {
     const b = this.chart.bars[bar]!;
     const short = wholeBarAt(this.piece, bar) - (b.endTick - b.startTick);
-    return tick - b.startTick + (bar === 0 && short > 0 && this.piece.pickup === undefined ? short : 0);
+    return tick - b.startTick + (bar > 0 ? this.leads[bar]! : 0) + (bar === 0 && short > 0 && this.piece.pickup === undefined ? short : 0);
   }
 
   private problem(hand: EditorHand, bar: number, tick: number, what: string): void {

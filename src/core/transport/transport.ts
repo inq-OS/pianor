@@ -1,5 +1,5 @@
 import type { Chart, Meter } from '../chart';
-import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, groupPulses, crossesFermata, fermataHolds, meterAt, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
+import { MS_PER_MINUTE, barLeads, swingMaps, beatQuarters, fullBarTicks, groupPulses, crossesFermata, fermataHolds, meterAt, msPerBeat, msToTick, pulseTicks, pulsesPerBar, tickToMs, ticksPerBar } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
@@ -433,7 +433,8 @@ export class Transport {
 
   /**
    * The clicks where the meter changes (core_09.AC78): counted on the grid from its downbeat (the count-in's start, or the bar
-   * line before a pick-up), each meter's pulses up to the next change, which always stands at a bar line.
+   * line before a pick-up), each meter's pulses up to the next change, which always stands at a bar line. Where a part with no
+   * pick-up meets one with its own (core_09.AC116), the bar begins off that grid, and the click counts from it anew.
    */
   private get clickChanges(): ClickChange[] {
     const map = this.chart.meterMap;
@@ -441,9 +442,12 @@ export class Transport {
     let tick = -(this.countInTicks || this.leadTicks);
     let beat = 0;
     let pulse = pulseTicks(map[0]!, this.chart.ppq);
-    for (const m of map.slice(1)) {
-      beat += Math.round((m.tick - tick) / pulse);
-      tick = m.tick;
+    for (const { startTick, endTick } of this.chart.bars) {
+      const m = meterAt(map, startTick), whole = ticksPerBar(m, this.chart.ppq), turns = m.tick === startTick && startTick > 0;
+      const off = endTick - startTick === whole && (startTick - tick) % whole !== 0 && (startTick - tick) % pulse === 0;
+      if (!turns && !off) continue;
+      beat += Math.round((startTick - tick) / pulse);
+      tick = startTick;
       pulse = pulseTicks(m, this.chart.ppq);
       out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq), ...groupBeatsOf(m) });
     }
@@ -483,8 +487,7 @@ export class Transport {
 
   /** The ticks from the bar line before a pick-up to tick 0: the beats the pick-up lacks; 0 without a pick-up. */
   private get leadTicks(): number {
-    const pickup = pickupTicks(this.chart.bars, this.chart.meterMap, this.chart.ppq);
-    return pickup > 0 ? this.barTicks - pickup : 0;
+    return barLeads(this.chart)[0]!;
   }
 
   /** Whole bars, then the beats a pick-up lacks (core_09.AC23); none at all with no count-in bars. */

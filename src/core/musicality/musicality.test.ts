@@ -147,9 +147,9 @@ describe('where a bar begins and what lies on (core_25 rules 1 and 6)', () => {
     };
     const sheet = factSheet(readMusic(chart));
     expect(sheet).toMatch(/^bar 2 .*\] 1 C5\(1\) 2 /m);
-    expect(sheet).toMatch(/^bar 3 .*\] 3 G4\(5\) 1 /m);
-    expect(sheet).toMatch(/^bar 5 .*\] 1 C5\(1\) 2 /m);
-    expect(sheet).toMatch(/^bar 6 .*\] 3 G4\(5\) 1 /m);
+    expect(sheet).toMatch(/^bar 2 .*\] 3 G4\(5\) 1 /m);
+    expect(sheet).toMatch(/^bar 4 .*\] 1 C5\(1\) 2 /m);
+    expect(sheet).toMatch(/^bar 4 .*\] 3 G4\(5\) 1 /m);
     expect(readMusic(chart).harmony.map((h) => h.pulse.place)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2]);
   });
 

@@ -1,6 +1,7 @@
-import { METERS, METER_SIGNS, PPQ, groupedMeter, inMeterNotes, isCompound, meterName, meterNotes, meterText, sameMeter, spellingToMidi, ticksPerBar, type Clef, type Meter, type MeterChange, type Spelling } from '../chart/index.ts';
+import { METERS, METER_SIGNS, PPQ, groupedMeter, inMeterNotes, isCompound, meterName, meterNotes, meterText, pulseTicks, sameMeter, spellingToMidi, ticksPerBar, type Clef, type Meter, type MeterChange, type Spelling } from '../chart/index.ts';
 import { abcOctaveLine, type OctaveLine } from '../chart/octaveLines.ts';
 import { CHORD_SUFFIXES, chordNameOf } from '../chart/chordSymbols.ts';
+import { leadsOf, misfitBars, type PartedBars } from '../chart/shortBars.ts';
 import { startsTuplet } from '../chart/tuplets.ts';
 import { inMode, keyAlters, MODE_COLOURS, sameKey, type KeyName, type ModeName } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
@@ -98,6 +99,8 @@ export interface AbcVoice {
   bars: number;
   /** The ticks of a short first bar, a pick-up (d120); 0 without one. The next bar starts here. */
   pickup: number;
+  /** The ticks of every bar (core_09.AC116). */
+  barLengths: number[];
   /** Where the music ends: the end of the last bar, which may be short (d120). */
   endTick: number;
   /**
@@ -213,7 +216,8 @@ interface VoiceState extends AbcVoice, Layer {
   /** This bar has an overlay; `mainFilled` is how much voice 1 holds in it. */
   overlaid: boolean;
   mainFilled: number;
-  /** Bars shorter than the meter, where their bar line is: only a pick-up (the first) or the last may be short (d120). */
+  barMeters: Meter[];
+  /** Bars shorter than the meter, where their bar line is; `misfitBars` says which may be (d120, core_09.AC116). */
   shortBars: { bar: number; filled: number; meter: Meter; line: number; column: number }[];
   /** The last bar closed so far, to check at the end that it and a pick-up make one whole bar (d120), in its own meter. */
   lastBar: { filled: number; errored: boolean; meter: Meter; line: number; column: number } | null;
@@ -280,7 +284,7 @@ type ArticulationMark = { kinds: Set<Articulation>; column: number };
 /** What a line of music needs from the parser around it: error reports, and the helpers that keep a voice on its bar grid. */
 interface MusicHost {
   error(line: number, column: number, message: string): void;
-  closeBar(voice: VoiceState, line: number, column: number): void;
+  closeBar(voice: VoiceState, line: number, column: number, atSeam?: boolean): void;
   readLength(s: string, from: number, line: number): { dur: number | null; next: number };
   spellNote(voice: VoiceState, note: AbcNote, written: number | undefined): AbcNote;
   addItem(voice: VoiceState, item: AbcItem, line: number, column: number): void;
@@ -531,7 +535,7 @@ class MusicLine {
     const closesSecond = s[i] === '[' || opens || s[j] === ']' || s[j] === '|';
     if (opens) j++;
     else if (s[j] === ']' || s[j] === '|') j++;
-    this.host.closeBar(this.voice, this.line, column);
+    this.host.closeBar(this.voice, this.line, column, opens || (closesSecond && this.voice.ending?.n === 2) || this.voice.roadMap.some((r) => r.bar === this.voice.bars && r.upbeat === undefined && !atBarStart(r.sign)));
     this.noSecondEnding();
     if (closesSecond) this.closeSecondEnding();
     if (opens) this.repeatStart(column);
@@ -548,7 +552,7 @@ class MusicLine {
     const both = s[j] === ':' || (s[j] === '|' && s[j + 1] === ':');
     if (s[j] === '|') j++;
     if (s[j] === ':' || s[j] === ']' || s[j] === '|') j++;
-    this.host.closeBar(this.voice, this.line, column);
+    this.host.closeBar(this.voice, this.line, column, true);
     this.noSecondEnding();
     this.closeSecondEnding();
     const v = this.voice;
@@ -1123,7 +1127,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, barLengths: [], barMeters: [], shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1316,8 +1320,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     else if (!IGNORED_FIELDS.has(letter)) error(line, valueColumn - 2, `field "${letter}:" is not supported`);
   };
 
-  /** Close the current bar at a bar line (or the end of the music). `line`/`column` locate the bar line. */
-  const closeBar = (voice: VoiceState, line: number, column: number): void => {
+  /** Whether the bar being read starts a part of the piece, so it may be a pick-up (`misfitBars` holds it to its rule at the end). */
+  const startsPart = ({ bars, repeats, repeatOpen, roadMap }: VoiceState): boolean =>
+    repeatOpen === bars || repeats.some((r) => r.endBar === bars - 1 || r.endings?.second.endBar === bars - 1) || roadMap.some((r) => r.upbeat === undefined && r.bar === (atBarStart(r.sign) ? bars : bars - 1));
+
+  /** Close the current bar at a bar line (or the end of the music). `line`/`column` locate the bar line; `atSeam`: a repeat sign stands at it. */
+  const closeBar = (voice: VoiceState, line: number, column: number, atSeam = false): void => {
     if (voice.openTuplet) {
       error(voice.openTuplet.line, voice.openTuplet.column, `a tuplet cannot cross a bar line (its ${countWord(voice.openTuplet.members)} notes must be in one bar)`);
       voice.openTuplet = null;
@@ -1334,8 +1342,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     // Whether a short bar is allowed is known at the end: the first (a pick-up) and the last may be short (d120).
     if (short) voice.shortBars.push({ bar: voice.bars, filled, meter: meterNowOf(voice), line, column });
     voice.lastBar = { filled, errored: voice.barErrored, meter: meterNowOf(voice), line, column };
-    // A pick-up's bar ends where its notes end; otherwise stay on the bar grid so one mistake does not shift every later bar.
-    voice.tick = short && voice.bars === 0 ? filled : voice.barStart + whole;
+    // A pick-up's bar ends where its notes end, and so does a bar beside a repeat sign or a sign of the road, where a printed bar may be cut in two
+    // (core_09.AC116); otherwise stay on the bar grid so one mistake does not shift every later bar.
+    const parted = short && (voice.bars === 0 || atSeam || startsPart(voice));
+    voice.tick = voice.barStart + (parted ? filled : whole);
+    voice.barLengths.push(voice.tick - voice.barStart);
+    voice.barMeters.push(meterNowOf(voice));
     voice.barStart = voice.tick;
     voice.bars++;
     voice.barErrored = false;
@@ -1530,7 +1542,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (meter) {
       // no meter: already reported, no music was read; the triplets' beats need the pick-up checkBarLengths finds
       checkBarLengths(voice, meter, error);
-      checkTupletBeats(voice, ticksPerBar(meter), error); // the header's meter: it counts only bar 0's pick-up, before any change
+      checkTupletBeats(voice, error);
     }
     if (voice.pendingTie) error(voice.pendingTie.line, voice.pendingTie.column, 'a tie must join two notes of the same pitch');
     if (voice.repeatOpen !== null) error(lastLine, 1, `the repeat that starts at bar ${printedIn(voice, voice.repeatOpen)} needs a :| where it ends`);
@@ -1546,7 +1558,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const meterChanges = checkMeterChanges([...voices.values()], error);
   const tempoChanges = checkTempoChanges([...voices.values()], error);
 
-  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
+  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, barLengths, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, barLengths, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;
@@ -1680,38 +1692,55 @@ function checkUnisons(voice: VoiceState, error: (line: number, column: number, m
   }
 }
 
+/** The voice's bars as `misfitBars` and `leadsOf` read them. */
+const partsOf = ({ barLengths, barMeters, repeats, roadMap }: VoiceState): PartedBars => ({
+  bars: barLengths.map((length, i) => ({ length, whole: ticksPerBar(barMeters[i]!), pulse: pulseTicks(barMeters[i]!) })), repeats, roadMap,
+});
+
 /**
  * d120: the first bar may be a short pick-up, and then the last bar holds the rest of
- * that whole bar; without a pick-up every bar, the last too, is whole. Sets `voice.pickup`.
+ * that whole bar; without a pick-up every bar, the last too, is whole. A repeated part may have both of its own
+ * (core_09.AC116). Sets `voice.pickup`.
  */
 function checkBarLengths(voice: VoiceState, first: Meter, error: (line: number, column: number, message: string) => void): void {
+  const lastIndex = voice.bars - 1, last = voice.lastBar;
+  if (last) voice.barLengths[lastIndex] = last.filled;
   const pickupBar = voice.shortBars.find((sb) => sb.bar === 0 && voice.bars > 1);
   if (pickupBar) voice.pickup = pickupBar.filled;
-  const lastIndex = voice.bars - 1;
+  // a short bar away from any sign was given a whole bar's place (`closeBar`)
+  for (const sb of voice.shortBars) voice.barLengths[sb.bar] = sb.filled;
+  const misfits = new Set(misfitBars(partsOf(voice)));
+  let told = false;
+  const tell: typeof error = (line, column, message) => {
+    told = true;
+    error(line, column, message);
+  };
   // counted in the time signature's own note: beats (quarters) in x/4, eighths in x/8, halves in 2/2 (core_09.AC67), each bar in its own meter (core_09.AC78)
   for (const sb of voice.shortBars) {
-    if (sb === pickupBar || (sb.bar === lastIndex && voice.pickup > 0)) continue;
-    error(sb.line, sb.column, `bar ${printedIn(voice, sb.bar)} has ${inMeterNotes(sb.filled, sb.meter)} but ${meterName(sb.meter)} needs ${meterNotes(ticksPerBar(sb.meter), sb.meter)}`);
+    if (!misfits.has(sb.bar) || sb === pickupBar || (sb.bar === lastIndex && voice.pickup > 0)) continue;
+    tell(sb.line, sb.column, `bar ${printedIn(voice, sb.bar)} has ${inMeterNotes(sb.filled, sb.meter)} but ${meterName(sb.meter)} needs ${meterNotes(ticksPerBar(sb.meter), sb.meter)}`);
   }
-  const last = voice.lastBar;
   // AX-3 provisional (core_09.AC78): after a meter change the last bar makes up a whole bar of its own meter with the pick-up
   const lastMeter = last?.meter ?? first;
   const lastTicks = ticksPerBar(lastMeter);
-  if (voice.pickup > 0 && last && !last.errored && last.filled !== lastTicks - voice.pickup) {
-    error(last.line, last.column, `with a pick-up of ${inMeterNotes(voice.pickup, lastMeter)} the last bar needs ${inMeterNotes(lastTicks - voice.pickup, lastMeter)}, so the two make one ${meterName(lastMeter)} bar (it has ${meterNotes(last.filled, lastMeter)})`);
+  if ((misfits.has(0) || misfits.has(lastIndex)) && voice.pickup > 0 && last && !last.errored && last.filled !== lastTicks - voice.pickup) {
+    tell(last.line, last.column, `with a pick-up of ${inMeterNotes(voice.pickup, lastMeter)} the last bar needs ${inMeterNotes(lastTicks - voice.pickup, lastMeter)}, so the two make one ${meterName(lastMeter)} bar (it has ${meterNotes(last.filled, lastMeter)})`);
     // the first bar may be a mistake rather than a pick-up: say so where it is
-    error(pickupBar!.line, pickupBar!.column, `bar 1 has ${inMeterNotes(pickupBar!.filled, first)}: if it is not a pick-up, ${meterName(first)} needs ${meterNotes(ticksPerBar(first), first)}`);
+    if (misfits.has(0)) error(pickupBar!.line, pickupBar!.column, `bar 1 has ${inMeterNotes(pickupBar!.filled, first)}: if it is not a pick-up, ${meterName(first)} needs ${meterNotes(ticksPerBar(first), first)}`);
   }
+  const off = voice.shortBars.find((sb) => misfits.has(sb.bar));
+  if (!told && off && !last?.errored) error(off.line, off.column, `bar ${printedIn(voice, off.bar)} has ${inMeterNotes(off.filled, off.meter)}: with the bars it is played beside, the beat does not go on`);
 }
 
 /**
- * A tuplet is a beat group (core_09.AC49, AC81, d163): it starts on a beat of its bar, counted in a pick-up from the bar's end
+ * A tuplet is a beat group (core_09.AC49, AC81, d163): it starts on a beat of its bar, counted in a pick-up, and in the second half of a bar cut in two, from the bar's end
  * (d120), or half-way through one when it fills half a beat; in a compound meter one that fills
  * a dotted-quarter beat starts on such a beat (core_09.AC101). Runs after `checkBarLengths`, which knows the pick-up.
  */
-function checkTupletBeats(voice: VoiceState, barTicks: number, error: (line: number, column: number, message: string) => void): void {
+function checkTupletBeats(voice: VoiceState, error: (line: number, column: number, message: string) => void): void {
+  const leads = leadsOf(partsOf(voice));
   for (const t of voice.tupletStarts) {
-    const fromBeat = t.bar === 0 && voice.pickup > 0 ? t.offset + barTicks - voice.pickup : t.offset;
+    const fromBeat = t.offset + (leads[t.bar] ?? 0);
     if (startsTuplet(fromBeat, t.span, t.meter)) continue;
     error(t.line, t.column, isCompound(t.meter) ? 'a tuplet must start on a beat (in this meter a beat is three eighths, which the two notes of a "(2" fill)'
       : t.span < PPQ ? 'a tuplet in half a beat must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a tuplet must start on a beat (three eighths fill one beat, three quarters two)');

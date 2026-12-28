@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseChart } from '../../src/core/chart/migrate';
 import { pieceMetaSchema } from '../../src/core/chart/schema';
+import type { Chart } from '../../src/core/chart/schema';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
+import { withPrintedRepeats } from '../../src/core/import/printedRepeats';
 import { openPiece, openPieceId, type OpenPick } from './openImport';
 
 /** synthetic: a score of two staves in 4/4, each measure given as the XML inside it. */
@@ -36,6 +38,30 @@ describe('an open score file as a corpus piece (core_08.AC24)', () => {
     expect(piece.ok && (JSON.parse(piece.meta) as { generator: { params: { repeats?: string } } }).generator.params.repeats).toBe('5-8');
     const plain = openPiece(pick, musicXmlToChart(score([bar(attrs), bar()]), 'abc123'));
     expect(plain.ok && 'repeats' in (JSON.parse(plain.meta) as { generator: { params: object } }).generator.params).toBe(false);
+  });
+
+  it('core_09.AC116 names bars and repeats by the printed numbers where a repeat sign cuts a bar in two', () => {
+    const quarters = (n: number) => `${note(n, 1)}<backup><duration>${n}</duration></backup>${note(n, 2)}`;
+    const note = (n: number, staff: number) => `<note><pitch><step>C</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${n}</duration><staff>${staff}</staff></note>`;
+    const measures = [`${attrs}${quarters(1)}`, quarters(4), quarters(4), `${quarters(3)}${repeat('backward')}`, `${repeat('forward')}${quarters(1)}`, quarters(4), quarters(4), `${quarters(3)}${repeat('backward')}`];
+    const piece = openPiece(pick, musicXmlToChart(score(measures), 'cut'));
+    if (!piece.ok) throw new Error(piece.reason);
+    const meta = pieceMetaSchema.parse(JSON.parse(piece.meta));
+    expect(meta.generator.params!.repeats).toBe('0-3,3-6');
+    expect(meta.phrases.map((p) => p.bars)).toEqual([[1, 4], [5, 6]]);
+    const again = withPrintedRepeats(JSON.parse(piece.chart) as Chart, '0-3,3-6');
+    expect(again.ok && again.chart.repeats).toEqual([{ startBar: 0, endBar: 3 }, { startBar: 4, endBar: 7 }]);
+  });
+
+  it('core_09.AC116 names repeats that go back in where only the first part has a pick-up', () => {
+    const note = (n: number, staff: number) => `<note><pitch><step>C</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${n}</duration><staff>${staff}</staff></note>`;
+    const quarters = (n: number) => `${note(n, 1)}<backup><duration>${n}</duration></backup>${note(n, 2)}`;
+    const measures = [`${attrs}${quarters(1)}`, quarters(4), quarters(4), `${quarters(3)}${repeat('backward')}`, `${repeat('forward')}${quarters(4)}`, quarters(4), `${quarters(4)}${repeat('backward')}`];
+    const piece = openPiece(pick, musicXmlToChart(score(measures), 'early'));
+    if (!piece.ok) throw new Error(piece.reason);
+    const named = pieceMetaSchema.parse(JSON.parse(piece.meta)).generator.params!.repeats as string;
+    const again = withPrintedRepeats(JSON.parse(piece.chart) as Chart, named);
+    expect(again).toMatchObject({ ok: true, chart: { repeats: [{ startBar: 0, endBar: 3 }, { startBar: 4, endBar: 6 }] } });
   });
 
   it("core_08.AC24 keeps the chart the reader read, every printed bar once, under the piece's own name", () => {
