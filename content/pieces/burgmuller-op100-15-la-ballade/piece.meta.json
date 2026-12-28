@@ -79,7 +79,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burgmuller-op100-15-la-ballade.xml"
+      "file": "burgmuller-op100-15-la-ballade.xml",
+      "book": "burgmuller-op100",
+      "number": 15,
+      "part": 1
     }
   }
 }

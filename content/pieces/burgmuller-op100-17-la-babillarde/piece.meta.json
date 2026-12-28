@@ -58,7 +58,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "burgmuller-op100-17-la-babillarde.xml"
+      "file": "burgmuller-op100-17-la-babillarde.xml",
+      "book": "burgmuller-op100",
+      "number": 17,
+      "part": 1
     }
   }
 }

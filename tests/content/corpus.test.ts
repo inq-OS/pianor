@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusLevels, listCorpus, readCorpusPiece } from '../../tools/corpus/corpus';
-import { difficultyOf } from '../../src/core/difficulty';
-import { parseStyleList } from '../../src/core/properties/styles';
-import { BOOK_INDEX_FILE, readBookIndex } from '../../tools/corpus/bookCheck';
-import { PRINT_CHECKED_TAG, approvedNumbers, gameNumber } from '../../tools/corpus/gameNumber';
+import type { PieceMeta } from '../../src/core/chart';
+import { BOOK_INDEX_FILE, approvalProblems, readBookIndex } from '../../tools/corpus/bookCheck';
+import { approvedNumbers, bookPlace } from '../../tools/corpus/gameNumber';
 import { bareBars } from '../../tools/corpus/bookImport';
 import { MACHINE_TAG, OPEN_LICENSES } from '../../tools/corpus/openImport';
+import { listPieceFolders } from '../../tools/piece/folder';
 import { loadLevelsFile } from '../../tools/piece/levels';
+import { contentStyles } from '../../tools/piece/styles';
 
 /**
  * The gate for everything in content/corpus/: a book piece that cannot be read (a typed one that does not compile, an
@@ -60,21 +61,24 @@ describe('content/corpus (core_08.AC23)', () => {
   });
 });
 
-describe('approved numbers (ft_1_59.AC8)', () => {
-  const index = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE));
-  const styles = parseStyleList(JSON.parse(readFileSync(join(root, 'content/pieces/styles.json'), 'utf-8')));
+describe('book numbers in the game (ft_1_59.AC8)', () => {
+  const ctx = { levels: loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels, styles: contentStyles };
 
   it('ft_1_59.AC8 approves a number only when its notes were compared with the print and the check of the books, run on these notes, plays it', () => {
-    const wrong = approvedNumbers(join(root, 'content/corpus')).flatMap((piece) => {
-      const meta = readCorpusPiece(piece, levels).meta, checked = index.numbers.find((n) => n.id === piece.folder);
-      const made = gameNumber(piece, { levels: loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels, styles });
-      const said = [
-        meta?.tags.includes(PRINT_CHECKED_TAG) || `not tagged ${PRINT_CHECKED_TAG}`,
-        checked?.verdict === 'plays' || 'refused by the check of the books',
-        // the index keeps the score to three places: other notes give another one
-        (made.ok && made.check.ok && made.scored && Math.abs(difficultyOf(made.scored).score - (checked?.profile?.score ?? 0)) < 0.001) || 'changed since the check: run `npm run books:check`',
-      ];
-      return said.filter((s): s is string => s !== true).map((s) => `${piece.folder}: ${s}`);
+    const index = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE));
+    expect(approvedNumbers(join(root, 'content/corpus')).flatMap((piece) => approvalProblems(piece, index, ctx).map((p) => `${piece.folder}: ${p}`))).toEqual([]);
+  });
+
+  it('ft_1_59.AC8 has every piece of the piece book that is a number of a corpus book say which one, so no number comes twice', () => {
+    const books = [...new Set(pieces.map((p) => p.book))], dir = join(root, 'content/pieces');
+    const wrong = listPieceFolders(dir).flatMap((id) => {
+      const meta = JSON.parse(readFileSync(join(dir, id, 'piece.meta.json'), 'utf-8')) as PieceMeta;
+      // "Op. 82, No. 43", "Op. 100 (1851), No. 7", "Handstücke ..., first part, No. 11"
+      const opus = /Op\. (\d+)(?: \(\d+\))?,? No\. (\d+)/.exec(meta.source), turk = /Handstücke.*(first|second) part, No\. (\d+)/.exec(meta.source);
+      const book = turk ? `turk-handstuecke-${turk[1] === 'first' ? 1 : 2}` : books.find((b) => opus && b.endsWith(`-op${opus[1]}`) && id.startsWith(b.split('-')[0]!));
+      if (!book) return [];
+      const place = bookPlace(meta), number = Number((turk ?? opus)![2]);
+      return place?.book === book && place.number === number ? [] : [`${id}: say it is ${book} No. ${number} in generator.params`];
     });
     expect(wrong).toEqual([]);
   });

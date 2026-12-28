@@ -5,6 +5,7 @@
  * timing included, and profiled. The verdicts make the book index (`content/corpus/books.index.json`) and the one-page
  * report (`book-check-cli.ts`).
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Chart, LevelDefinition } from '../../src/core/chart/index.ts';
@@ -15,11 +16,11 @@ import { humanRuns } from '../../src/core/autoplay/human.ts';
 import { sweep, type SweepFinding } from '../../src/core/autoplay/sweep.ts';
 import { timingTruthRun } from '../../src/core/autoplay/timingTruth.ts';
 import type { StyleList } from '../../src/core/properties/styles.ts';
-import type { CorpusPiece } from './corpus.ts';
-import { gameNumber } from './gameNumber.ts';
+import { corpusLevels, readCorpusPiece, type CorpusPiece } from './corpus.ts';
+import { PRINT_CHECKED_TAG, gameNumber, type GameNumberContext } from './gameNumber.ts';
 
 export const BOOK_INDEX_FILE = 'books.index.json';
-export const BOOK_INDEX_SCHEMA_VERSION = 1;
+export const BOOK_INDEX_SCHEMA_VERSION = 2;
 
 /** Why a number stays out of the game (ft_1_59 rule 3): the first check it failed. */
 export type RefusalKind = 'read' | 'write' | 'lint' | 'play';
@@ -38,6 +39,8 @@ export interface BookNumber {
   fit: { octaves: number; folded: number };
   /** The linter's warnings with no level limits, by rule: for a reviewer, never a refusal. */
   warnings: Record<string, number>;
+  /** A short hash of the number as the game's ABC, so a change of its notes or repeats since the check shows; null when it was not written. */
+  notes: string | null;
   /** The profile of the number as the game holds it (after the fit), every printed bar once; null when it never got that far. */
   profile: { demand: Record<string, number>; score: number; points: number; halfStars: number } | null;
 }
@@ -59,7 +62,7 @@ export interface BookCheckContext {
 /** One corpus number through every check of slice 1. */
 export function checkBookNumber(piece: CorpusPiece, ctx: BookCheckContext): BookNumber {
   const made = gameNumber(piece, ctx);
-  const base = { id: piece.folder, book: piece.book, number: numberOf(piece), fit: { octaves: 0, folded: 0 }, warnings: {}, profile: null };
+  const base = { id: piece.folder, book: piece.book, number: numberOf(piece), fit: { octaves: 0, folded: 0 }, warnings: {}, notes: made.ok ? notesHash(made.abc) : null, profile: null };
   const refuse = (refusal: RefusalKind, reasons: string[], more: Partial<BookNumber> = {}): BookNumber => ({ ...base, ...more, verdict: 'refused', refusal, reasons });
   if (!made.ok) return refuse(made.refusal, made.reasons, made.fit ? { fit: made.fit } : {});
   const { fit, check } = made;
@@ -74,6 +77,19 @@ export function checkBookNumber(piece: CorpusPiece, ctx: BookCheckContext): Book
   const findings = playFindings(piece.folder, chart, ctx);
   if (findings.length > 0) return refuse('play', findingLines(findings), { fit, warnings, profile });
   return { ...base, fit, warnings, profile, verdict: 'plays', reasons: [] };
+}
+
+/** In the letters g to v, a letter for each hex digit, so the privacy check never takes one for a commit. */
+const notesHash = (abc: string): string => [...createHash('sha256').update(abc).digest('hex').slice(0, 12)].map((d) => (parseInt(d, 16) + 16).toString(32)).join('');
+
+/** Why an approved number may not be in the game (ft_1_59 rule 7); empty when it may. `index` is what the check of the books last said. */
+export function approvalProblems(piece: CorpusPiece, index: BookIndex, ctx: GameNumberContext): string[] {
+  const { meta } = readCorpusPiece(piece, corpusLevels(ctx.levels)), checked = index.numbers.find((n) => n.id === piece.folder), made = gameNumber(piece, ctx);
+  return [
+    ...(meta?.tags.includes(PRINT_CHECKED_TAG) ? [] : [`not tagged ${PRINT_CHECKED_TAG}: its notes were not compared with the print`]),
+    ...(checked?.verdict === 'plays' ? [] : ['refused by the check of the books']),
+    ...(made.ok && checked?.notes === notesHash(made.abc) ? [] : ['changed since the check of the books: run `npm run books:check`']),
+  ];
 }
 
 /** The number a piece's meta file says it is in its book, read or not. */

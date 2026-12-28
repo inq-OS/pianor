@@ -81,7 +81,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "25EF-04.xml"
+      "file": "25EF-04.xml",
+      "book": "burgmuller-op100",
+      "number": 4,
+      "part": 1
     }
   }
 }
