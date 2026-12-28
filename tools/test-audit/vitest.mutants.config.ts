@@ -17,6 +17,7 @@ export const NOT_UNDER_MUTATION = [
   'src/game/editor/messages.test.ts', // reads the editor's source as text
   'tools/art/paintSources.test.ts', // process.chdir
   'tools/ci/workflows.test.ts', // reads the workflows and hooks as text
+  'tools/docs/privacyCli.test.ts', // checks every file git does not know, which in StrykerJS's sandbox was the whole copy
   'tools/e2e/visualSpec.test.ts', // reads spec files as text
   'tools/release/pack.test.ts', // reads the release script as text
   'tools/start-local/script.test.ts', // reads the start script as text
