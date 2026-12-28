@@ -58,7 +58,11 @@ export function putLines(before: EditorPiece, after: EditorPiece, moved: Readonl
     const [from, to] = lineSpan(piece, line);
     return piece.notes.filter((n) => n.hand === line.hand && onsetTick(piece, n) >= from && onsetTick(piece, n) <= to).map(refOf);
   };
-  const covers = ({ now, over }: MovedLine<Line>) => under(after, now).some((n) => !moved.has(refKey(n)) && !(over.has(onsetTick(after, n))));
+  // a note that stays is under the line as before: none comes under it, none is left out
+  const covers = ({ was, now, over }: MovedLine<Line>) => {
+    const held = new Set(under(after, now).map(refKey));
+    return under(after, now).some((n) => !moved.has(refKey(n)) && !over.has(onsetTick(after, n))) || under(after, was).some((n) => !moved.has(refKey(n)) && !held.has(refKey(n)));
+  };
   const refuse = (reason: Refusal, was: Line): Refused => ({ ok: false, reason, at: under(before, was) });
   let next = after;
   for (const line of lines.slurs) {

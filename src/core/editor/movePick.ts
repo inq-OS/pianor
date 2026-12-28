@@ -53,7 +53,8 @@ export function restsGone(before: EditorPiece, after: EditorPiece): PlacedRest[]
   return placedRests(before).filter((r) => !placedRests(after).some((o) => o.hand === r.hand && o.bar === r.bar && o.start === r.start));
 }
 
-function moved(piece: EditorPiece, refs: readonly NoteRef[], change: Move['change']): NotesEdit {
+/** The notes given changed in place, hand or length, with all that is written on and over them. */
+export function moved(piece: EditorPiece, refs: readonly NoteRef[], change: Move['change']): NotesEdit {
   const move: Move = { held: new Set(refs.map(refKey)), change };
   const lines = movedLines(piece, move);
   // a placed rest is free time: one a note comes to stand in gives way

@@ -20,11 +20,13 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
   missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60, 62, 65, 69, 70, 71, 74, 78, 80, 81, 83, 86, 87, 88, 89, 90, 92, 93, 94, 98, 100, 105, 107, 108, 109],
 }, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] },
 { book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] },
-{ book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [12, 14, 17, 20, 21, 22, 23, 24, 25], minor: [18] }];
+{ book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [12, 14, 17, 20, 21, 22, 23, 24, 25], minor: [18] },
+{ book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43], minor: [6, 8, 11, 12, 16, 19] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Largo: 50, Lento: 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
+  Langsam: 50, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -110,6 +112,17 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
     expect(chartOf(4).bars).toHaveLength(32);
     const meta = JSON.parse(readFileSync('content/corpus/duvernoy-op176/duvernoy-op176-08/piece.meta.json', 'utf8')) as { generator: { params: { fine: number } } };
     expect(meta.generator.params.fine).toBe(16);
+  });
+
+  it.each([
+    [11, 14, 'B4 C#5'], [13, 3, 'C#4 F#4'], [13, 5, 'A4 B4'], [13, 9, 'B4 D#5'], [13, 13, 'C#4 F#4'], [13, 15, 'A4 B4'],
+    [13, 19, 'B4 D#5'], [13, 27, 'C#4 F#4'], [13, 29, 'A4 B4'], [13, 31, ''], [13, 43, 'C#4 F#4'], [13, 45, 'A4 B4'], [13, 47, ''],
+  ])('core_08.AC44 has the grace notes of Schumann Op. 68 No. %i bar %i as printed', (number, bar, printed) => {
+    expect(gracesOf('schumann-op68', number, bar)).toBe(printed);
+  });
+
+  it('core_08.AC44 has Schumann Op. 68 No. 4 in the two half notes the print has', () => {
+    expect(readBook('schumann-op68').find((p) => p.number === 4)!.chart.meterMap).toMatchObject([{ num: 2, den: 2 }]);
   });
 
   it('core_08.AC44 has the first part of Burgmüller Op. 100 No. 14 again at its end, as the print writes it out', () => {

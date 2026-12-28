@@ -5,10 +5,12 @@
 import type { Chart } from '../chart/schema';
 import type { StaffLayout } from '../layout/staff';
 import { notesIn, type BarRange, type BarSelection } from './bars';
-import { handsOf, LENGTH_TICKS, lengthsFor, refKey, refOf, STEP_LENGTHS, type EditorHand, type EditorLength, type EditorNote, type EditorPiece, type NoteRef } from './model';
+import { handsOf, keyAlterOf, mapGraces, LENGTH_TICKS, lengthsFor, refKey, refOf, STEP_LENGTHS, type EditorHand, type EditorLength, type EditorNote, type EditorPiece, type EditorSlur, type NoteRef } from './model';
 import { meterAtBar } from './changes';
 import { changeNotes, type NotesEdit } from './noteEdits';
+import { slursOf } from './slurRules';
 import { barBoxes, barsInRect } from './staff';
+import { tieWritten } from './ties';
 
 /** What is picked: notes one by one, or bars with all that stands in them. */
 export type Part = { kind: 'notes'; notes: readonly NoteRef[] } | { kind: 'bars'; bars: BarSelection };
@@ -123,6 +125,25 @@ export function pickBoxes(layout: StaffLayout, bars: BarSelection): ReturnType<t
   return barBoxes(handLayout(layout, bars), bars);
 }
 
+/** Every note given with the sign the key gives its letter there (ft_1_02g.AC12): the passage follows a key set after it was written. */
+export function setKeySigns(piece: EditorPiece, refs: readonly NoteRef[]): NotesEdit {
+  return changeNotes(piece, refs, (n) => mapGraces({ ...n, alter: keyAlterOf(piece, n.step, n.bar) }, (g) => ({ ...g, alter: keyAlterOf(piece, g.step, n.bar) })));
+}
+
+/** The notes whose tie or slur an edit of pitches leaves unwritten: two notes that are no longer one pitch, or now are. */
+export function curvesLost(before: EditorPiece, after: EditorPiece): NoteRef[] {
+  const tied = new Set(after.notes.filter((n) => tieWritten(after, n)).map(refKey));
+  const curve = ({ hand, from, to }: EditorSlur) => [refKey({ hand, ...from, step: 'C', octave: 0 }), refKey({ hand, ...to, step: 'C', octave: 0 })].join();
+  const slurred = new Set(slursOf(after).map(curve));
+  const ends = slursOf(before).filter((s) => !slurred.has(curve(s))).flatMap(({ hand, from, to }) => [from, to].map((o) => ({ hand, ...o })));
+  return before.notes.filter((n) => (tieWritten(before, n) && !tied.has(refKey(n))) || ends.some((o) => o.hand === n.hand && o.bar === n.bar && o.start === n.start)).map(refOf);
+}
+
+/** The notes of a hand from a note's start to the end of the piece (ft_1_02g.AC13), so all of it moves on when a beat is put in or taken out. */
+export function restOfHand(piece: EditorPiece, from: Pick<NoteRef, 'hand' | 'bar' | 'start'>): NoteRef[] {
+  return piece.notes.filter((n) => n.hand === from.hand && (n.bar > from.bar || (n.bar === from.bar && n.start >= from.start))).map(refOf);
+}
+
 /** The sign every note given has, or null when they differ or there is none. */
 export function commonAlter(piece: EditorPiece, refs: readonly NoteRef[]): EditorNote['alter'] | null {
   const held = new Set(refs.map(refKey));
@@ -131,7 +152,7 @@ export function commonAlter(piece: EditorPiece, refs: readonly NoteRef[]): Edito
 }
 
 /** The notes given with every other head of their chords: a chord has one length. */
-function wholeChords(piece: EditorPiece, refs: readonly NoteRef[]): NoteRef[] {
+export function wholeChords(piece: EditorPiece, refs: readonly NoteRef[]): NoteRef[] {
   const at = (n: NoteRef) => `${n.hand}|${n.bar}|${n.start}`;
   const places = new Set(refs.map(at));
   return piece.notes.filter((n) => places.has(at(n))).map(refOf);
