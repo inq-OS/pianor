@@ -40,9 +40,8 @@ import { MARK, missesMark, shiftMark } from '../../../core/text/marks';
 import { faintSpans, type LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
-import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
+import { SPOT_MARK, spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
-import type { SpotStage } from '../../../core/learn/spots';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, COURTESY_ARC, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { drawArticulation, drawHairpin } from './markDraw';
@@ -54,7 +53,7 @@ import { PixelImage } from '../pixel/PixelObjects';
 import { SharpImage } from '../sharp/SharpImage';
 import { againShape, countStartShape } from '../sharp/againShapes';
 import type { SharpIcon } from '../sharp/shapes';
-import { STAGE_COLOUR, tagShape, tagWidth } from '../sharp/grindShapes';
+import { tagColour, tagShape, tagWidth, type TagSign } from '../sharp/grindShapes';
 import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
@@ -194,7 +193,7 @@ export interface SectionMarks {
 /** A chip of the grind screen on the staff (ft_1_67 rule 11): its steps, each the chart's note indexes in it, its stage and count. */
 export interface StaffSpot {
   steps: readonly (readonly number[])[];
-  stage: SpotStage;
+  stage: TagSign;
   count: number;
   current: boolean;
   /** The piece's time signature, Pulse's symbol. */
@@ -919,7 +918,7 @@ export class StaffView {
   }
 
   /**
-   * Mark the counted mistakes of the grind screen (ft_1_67 rule 11): a column in its stage's colour over each step, edged while
+   * Mark the counted mistakes of the grind screen (ft_1_67 rule 11), or the stops on the Analyze screen (core_10 rule 5): a column in its stage's colour over each step, edged while
    * its chip is worked on, and a tag with the stage's symbol and the count over a chip's first step (`spotMarks`).
    */
   setSpots(spots: readonly StaffSpot[]): void {
@@ -1013,11 +1012,11 @@ export class StaffView {
   private drawSpots(): void {
     for (const o of this.spotObjects) o.object.destroy();
     this.spotObjects = [];
-    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height);
+    const S = this.layout.staffSpace, h = spotTagHeight(S, this.scene.scale.height, this.spots.some((s) => s.stage === 'stop') ? SPOT_MARK.stopLeast : undefined);
     const places = spotMarks(this.layout, this.spots.map((s) => ({ steps: s.steps, tagWidth: tagWidth(h, s.count) })), { dots: this.lanes.flatMap((lane) => lane.dots), top: this.sheet.edges.top, tagHeight: h });
     this.spots.forEach((spot, i) => {
       const { columns, tag } = places[i]!;
-      const colour = PALETTE[STAGE_COLOUR[spot.stage]]!;
+      const colour = PALETTE[tagColour(spot.stage)]!;
       for (const c of columns) {
         const g = this.own(this.scene.add.graphics().setDepth(1));
         g.fillStyle(colour, spot.current ? 0.3 : 0.18).fillRoundedRect(this.origin.x + c.x, this.origin.y + c.y, c.w, c.h, 0.4 * S);

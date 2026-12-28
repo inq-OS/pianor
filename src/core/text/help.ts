@@ -575,7 +575,7 @@ export const helpText = {
   'help.analyze.what': 'How each bar of a piece has gone over all your plays.',
   'help.analyze.do': 'The redder a bar, the more it needs practice. Press a proposal to work on it.',
   'help.analyze.end': 'Play the piece some more and the picture changes.',
-  'help.analyze.at.staff': 'Red bars need the most work.',
+  'help.analyze.at.staff': 'Red bars need the most work. An hourglass stands over a note you keep stopping before.',
 
   'help.learnStats.title': 'Learning in numbers',
   'help.learnStats.what': 'How a piece has gone while you learned it.',

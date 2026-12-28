@@ -3,6 +3,7 @@ import { barPlaysFromEvents, type BarPlayInfo } from '../../core/progression/rec
 import type { BarPlay } from '../../core/progression/practiceLog';
 import type { JudgeEvent, WrongNoteJudged } from '../../core/judge';
 import { stoppedBarPlay } from '../../core/learn/run';
+import { stopsInBar } from '../../core/learn/stops';
 
 /**
  * Turns the judge's events of one play into bar plays as the bars are finished (core_10). Events are pushed as they come;
@@ -13,6 +14,8 @@ import { stoppedBarPlay } from '../../core/learn/run';
  */
 export class BarRecorder {
   private pending: JudgeEvent[] = [];
+  /** Every key judged in the play: a stop is told by the pace of all of it (core_10 rule 5). */
+  private readonly keys: JudgeEvent[] = [];
 
   constructor(
     private readonly chart: Chart,
@@ -20,10 +23,13 @@ export class BarRecorder {
     private readonly now: () => Date,
     /** For each bar of `chart` (the played chart), its written bar: records are kept by the bar on the page (core_09.AC20). */
     private readonly writtenBar?: readonly number[],
+    /** Whether the play waits for the student: Wait mode, or the following clock. Strict Tempo has no stops. */
+    private readonly waits = info.mode === 'wait',
   ) {}
 
   push(events: readonly JudgeEvent[]): BarPlay[] {
     this.pending.push(...events);
+    if (this.waits) for (const event of events) if (event.type === 'NoteJudged') this.keys.push(event);
     let last = -1;
     this.pending.forEach((event, i) => {
       if (event.type === 'BarCompleted') last = i;
@@ -37,7 +43,7 @@ export class BarRecorder {
     for (const event of this.pending) if (event.type === 'BarCompleted') done = Math.max(done, event.result.bar);
     this.pending = this.pending.filter((event, i) =>
       i > last || ((event.type === 'NoteJudged' || event.type === 'NoteMissed') && event.bar > done));
-    return plays.map((p) => this.mapBar(p));
+    return plays.map((p) => this.mapBar(this.withStops(p, this.keys)));
   }
 
   /**
@@ -48,7 +54,7 @@ export class BarRecorder {
     const play = stoppedBarPlay(this.chart, this.pending, wrong, { ...this.info, at: this.now().toISOString() });
     this.pending = [];
     if (!play) return null;
-    return this.mapBar(play);
+    return this.mapBar(this.withStops(play, this.keys));
   }
 
   /**
@@ -57,7 +63,14 @@ export class BarRecorder {
    */
   settled(events: readonly JudgeEvent[], heard: readonly BarPlay[]): BarPlay[] {
     const plays = barPlaysFromEvents(events, this.chart, { ...this.info, at: this.now().toISOString() });
-    return plays.map((p, i) => ({ ...this.mapBar(p), ...(heard[i] ? { at: heard[i].at, ...(heard[i].auto ? { auto: true as const } : {}) } : {}) }));
+    return plays.map((p, i) => ({ ...this.mapBar(this.withStops(p, events)), ...(heard[i] ? { at: heard[i].at, ...(heard[i].auto ? { auto: true as const } : {}) } : {}) }));
+  }
+
+  /** `p`, still by its bar of the played chart, with the places the student stopped at in it. */
+  private withStops(p: BarPlay, keys: readonly JudgeEvent[]): BarPlay {
+    if (!this.waits) return p;
+    const stops = stopsInBar(this.chart, keys, p.bar - (this.info.section?.first ?? 0));
+    return stops.length > 0 ? { ...p, stops } : p;
   }
 
   /** A play's bar of the played chart as its written bar (core_09.AC20). */

@@ -574,7 +574,7 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.analyze.what': 'Kuidas loo iga takt on kõigi mängukordade jooksul läinud.',
   'help.analyze.do': 'Mida punasem takt, seda rohkem vajab see harjutamist. Vajuta soovitust, et seda harjutada.',
   'help.analyze.end': 'Mängi lugu veel ja pilt muutub.',
-  'help.analyze.at.staff': 'Punased taktid vajavad kõige rohkem tööd.',
+  'help.analyze.at.staff': 'Punased taktid vajavad kõige rohkem tööd. Liivakell näitab nooti, mille ees peatud.',
 
   'help.learnStats.title': 'Õppimine numbrites',
   'help.learnStats.what': 'Kuidas lugu on õppimise ajal läinud.',
