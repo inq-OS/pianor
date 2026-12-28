@@ -27,6 +27,8 @@ export const FOREGROUND = 1000;
  * in the room's light and their own warm colours, not as dark cool shapes (the 1991 rooms' foreground papers are golden).
  */
 export const PAPERS = FOREGROUND + 200;
+/** The old teaching books' groups (ft_1_59 rule 8), one a book, from the floor up, and two for the open book's pages. */
+export const BOOK_GROUPS: readonly number[] = Array.from({ length: 10 }, (_, i) => PAPERS + 150 + i);
 /** The left sea window's group (ft_1_17.AC1): its frame and sill; its curtains are this plus 100. */
 const LEFT_WINDOW = 300;
 /**
@@ -45,9 +47,9 @@ export const PRESSABLE_GROUPS = {
  * normally closed and opens on hover, the door is normally closed and hover opens it): at rest, and awake while the pointer is on
  * it. These are the objects that are awake; one not named is at rest.
  */
-export type RoomAwake = Readonly<Partial<Record<RoomObject, boolean>>>;
+export type RoomAwake = Readonly<Partial<Record<RoomObject | 'books', boolean>>>;
 /** Every object awake: the room is painted so once, and each object's second look is cut from that painting. */
-export const ALL_AWAKE: RoomAwake = { piano: true, door: true, easel: true };
+export const ALL_AWAKE: RoomAwake = { piano: true, door: true, easel: true, books: true };
 
 /**
  * The lighthouse window on the left wall (ft_1_66): shut, as the room is at rest; open, its two sashes swung into the room; or
@@ -191,6 +193,56 @@ function book(b: Builder, k: BookAt, group: number): void {
   b.box(mid.x, mid.z, k.w - 2 * over, k.d - over, k.y + board, k.y + k.h - board, k.turn, bookPages(k.seed), group);
   const from = inBlock(k, -k.w / 2, k.back * k.d / 2), to = inBlock(k, k.w / 2, k.back * k.d / 2);
   b.rod([from.x, k.y + k.h / 2, from.z], [to.x, k.y + k.h / 2, to.z], k.h / 2, k.h / 2, bookBack(k.w, k.cover), group);
+}
+
+/** The covers of the old teaching books, dark enough to stand off the pale paper round them. */
+const OLD_COVERS: readonly Colour[] = [0x8a5a36, 0x3e5a78, 0x7a3426, 0xb8782e].map((c) => colour(c));
+const BOOK_BRASS = colour(0xd8a23c), TITLE_PATCH = colour(0x3a2016);
+
+/**
+ * The old teaching books (ft_1_59 rule 8): fat books stacked crooked on the floor, so high that the stack runs out of the
+ * picture's lower edge, their backs to the viewer with brass bands and a dark title patch (no words: no text in art).
+ * `open`, the look under the pointer: the top book lies open on its back.
+ */
+function oldBooks(b: Builder, open: boolean, glow: number): void {
+  const at = ROOM.books;
+  // each, from the floor up: along its back, deep, thick, its turn, its cover, and how far it is pushed along x and z
+  const rows = [
+    [0.41, 0.28, 0.062, -36, 1, 0, 0], [0.38, 0.27, 0.058, -24, 0, 0.008, 0],
+    [0.4, 0.28, 0.072, -30, 2, 0.004, 0], [0.37, 0.26, 0.07, -42, 3, -0.01, 0.006],
+    [0.39, 0.27, 0.075, -32, 0, 0, 0], [0.35, 0.25, 0.062, -18, 1, 0.012, 0],
+    [0.37, 0.25, 0.068, -40, 2, -0.008, 0.008], [0.3, 0.22, 0.056, -24, 3, 0.012, 0],
+  ] as const;
+  let y = at.y0;
+  rows.forEach(([w, d, h, turn, c, dx, dz], i) => {
+    if (open && i === rows.length - 1) return;
+    const k = { x: at.x + dx, z: at.z + dz, turn };
+    const cover = OLD_COVERS[c]!, group = BOOK_GROUPS[i]!, seed = 150 + i;
+    const board = Math.max(0.009, h * 0.18), over = 0.016;
+    const cloth = bookBoard(w, d, cover, seed);
+    b.box(k.x, k.z, w, d, y, y + board, turn, cloth, group);
+    b.box(k.x, k.z, w, d, y + h - board, y + h, turn, cloth, group);
+    const mid = inBlock(k, 0, over / 2);
+    b.box(mid.x, mid.z, w - 2 * over, d - over, y + board, y + h - board, turn, bookPages(seed), group);
+    const from = inBlock(k, -w / 2 + h / 4, d / 2), to = inBlock(k, w / 2 - h / 4, d / 2);
+    b.rod([from.x, y + h / 2, from.z], [to.x, y + h / 2, to.z], h / 2, h / 2, (dab) => {
+      if (dab.face !== 0) return tint(dab, cover, 0.6);
+      const along = dab.v / w, patch = Math.abs(along - 0.5) < 0.17;
+      const line = patch && [0.35, 0.65].some((q) => Math.abs(along - q) < 0.016);
+      const band = [0.1, 0.16, 0.84, 0.9].some((q) => Math.abs(along - q) < 0.018);
+      tint(dab, line || band ? BOOK_BRASS : patch ? TITLE_PATCH : cover, 1.08);
+    }, group);
+    y += h;
+  });
+  if (!open) return;
+  // the top book open: its boards flat, and each page rising from the gutter in a hump and falling to its fore edge
+  const turn = -22;
+  b.box(at.x, at.z, 0.42, 0.27, y, y + 0.012, turn, bookBoard(0.42, 0.27, OLD_COVERS[3]!, 9), BOOK_GROUPS[rows.length - 1]!);
+  for (const side of [-1, 1]) {
+    const page = inBlock({ x: at.x, z: at.z, turn }, side * 0.1, 0);
+    const lift = (lx: number): number => 0.035 * Math.sin(Math.PI * Math.min(1, Math.max(0, (side * lx + 0.095) / 0.19) * 1.25));
+    b.bent(page.x, page.z, 0.19, 0.245, y + 0.022, turn, lift, looseSheet(0.19, 0.245, 7 + side, glow, 1.4), BOOK_GROUPS[side < 0 ? 8 : 9]!, 0.014);
+  }
 }
 
 // ---- cloth and pictures ----
@@ -1219,7 +1271,7 @@ const PHONE_SIZE = 1.5;
  * stacks of the warden's music on the right; the paper has `pages` of light of its own. Nothing here is a button,
  * and nothing stands in front of one.
  */
-function foreground(b: Builder, pages: number): void {
+function foreground(b: Builder, pages: number, booksOpen: boolean): void {
   const timber = plain(colour(0x4a2818), 0.35, 140);
   b.rod([-2.7, 1.29, 3.6], [-0.9, 2.33, 3.6], 0.1, 0.1, timber, FOREGROUND);
   b.rod([2.7, 1.35, 3.6], [1.2, 2.3, 3.6], 0.095, 0.095, timber, FOREGROUND + 100);
@@ -1230,7 +1282,7 @@ function foreground(b: Builder, pages: number): void {
 
   // the lower left corner is left to the tucked map lying on the floor (the maintainer's call, ft_1_62 rule 5): the sea
   // chest, its books and its basket of rolled charts that stood there are gone
-  music(b, pages);
+  music(b, pages, booksOpen);
 }
 
 /**
@@ -1239,7 +1291,7 @@ function foreground(b: Builder, pages: number): void {
  * blocks of stone): ragged piles of thin sagging sheaves with a book or a stray sheet between them, loose sheets that
  * droop and curl on top, a fat roll on the tall one (`roomPapers`). Each piece is its own thing, so each gets its line.
  */
-function music(b: Builder, glow: number): void {
+function music(b: Builder, glow: number, booksOpen: boolean): void {
   const flat: Hang = { side: 'none', out: 0, curl: 0, corner: [1, 1] };
   for (const p of musicStacks()) {
     const group = PAPERS + p.seed;
@@ -1248,6 +1300,7 @@ function music(b: Builder, glow: number): void {
     else if (p.y0 === 0) b.box(p.x, p.z, p.w, p.d, p.y0, p.y1, p.turn, sheaf(p.w, p.d, p.y1 - p.y0, p.seed, glow), group);
     else b.bent(p.x, p.z, p.w, p.d, p.y1, p.turn, sagging(p.w, p.d, 0.01, p.seed), sheaf(p.w, p.d, p.y1 - p.y0, p.seed, glow, LARGE_HAND), group, p.y1 - p.y0 + 0.01, p.seed);
   }
+  oldBooks(b, booksOpen, glow);
   for (const r of musicRolls()) {
     const len = Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1], r.b[2] - r.a[2]);
     b.rod(r.a, r.b, r.r, r.r, paperRoll(r.r, len, r.seed, glow), PAPERS + 120 + r.on);
@@ -1409,7 +1462,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false, win
   if (!busy) b.leant(LEANS.piano, () => mug(b, PIANO_MUG, 1, PIANO_MUG_GROUP));
   const hung = lantern(b, hour.lamps);
   const iron = chandelier(b, h.lamps > 0);
-  foreground(b, h.pages);
+  foreground(b, h.pages, awake.books === true);
   for (const [x, z, turn] of [[-1.18, 1.86, 20], [-1.05, 1.95, 34]] as const) b.blob([x, 0.035, z], [0.05, 0.035, 0.1], turn, plain(colour(0xc98848), 0.2, 130), 400 + Math.round(z * 100));
   const rugAt = { x: 0.1, z: 1.78, turn: 5 };
   b.box(rugAt.x, rugAt.z, 2.3, 1.48, 0, 0.012, rugAt.turn, rug, G.rug);
