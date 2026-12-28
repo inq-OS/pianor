@@ -12,7 +12,8 @@ import { staffDraws } from '../src/core/layout/drawable.ts';
 import { difficultyOf, shownPoints } from '../src/core/difficulty/index.ts';
 import { BAND_DIR, checkBandTune, listBandTunes } from './piece/band.ts';
 import { contentStyles } from './piece/styles.ts';
-import { approvedNumbers, bookPlace, gameNumber, placedMeta } from './corpus/gameNumber.ts';
+import { approvedNumbers, gameNumber, placedMeta } from './corpus/gameNumber.ts';
+import { bookPlace } from '../src/core/books/place.ts';
 import { PLACES_FILE, PRIVATE_PLACES_FILE, readPlaces } from './piece/outsidePlaces.ts';
 
 const VIRTUAL_ID = 'virtual:pieces';

@@ -304,6 +304,15 @@ export const helpText = {
   'help.lessonBook.at.lesson': 'A lesson. Red means next.',
   'help.lessonBook.at.areas': 'The parts of the book.',
 
+  'help.originalBook.title': 'An old piano book',
+  'help.originalBook.what': 'A piano book from long ago, page by page. Every number is a short piece.',
+  'help.originalBook.do': 'Press a number to learn it. The red one is the best next.',
+  'help.originalBook.end': 'A learned number gets its clef, and you can always play it again.',
+  'help.originalBook.at.chapter': 'A chapter. Red means next.',
+  'help.originalBook.at.number': 'A number, by its first bars.',
+  'help.originalBook.at.more': 'How it was played, and your worksets.',
+  'help.originalBook.at.next': 'Turns the page.',
+
   'help.lesson.title': 'A lesson',
   'help.lesson.what': 'One small thing about music, learned by hearing and playing it.',
   'help.lesson.do': 'First listen and watch the keys. Then play the notes on the staff yourself.',

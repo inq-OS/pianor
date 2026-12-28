@@ -72,6 +72,8 @@ import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall'
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
 import { learnBook, takeTurns } from './ui/pixel/standArt';
+import { bookStack } from './ui/pixel/bookStack';
+import { ORIGINAL_BOOKS } from './originalBooks';
 import { tunePile, tunesPicture } from './ui/pixel/tuneSheets';
 import { tunesWait } from '../core/placing';
 import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
@@ -815,6 +817,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
     this.pieceStrip();
+    if (!this.introStage) this.bookStack(at);
     const teacher = room.teacher && this.teacherHere ? this.teacher(room.teacher) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
@@ -849,6 +852,17 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.over.redrawIn(this.trainerLayer);
     }
     if (this.introStage && (this.talk || this.over)) this.introSkipButton();
+  }
+
+  /** The old teaching books by the door (ft_1_59 rule 8), in the picture's lower right corner: a press opens the top one. */
+  private bookStack(at: Rect): void {
+    const resting = bookStack(), lit = bookStack(true), w = resting.width / ART_DETAIL, h = resting.height / ART_DETAIL;
+    const x = at.x + at.w - w - 2, y = at.y + at.h - h, label = t('room.books');
+    const picture = this.fineImage(x * ART_DETAIL, y * ART_DETAIL, resting).setName('bookStack');
+    this.button({
+      x: x + w / 2, y: y + h / 2, width: w, height: h, label, tooltip: label, picture: createBitmap(w, h),
+      onHover: (over) => picture.setBitmap(over ? lit : resting), onClick: () => startScene(this, 'originalBook', { book: ORIGINAL_BOOKS[0]!.id }),
+    });
   }
 
   /**

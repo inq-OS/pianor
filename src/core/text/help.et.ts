@@ -303,6 +303,15 @@ export const helpTextEt: Record<keyof typeof helpText, string> = {
   'help.lessonBook.at.lesson': 'Tund. Punane tähendab järgmist.',
   'help.lessonBook.at.areas': 'Raamatu osad.',
 
+  'help.originalBook.title': 'Vana klaveriraamat',
+  'help.originalBook.what': 'Ammune klaveriraamat, leht lehe järel. Iga number on lühike lugu.',
+  'help.originalBook.do': 'Vajuta numbrit, et seda õppida. Punane on järgmiseks parim.',
+  'help.originalBook.end': 'Õpitud number saab oma võtme ja alati võid seda uuesti mängida.',
+  'help.originalBook.at.chapter': 'Peatükk. Punane tähendab järgmist.',
+  'help.originalBook.at.number': 'Number oma esimeste taktidega.',
+  'help.originalBook.at.more': 'Kuidas seda mängiti ja sinu valikud.',
+  'help.originalBook.at.next': 'Pöörab lehte.',
+
   'help.lesson.title': 'Tund',
   'help.lesson.what': 'Üks väike asi muusikast, õpitud kuulates ja mängides.',
   'help.lesson.do': 'Kõigepealt kuula ja vaata klahve. Siis mängi ise joonestikul olevad noodid.',

@@ -3,8 +3,8 @@ id: "ft_1_59"
 title: "The books in the game: the old teaching books as pieces, grades and phrases"
 scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
 effort: "large"
-status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check, fair to a better score only since core_08 rule 18, has to be run again (core_08 TODO); slice 3 half built (the build reads approved numbers, none is approved yet); slice 4 drawn and its rules settled, no screen built; slice 6's band of load built; slices 5 and 7 planned; 22 studies approved into the student's book ahead of the shelf"
-completeness: 25
+status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check, fair to a better score only since core_08 rule 18, has to be run again (core_08 TODO); slice 3 half built (the build reads approved numbers, none is approved yet); slice 4 half built (the stack in the room, the title page and the open book; the studies' move open); slice 6's band of load built; slices 5 and 7 planned; 22 studies approved into the student's book ahead of the shelf"
+completeness: 35
 depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
 ---
 # ft_1_59: The books in the game
@@ -16,8 +16,8 @@ AX-0: the books are a few hundred numbers of real music written by people who ta
 ## Where it stands
 
 - The corpus is closed for now: Czerny Op. 599 and Gurlitt Op. 82 complete, Beyer Op. 101 74 of 109 (the rest held by the importer), the Handstücke as typed (15 of each book), seven later books as far as open files have them. More is imported only if a slice below runs short of easy numbers at some level (core_08 rule 22).
-- **The build reads the approved numbers** beside `content/pieces/` (rule 7), as a list of their own (`bookNumbers` of `virtual:pieces`) that no screen shows until the shelf does. Every corpus number is still a draft: Czerny Op. 599 is being compared with its print first.
-- **The trial book is Czerny Op. 599**, the one book that is whole. Its title page, its ten chapters and an open page are drawn (project files `original-books/`); the open page waits on the maintainer's look.
+- **The build reads the approved numbers** beside `content/pieces/` (rule 7), as a list of their own (`bookNumbers` of `virtual:pieces`): found by their id and on their book's pages, never among the pieces. Every corpus number is still a draft: Czerny Op. 599 is being compared with its print first.
+- **The trial book is Czerny Op. 599**, the one book that is whole. It opens from the stack in the room (`OriginalBookScene`): its title page with eleven chapters, then its numbers, five a page; chapters and remarks are in `content/books/czerny-op599.json`, the words in the string tables. Nos. 1 to 10 and 42 open today; the other numbers stand pale until they are approved.
 - Slice 1 is built: `npm run books:check` writes the book index `content/corpus/books.index.json` (each number's verdict, the reasons, how it was fitted to the keys, its profile) and prints the per-book report (`npm run books:check -- --report` reads it from the index). Nearly every number plays; most refusals are fingers no hand can play, read from outside files that stacked a chord's fingers the other way.
 - Slice 6's band is built ([core_21](core_21-templates.md) rule 25): the 2,908 phrases found in the numbers that play hold each made pair to the load of the books' phrases at its level and company where the tools make pairs (the made-pair sheet, the by-ear board, the auto-player's check; the game serves no made pair yet); the found phrases in the characters' exchanges come with their cast (TODO below).
 - **22 studies are in the student's book**, ahead of the shelf: Beyer Op. 101 Nos. 1 to 10 (Nos. 1 and 2 in two parts, one a meter) and Czerny Op. 599 Nos. 1 to 10, in `content/pieces/`, each marked as an exercise (rules 4 and 5). Their stars run from 1.75 to 4.25 of the beginner's five (7 to 17 points of 100), beside the easy tunes of levels 4 to 6. Both prints are free: Peters 1895 (its editor died in 1934) and Schirmer 1893 (1914).
@@ -39,7 +39,7 @@ Each slice is one pull request and leaves the game working. Order is the order b
 
 ## Rules (planned)
 
-1. **The next number** in a book is the first one in print order the student has not learned whose demand is at most one level above the student on one ladder and at or below elsewhere (`stretch`, core_22) and whose load is inside the band of their level. `AX-3 provisional:` one level on one ladder. Nothing locks: any number opens (d113).
+1. **The next number** in a book is the first one in print order the student has not learned whose demand is at most one level above the student on one ladder and at or below elsewhere (`stretch`, core_22). `AX-3 provisional:` one level on one ladder; the load of the notes is not asked. Where every number left asks more, the first one not learned is marked, so a book always has a next one. Nothing locks: any number opens (d113).
 2. **The corpus keeps the print.** What the game needs is made where a number enters the build (`gameNumber`, the same for the check of slice 1 and the build), never written back into `content/corpus/`. Its printed repeats get their signs back from the meta's `repeats` (`withPrintedRepeats`); where the signs stand inside a bar, which the game cannot write, the repeats are played out, and the number still scores as its print, every bar once. A number outside the 61 keys moves whole by the fewest octaves that fit it; one no whole octave fits keeps its height and only its notes outside the keys move by octaves (`fitToKeyboard`, a grace or ornament note with its main note). `AX-3 provisional:` octaves before folding; IDEA(Later): the notes moved by octaves printed where the book has them, under the octave sign the staff draws (core_09).
 3. **A number the check of slice 1 refuses** stays out of the game and in the report, with its reason; it is mended in the importer or by hand against the print (core_08 rule 22), never by editing the chart to pass.
 4. **A study is marked as one:** a piece with the style `exercise` carries a small dumbbell on its card in the piece book, and stands after the tunes at its place in the list.
@@ -85,8 +85,12 @@ Order of work, one pull request that the maintainer sees before it merges, after
 - **ft_1_59.AC6** Only a study with a style beside `exercise` is drawn where a tune is needed.
 - **ft_1_59.AC7** (slice 3) A number has its printed repeats in the game: signs at the bar lines, first and second endings too, played twice; a repeat from inside a bar is played out with every bar whole, and scores as its print; repeats that do not fit the number refuse it with the reason.
 - **ft_1_59.AC8** (slice 3) The build gives the approved numbers beside the pieces and never among them, no draft, and none that `content/pieces/` holds under any id; an approved number the game cannot hold fails a production build; one not compared with its print, or changed since the check of the books, fails the tests.
+- **ft_1_59.AC9** (slice 4) An old book's pages hold every number of the print once, in its order, five a page, each chapter from a new opening; a number the game has shows its first bars, its medal and its dots, one it has not stands pale and says so when pressed. A number cut in two stands once.
+- **ft_1_59.AC10** (slice 4) The next number (rule 1) is marked on its page and in the chapters; the book opens at it once something is learned, at the title page before, and Enter opens it.
+- **ft_1_59.AC11** (slice 4) A press on the stack in the room opens the book; a chapter leads to its numbers, a number not learned opens to be learned and a learned one to be played, and Back, the end of learning and the results lead to the page the number stands on.
+- **ft_1_59.AC12** (slice 4) A number's three dots open the details and the worksets 1, 2 and 3, and a workset with a number in it shows it in the piece book; a remark of the book shows in one line at a press on its asterisk (rule 10).
 
-Planned, tagged per slice as each is built: the next number is never above the student by more than rule 1 allows; a study that moved keeps its stars, learning, worksets, pin and the teacher's date, and is found from the book's page.
+Planned, tagged per slice as each is built: a study that moved keeps its stars, learning, worksets, pin and the teacher's date, and is found from the book's page.
 
 ## TODO
 
@@ -98,5 +102,6 @@ Planned, tagged per slice as each is built: the next number is never above the s
 - TODO(R2): Beyer No. 2 (both parts) and Czerny Nos. 3 and 6 are written in C and come to rest on G, so the linter says they miss the tonic: read the print's key and tell a home from the written key (core_18) before any of them serves a tune trainer.
 - TODO(painter, R2): the study's dumbbell on the card (`DUMBBELL` in `iconArt.ts`) is a plain sketch.
 - TODO(painter, R2): the stack of books by the room's door (slice 4).
-- TODO(R2): the shelf's screens and the move of the studies (slice 4, "Moving the 22 studies"); waits on the maintainer's word on the drawn open page.
+- TODO(R2): the move of the studies (slice 4, Moving the 22 studies), once the maintainer has seen the book's pages at work.
+- TODO(R2): the rest of rule 10 (slice 4): a remark that can be done (the number a semitone higher too) as a button that moves the number; the remarks on Czerny Nos. 74 and 80, which are small staves and are left out so far; the theory pages as links to our lessons; the preface.
 - TODO(R3): found phrases in the exchanges (slice 6): the characters who ask them, such as a historian, an archaeologist or a player of the classics, proposed to the maintainer as a cast before any is built.

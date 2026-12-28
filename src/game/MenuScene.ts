@@ -25,8 +25,7 @@ import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import type { PianoTarget } from './ui/piano/PianoNavigator';
-import { PixelBar, PixelButton, type PixelButtonOptions, PixelImage, SHARP_INK_BOX } from './ui/pixel/PixelObjects';
-import { panelBitmap } from './ui/pixel/frames';
+import { PixelBar, PixelButton, PixelImage, SHARP_INK_BOX } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { BOOK_LIST_TOP, MENU_GAP, MENU_PAD, PixelScene } from './ui/pixel/PixelScene';
 import { styleNameKeys } from '../core/properties/styles';
@@ -51,11 +50,11 @@ import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
-import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, tidySongs, type TakenOut, type Workset } from '../core/progression/worksets';
+import { TIDY_RULES, firstFill, tidyCandidates, tidySongs, type TakenOut, type Workset } from '../core/progression/worksets';
 import { learnedHand, tidyCardOn } from '../core/learn/progress';
 import { trainerAsks } from '../core/exchange/trainer';
+import { drawChoicesSlip, type SlipTool } from './menu/ChoicesSlip';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
-import { WORKSET_ICON } from './menu/worksetIcons';
 import { BookScene, BOOKMARK_ICON, type BookCard, type BookPlace, CARD_GAP, CARD_HEIGHT, COMPOSER, INFO_SIZE, KIUR_TITLE_ROOM, KIUR_TITLE_TOP, LEFT_SHIFT, TAB } from './menu/BookScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
@@ -742,7 +741,9 @@ export class MenuScene extends BookScene {
   /** The pieces the book offers: the catalogue's, or the drafts at the Drafts bookmark; a player who is no superuser (any longer) is never left there. */
   private bookPieces(): Piece[] {
     if (this.bookmark === 'drafts' && !this.markList().includes('drafts')) this.bookmark = 'all';
-    return this.bookmark === 'drafts' && this.workset === null ? this.draftsListed() : contextOf(this).pieces.list();
+    const { pieces } = contextOf(this);
+    if (this.workset !== null) return [...pieces.list(), ...pieces.numbers()]; // a number of an old book stands in the workset it was put into (ft_1_59 rule 11)
+    return this.bookmark === 'drafts' ? this.draftsListed() : pieces.list();
   }
 
   /** The Drafts bookmark's pieces: the drafts, and those approved under it in this visit in their places among them. */
@@ -1056,37 +1057,29 @@ export class MenuScene extends BookScene {
     const saved = (change: Promise<unknown>): void => void change.then(() => {
       if (this.scene.isActive()) this.redraw();
     });
-    const tools = this.hasParts(piece) ? 2 : 1, step = INFO_SIZE + 3, inward = outer.x < this.px.width / 2 ? 1 : -1;
-    // the worksets stand apart, a ribbon before them saying what 1, 2 and 3 are
-    const ribbon = recolor(TOOL_ICONS.toWorkset, { [C.white]: C.umberDeep }), apart = ribbon.width + 5;
-    const span = (tools + WORKSETS.length - 1) * step + apart, near = outer.x + inward * (step + 4), first = inward === 1 ? near : near - span;
-    const slipLeft = Math.round(first - INFO_SIZE / 2 - 3), slipTop = Math.round(outer.y - INFO_SIZE / 2 - 3);
-    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(span + INFO_SIZE + 6, INFO_SIZE + 6, 'bubble')).setName('worksetSlip');
-    slip.setInteractive(); // a press between the choices never reaches the card under it
-    this.root.add(slip);
-    this.iconImage(Math.round(first + (tools - 1) * step + INFO_SIZE / 2 + 4), Math.round(outer.y - ribbon.height / 2), ribbon).setName('worksetSign');
-    let place = 0;
-    const choice = (label: string, look: Partial<PixelButtonOptions>, onClick: () => void): PixelButton =>
-      this.own(new PixelButton(this, this.root, { x: first + place * step + (place++ < tools ? 0 : apart), y: outer.y, width: INFO_SIZE, height: INFO_SIZE, label, ...SHARP_INK_BOX, ...look, onClick: this.orGoOn(onClick) }));
     // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached from here, not by the card, so a tap still plays at once (core_06)
-    if (this.hasParts(piece)) this.partsButtons.set(id, choice(t('parts.button'), {}, () => startScene(this, 'song', { chartId: id })));
-    const pin = choice(t(pinned ? 'menu.unpin' : 'menu.pin'), { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, () => {
-      // the piece moves in the book, so its choices close
-      this.setsOpenFor = null;
-      saved(pinned ? profiles.releasePins(versions) : profiles.setPiecePinned(id, true));
-    });
-    pin.setActive(pinned);
-    this.pinButtons.set(id, pin);
-    for (const n of WORKSETS) {
-      const inside = profiles.worksetIds(n).some((held) => versions.includes(held));
-      const set = choice(t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }), { icon: WORKSET_ICON[n], iconOnly: true, inkFilled: true }, () => {
+    const parts: SlipTool[] = this.hasParts(piece) ? [{ label: t('parts.button'), look: {}, onClick: this.orGoOn(() => startScene(this, 'song', { chartId: id })) }] : [];
+    const pin: SlipTool = {
+      label: t(pinned ? 'menu.unpin' : 'menu.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned,
+      onClick: this.orGoOn(() => {
+        // the piece moves in the book, so its choices close
+        this.setsOpenFor = null;
+        saved(pinned ? profiles.releasePins(versions) : profiles.setPiecePinned(id, true));
+      }),
+    };
+    const slip = drawChoicesSlip({
+      scene: this, root: this.root, width: this.px.width, outer, size: INFO_SIZE, tools: [...parts, pin],
+      inside: (n) => profiles.worksetIds(n).some((held) => versions.includes(held)),
+      toggle: (n, inside) => this.orGoOn(() => {
         this.ringOn = n;
         if (inside && n === this.workset) this.takeOut(id, n);
         else saved(inside ? profiles.takeOutOfWorkset(n, versions) : profiles.setInWorkset(n, id, true));
-      });
-      set.setActive(inside);
-      this.worksetChoices.set(n, set);
-    }
+      })(),
+    });
+    slip.tools.forEach((b) => this.own(b));
+    if (parts.length > 0) this.partsButtons.set(id, slip.tools[0]!);
+    this.pinButtons.set(id, slip.tools.at(-1)!);
+    slip.sets.forEach((b, n) => this.worksetChoices.set(n, this.own(b)));
   }
 
   /** Takes a piece out of the open workset `n`: its card stays, faint, with its way back (ft_1_65 rule 5). The change holds at once, its save follows. */

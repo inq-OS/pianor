@@ -9,7 +9,8 @@ import { loadLevelsFile } from '../piece/levels';
 import { contentStyles } from '../piece/styles';
 import { piecesPlugin } from '../vite-pieces';
 import { listCorpus } from './corpus';
-import { approvedNumbers, bookPlace, gameNumber, placedMeta } from './gameNumber';
+import { bookPlace } from '../../src/core/books/place';
+import { approvedNumbers, gameNumber, placedMeta } from './gameNumber';
 
 const root = join(import.meta.dirname, '../..');
 const ctx = { levels: loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels, styles: contentStyles };
