@@ -1,0 +1,19 @@
+X:402
+T:Come, Little Children
+M:2/4
+L:1/8
+Q:1/4=76
+K:D
+% Small steps come nearer: slow in the left hand at first, then twice as fast.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!5!A | A2FA | A2FA | G2!3!E!5!G | F2z!5!A |
+!5!A2!3!FA | A2FA | G2!3!E!5!G | F2z!mf!F |
+!3!E2EE | G2GG | F2!2!FF | B2z!2!B |
+!f!!1!A2AA | d2A!3!F | !5!G2E!2!C | D3 |]
+V:LH
+z | !5!D,2!3!F,2 | !1!A,2F,2 | E,2A,2 | !5!D,2z2 |
+!5!D,E,F,D, | D,E,F,D, | !4!E,F,G,!1!A, | !5!D,2z2 |
+!1!C2!2!A,2 | !5!E,2!2!A,2 | !5!D,2!3!F,2 | G,2z2 |
+!3!F,2!1!A,2 | F,2D,2 | !1!A,2!5!A,,2 | D,3 |]

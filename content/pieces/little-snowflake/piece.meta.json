@@ -1,0 +1,62 @@
+{
+  "id": "little-snowflake",
+  "title": "Little Snowflake",
+  "titles": {
+    "et": "Lumehelbeke"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "One flake",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "From the clouds",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "A flurry",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "On the ground",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "c-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "German carol (Schneeflöckchen, Weißröckchen), the tune by an unknown author, in school song books since 1915, public domain; the notes from the example in the English Wikipedia; the second round, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

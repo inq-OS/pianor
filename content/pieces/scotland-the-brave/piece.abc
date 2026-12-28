@@ -1,0 +1,27 @@
+X:415
+T:Scotland the Brave
+M:4/4
+L:1/8
+Q:1/4=116
+K:G
+% Pipers on a hill: the left hand holds the low pipes, then the whole band marches.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!2!D2 | G4!1!G3A | B2G2!2!B2!3!d2 | !5!g4g3f | g2!3!d2!2!B2!1!G2 |
+!3!c4e3c | B2d2B2!1!G2 | !2!A4!4!d3e | d2c2!1!B2!2!A2 |
+!1!G4G3A | B2G2!2!B2!3!d2 | !5!g4g3f | g2!3!d2!2!B2!1!G2 |
+!3!c4e3c | B2d2B2!1!G2 | !3!A4!2!G3!1!F | !2!G4!f!!3!f2g2 |
+!5!a4a3a | a2f2d4 | !3!g4!5!b3!4!a | !3!g2!1!d2!2!B2!1!G2 |
+!5!g4g2g2 | f4g2f2 | !2!e2!4!g2f2!1!e2 | !4!d2c2!1!B2!2!A2 |
+!1!G4G3A | B2G2!2!B2!3!d2 | !5!g4g3f | g2!3!d2!2!B2!1!G2 |
+!3!c4e3c | B2d2B2!1!G2 | !4!A4G3F | G4G2 |]
+V:LH
+z2 | [!5!G,!1!D]8 | [G,D]8 | [G,D]8 | [G,D]8 |
+[!5!G,!1!E]8 | [!5!G,!1!D]8 | [A,D]8 | [!5!F,!1!D]8 |
+!1!G,2D,2G,2D,2 | G,2D,2G,2D,2 | G,2D,2G,2D,2 | G,2D,2G,2D,2 |
+!1!C2!4!G,2C2G,2 | !1!G,2D,2G,2D,2 | !1!A,4D,4 | G,4z4 |
+!5!D,4!3!F,4 | D,4F,4 | !2!G,4!1!B,4 | !2!G,4!5!D,4 |
+!4!E,4!1!B,4 | B,4F,4 | E,4!2!C4 | D4!5!D,4 |
+!1!G,2!4!D,2G,2D,2 | G,2D,2G,2D,2 | G,2D,2G,2D,2 | G,2D,2G,2D,2 |
+!1!C2!4!G,2C2G,2 | !1!G,2D,2G,2D,2 | !1!A,4D,4 | !1!G,4!5!G,,2 |]

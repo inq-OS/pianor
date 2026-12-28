@@ -1,0 +1,76 @@
+{
+  "id": "grand-old-duke",
+  "title": "The Grand Old Duke of York",
+  "titles": {
+    "et": "Vana hertsog"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Up the hill",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "And down again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Half way up",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Neither up nor down",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Up again",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "And down",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "march",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English nursery song to an old hunting tune (A-hunting we will go, 1777), public domain; the notes from the Nottingham Music Database, the first half played once before the middle; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
