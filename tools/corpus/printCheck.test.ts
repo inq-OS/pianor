@@ -21,6 +21,17 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Adagio: 60, Andante: 72, Andantino: 80, Moderato: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
 };
 const NO_WORD = 80;
+/** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
+const MOST_NOTES_A_SECOND = 16;
+
+/** The fastest tempo at which no hand plays more than that. */
+function fastestTempo(chart: Chart): number {
+  const gaps = chart.tracks.flatMap((track) => {
+    const ticks = [...new Set(chart.notes.filter((n) => n.track === track.id).map((n) => n.tick))].sort((a, b) => a - b);
+    return ticks.slice(1).map((tick, i) => tick - ticks[i]!);
+  });
+  return (MOST_NOTES_A_SECOND * 60 * Math.min(...gaps)) / chart.ppq;
+}
 
 const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curriculum/levels.json'));
 const corpus = listCorpus(join(import.meta.dirname, '../../content/corpus'));
@@ -54,7 +65,7 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers 
     expect([...new Set(pieces.map((p) => p.number))].sort((a, b) => a - b)).toEqual(Array.from({ length: numbers }, (_, i) => i + 1));
     expect(pieces.filter((p) => !p.tags.includes('print-checked')).map((p) => p.folder)).toEqual([]);
     const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? WORD_TEMPOS[word.split(' ')[0]!]));
-    const off = pieces.filter((p) => Math.abs(p.chart.tempoMap[0]!.bpm - tempo(p.word)!) > 1);
+    const off = pieces.filter((p) => Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(tempo(p.word)!, fastestTempo(p.chart))) > 1);
     expect(off.map((p) => [p.folder, p.word, p.chart.tempoMap[0]!.bpm])).toEqual([]);
   });
 });
