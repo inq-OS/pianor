@@ -1,7 +1,7 @@
 {
  "date": "2026-12-28",
- "commit": "8b46164",
- "tests": 19036,
+ "commit": "8f80f8f",
+ "tests": 0,
  "areas": [
   {
    "area": "autoplay-templates",
@@ -99,7 +99,8 @@
    "killed": 420,
    "timeout": 5,
    "survived": 105,
-   "noCoverage": 3
+   "noCoverage": 3,
+   "date": "2026-12-28"
   },
   {
    "area": "piece-abc",
