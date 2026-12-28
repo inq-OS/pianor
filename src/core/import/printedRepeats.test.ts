@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseChart, unrollRepeats } from '../chart';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { withPrintedRepeats, type PrintedRepeats } from './printedRepeats';
+import { withPrintedFine, withPrintedRepeats, type PrintedRepeats } from './printedRepeats';
 
 const chart = (abc: string) => chartFromAbc(abc, { length: '1/4' });
 const done = (r: PrintedRepeats) => {
@@ -57,5 +57,21 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(reason(withPrintedRepeats(four, '1-2|4'))).toMatch(/right after/);
     expect(reason(withPrintedRepeats(four, '1-1|2'))).toMatch(/first ending/);
     expect(reason(withPrintedRepeats(four, '0-2'))).toMatch(/no pick-up/);
+  });
+
+  it('ft_1_59.AC7 plays a D.C. al Fine: the repeats, the rest, then from the start to the Fine with no repeat', () => {
+    const repeated = done(withPrintedRepeats(chart('C4 | D4 | E4 | F4 |'), '1-2'));
+    const r = done(withPrintedFine(repeated.chart, 2));
+    expect(r.chart.roadMap).toEqual([{ sign: 'fine', bar: 1 }, { sign: 'D.C. al Fine', bar: 3 }]);
+    expect(r.chart.bars).toHaveLength(4);
+    expect(heard(r)).toBe('CDCDEFCD');
+  });
+
+  it('ft_1_59.AC7 refuses a Fine that does not fit the number, with the reason', () => {
+    const four = chart('C4 | D4 | E4 | F4 |');
+    expect(reason(withPrintedFine(four, 9))).toMatch(/bar 9/);
+    expect(reason(withPrintedFine(four, 0))).toMatch(/bar 0/);
+    expect(reason(withPrintedFine(four, 4))).toMatch(/bar 4/);
+    expect(reason(withPrintedFine(chart('G | C4 | D4 | E3 |'), 1))).toMatch(/pick-up/);
   });
 });

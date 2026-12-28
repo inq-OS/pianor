@@ -45,6 +45,11 @@ describe('Czerny Op. 599 beside its print (core_08.AC44)', () => {
     expect(PRINTED.map((p) => ({ ...p, printed: written(book.get(p.number)!.chart, p.bar, p.hand) }))).toEqual(PRINTED);
   });
 
+  it.each([[7, 'B4 C5 D5 C5 B4 C5'], [14, 'D6 C6 B5']])('core_08.AC44 has the grace notes of No. 74 bar %i as printed', (bar, printed) => {
+    const { bars, graces } = book.get(74)!.chart, { startTick, endTick } = bars[bar - 1]!;
+    expect(graces!.filter((g) => g.tick >= startTick && g.tick < endTick).map((g) => `${g.pitch.spelling.step}${g.pitch.spelling.octave}`).join(' ')).toBe(printed);
+  });
+
   it('core_08.AC44 has all 100 numbers marked as compared with the print, each at the tempo of its printed word', () => {
     expect([...book.keys()].sort((a, b) => a - b)).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
     expect([...book].filter(([, piece]) => !piece.tags.includes('print-checked')).map(([number]) => number)).toEqual([]);
