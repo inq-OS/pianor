@@ -277,8 +277,8 @@ export class KiurTunesScene extends PixelScene {
   private items(): { back: ToolbarItem; next: ToolbarItem; close: ToolbarItem } {
     return {
       back: { label: t('kiurTunes.back'), icon: TOOL_ICONS.undo, iconOnly: true, tooltip: t('kiurTunes.back'), disabled: !this.run.canTurnBack, onClick: () => this.turnBack() },
-      next: { label: t('kiurTunes.next'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('kiurTunes.next'), disabled: this.now === null, main: true, onClick: () => this.skip() },
-      close: { label: t('kiurTunes.close'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('kiurTunes.close'), main: true, onClick: () => this.leave() },
+      next: { label: t('kiurTunes.next'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('kiurTunes.next'), disabled: this.now === null, main: true, goesOn: true, onClick: () => this.skip() },
+      close: { label: t('kiurTunes.close'), icon: TOOL_ICONS.tick, iconOnly: true, tooltip: t('kiurTunes.close'), main: true, goesOn: true, onClick: () => this.leave() },
     };
   }
 

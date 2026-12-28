@@ -219,7 +219,7 @@ export class TouchTrainerScene extends PixelScene {
       this.help = !this.help;
       this.redraw();
     } });
-    if (this.overAtMs !== null) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.startRound() });
+    if (this.overAtMs !== null) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, goesOn: true, onClick: () => this.startRound() });
     return items;
   }
 

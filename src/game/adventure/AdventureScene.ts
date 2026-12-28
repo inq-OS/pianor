@@ -97,7 +97,7 @@ import { BandView } from './bandView';
 import { metBy, musiciansOf, whoComes, wishBand, wishBook, wishTold } from './bandWishes';
 import { wishCard } from '../ui/pixel/wishArt';
 import { TalkView } from './talkView';
-import { goOnByKey } from './goOnByKey';
+import { goesOnBy, goOnByKey } from './goOnByKey';
 import { ExerciseLight } from '../young/ExerciseLight';
 import { backpackOf, keptEntries, toolsCarried, tunePages } from './backpack';
 import { TeachView } from './teachView';
@@ -561,7 +561,7 @@ export class AdventureScene extends PixelScene {
     this.onWindowKey((e) => {
       // under Kiur's door the keys are the door's
       if (this.sys.isPaused()) return;
-      if (!(this.talk?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e) ?? this.book?.key(e) ?? this.evening?.key(e))) return;
+      if (!(this.talk?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e) ?? this.book?.key(e) ?? this.evening?.key(e)) && !goesOnBy(e, this.teach ?? this.exchange)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });

@@ -1356,21 +1356,21 @@ export class LessonScene extends PixelScene {
     // from memory, in the check, there is nothing to hear: it would be the answer
     const mute = this.run.step() === 'check' && this.run.current()?.memory === true;
     if (!mute && (playing ? earOn(playing, rhythm) : !rhythm)) items.push({ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), ref: (ear) => this.lightEar(ear), onClick: () => this.listenAgain() });
-    if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
-    if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
+    if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, goesOn: true, onClick: () => this.endShow() });
+    if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, goesOn: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
       // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
       // and one played from the studio is over: Again, or its window is closed
       if (!this.ownLesson && !this.preview) items.push({ label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.toBook() });
       const next = this.nextLesson;
       // the book's next lesson, the way on; Again keeps its place at the right, where it is on every screen
-      if (next) items.push({ label: t('lessons.nextLesson'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('lessons.nextLesson'), main: true, onClick: () => startScene(this, 'lesson', { id: next.id }) });
+      if (next) items.push({ label: t('lessons.nextLesson'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('lessons.nextLesson'), main: true, goesOn: true, onClick: () => startScene(this, 'lesson', { id: next.id }) });
       // a number of an old piano book that practises it, by its number beside the staff's sign (ft_1_59 rule 12)
       const { number } = this;
       if (number) items.push({ label: this.numberName(number), icon: TOOL_ICONS.staff, value: t('lessons.numberShort', { n: number.number }), tooltip: this.numberName(number), onClick: () => openBookNumber(this, number.piece, { original: number.book.id, number: number.number }, number.learned) });
       // a lesson on rhythm leads into the trainer that asks its lengths in new bars (ft_1_78), where the teacher has it on
       if (this.lesson?.check.items.kind === 'rhythm' && rhythmOn(contextOf(this).profiles.learnSettings)) items.push({ label: t('room.rhythm'), icon: TOOL_ICONS.click, iconOnly: true, tooltip: t('room.rhythm'), onClick: () => startScene(this, 'rhythm') });
-      items.push({ label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), ...(next ? {} : { main: true }), onClick: () => this.again() });
+      items.push({ label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), ...(next ? {} : { main: true, goesOn: true }), onClick: () => this.again() });
     }
     return items;
   }

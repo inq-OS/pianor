@@ -100,7 +100,7 @@ import { characterKnown } from '../core/character/character';
 import { postcard } from './room/postcard';
 import { lineText } from './adventure/sceneScript';
 import { ExchangeView } from './adventure/exchangeView';
-import { goOnByKey } from './adventure/goOnByKey';
+import { goesOnBy, goOnByKey } from './adventure/goOnByKey';
 import { ExerciseLight } from './young/ExerciseLight';
 import { answerStaves, bandStaff, exchangeStaff } from './adventure/sceneStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
@@ -783,7 +783,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     } });
     // while an exchange plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
     this.onWindowKey((e) => {
-      if (!this.over?.key(e) && !this.talk?.key(e)) return;
+      if (!this.over?.key(e) && !this.talk?.key(e) && !goesOnBy(e, this.trainer)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });

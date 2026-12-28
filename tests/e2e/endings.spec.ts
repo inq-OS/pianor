@@ -118,6 +118,32 @@ test.describe('Endings (ft_1_75)', () => {
     ]);
     expectNoErrors(errors);
   });
+  test('ft_1_90.AC12 ft_Y_13.AC7 at the end a key goes on though the tune still sounds, the last answer pressed again at once does not, and Space goes on', async ({ page }) => {
+    const errors = await openEndings(page);
+    const end = async () => {
+      const [home] = (await snap(page)).own;
+      await playWithVirtualPiano(page, [home!]);
+      await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');
+      return home!;
+    };
+    // while a note is asked Space brings nothing new
+    const asked = (await snap(page)).own;
+    await page.keyboard.press('Space');
+    expect(await snap(page)).toMatchObject({ phase: 'play', own: asked, put: 0 });
+    const home = await end();
+    await playWithVirtualPiano(page, [home]);
+    expect((await snap(page)).phase).toBe('over');
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
+    await page.waitForTimeout(1300);
+    expect((await snap(page)).playing).toBe('whole');
+    await playWithVirtualPiano(page, [60]);
+    // the key that went on is no answer to the round it brought
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.put, s.missed.length])).toEqual(['play', 0, 0]);
+    await end();
+    await page.keyboard.press('Space');
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
+    expectNoErrors(errors);
+  });
   test('ft_1_75.AC3 one press a real keyboard sends twice is one note, right or wrong, also along with the first hearing', async ({ page }) => {
     const errors = await openEndings(page, { cleared: ['step', 'key', 'walk'], row: 0, rowOf: 'own', rounds: 9 });
     const round = await snap(page);

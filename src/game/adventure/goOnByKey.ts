@@ -18,6 +18,15 @@ export const KEY_GOES_ON_MS = 1200;
 /** And only after this long with no key, so a child who plays on reads the line first (ms). `AX-3 provisional:` */
 const QUIET_MS = 500;
 
+/** Space and Enter go on there as a press on the screen does; whether the key was taken. */
+export function goesOnBy(e: KeyboardEvent, over: PlayedOver | null): boolean {
+  if ((e.key !== ' ' && e.key !== 'Enter') || !over?.atEnd) return false;
+  if (!e.repeat) goOn(over);
+  return true;
+}
+
+const goOn = (over: PlayedOver): void => { if (over.byKey) over.byKey(); else over.press(); };
+
 /** At the end of what is played over a scene any key of the piano goes on, as a press on the screen does (ft_1_90 rule 12); each page of a long line stands its while. */
 export function goOnByKey(scene: Phaser.Scene, view: () => PlayedOver | null): void {
   let since: number | null = null, keyAt = -Infinity, page: string | undefined;
@@ -37,8 +46,7 @@ export function goOnByKey(scene: Phaser.Scene, view: () => PlayedOver | null): v
     if (since === null || !quiet || !scene.scene.isActive() || now - since < KEY_GOES_ON_MS) return;
     since = null;
     const over = view();
-    if (over?.byKey) over.byKey();
-    else over?.press();
+    if (over) goOn(over);
   });
   scene.events.once('shutdown', () => {
     scene.events.off('update', watch);

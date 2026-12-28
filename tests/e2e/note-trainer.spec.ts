@@ -1,4 +1,4 @@
-// Covers ft_0_17.AC1, ft_0_17.AC2, ft_0_17.AC3, ft_0_17.AC4, ft_0_17.AC6, ft_0_17.AC8, ft_0_17.AC9, ft_0_17.AC11, ft_0_17.AC12, ft_0_17.AC13.
+// Covers ft_Y_13.AC7, ft_0_17.AC1, ft_0_17.AC2, ft_0_17.AC3, ft_0_17.AC4, ft_0_17.AC6, ft_0_17.AC8, ft_0_17.AC9, ft_0_17.AC11, ft_0_17.AC12, ft_0_17.AC13.
 // The player's room opens the note-name trainer from the stand's panel (ft_1_08.AC11): one note on the staff with its name hidden, a wrong press costs a life
 // (a heart goes grey) and puts the name on the note, three lost lives end the round (a key or the toolbar's loop starts a new
 // one), and the B/H letter setting. Almost no text on the screen: hearts, not "Lives: 3"; no hints.
@@ -49,6 +49,18 @@ const isNoteName = (text: string) => /^[A-H](#|b|♯|♭)?$/.test(text);
 const lives = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { round: { lives: number } }).round.lives);
 
 test.describe('note-name trainer (ft_0_17)', () => {
+  test('ft_Y_13.AC7 Space brings the next round once the lives are gone, not before', async ({ page }) => {
+    const errors = await openTrainer(page);
+    for (const left of [2, 1, 0]) {
+      await page.keyboard.press('Space');
+      await playWithVirtualPiano(page, [wrongKey(await target(page))]);
+      await expect.poll(() => lives(page)).toBe(left);
+    }
+    await page.keyboard.press('Space');
+    await expect.poll(() => lives(page)).toBe(3);
+    expectNoErrors(errors);
+  });
+
   test('the room opens it, and the note name stays hidden until a wrong press', async ({ page }) => {
     const errors = await openTrainer(page);
     // only the band's step (the reading level, no number for a new player, ft_0_17.AC14) and letter naming have words (the player is in

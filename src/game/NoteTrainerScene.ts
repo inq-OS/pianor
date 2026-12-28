@@ -330,7 +330,7 @@ export class NoteTrainerScene extends PixelScene {
     ];
     // the note drill, with the cards due today, once the drill holds a note (ft_1_51 rule 5)
     if (this.hasDrill()) items.push({ label: t('theory.drill'), value: String(drillDue(this.book!, new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill, tooltip: t('theory.drillTip'), active: this.drilling, onClick: () => this.startDrill() });
-    if (this.round.over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() });
+    if (this.round.over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, goesOn: true, onClick: () => this.again() });
     return items;
   }
 

@@ -519,7 +519,7 @@ export class ColourRowScene extends PixelScene {
     }
     return [
       { label: displayText(t('young.row.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('young.row.again'), onClick: () => this.startTune() },
-      { label: displayText(t('young.row.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.row.next'), main: this.overAtMs !== null, onClick: () => { this.tuneAt += 1; this.startTune(); } },
+      { label: displayText(t('young.row.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.row.next'), main: this.overAtMs !== null, goesOn: this.overAtMs !== null, onClick: () => { this.tuneAt += 1; this.startTune(); } },
     ];
   }
 

@@ -15,6 +15,7 @@ import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
 import { stepAnswer, stepWorth, type ExercisePay } from '../../core/progression/exercisePay';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
+import { goOnByKey } from '../adventure/goOnByKey';
 import { contextOf } from '../context';
 import { tunePieces } from '../pieceList';
 import { watchKeyBash } from '../practice/bashDoor';
@@ -238,9 +239,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       // told here, before a judge: a judge made again within a round, or a press none hears, would not remember it
       if (!this.scene.isActive() || twice.again(event)) return;
       if (this.phase === 'play') this.playKey(event);
-      // the student's own tune is never cut off by a stray key; the strip's button is there for one who will not wait
-      else if (event.kind === 'on' && event.velocity > 0 && this.heard) this.next();
     });
+    // after `playKey`, so the key that goes on is none of the next round's; the last answer's own key cuts nothing off
+    goOnByKey(this, () => (this.phase === 'over' ? { atEnd: true, press: () => this.next() } : null));
     this.events.once('shutdown', () => {
       unsubscribe();
       this.logLeft();
@@ -588,7 +589,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     };
     const label = t(listening ? 'slip.stop' : over ? this.kind.whole : this.kind.asked);
     const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime || (this.silent && !over && !this.readAgain), onClick: () => this.listenPressed(over) };
-    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
+    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, goesOn: true, onClick: () => this.next() };
     // a character asks at the student's own step
     return this.ask ? [listen, next] : [steps, listen, next];
   }

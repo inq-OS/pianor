@@ -159,6 +159,8 @@ export interface ToolbarItem {
   shortcut?: string;
   /** The screen's main action (Play again, Done): it stands at the right end of the strip, in the same place on every screen (ft_1_20, d282). */
   main?: boolean;
+  /** Goes on to what comes next (the next round, Again after the last): Space and Enter press it, wherever no button is chosen by the keys (ft_Y_13.AC7). */
+  goesOn?: boolean;
   /** Stands in the strip with a little room on both sides, so it is not pressed for its neighbour (the teacher's hat, ft_1_26.AC13). */
   apart?: boolean;
   /** A worn option (note names, fingers): picked in the bubble it switches and leaves the bubble open, and while on it stands lit beside More. */
@@ -1267,6 +1269,7 @@ export abstract class PixelScene extends Phaser.Scene {
       this.events.once('shutdown', () => this.game.events.off(MIDI_CHANGED, changed));
     }
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
+    this.onWindowKey((e) => this.onwardKey(e));
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
     if (this.goesByKeys || this.pianoPlay) this.navigatePiano();
@@ -1705,6 +1708,23 @@ export abstract class PixelScene extends Phaser.Scene {
     this.focusShown = true;
     this.focusIndex = index;
     this.paintFocus();
+  }
+
+  /** What Space and Enter do here while no button is chosen by the keys: the action that goes on; null where nothing waits for it. */
+  protected goesOnNow(): (() => void) | null {
+    return this.stripActions().find((item) => item.goesOn && !item.disabled)?.onClick ?? null;
+  }
+
+  private onwardKey(e: KeyboardEvent): void {
+    if ((e.key !== ' ' && e.key !== 'Enter') || this.sys.isPaused() || !this.scene.isActive() || this.menuOpen || this.focusShown) return;
+    const tag = (e.target as { tagName?: string } | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const go = this.goesOnNow();
+    if (!go) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    // held down it goes on once
+    if (!e.repeat) go();
   }
 
   private onNavigationKey(e: KeyboardEvent): void {

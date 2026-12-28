@@ -214,6 +214,14 @@ export class RhythmScene extends PixelScene {
     }
     if (!down || !this.takesKey) return;
     this.broughtAt = event.timeMs;
+    this.goOn();
+  }
+
+  protected override goesOnNow(): (() => void) | null {
+    return this.phase === 'bar' || !this.takesKey ? null : () => this.goOn();
+  }
+
+  private goOn(): void {
     if (this.phase === 'over') this.newRound();
     else this.nextBar();
   }

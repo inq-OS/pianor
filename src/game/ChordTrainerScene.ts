@@ -418,7 +418,7 @@ export class ChordTrainerScene extends PixelScene {
     ];
     // the chord drill, with the cards due today, once the drill holds a chord (ft_1_51 rule 5)
     if (this.hasDrill()) items.push({ label: t('theory.drill'), value: String(dueCount(this.book!, 'chord', new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill, tooltip: t('chords.drillTip'), active: this.drilling, onClick: () => this.startDrill() });
-    if (this.round.state().over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() });
+    if (this.round.state().over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, goesOn: true, onClick: () => this.again() });
     return items;
   }
 

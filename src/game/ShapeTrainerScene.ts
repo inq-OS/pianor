@@ -394,7 +394,7 @@ export class ShapeTrainerScene extends PixelScene {
         tooltip: t('shapes.drillTip'), active: this.drill !== null, onClick: () => this.startDrill(),
       });
     }
-    if (this.round.state().outcome !== 'playing') items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.startRound() });
+    if (this.round.state().outcome !== 'playing') items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, goesOn: true, onClick: () => this.startRound() });
     return items;
   }
 
