@@ -1,0 +1,38 @@
+// Covers ft_1_59.AC7: a hand of an old book's number is written in the clef each passage is read in.
+import { describe, expect, it } from 'vitest';
+import { compilePiece } from '../piece/compile.ts';
+import type { Chart } from '../chart/schema.ts';
+import { withReadableClefs } from './readableClefs.ts';
+
+const chartOf = (lh: string): Chart => {
+  const bars = lh.split('|').length;
+  const abc = ['X:1', 'T:Test', 'M:4/4', 'L:1/4', 'Q:1/4=80', 'K:C', 'V:RH clef=treble', 'V:LH clef=bass', 'V:RH', `${Array(bars).fill('c4').join(' | ')} |]`, 'V:LH', `${lh} |]`].join('\n');
+  const { chart, diagnostics } = compilePiece({ abc, meta: JSON.stringify({ id: 'test', title: 'Test', level: 7, status: 'draft', hands: ['RH', 'LH'], phrases: [{ name: 'All', bars: [1, bars] }], styles: ['exercise'], source: 'made for the test', license: 'public-domain', generator: { kind: 'manual', params: {} } }) });
+  if (!chart) throw new Error(JSON.stringify(diagnostics));
+  return chart;
+};
+const clefsOfLeft = (lh: string) => {
+  const chart = withReadableClefs(chartOf(lh)), own = chart.tracks.find((t) => t.id === 'lh')!.clef;
+  return [own, ...(chart.clefChanges ?? []).map((c) => `${c.clef} ${c.track} ${c.tick / 480}`)];
+};
+const LOW = 'C,, E,, G,, E,,'.replaceAll(',,', ','), HIGH = 'c e g e';
+
+describe('the clef a passage is read in (ft_1_59.AC7)', () => {
+  it('changes where the hand goes up for a passage, at the bar line, and back', () => {
+    expect(clefsOfLeft(`${LOW} | ${LOW} | ${HIGH} | ${HIGH} | ${LOW} | ${LOW}`)).toEqual(['bass', 'treble lh 8', 'bass lh 16']);
+  });
+
+  it('starts in the clef of its first notes', () => {
+    expect(clefsOfLeft(`${HIGH} | ${HIGH} | ${LOW} | ${LOW}`)).toEqual(['treble', 'bass lh 8']);
+  });
+
+  it('does not change for one high note', () => {
+    expect(clefsOfLeft(`${LOW} | C, E, e E, | ${LOW}`)).toEqual(['bass']);
+  });
+
+  it('keeps the changes a chart holds already, and every note', () => {
+    const chart = chartOf(`${LOW} | ${HIGH} | ${HIGH}`), held: Chart = { ...chart, clefChanges: [{ track: 'lh', tick: 3840, clef: 'treble' }] };
+    expect(withReadableClefs(held)).toBe(held);
+    expect(withReadableClefs(chart).notes).toBe(chart.notes);
+  });
+});

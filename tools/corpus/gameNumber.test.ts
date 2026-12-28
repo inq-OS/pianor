@@ -56,6 +56,12 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
     expect(unrollRepeats(chart).writtenBar.map((b) => b + 1)).toEqual([...to(1, fine), ...to(1, fine), ...to(fine + 1, last), ...to(1, fine)]);
   });
 
+  it('ft_1_59.AC7 writes a hand in the clef its passage is read in: No. 57\'s left hand goes to the bass clef where it goes down', () => {
+    const { tracks, clefChanges, bars } = chartOf('czerny-op599-57');
+    expect(tracks.map((t) => t.clef)).toEqual(['treble', 'treble']);
+    expect(clefChanges).toEqual([{ track: 'lh', tick: bars[6]!.startTick, clef: 'bass' }]);
+  });
+
   // the bars as the chart counts them from 0, a bar with a sign inside it being two
   it.each([[25, 4, 36], [26, 1, 16], [36, 1, 16]])('ft_1_59.AC7 plays Lemoine No. %i as printed: after its last bar from the sign, bar %i, to the Fine, bar %i', (number, sign, fine) => {
     const chart = chartOf(`lemoine-op37-${number}`), order = unrollRepeats(chart).writtenBar, last = chart.bars.length - 1;
