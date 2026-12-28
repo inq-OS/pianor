@@ -1,0 +1,19 @@
+X:396
+T:It Came Upon the Midnight Clear
+M:6/8
+L:1/8
+Q:3/8=50
+K:C
+% A still winter night: the left hand plays three notes and lets the next one ring.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!G | !5!e2Bdc!2!A | G2AG2G | ABc!3!cde | d3-d2!1!G |
+!5!e2Bdc!2!A | G2AG2G | A2ABAG | !3!c3-c2!mf!e |
+!5!e2!1!EE^F^G | !1!A2Bc2e | dcBA!3!BA | G3-G2!p!G |
+!5!e2Bdc!2!A | G2AG2G | A2ABAG | c3-c2 |]
+V:LH
+z | !5!C,!3!E,!1!G,!2!F,3 | C,E,G,C,3 | !4!F,!2!A,!1!C!5!^F,3 | !4!G,B,!1!DG,2z |
+!5!C,!3!E,!1!G,!2!F,3 | C,E,G,C,3 | !4!F,!2!A,!1!C!2!G,3 | !5!C,E,!2!G,C2z |
+!5!E,!3!^G,!1!B,E,3 | !4!A,!2!C!1!E!4!A,3 | !5!D,!3!^F,!1!A,D,3 | !4!G,!2!B,!1!DG,2z |
+!5!C,!3!E,!1!G,!2!F,3 | C,E,G,C,3 | !4!F,!2!A,!1!C!2!G,3 | !5!C,E,!2!G,C2 |]

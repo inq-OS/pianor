@@ -1,0 +1,62 @@
+{
+  "id": "garry-owen",
+  "title": "Garry Owen",
+  "titles": {
+    "et": "Garry Owen"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Walking",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Up the road",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Gallop",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "march",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Irish quickstep of the 18th century, public domain; the notes from the Nottingham Music Database, each half played once, the last bar brought home to G; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "id": "old-joe-clark",
+  "title": "Old Joe Clark",
+  "titles": {
+    "et": "Vana Joe Clark"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Old Joe",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "His song",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The banjo",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The banjo again",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Stamp",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "And turn",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Stamp again",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "The last turn",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "two-four",
+    "eighths",
+    "sixteenths",
+    "mixolydian",
+    "accidentals",
+    "broken-chords",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "American fiddle and banjo song of the 19th century, public domain; the notes from the example in the English Wikipedia; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

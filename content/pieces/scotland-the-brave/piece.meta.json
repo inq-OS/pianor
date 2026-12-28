@@ -1,0 +1,90 @@
+{
+  "id": "scotland-the-brave",
+  "title": "Scotland the Brave",
+  "titles": {
+    "et": "Vapper Šotimaa"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The low pipes",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "On the hill",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The band marches",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Nearer",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "High",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Over the glen",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "All together",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "march",
+    "eighths",
+    "pick-up",
+    "dotted-quarter",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scottish pipe tune of the late 19th century, the writer unknown, public domain; the notes from the Nottingham Music Database; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

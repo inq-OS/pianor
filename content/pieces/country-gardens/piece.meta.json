@@ -1,0 +1,61 @@
+{
+  "id": "country-gardens",
+  "title": "Country Gardens",
+  "titles": {
+    "et": "Külaaiad"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Slow steps",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Quick steps",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Among the flowers",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "dotted-quarter",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English morris tune, collected by Cecil Sharp (1859-1924), public domain; the tune alone from the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

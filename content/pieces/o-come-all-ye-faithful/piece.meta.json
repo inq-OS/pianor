@@ -1,0 +1,68 @@
+{
+  "id": "o-come-all-ye-faithful",
+  "title": "O Come, All Ye Faithful",
+  "titles": {
+    "et": "Oh tulge, kõik usklikud"
+  },
+  "composer": "John Francis Wade",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "On the way",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "To Bethlehem",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Look",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "One voice, then two",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "All together",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "g-major",
+    "pick-up",
+    "dotted-quarter",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Printed by John Francis Wade (about 1711-1786) as Adeste fideles in 1751, public domain; the top line of the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

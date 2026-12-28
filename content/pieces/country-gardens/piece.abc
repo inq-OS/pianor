@@ -1,0 +1,19 @@
+X:414
+T:Country Gardens
+M:4/4
+L:1/8
+Q:1/4=112
+K:C
+% Handkerchiefs in the air: the left hand steps slowly, then twice as fast.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!c2cBA2A2 | G2!5!GFE2EF | G2C2D2F2 | E3DC2z2 |
+!5!c2cBA2A2 | G2!5!GFE2EF | G2C2D2F2 | E3DC2z2 |
+!p!!5!c2cABA!1!G2 | cdcABAG2 | c2cBA2d2 | B3AG2A!4!B |
+!f!!5!c2cBA2A2 | G2!5!GFE2EF | G2C2D2F2 | E3DC2z2 |]
+V:LH
+!5!C,4F,4 | C,4C,4 | E,4G,4 | C,2G,2C,2z2 |
+!5!C,2G,2F,2!1!A,2 | C,2G,2C,2G,2 | E,2C,2G,2G,2 | !2!C,2G,,2!1!C,2z2 |
+[!4!E,!2!G,]4[!3!F,!2!G,]2[!4!E,!2!G,]2 | [!4!E,!2!G,]4[!3!F,!2!G,]2[!4!E,!2!G,]2 | [!4!E,!2!G,]4[!3!^F,!1!A,]4 | !2!G,4!5!G,,2z2 |
+!5!C,2G,2F,2!1!A,2 | C,2G,2C,2G,2 | E,2C,2G,2G,2 | C,2G,2C,2z2 |]
