@@ -104,7 +104,7 @@ export const HELP_TOPICS = {
   earStats: {},
   trainerSummary: {},
   exercises: { notes: '#stand:notes', ear: '#stand:ear', shapes: '#stand:shapes', chords: '#stand:chords', touch: '#stand:touch', colours: '#stand:colours', sight: '#stand:sight', transpose: '#stand:transpose', ending: '#stand:ending', modes: '#stand:modes', steady: '#stand:steady', slow: '#stand:slow', joined: '#stand:joined', byEar: '#stand:byEar', rhythm: '#stand:rhythm', backing: '#stand:backing', band: '#stand:band', lessons: '#stand:lessons' },
-  yourCard: { look: 'look.open', reading: 'skill.reading', rhythm: 'skill.rhythm', technique: 'skill.technique', ear: 'skill.ear', theory: 'skill.theory', pieces: 'skill.repertoire', train: ['card.train', 'card.asks'] },
+  yourCard: { look: 'look.open', reading: 'skill.reading', rhythm: 'skill.rhythm', technique: 'skill.technique', ear: 'skill.ear', theory: 'skill.theory', pieces: 'skill.repertoire', next: ['card.next', 'card.last'], train: ['card.train', 'card.asks'] },
   kiurBoard: { learn: 'room.kiur.learn', turns: 'room.kiur.turns', tunes: 'room.kiur.tunes', meet: 'room.kiur.meet' },
   meetBoard: {},
   phraseBook: {},

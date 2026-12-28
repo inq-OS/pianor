@@ -409,10 +409,10 @@
   {"tick":20160,"dur":240,"track":"rh","voice":2,"bar":11},
   {"tick":20400,"dur":240,"track":"rh","voice":2,"bar":11},
   {"tick":21120,"dur":240,"track":"rh","voice":2,"bar":11},
-  {"tick":23040,"dur":240,"track":"rh","voice":1,"bar":12},
   {"tick":21360,"dur":240,"track":"rh","voice":2,"bar":12},
   {"tick":21840,"dur":240,"track":"rh","voice":2,"bar":12},
   {"tick":22320,"dur":240,"track":"rh","voice":2,"bar":12},
+  {"tick":23040,"dur":240,"track":"rh","voice":1,"bar":12},
   {"tick":23040,"dur":240,"track":"rh","voice":2,"bar":12},
   {"tick":23280,"dur":240,"track":"rh","voice":1,"bar":13},
   {"tick":24240,"dur":240,"track":"rh","voice":1,"bar":13},
@@ -432,20 +432,18 @@
   {"tick":31680,"dur":240,"track":"rh","voice":2,"bar":17},
   {"tick":31920,"dur":240,"track":"rh","voice":2,"bar":17},
   {"tick":32640,"dur":240,"track":"rh","voice":2,"bar":17},
-  {"tick":34560,"dur":240,"track":"rh","voice":1,"bar":18},
   {"tick":32880,"dur":240,"track":"rh","voice":2,"bar":18},
   {"tick":33360,"dur":240,"track":"rh","voice":2,"bar":18},
   {"tick":33840,"dur":240,"track":"rh","voice":2,"bar":18},
+  {"tick":34560,"dur":240,"track":"rh","voice":1,"bar":18},
   {"tick":34560,"dur":240,"track":"rh","voice":2,"bar":18},
   {"tick":34800,"dur":240,"track":"rh","voice":1,"bar":19},
   {"tick":35760,"dur":240,"track":"rh","voice":1,"bar":19},
   {"tick":36720,"dur":240,"track":"rh","voice":1,"bar":20},
   {"tick":37200,"dur":240,"track":"rh","voice":1,"bar":20},
   {"tick":37680,"dur":240,"track":"rh","voice":1,"bar":20},
-  {"tick":38400,"dur":240,"track":"rh","voice":1,"bar":20},
-  {"tick":38160,"dur":480,"track":"lh","voice":1,"bar":20},
-  {"tick":38160,"dur":240,"track":"lh","voice":2,"bar":20},
-  {"tick":38400,"dur":240,"track":"lh","voice":2,"bar":20}
+  {"tick":38160,"dur":240,"track":"lh","voice":1,"bar":20},
+  {"tick":38160,"dur":240,"track":"lh","voice":2,"bar":20}
 ],
 "bars": [
   {"index":0,"startTick":0,"endTick":240},
@@ -468,7 +466,7 @@
   {"index":17,"startTick":30960,"endTick":32880},
   {"index":18,"startTick":32880,"endTick":34800},
   {"index":19,"startTick":34800,"endTick":36720},
-  {"index":20,"startTick":36720,"endTick":38640}
+  {"index":20,"startTick":36720,"endTick":38400}
 ],
 "phrases": [],
 "range": {"low":46,"high":77}

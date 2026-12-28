@@ -44,10 +44,10 @@
       ]
     },
     {
-      "name": "Bars 21-25",
+      "name": "Bars 21-24",
       "bars": [
         21,
-        25
+        24
       ]
     }
   ],
@@ -56,9 +56,10 @@
   ],
   "tags": [
     "schumann-op68",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 5; an open score file from the PDMX dataset (QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl), read by the game's reader and not checked against a print",
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 5; an open score file from the PDMX dataset (QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl), read by the game's reader; compared bar by bar with the first edition (Schuberth, IMSLP 300406), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -67,7 +68,8 @@
       "number": 5,
       "part": 1,
       "format": "musicxml",
-      "file": "QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl"
+      "file": "QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl",
+      "tempoWord": "Nicht schnell"
     }
   }
 }

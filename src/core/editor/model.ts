@@ -260,6 +260,7 @@ export type Refusal =
   | 'grid' // not on a sixteenth
   | 'no-note' // nothing there to change
   | 'longest' // it is already the longest length this meter allows
+  | 'no-length' // at half or twice its length it has no written length or no place on the sixteenths (ft_1_02g.AC11)
   | 'shortest' // it is already a sixteenth
   | 'not-empty' // the meter can change only before any note is written
   | 'bars-full' // the piece would go past MAX_BARS
