@@ -8,6 +8,7 @@ import { afterBar, slipLit, slipRound, slipSteps, type SlipRound } from '../core
 import { sliceChart } from '../core/chart/section';
 import { shownWithPiece } from '../core/learn/view';
 import { t, type StringKey } from '../core/text/strings';
+import { exampleRate } from './exampleSpeed';
 import { FourBarsScene, LISTEN_AFTER_MS, MARK, NO_KEYS, STAFF_TOP, type QuestKind } from './quests/FourBarsScene';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
@@ -68,11 +69,22 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
       this.playWritten();
       return;
     }
-    const { heard, places } = this.round;
+    const { heard } = this.round;
     // a hidden tab stops the timer below, not the sound
     this.playOut(heard, () => this.openBars());
+    this.openAfterFirst();
+  }
+
+  /** The bars take a press once the first of them was heard. */
+  private openAfterFirst(): void {
+    const { heard, places } = this.round;
     this.firstBar?.remove();
-    this.firstBar = this.open ? null : this.time.delayedCall(playedMs(heard, heard.bars[places[0]!.to]!.endTick), () => this.openBars());
+    this.firstBar = this.open ? null : this.time.delayedCall(playedMs(heard, heard.bars[places[0]!.to]!.endTick) / exampleRate(this), () => this.openBars());
+  }
+
+  protected override playAnew(): void {
+    super.playAnew();
+    if (this.phase === 'find') this.openAfterFirst();
   }
 
   protected override stopListening(keep?: number): void {

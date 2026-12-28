@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { awaitedStep } from '../../core/autoplay';
-import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
+import { type Chart } from '../../core/chart';
 import { EDITOR_LENGTHS, LENGTH_TICKS } from '../../core/editor/model';
 import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
 import { atFirstTry, atHome, chartAfter, deal, emptySheets, isFound, keyOf, LAST_WORD_RULES, lengthsOf, linesChart, playOwn, playWord, startFind, startMaking, stillOpen, WORD, type Find, type LastWordStep, type Line, type Making, type Song, type SongRequest } from '../../core/lastword';
@@ -13,6 +13,8 @@ import { rightMark } from '../../core/text/marks';
 import { noteLabel } from '../../core/text/noteName';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
+import { playsPlainly } from '../../core/voices/playing';
+import { exampleRate } from '../exampleSpeed';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -188,6 +190,13 @@ export class LastWordView {
     if (this.find) this.look(startFind(this.find.deal));
   }
 
+  /** Another speed of examples was chosen: what the character plays now begins again with it (ft_1_20.AC34). */
+  playAnew(): void {
+    if (!this.player.isPlaying || (this.phase !== 'sing' && this.phase !== 'whole')) return;
+    this.hold();
+    this.goOn();
+  }
+
   /** The tests and the demo: what sounds now ends, as if it had been heard. */
   endPhrase(): void {
     if (!this.player.isPlaying) return;
@@ -246,8 +255,8 @@ export class LastWordView {
 
   /** Sounds a chart, the box on the note that sounds; `shown` is where its notes stand on the sheet. */
   private sound(chart: Chart, shown: (note: number) => number, ended: () => void): void {
-    const notes = playbackNotes(chart);
-    this.player.start(notes, playbackLengthMs(chart), ended);
+    const { notes, lengthMs } = playsPlainly(chart, exampleRate(this.scene));
+    this.player.start(notes, lengthMs, ended);
     this.follow?.remove();
     this.follow = this.scene.time.addEvent({ delay: FOLLOW_MS, loop: true, callback: () => {
       const at = this.player.elapsedMs();

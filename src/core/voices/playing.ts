@@ -29,19 +29,19 @@ export interface Playing {
   readonly lengthMs: number;
 }
 
-/** Somebody's way to play a chart. */
-export type Plays = (chart: Chart) => Playing;
+/** Somebody's way to play a chart, `rate` times as fast as they would (ft_1_20.AC34). */
+export type Plays = (chart: Chart, rate?: number) => Playing;
 
 const between = ([from, to]: readonly [number, number], dial: number): number => from + (to - from) * dial;
 
 /** As written, in one loudness: who has no nature of its own. */
-export const playsPlainly: Plays = (chart) => ({ notes: playbackNotes(chart), lengthMs: playbackLengthMs(chart) });
+export const playsPlainly: Plays = (chart, tempoScale = 1) => ({ notes: playbackNotes(chart, { tempoScale }), lengthMs: playbackLengthMs(chart, { tempoScale }) });
 
 /** `chart` as a character of this nature plays it. */
 export function playsAs({ pace, firm }: Pick<Manner, 'pace' | 'firm'>): Plays {
-  return (chart) => {
+  return (chart, rate = 1) => {
     const { tempo, linger, loud, swell, beat, bars } = PLAYING_RULES;
-    const tempoScale = between(tempo, pace);
+    const tempoScale = between(tempo, pace) * rate;
     const length = playbackLengthMs(chart, { tempoScale });
     const written = playbackNotes(chart, { tempoScale });
     // the last bar grows slower and slower, the tempo before it untouched

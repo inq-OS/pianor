@@ -1225,6 +1225,7 @@ export const strings = {
   'practice.turns': 'In turns',
   'practice.turnsTip': 'Accompany the band, then swap: you play the tune',
   'practice.focusTip': 'The staff alone; a click anywhere or Esc brings the rest back',
+  'example.speed': 'Speed of examples',
   'practice.slower': 'Slower',
   'practice.faster': 'Faster',
   'practice.ramp': 'Tempo ramp',

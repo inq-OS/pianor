@@ -10,6 +10,7 @@ import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
 import { studentLookSchema } from '../character/studentLook';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
+import { EXAMPLE_SPEED } from './exampleSpeed';
 import { DEFAULT_EAR_TRAINER_SETTINGS, earTrainerSettingsSchema } from '../trainer/earSettings';
 import { earSessionSchema } from '../trainer/earSession';
 import { DEFAULT_KEYBOARD_SETTINGS, keyboardSettingsSchema } from '../layout/keyboardSettings';
@@ -260,6 +261,8 @@ export const profileSettingsSchema = z.object({
   learn: learnSettingsSchema.optional(),
   /** How loud the place sounds are (ft_1_40): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
   ambience: z.int().min(0).max(3).optional(),
+  /** How fast examples sound, in percent of their tempo (ft_1_20.AC34). Optional, no version bump (d069.3): absent reads as the tempo written. */
+  exampleSpeed: z.int().min(EXAMPLE_SPEED.min).max(EXAMPLE_SPEED.max).optional(),
   /** How loud the quiet music is (ft_1_41): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
   music: z.int().min(0).max(3).optional(),
   /** How loud the sound effects are (ft_1_42): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */

@@ -49,6 +49,11 @@ export class SlowScene extends PacedTuneScene<SlowStepId, SlowStep, ChosenSlow> 
     return 60_000 / this.round.tune.tempoMap[0]!.bpm;
   }
 
+  /** The pace of its first bar is what the student is to keep. */
+  protected override get ownTempo(): boolean {
+    return true;
+  }
+
   protected chartOf(sounds: 'asked' | 'whole'): Chart {
     return sounds === 'asked' ? this.round.running : this.round.tune;
   }

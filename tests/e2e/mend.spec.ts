@@ -1,4 +1,4 @@
-// Covers ft_1_68.AC1, ft_1_68.AC7, ft_1_68.AC8, ft_1_68.AC9.
+// Covers ft_1_68.AC1, ft_1_68.AC7, ft_1_68.AC8, ft_1_68.AC9, ft_1_20.AC34.
 // The Mend quest from the piece map: four bars sound whole with notes missing on the staff, the student plays them back and then plays the bar.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -202,4 +202,22 @@ test.describe('Notes fell off (ft_1_68)', () => {
     await shot(page, 'mend-card');
     expectNoErrors(errors);
   });
+});
+
+test('ft_1_20.AC34 with slower examples the keys of Mend count only once the gap was heard at that speed', async ({ page }) => {
+  const errors = await openQuest(page);
+  await expect.poll(() => snap(page).then((s) => s.playing)).toBe(true);
+  /** How long the keys wait from the round's start (ms). */
+  const wait = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { heardFirst: { delay: number } | null }).heardFirst?.delay ?? null, SCENE);
+  const usual = (await wait())!;
+  await page.evaluate(async (key) => {
+    await window.__game.registry.get('context').profiles.updateExampleSpeed(50);
+    (window.__game.scene.getScene(key) as unknown as { playAnew(): void }).playAnew();
+  }, SCENE);
+  // the bars before the gap take twice as long, the moment after it stays
+  const slow = (await wait())!;
+  expect(slow).toBeGreaterThan(usual * 1.5);
+  expect(slow).toBeLessThan(usual * 2);
+  expect((await snap(page)).open).toBe(false);
+  expectNoErrors(errors);
 });

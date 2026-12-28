@@ -9,6 +9,7 @@ import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
 import { awaitedStep } from '../../core/autoplay';
 import { contextOf } from '../context';
+import { exampleRate } from '../exampleSpeed';
 import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
@@ -154,6 +155,13 @@ export class TeachView {
     this.play();
   }
 
+  /** Another speed of examples was chosen: what the character plays now begins again with it (ft_1_20.AC34). */
+  playAnew(): void {
+    if (!this.player.isPlaying) return;
+    this.hold();
+    this.goOn();
+  }
+
   /** The tests and the demo: the character's playing ends now, as if it had been played. */
   endPhrase(): void {
     if (!this.player.isPlaying) return;
@@ -203,7 +211,7 @@ export class TeachView {
     this.playingNow = 'character';
     this.draw();
     this.handlers.playing(true);
-    const { notes, lengthMs } = this.plays(this.chart);
+    const { notes, lengthMs } = this.plays(this.chart, exampleRate(this.scene));
     this.player.start(notes, lengthMs, () => this.afterCharacter());
   }
 

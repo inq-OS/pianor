@@ -25,6 +25,12 @@ describe('ft_1_20.AC33 one button for one number', () => {
     expect(slideValueAt(track.x + track.w + 50, track, PERCENT)).toBe(150);
   });
 
+  it('ft_1_20.AC34 opens under a button at the top of the screen, which stays seen', () => {
+    const anchor = { x: 30, y: 2, w: 56, h: 16 }, { panel } = slideBarLayout({ anchor, screen: { x: 0, y: 0, w: 320, h: 180 } });
+    expect(panel.y).toBeGreaterThanOrEqual(anchor.y + anchor.h);
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+  });
+
   it('a value past the track, as a tempo ramp reaches, stands at its end', () => {
     expect(slideFraction(180, PERCENT)).toBe(1);
   });

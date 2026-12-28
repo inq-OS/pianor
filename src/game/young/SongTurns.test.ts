@@ -73,6 +73,25 @@ describe('the turns of a song on the colour row (ft_1_61)', () => {
     expect(heard.alone(SONG_RULES.leaveAfterMs)).toBe(true);
   });
 
+  it('ft_1_20.AC34 the game plays its turn at the speed of examples, and begins it again when another is chosen, but not the student\'s', () => {
+    const player = new FakePlayer();
+    let rate = 1;
+    const turns = new SongTurns(youngSong('hot-cross-buns', { hand: 'right', pairs: false })!, true, player, () => rate);
+    turns.start(0);
+    const usual = player.notes.at(-1)!.endMs;
+    player.at = 1000;
+    rate = 2;
+    turns.playAnew(1000);
+    expect(player.at).toBe(0);
+    expect(player.notes.at(-1)!.endMs).toBeCloseTo(usual / 2);
+    player.finish();
+    turns.update(5000, true);
+    turns.update(5000 + SONG_RULES.turnMs, true);
+    turns.playAnew(9000);
+    expect(turns.run.phase).toBe('play');
+    expect(player.at).toBeNull();
+  });
+
   it('ft_1_61.AC15 after the last phrase the whole song sounds, dot by dot through its phrases, and the song is done', () => {
     const { player, turns } = setUp(false);
     turns.run = { ...turns.run, hear: true, phrase: 2, phase: 'play', beads: ['clean', 'clean', 'todo'] };

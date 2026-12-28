@@ -66,8 +66,12 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     return !this.offPage;
   }
 
+  protected override get ownTempo(): boolean {
+    return this.step.pace === 'clock';
+  }
+
   protected override get percent(): number {
-    return this.step.pace === 'clock' ? TRANSPOSE_RULES.pace * 100 : 100;
+    return this.ownTempo ? TRANSPOSE_RULES.pace * 100 : super.percent;
   }
 
   /** A round in time colours no note while it runs. */

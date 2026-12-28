@@ -1206,6 +1206,7 @@ export const stringsEt: Record<StringKey, string> = {
   'practice.turns': 'Kordamööda',
   'practice.turnsTip': 'Saada bändi, siis vahetage osad: sina mängid viisi',
   'practice.focusTip': 'Ainult noodijoonestik; klõps ükskõik kuhu või Esc toob ülejäänu tagasi',
+  'example.speed': 'Näidise kiirus',
   'practice.slower': 'Aeglasemalt',
   'practice.faster': 'Kiiremini',
   'practice.ramp': 'Tempo tõus',

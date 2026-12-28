@@ -13,6 +13,7 @@ import { t, type StringKey } from '../../core/text/strings';
 import type { KeyboardInput } from '../../io/keyboard';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { contextOf } from '../context';
+import { exampleSpeedItem } from '../exampleSpeed';
 import { watchKeyBash } from '../practice/bashDoor';
 import { ListenAlong } from '../practice/ListenAlong';
 import { PlaySession, type WrongKey } from '../practice/PlaySession';
@@ -100,6 +101,9 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   protected phase: 'find' | 'play' | 'over' = 'find';
   protected session: PlaySession | null = null;
   protected listenAlong: ListenAlong | null = null;
+  /** Plays what sounded last, and whether it is begun again for another speed. */
+  private soundsAgain: (() => void) | null = null;
+  private anew = false;
   /** The notes are lit as they sound. */
   protected lit = false;
   /** This round's count shows from its end on: the row it made, and what it paid. */
@@ -230,13 +234,21 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** Play `chart` over the staff, stopping what sounds. */
   protected playOut(chart: Chart, onEnd: () => void = () => undefined): void {
     const { piano, clock } = contextOf(this).audio;
-    this.heardTimes += 1;
+    if (!this.anew) this.heardTimes += 1;
+    this.soundsAgain = () => this.playOut(chart, onEnd);
     this.listenAlong ??= new ListenAlong(piano, clock);
-    this.listenAlong.start(chart, 100, () => {
+    this.listenAlong.start(chart, contextOf(this).profiles.exampleSpeed, () => {
       this.stopListening();
       onEnd();
     });
     this.redraw();
+  }
+
+  /** What sounds begins again, not heard once more. */
+  protected playAnew(): void {
+    this.anew = true;
+    this.soundsAgain?.();
+    this.anew = false;
   }
 
   /** Silence what sounds, but for the key `keep` the student has just struck. */
@@ -459,7 +471,12 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
       disabled: !this.canListen, main: this.phase === 'find', onClick: () => (listening ? this.stopListening() : this.listen()),
     };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: this.phase !== 'over', main: this.phase !== 'find', goesOn: true, onClick: () => this.next() };
-    return this.phase === 'find' ? [next, listen] : [listen, next];
+    const speed = exampleSpeedItem(this, () => {
+      // what sounds begins again at the new speed
+      if (this.listenAlong?.isPlaying) this.playAnew();
+      else this.redraw();
+    });
+    return this.phase === 'find' ? [next, speed, listen] : [listen, speed, next];
   }
 
   protected leave(): void {

@@ -17,6 +17,7 @@ import { stepAnswer, stepWorth, type ExercisePay } from '../../core/progression/
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
 import { goOnByKey } from '../adventure/goOnByKey';
 import { contextOf } from '../context';
+import { exampleSpeedItem } from '../exampleSpeed';
 import { tunePieces } from '../pieceList';
 import { watchKeyBash } from '../practice/bashDoor';
 import { ListenAlong } from '../practice/ListenAlong';
@@ -163,9 +164,13 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get voice(): VoiceInstrument | null {
     return null;
   }
+  /** What sounds has a pace that belongs to the task: the speed of examples leaves it alone (ft_1_20.AC34). */
+  protected get ownTempo(): boolean {
+    return false;
+  }
   /** What sounds is played at so many percent of the tune's own pace. */
   protected get percent(): number {
-    return 100;
+    return this.ownTempo ? 100 : contextOf(this).profiles.exampleSpeed;
   }
   /** What is asked sounds again this long after a wrong key, unless another comes (ms). */
   protected get againAfterMissMs(): number {
@@ -472,13 +477,13 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
 
   /** What is asked, or the whole tune, from its first bar. */
-  private playLine(which: 'asked' | 'whole'): void {
+  private playLine(which: 'asked' | 'whole', anew = false): void {
     const { piano, musicians, clock } = contextOf(this).audio;
     this.sounds = which;
     this.hearAgain?.remove();
     // the piano speaks for an instrument whose recordings have not come yet
     const on = this.voice !== null && musicians.has(this.voice) ? this.voice : null;
-    if (which === 'asked') this.heardTimes += 1;
+    if (which === 'asked' && !anew) this.heardTimes += 1;
     if (this.playedOn !== on) this.listenAlong = null;
     this.playedOn = on;
     this.listenAlong ??= new ListenAlong(on === null ? piano : musicianKeys(musicians, on), clock);
@@ -591,7 +596,12 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime || (this.silent && !over && !this.readAgain), onClick: () => this.listenPressed(over) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, goesOn: true, onClick: () => this.next() };
     // a character asks at the student's own step
-    return this.ask ? [listen, next] : [steps, listen, next];
+    const speed = exampleSpeedItem(this, () => {
+      // what sounds begins again at the new speed
+      if (this.listenAlong?.isPlaying) this.playLine(this.sounds, true);
+      else this.redraw();
+    }, this.ownTempo);
+    return this.ask ? [listen, speed, next] : [steps, listen, speed, next];
   }
 
   private listenPressed(over: boolean): void {

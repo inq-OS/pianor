@@ -25,6 +25,16 @@ describe('a character playing written music by its nature (ft_1_82.AC15)', () =>
     for (const [i, m] of means.entries()) if (i > 0) expect(m).toBeGreaterThan(means[i - 1]! + 5);
   });
 
+  it('ft_1_20.AC34 plays the same phrase at another rate: every note at the same place of it, as loud, a grace note still short before its own', () => {
+    for (const plays of [playsPlainly, playsAs({ pace: 0, firm: 0.3 })]) {
+      const usual = plays(phrase()), quick = plays(phrase(), 3);
+      expect(quick.lengthMs).toBeCloseTo(usual.lengthMs / 3);
+      quick.notes.forEach((n, i) => expect(n.startMs).toBeCloseTo(usual.notes[i]!.startMs / 3));
+      expect(quick.notes.map((n) => n.velocity)).toEqual(usual.notes.map((n) => n.velocity));
+      expect(quick.notes.every((n) => n.endMs > n.startMs)).toBe(true);
+    }
+  });
+
   it('lets a soft phrase swell to its middle and a firm one lean on the first beat of the bar', () => {
     const soft = loud(phrase(), playsAs({ pace: 0.5, firm: 0 }));
     expect(soft[6]! - soft[0]!).toBeGreaterThan(10);

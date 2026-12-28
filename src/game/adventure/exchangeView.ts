@@ -18,6 +18,7 @@ import type { StaffLayout } from '../../core/layout/staffTypes';
 import { rightMark } from '../../core/text/marks';
 import { noteLabel } from '../../core/text/noteName';
 import { contextOf } from '../context';
+import { exampleRate } from '../exampleSpeed';
 import { motionAllowed } from '../motion';
 import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { barReader, notesReadInto } from '../practice/notesRead';
@@ -335,6 +336,14 @@ export class ExchangeView {
     this.ask();
   }
 
+  /** Another speed of examples was chosen: what the character plays now begins again with it (ft_1_20.AC34). */
+  playAnew(): void {
+    // Kiur's keys are struck one by one, not by the player
+    if ((!this.player.isPlaying && this.showTimers.length === 0) || this.held || this.replaying) return;
+    this.hold();
+    this.goOn();
+  }
+
   /** The tests and the demo: Kiur's showing ends now, as a key or a press ends it. */
   skipShow(): void {
     if (this.showing) this.endShow();
@@ -472,7 +481,7 @@ export class ExchangeView {
   private sound(chart: Chart, onStaff: readonly number[], unseen: readonly number[], then: () => void): void {
     this.afterPlaying = then;
     // Kiur shows both sides plainly; the visitor asks by its own nature (ft_1_82.AC15)
-    const { notes, lengthMs } = (this.showing ? playsPlainly : this.plays)(chart);
+    const { notes, lengthMs } = (this.showing ? playsPlainly : this.plays)(chart, exampleRate(this.scene));
     let hopped = false;
     this.player.start(notes, lengthMs, then);
     this.follow = this.scene.time.addEvent({
@@ -572,24 +581,25 @@ export class ExchangeView {
     const awaitingOf = (i: number): readonly number[] => steps.slice(i).find((s) => s.kind === 'key')?.noteIndexes ?? [];
     this.played = { noteProgress: [...progress], awaiting: awaitingOf(0), retried: [...retried] };
     this.draw();
+    const stepMs = SHOW_STEP_MS / exampleRate(this.scene);
     steps.forEach((step, i) => {
-      this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS * (i + 1), () => this.showStep(step, progress, retried, awaitingOf(i + 1))));
+      this.showTimers.push(this.scene.time.delayedCall(stepMs * (i + 1), () => this.showStep(step, stepMs, progress, retried, awaitingOf(i + 1))));
     });
     const over = () => {
       this.handlers.shown?.(this.moved?.move);
       this.endShow();
     };
     const move = this.moved?.move;
-    this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS * (steps.length + 1) + (studentFirst(move) ? 0 : FACT_MS), () => (studentFirst(move) ? this.replay(turn, over) : over())));
+    this.showTimers.push(this.scene.time.delayedCall(stepMs * (steps.length + 1) + (studentFirst(move) ? 0 : FACT_MS), () => (studentFirst(move) ? this.replay(turn, over) : over())));
   }
 
-  private showStep(step: ShowStep, progress: NoteProgress[], retried: boolean[], next: readonly number[]): void {
+  private showStep(step: ShowStep, stepMs: number, progress: NoteProgress[], retried: boolean[], next: readonly number[]): void {
     const { piano } = this.devices;
     for (const midi of step.midis) {
       piano.noteOn(midi, PLAYBACK_VELOCITY);
       this.sounding.add(midi);
     }
-    this.showTimers.push(this.scene.time.delayedCall(SHOW_STEP_MS - 80, () => step.midis.forEach((m) => {
+    this.showTimers.push(this.scene.time.delayedCall(stepMs - 80, () => step.midis.forEach((m) => {
       piano.noteOff(m);
       this.sounding.delete(m);
     })));

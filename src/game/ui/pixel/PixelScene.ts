@@ -259,6 +259,9 @@ const SLIDE_AGAIN_MS = 3000;
 /** The room the two small arrows take at the right end of a number's button. */
 export const SLIDE_TAIL = STEP_MARKS_WIDTH + 3;
 
+/** The name of the number that is the speed of examples (ft_1_20.AC34). */
+export const EXAMPLE_SPEED_SLIDE = 'exampleSpeed';
+
 const TOOLBAR_ICON_WIDTH = 22;
 /** Room a band cell keeps round its word (the frame and a margin); a longer word shows its picture instead. */
 const CELL_PAD = 4;
@@ -1269,6 +1272,10 @@ export abstract class PixelScene extends Phaser.Scene {
       this.events.once('shutdown', () => this.game.events.off(MIDI_CHANGED, changed));
     }
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
+    // the hands are back at the piano: a number's bar goes (ft_1_20.AC33), also where the key drew the screen anew; a note that presses a button comes to nobody else
+    const played = contextOf(this).keyboard.onNote((event) => { if (event.kind === 'on' && event.velocity > 0 && this.slideIsOpen) this.closeMenu(); });
+    this.events.once('shutdown', played);
+    this.onWindowKey((e) => this.speedKey(e));
     this.onWindowKey((e) => this.onwardKey(e));
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
@@ -1345,7 +1352,11 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Under a play that lies over the scene only the way out can be pressed: the corner's Back, by its note twice. */
   protected pianoWayOut(): PianoTarget[] {
     const { back } = this.toolbarButtons;
-    return back ? [{ name: back.labelText, rect: back.rect, twice: true, press: () => this.back(), point: (on) => { if (on) this.focusOn(back); else this.hideFocus(); } }] : [];
+    const { floating } = this;
+    return [
+      ...(back ? [{ name: back.labelText, rect: back.rect, twice: true, press: () => this.back(), point: (on: boolean) => { if (on) this.focusOn(back); else this.hideFocus(); } }] : []),
+      ...(floating ? [{ name: floating.slide.name, rect: floating.button.rect, press: () => floating.button.press(), point: (on: boolean) => { if (on) this.focusOn(floating.button); else this.hideFocus(); } }] : []),
+    ];
   }
 
   private navigatePiano(): void {
@@ -1713,6 +1724,17 @@ export abstract class PixelScene extends Phaser.Scene {
   /** What Space and Enter do here while no button is chosen by the keys: the action that goes on; null where nothing waits for it. */
   protected goesOnNow(): (() => void) | null {
     return this.stripActions().find((item) => item.goesOn && !item.disabled)?.onClick ?? null;
+  }
+
+  /** Shift+T, as practice's tempo: the bar of the speed of examples, opened or closed (ft_1_20.AC34). */
+  private speedKey(e: KeyboardEvent): void {
+    if (e.code !== 'KeyT' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat || this.sys.isPaused() || !this.scene.isActive() || !this.slides.has(EXAMPLE_SPEED_SLIDE)) return;
+    const tag = (e.target as { tagName?: string } | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (this.menuOpen && !this.slideIsOpen)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (this.slideIsOpen) this.closeMenu();
+    else this.openSlide(EXAMPLE_SPEED_SLIDE);
   }
 
   private onwardKey(e: KeyboardEvent): void {
@@ -3343,6 +3365,42 @@ export abstract class PixelScene extends Phaser.Scene {
     this.slides.set(slide.name, { button, slide, marks: (value) => image.show(shape(value), new Map()) });
   }
 
+  /** A number's button that stands over what plays over the screen, beside the corner Back (ft_1_20.AC34). */
+  private floating: { readonly layer: Phaser.GameObjects.Container; readonly button: PixelButton; readonly slide: StripSlide } | null = null;
+
+  /** Shows `item`'s number beside the corner Back over whatever is drawn over the screen, or takes it away (null). Drawn once: asked again it stays. */
+  protected floatSlide(item: (() => ToolbarItem) | null): void {
+    const door = this.cornerDoor;
+    if (!item || !door) return this.dropFloating();
+    if (this.floating) return;
+    const { icon, tooltip, slide } = item();
+    if (!slide || !icon) return;
+    const layer = this.overlayLayer(), width = Math.ceil(icon.width + this.textWidth(slide.format(slide.range.max - slide.range.step), true) + SLIDE_TAIL + 12);
+    const button = new PixelButton(this, layer, {
+      ...this.sharpMenu(), ...rectCentre({ x: door.x + door.w + 3, y: door.y, w: width, h: door.h }), label: slide.format(slide.value), icon, keepCase: true, look: 'bandCell', tail: SLIDE_TAIL,
+      ...(tooltip ? { tooltip } : {}), onClick: () => this.openSlide(slide.name),
+    });
+    this.buttons.push(button);
+    this.mountSlide(button, slide, layer);
+    this.floating = { layer, button, slide };
+  }
+
+  protected get floatingButton(): PixelButton | null {
+    return this.floating?.button ?? null;
+  }
+
+  private dropFloating(): void {
+    const { floating } = this;
+    if (!floating) return;
+    this.settleSlide();
+    this.closeMenu();
+    this.floating = null;
+    this.slides.delete(floating.slide.name);
+    this.buttons = this.buttons.filter((b) => b !== floating.button);
+    floating.button.destroy();
+    floating.layer.destroy();
+  }
+
   /** The value a number stands at: the one shown, though not yet taken. */
   private slideValue(slide: StripSlide): number {
     return this.sliding?.name === slide.name ? this.sliding.value : this.slides.get(slide.name)?.taken ?? slide.value;
@@ -3651,6 +3709,11 @@ export abstract class PixelScene extends Phaser.Scene {
       this.wheelSlide(dy, (way) => wheel(at, way));
       return;
     }
+    const { floating } = this;
+    if (floating && dy !== 0 && !this.menuOpen) {
+      const { x: left, y: top, width: w, height: h } = floating.button.rect, at = this.artPoint(pointer);
+      if (at.x >= left && at.x < left + w && at.y >= top && at.y < top + h) return this.wheelSlide(dy, (way) => this.stepSlide(floating.slide.name, way));
+    }
     if (!inventory || dy === 0 || this.menuOpen || !this.pointerOnInventory(pointer)) return;
     const { x, y } = this.artPoint(pointer);
     const over = inventory.slots.find(({ rect: r }) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
@@ -3840,6 +3903,8 @@ export abstract class PixelScene extends Phaser.Scene {
     if (name !== undefined) this.slideAgain = { name, at: performance.now(), open: slide !== undefined, held: slide?.held() ?? null, waiting: waiting?.value ?? null };
     // before the menu closes: a drag given up here has no label left to write its value on
     this.slides.clear();
+    const { floating } = this;
+    this.floating = null;
     this.closeMenu();
     this.buttons.forEach((b) => b.setFocused(false));
     this.animators = [];
@@ -3850,6 +3915,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.reportButton?.destroy();
     this.reportButton = null;
     this.others.forEach((o) => o.destroy());
+    floating?.layer.destroy();
     this.buttons = [];
     this.shortcutButtons.clear();
     this.toolbarButtons = { back: null, settings: null, keys: null, items: [] };
