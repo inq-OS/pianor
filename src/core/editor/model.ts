@@ -52,7 +52,7 @@ export const BARS_MIN = 4;
 /** A new blank piece starts with this many bars. */
 export const BARS_DEFAULT = 8;
 
-/** Beats per minute (quarter notes) of an editor piece: the default, the range and the step of the BPM buttons. */
+/** Beats per minute (quarter notes) of an editor piece: the default, the range and one step. */
 export const BPM_DEFAULT = 80;
 export const BPM_MIN = PIECE_BPM.min;
 export const BPM_MAX = PIECE_BPM.max;
@@ -949,7 +949,7 @@ export function setBpm(piece: EditorPiece, bpm: number): EditorPiece {
   return { ...piece, bpm: Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(bpm))) };
 }
 
-/** One press of a BPM button: BPM_STEP up or down, stopping at the ends; the same piece when it cannot move. */
+/** One step of the tempo: BPM_STEP up or down, stopping at the ends; the same piece when it cannot move. */
 export function stepBpm(piece: EditorPiece, direction: 1 | -1): EditorPiece {
   const next = Math.max(BPM_MIN, Math.min(BPM_MAX, bpmOf(piece) + direction * BPM_STEP));
   return next === bpmOf(piece) ? piece : setBpm(piece, next);

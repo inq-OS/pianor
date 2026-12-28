@@ -3311,12 +3311,12 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** The two small arrows at the right of a number's button: it turns up and down; an arrow is dim at its end. */
-  protected mountSlide(button: PixelButton, slide: StripSlide): void {
+  protected mountSlide(button: PixelButton, slide: StripSlide, layer = this.root): void {
     const r = button.rect;
     const shape = (value: number) => stepMarks(slide.next(value, 1) !== value, slide.next(value, -1) !== value, slide.offered);
     const first = shape(slide.value);
     const image = new SharpImage(this, r.x + r.width - STEP_MARKS_WIDTH - VALUE_PAD, r.y + (r.height - first.height) / 2, first, new Map(), this.px.scale);
-    this.root.add(image);
+    layer.add(image);
     button.attach(image);
     this.slides.set(slide.name, { button, slide, marks: (value) => image.show(shape(value), new Map()) });
   }
@@ -3331,6 +3331,11 @@ export abstract class PixelScene extends Phaser.Scene {
     if (!drawn) return;
     drawn.button.setLabel(drawn.slide.format(value));
     drawn.marks(value);
+  }
+
+  /** Writes every number's value as it is now on its button: a change that drew nothing anew (undo, a typed value). */
+  protected showSlides(): void {
+    for (const [name, { slide }] of this.slides) this.showSlide(name, this.slideValue(slide));
   }
 
   private wheelSlide(dy: number, step: (direction: 1 | -1) => void): void {

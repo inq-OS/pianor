@@ -1393,6 +1393,8 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.newCard.skip': 'Uue loo puhul ei küsita (vajuta: küsitakse)',
   'editor.newCard.start': 'Alusta kirjutamist',
   'editor.key.tip': 'Loo helistik: samm kvintideringil',
+  'editor.step.less': 'Samm alla',
+  'editor.step.more': 'Samm üles',
   'editor.follow.tip': 'Kas kursor liigub hiirega üle noodijoonestiku ja valib noodi selle all',
   'editor.vim.normal': 'vim {keys}',
   'editor.vim.insert': '-- sisestus -- {keys}',

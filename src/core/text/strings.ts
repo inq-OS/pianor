@@ -1414,6 +1414,8 @@ export const strings = {
   'editor.newCard.skip': 'Not asked on a new piece (press: asked)',
   'editor.newCard.start': 'Start writing',
   'editor.key.tip': 'The key of the piece: a step round the circle of fifths',
+  'editor.step.less': 'A step down',
+  'editor.step.more': 'A step up',
   'editor.follow.tip': 'Whether the cursor moves with the mouse over the staff, selecting the note under it',
   'editor.vim.normal': 'vim {keys}',
   'editor.vim.insert': '-- insert -- {keys}',

@@ -51,6 +51,7 @@ import { toChart } from '../core/editor/chart';
 import { autoFingers } from '../core/editor/fingers';
 import levelsJson from '../../content/curriculum/levels.json';
 import { keyName, type KeyMode } from '../core/editor/key';
+import { TEMPO_TRACK } from '../core/backing/edit';
 import { TIME_PANEL_START, timePanelKey, type TimeGroup, type TimePanelState } from '../core/editor/timePanelKeys';
 import { amend, canRedo, canUndo, mapEvery, push, redo, startHistory, undo, type History } from '../core/editor/history';
 import { debugLog } from '../core/debug/debugLog';
@@ -67,7 +68,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  gracesOf, keyAlterOf, BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, type Refusal, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, trimBars, BARS_MIN,
+  gracesOf, keyAlterOf, BARS_DEFAULT, barStartTick, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, type Refusal, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, BPM_DEFAULT, BPM_MAX, setLength, setTitle, shorten, shortenRest, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
   MAX_BARS,
@@ -105,7 +106,7 @@ import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
 import { spreadRow } from '../core/navigation/pianoNavigation';
 import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { NAV_TAG, NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
-import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, SLIDE_TAIL, type MenuItem, type StripFree, type StripSlide, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
 import { hasMouse } from '../io/pointer';
 import { TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
@@ -135,6 +136,9 @@ const OPTIONS_ROW_Y = 9;
 /** A line of text centred on a button row starts this far above the row's centre. */
 const TEXT_RISE = 4;
 const STEP_WIDTH = 16;
+/** The time panel's choices of a time or a pick-up. */
+const TIME_CELL = { w: 30, h: 18 } as const;
+const TIME_COLUMNS = 5;
 /** A meter button of the A time's question. */
 const KEY_WIDTH = 26;
 /** A button with a note or a rest on it. */
@@ -444,9 +448,6 @@ export class EditorScene extends PixelScene {
   private tryButton: PixelButton | null = null;
   private undoButton: PixelButton | null = null;
   private redoButton: PixelButton | null = null;
-  private bpmText: SceneText | null = null;
-  /** The key's label in the time panel (ft_1_02f.AC8). */
-  private keyLabelText: SceneText | null = null;
   /** The time panel is the new piece card (ft_1_02f.AC8): it was opened with a new piece, with its tick and its switch. */
   private newCard = false;
   /**
@@ -492,9 +493,10 @@ export class EditorScene extends PixelScene {
   private lengthItem: PixelButton | null = null;
   /** With the band: the rests' item beside the notes' one (two items, each scrolled like the other). */
   private saveButton: PixelButton | null = null;
-  private pickupText: SceneText | null = null;
-  private meterText: SceneText | null = null;
   /** The time panel's three groups across the screen (art pixels), for the wheel over them. */
+  /** The time panel's buttons: the time, the pick-up, the key and the tempo. */
+  private timeButtons: Partial<Record<TimeGroup, PixelButton>> = {};
+  private timeRing: Phaser.GameObjects.Graphics | null = null;
   private timeGroups: { line: 0 | 1; from: number; to: number; step: (direction: 1 | -1) => void }[] = [];
   /** With the band: the message in the strip at the foot (ft_1_02d.AC54), drawn once the strip is (`afterFrame`). */
   private messageBox: { image: PixelImage; text: SceneText; free: StripFree } | null = null;
@@ -830,8 +832,8 @@ export class EditorScene extends PixelScene {
     this.takeMark = null;
     this.takeMarkShare = null;
     this.saveButton = null;
-    this.pickupText = null;
-    this.meterText = null;
+    this.timeButtons = {};
+    this.timeRing = null;
     this.timeGroups = [];
     this.messageBox = null;
     this.dynamicButton = null;
@@ -859,7 +861,6 @@ export class EditorScene extends PixelScene {
     this.tryButton = null;
     this.undoButton = null;
     this.redoButton = null;
-    this.bpmText = null;
     this.removeTitleInput();
   }
 
@@ -2506,10 +2507,11 @@ export class EditorScene extends PixelScene {
    * stopping at the ends. An edit: the first bar's notes keep where they sound, refused where they or the last bar's do not fit.
    */
   private stepPickup(direction: 1 | -1): void {
-    const now = this.piece.pickup ?? 0;
-    const beats = Math.max(0, Math.min(this.piece.beats - 1, now + direction));
-    if (beats === now) return;
-    this.apply(setPickup(this.piece, beats), null);
+    this.takePickup(Math.max(0, Math.min(this.piece.beats - 1, (this.piece.pickup ?? 0) + direction)));
+  }
+
+  private takePickup(beats: number): void {
+    if (beats !== (this.piece.pickup ?? 0)) this.apply(setPickup(this.piece, beats), null);
   }
 
   /** The piece in progress, kept for when the editor opens again: after Try it, and after a visit to Settings. */
@@ -2555,11 +2557,6 @@ export class EditorScene extends PixelScene {
     const fifths = Math.max(-7, Math.min(7, this.piece.fifths + direction));
     if (fifths === this.piece.fifths) return;
     this.chooseKey(fifths, this.piece.mode);
-  }
-
-  /** The key in the time panel, in the player's letter naming: C major, e minor. */
-  private keyLabel(): string {
-    return keyName(this.piece.fifths, this.piece.mode, contextOf(this).profiles.noteNaming);
   }
 
   /** The new piece card asked on every new piece, or not (ft_1_02f.AC8), kept on this device. */
@@ -4569,10 +4566,8 @@ export class EditorScene extends PixelScene {
     this.ghost?.setDepth(10);
     this.ghostLabel?.setDepth(10);
     // the option buttons are drawn once: show the tempo of the piece now (also after undo and redo)
-    this.bpmText?.setText(t('editor.bpm', { bpm: bpmOf(this.piece) }));
+    this.showSlides();
     this.pageText?.setText(this.pageLabel(this.layout.pageCount));
-    this.pickupText?.setText(pickupLabel(shown));
-    this.meterText?.setText(this.meterLabel());
     // the page buttons over the staff are there only while the piece has more than one page
     if ((this.layout.pageCount > 1) !== this.pageButtonsDrawn) {
       this.pageTurnPending = pageTurn;
@@ -5691,7 +5686,7 @@ export class EditorScene extends PixelScene {
   }
 
   /**
-   * The time panel (a press on the time signature): the time, stepped by its arrows or the wheel through
+   * The time panel (a press on the time signature): the time, one of
    * 2/4, 3/4, 4/4 and A; the pick-up (none, then one beat up to one less than the bar); and the tempo. The time changes
    * only while the piece is empty; the pick-up keeps the first bar's notes where they sound.
    */
@@ -5704,42 +5699,40 @@ export class EditorScene extends PixelScene {
     const bottom = rows - this.panelHeight();
     layer.add(new PixelImage(this, 0, bottom, panelBitmap(Math.max(5, this.px.width), this.panelHeight(), 'panel')));
     const lineY = (line: 0 | 1) => bottom + PIECE_PANEL * line + PIECE_PANEL / 2;
-    const group = (r: ReturnType<typeof row>, line: 0 | 1, text: string, tooltip: string, step: (direction: 1 | -1) => void): SceneText => {
-      const y = lineY(line);
-      const at = r.take(STEP_WIDTH);
-      this.buttonOn(layer, { x: at + STEP_WIDTH / 2, y, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '-', tooltip, onClick: () => step(-1) });
-      const label = this.sceneText(r.next, y - TEXT_RISE, text, { color: C.white, shadow: C.groove });
-      layer.add(label);
-      r.take(label.width);
-      const plus = r.take(STEP_WIDTH);
-      this.buttonOn(layer, { x: plus + STEP_WIDTH / 2, y, width: STEP_WIDTH, height: BAR_BUTTON_HEIGHT, label: '+', tooltip, onClick: () => step(1) });
-      return label;
+    this.timeRing = this.add.graphics();
+    layer.add(this.timeRing);
+    // each value is one button (ft_1_20.AC33), as wide as its longest value: the wheel steps it, a press opens its choices or its bar
+    const group = (name: TimeGroup, x: number, line: 0 | 1, slide: StripSlide, tooltip: string, menu?: () => MenuItem[]): number => {
+      const { min, max } = slide.range, longest = Math.max(...Array.from({ length: name === 'bpm' ? 1 : max - min + 1 }, (_, i) => this.textWidth(slide.format(name === 'bpm' ? BPM_MAX : min + i))));
+      const width = longest + SLIDE_TAIL + GROUP_GAP * 3;
+      const button = this.buttonOn(layer, {
+        x: x + width / 2, y: lineY(line), width, height: BAR_BUTTON_HEIGHT, label: slide.format(slide.value), tooltip, keepCase: true, tail: SLIDE_TAIL,
+        onClick: () => (menu ? this.openMenu(button, menu(), { cell: TIME_CELL, columns: TIME_COLUMNS, open: 'above' }) : this.openSlide(name)),
+      });
+      this.mountSlide(button, slide, layer);
+      this.timeButtons[name] = button;
+      return x + width;
     };
-    const meter = row(BAR_EDGE, GROUP_GAP);
-    this.meterText = group(meter, 0, this.meterLabel(), t('editor.meter.tip'), (d) => this.stepMeter(d));
+    const meterEnd = group('meter', BAR_EDGE, 0, this.meterSlide(), t('editor.meter.tip'), () => this.meterItems());
     // a tried time (ft_1_02d.AC56) takes the rest of the panel: what it keeps, the tick and the cross
     if (this.meterTry) {
-      this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
-      return this.drawMeterTry(layer, this.drawFromBar(layer, meter.end + GROUP_GAP * 3, lineY(0)), lineY(0));
+      this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meterEnd, step: (d) => this.stepMeter(d) }];
+      return this.drawMeterTry(layer, this.drawFromBar(layer, meterEnd + GROUP_GAP * 3, lineY(0)), lineY(0));
     }
     // the time from a later bar (core_09.AC109): the time alone, the bar it starts at, and the cross
     if (this.timeBar > 0) {
-      this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }];
-      this.pickupText = this.keyLabelText = this.bpmText = null;
-      const x = meter.end + GROUP_GAP * 3, y = lineY(0);
+      this.timeGroups = [{ line: 0, from: BAR_EDGE, to: meterEnd, step: (d) => this.stepMeter(d) }];
+      const x = meterEnd + GROUP_GAP * 3, y = lineY(0);
       this.buttonOn(layer, { x: this.drawFromBar(layer, x, y) + ICON_BUTTON_WIDTH / 2, y, width: ICON_BUTTON_WIDTH, height: BAR_BUTTON_HEIGHT, label: t('editor.meter.try.drop'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('editor.meter.try.drop'), onClick: () => this.openPanel('time') });
       return;
     }
-    const pickup = row(meter.end + GROUP_GAP * 2, GROUP_GAP);
-    this.pickupText = group(pickup, 0, pickupLabel(this.piece), t('editor.pickup.tip'), (d) => this.stepPickup(d));
+    const pickupEnd = group('pickup', meterEnd + GROUP_GAP * 2, 0, this.pickupSlide(), t('editor.pickup.tip'), () => this.pickupItems());
     // the second line: the key (ft_1_02f.AC8) and the tempo
-    const key = row(BAR_EDGE, GROUP_GAP);
-    this.keyLabelText = group(key, 1, this.keyLabel(), t('editor.key.tip'), (d) => this.stepKey(d));
-    const bpm = row(key.end + GROUP_GAP * 2, GROUP_GAP);
-    this.bpmText = group(bpm, 1, t('editor.bpm', { bpm: bpmOf(this.piece) }), t('editor.bpm.tip'), (d) => this.stepBpm(d));
+    const keyEnd = group('key', BAR_EDGE, 1, this.keySlide(), t('editor.key.tip'));
+    const bpmEnd = group('bpm', keyEnd + GROUP_GAP * 2, 1, this.bpmSlide(), t('editor.bpm.tip'));
     this.timeGroups = [
-      { line: 0, from: BAR_EDGE, to: meter.end, step: (d) => this.stepMeter(d) }, { line: 0, from: meter.end, to: pickup.end, step: (d) => this.stepPickup(d) },
-      { line: 1, from: BAR_EDGE, to: key.end, step: (d) => this.stepKey(d) }, { line: 1, from: key.end, to: bpm.end, step: (d) => this.stepBpm(d) },
+      { line: 0, from: BAR_EDGE, to: meterEnd, step: (d) => this.stepMeter(d) }, { line: 0, from: meterEnd, to: pickupEnd, step: (d) => this.stepPickup(d) },
+      { line: 1, from: BAR_EDGE, to: keyEnd, step: (d) => this.stepKey(d) }, { line: 1, from: keyEnd, to: bpmEnd, step: (d) => this.stepBpm(d) },
     ];
     // the new piece card (ft_1_02f.AC8): its switch (asked on every new piece, pinned, or not) and the tick that starts writing
     if (this.newCard) {
@@ -5768,9 +5761,7 @@ export class EditorScene extends PixelScene {
   private drawMeterTry(layer: Phaser.GameObjects.Container, from: number, y: number): void {
     const tried = this.meterTry;
     if (!tried) return;
-    this.meterText?.setOptions({ color: C.goldLight, shadow: C.groove });
-    this.pickupText = null;
-    this.bpmText = null;
+    this.ringTimeGroup('meter');
     const { report } = tried;
     const marks: [Bitmap, string, number][] = [[NOTE_ICONS.quarter, `${keptPercent(report)}%`, C.white]];
     if (report.split > 0) marks.push([TOOL_ICONS.tie, String(report.split), C.white]);
@@ -5821,10 +5812,16 @@ export class EditorScene extends PixelScene {
 
   /** The time panel's labels: the group the keys act on lit, and the tempo as typed so far. */
   private showTimeKeys(): void {
-    const labels: [TimeGroup, SceneText | null][] = [['meter', this.meterText], ['pickup', this.pickupText], ['key', this.keyLabelText], ['bpm', this.bpmText]];
-    for (const [group, label] of labels) label?.setOptions({ color: group === this.timeKeys.group ? C.goldLight : C.white, shadow: C.groove });
-    const typed = this.timeKeys.typed;
-    this.bpmText?.setText(t('editor.bpm', { bpm: typed ? `${typed}_` : bpmOf(this.piece) }));
+    this.ringTimeGroup(this.timeKeys.group);
+    this.showSlides();
+    if (this.timeKeys.typed) this.timeButtons.bpm?.setLabel(t('editor.bpm', { bpm: `${this.timeKeys.typed}_` }));
+  }
+
+  /** A gold line round the value the keys act on, or the time that is tried. */
+  private ringTimeGroup(group: TimeGroup): void {
+    const r = this.timeButtons[group]?.rect;
+    this.timeRing?.clear();
+    if (r) this.timeRing?.lineStyle(1, PALETTE[C.goldLight] ?? 0xffffff, 1).strokeRect(r.x - 1.5, r.y - 1.5, r.width + 3, r.height + 3);
   }
 
   /** 2, 3, 4, 6 or 9 in the time panel: that time, as stepping to it would set it. */
@@ -5836,7 +5833,6 @@ export class EditorScene extends PixelScene {
     if (!edit.ok) return this.apply(edit, null);
     this.meterAuto = false;
     this.apply(edit, null);
-    this.meterText?.setText(this.meterLabel());
     this.redraw();
   }
 
@@ -5903,33 +5899,89 @@ export class EditorScene extends PixelScene {
     else if (action.kind === 'meter') this.tryMeter(meterOfDigit(action.beats));
   }
 
-  private meterLabel(): string {
-    const { num, den } = meterOf(meterAtBar(this.meterTry?.piece ?? this.piece, this.timeBar));
-    return this.meterAuto ? t('editor.meter.auto') : `${num}/${den}`;
+  /**
+   * The times in their order: 2/2, 2/4, 3/4, 4/4, A (the first bar written sets it, ft_1_02d.AC21, while the piece is empty),
+   * then 3/8, 6/8, 9/8, 12/8 (core_09.AC77); and which one the piece, or the time tried on it, is in.
+   */
+  private meterOrder(): { order: readonly (EditorMeter | 'A')[]; now: number } {
+    const four = EDITOR_METERS.findIndex((m) => sameMeter(m, { beats: 4 }));
+    const order = this.written() ? EDITOR_METERS : [...EDITOR_METERS.slice(0, four + 1), 'A' as const, ...EDITOR_METERS.slice(four + 1)];
+    const meter = meterAtBar(this.meterTry?.piece ?? this.piece, this.timeBar);
+    return { order, now: Math.max(0, order.findIndex((m) => (this.meterAuto ? m === 'A' : m !== 'A' && sameMeter(m, meter)))) };
   }
 
-  /**
-   * One step of the time: 2/2, 2/4, 3/4, 4/4, A (the first bar written sets it, ft_1_02d.AC21, while the piece is empty),
-   * then 3/8, 6/8, 9/8, 12/8 (core_09.AC77).
-   */
+  private meterName(meter: EditorMeter | 'A' | undefined): string {
+    if (meter === undefined || meter === 'A') return t('editor.meter.auto');
+    const { num, den } = meterOf(meter);
+    return `${num}/${den}`;
+  }
+
+  private meterSlide(): StripSlide {
+    const { order } = this.meterOrder(), last = order.length - 1, now = () => this.meterOrder().now;
+    return {
+      name: 'meter', get value() { return now(); }, range: { min: 0, max: last, step: 1 }, next: (i, way) => Math.max(0, Math.min(last, i + way)), format: (i) => this.meterName(this.meterOrder().order[i]),
+      ...this.stepNames(), commit: (i) => this.takeMeter(i),
+    };
+  }
+
+  /** Every time to choose from, the piece's own lit. */
+  private meterItems(): MenuItem[] {
+    const { order, now } = this.meterOrder();
+    return order.map((meter, i) => ({ label: this.meterName(meter), keepCase: true, active: i === now, onPick: () => this.takeMeter(i) }));
+  }
+
+  private pickupSlide(): StripSlide {
+    const piece = () => this.piece;
+    return {
+      name: 'pickup', get value() { return piece().pickup ?? 0; }, range: { min: 0, max: this.piece.beats - 1, step: 1 }, next: (beats, way) => Math.max(0, Math.min(piece().beats - 1, beats + way)),
+      format: (beats) => this.pickupName(beats), ...this.stepNames(), commit: (beats) => this.takePickup(beats),
+    };
+  }
+
+  private pickupName(beats: number): string {
+    return pickupLabel({ pickup: beats === 0 ? undefined : beats, unit: this.piece.unit });
+  }
+
+  /** No pick-up, or one of one beat up to one less than the bar. */
+  private pickupItems(): MenuItem[] {
+    const now = this.piece.pickup ?? 0;
+    return Array.from({ length: this.piece.beats }, (_, beats) => ({ label: beats === 0 ? '0' : `${beats}/${this.piece.unit ?? 4}`, keepCase: true, active: beats === now, tooltip: this.pickupName(beats), onPick: () => this.takePickup(beats) }));
+  }
+
+  private keySlide(): StripSlide {
+    const piece = () => this.piece;
+    return {
+      name: 'key', get value() { return piece().fifths; }, range: { min: -7, max: 7, step: 1 }, next: (fifths, way) => Math.max(-7, Math.min(7, fifths + way)), normal: 0,
+      format: (fifths) => keyName(fifths, this.piece.mode, contextOf(this).profiles.noteNaming), ...this.stepNames(), commit: (fifths) => this.chooseKey(fifths, this.piece.mode),
+    };
+  }
+
+  private bpmSlide(): StripSlide {
+    const piece = () => this.piece;
+    return {
+      name: 'bpm', get value() { return bpmOf(piece()); }, range: TEMPO_TRACK, next: (bpm, way) => bpmOf(stepBpm({ ...piece(), bpm }, way)), normal: BPM_DEFAULT,
+      format: (bpm) => t('editor.bpm', { bpm }), less: t('practice.slower'), more: t('practice.faster'), commit: (bpm) => this.change(setBpm(this.piece, bpm)),
+    };
+  }
+
+  private stepNames(): { less: string; more: string } {
+    return { less: t('editor.step.less'), more: t('editor.step.more') };
+  }
+
+  /** One step of the time, in the order of `meterOrder`. */
   private stepMeter(direction: 1 | -1): void {
-    const at = (p: EditorPiece) => Math.max(0, EDITOR_METERS.findIndex((x) => sameMeter(x, meterAtBar(p, this.timeBar))));
-    // a written piece steps through the times only, each tried before it is taken (ft_1_02d.AC56)
-    if (this.written()) {
-      const now = at(this.meterTry?.piece ?? this.piece);
-      return this.tryMeter(EDITOR_METERS[Math.max(0, Math.min(EDITOR_METERS.length - 1, now + direction))]!);
-    }
-    const four = EDITOR_METERS.findIndex((m) => sameMeter(m, { beats: 4 }));
-    const order: readonly (EditorMeter | 'A')[] = [...EDITOR_METERS.slice(0, four + 1), 'A', ...EDITOR_METERS.slice(four + 1)];
-    const now = this.meterAuto ? four + 1 : order.findIndex((m) => m !== 'A' && sameMeter(m, this.piece));
-    const next = order[Math.max(0, Math.min(order.length - 1, now + direction))]!;
-    if (next === order[now]) return;
+    this.takeMeter(this.meterOrder().now + direction);
+  }
+
+  /** The time at `index` of `meterOrder`: a written piece tries it before it is taken (ft_1_02d.AC56), an empty one is in it at once. */
+  private takeMeter(index: number): void {
+    const { order, now } = this.meterOrder(), next = order[index];
+    if (next === undefined || index === now) return;
+    if (next !== 'A' && this.written()) return this.tryMeter(next);
     const edit = setMeter(this.piece, next === 'A' ? { beats: 4 } : next);
     if (!edit.ok) return this.apply(edit, null);
-    const piece = next === 'A' ? setPickup(edit.piece, 0) : edit;
     this.meterAuto = next === 'A';
-    this.apply(piece, null);
-    this.meterText?.setText(this.meterLabel());
+    this.apply(next === 'A' ? setPickup(edit.piece, 0) : edit, null);
     this.redraw();
   }
 }
