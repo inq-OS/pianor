@@ -1,0 +1,55 @@
+{
+  "id": "stenka-razin",
+  "title": "Stenka Razin",
+  "titles": {
+    "et": "Stenka Razin"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "On the wide river",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The waves",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Higher waves",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "dotted-eighth",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Russian song, the tune by an unknown author, the poem of 1883, public domain; the notes from the example in the English Wikipedia; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

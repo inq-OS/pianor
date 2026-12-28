@@ -1,0 +1,54 @@
+{
+  "id": "la-cucaracha",
+  "title": "La Cucaracha",
+  "titles": {
+    "et": "Prussakas"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The cockroach",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "The story",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The cockroach again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Spanish and Mexican song of the 19th century, public domain; the notes from the example in the English Wikipedia, the last note of the verse shortened for the way back; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
