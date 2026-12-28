@@ -25,7 +25,7 @@ They rank above every decision, feature and design doc; in a conflict **AX-0 dec
 - **Staff notation is core:** the staff is the main view and the student reads every note from it.
 - **Symbols over words (d312):** while the student plays, feedback is symbols and numbers on or by the staff, never sentences.
 - **Young beginner first:** big readable notes, objective feedback (AX-2.1), no punishing fail state (a lost challenge still earns XP and never takes any away). Wait mode is the MVP play mode.
-- **Pieces are custom or public domain,** never copyrighted music or copied charts; each meta file records `source` and `license`. Pieces written in the game's editor get `license: "NaN"` and stay private (browser storage or `private/`), never committed.
+- **Pieces are custom or public domain by EU law** (d386), never copyrighted music or copied charts; each meta file records `source` and `license`. Pieces written in the game's editor get `license: "NaN"` and stay private (browser storage or `private/`), never committed.
 - **Two layers of look (d338):** the application's own screens use sharp text (`STAFF_FONT`) and symbols; pixel art is only the adventure on top. Unsure which: ask, and leave as is.
 - **Pixel-art look:** free packs (CC0 first, CC BY with credit) over redrawing, each in `docs/assets.md`, fitted to palette and grid (d084). Places are painted like Monkey Island 2 as first released in 1991, matched as closely as a picture needs and painted by us, never traced or downscaled from a specific picture (d111, d320), with no shadow or vignette over a picture. Reference pictures stay local. Never another game's own pixels, names or music in the game.
 
