@@ -120,7 +120,7 @@ export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   // signs as in the key: a sharp and a flat before a note head
   'tool.asInKey': () => icon(13, 6, [
     line([pt(1.6, 0.4), pt(1.6, 6)], 0.7, W, 'butt'), line([pt(3.4, 0), pt(3.4, 5.6)], 0.7, W, 'butt'), line([pt(0.3, 2.2), pt(4.7, 1.6)], 0.9, W, 'butt'), line([pt(0.3, 4.5), pt(4.7, 3.9)], 0.9, W, 'butt'),
-    line([pt(6.4, 0), pt(6.4, 5.8), pt(8.2, 4.3), pt(8, 3.1), pt(6.4, 3.5)], 0.8, W), head(11, 4.2, 1.9, 1.3),
+    line([pt(6.4, 0.5), pt(6.4, 5.5), pt(8.2, 4.3), pt(8, 3.1), pt(6.4, 3.5)], 0.8, W), head(11, 4.2, 1.9, 1.3),
   ]),
   // the rest of a hand picked: a head in a frame open on the right, and an arrow on
   'tool.pickRest': () => icon(13, 8, [line([pt(4, 0.5), pt(0.5, 0.5), pt(0.5, 7.5), pt(4, 7.5)], THIN, W, 'butt'), head(3.6, 4, 1.7, 1.2), line([pt(6.2, 4), pt(10, 4)], LINE, W, 'butt'), polygon([pt(13, 4), pt(9, 0.8), pt(9, 7.2)], W)]),
