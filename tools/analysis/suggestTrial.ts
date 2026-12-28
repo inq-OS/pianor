@@ -69,7 +69,7 @@ export function suggestStudents(ladders: readonly Ladder[]): SuggestStudent[] {
 }
 
 /** The pieces a day's suggestion chooses from: of each book on the shelf only its next number (ft_1_59 rule 1). */
-function openOn(offered: readonly TrialPiece[], known: ReadonlySet<string>, levels: Readonly<Record<string, number>>): TrialPiece[] {
+export function openOn(offered: readonly TrialPiece[], known: ReadonlySet<string>, levels: Readonly<Record<string, number>>): TrialPiece[] {
   const books = new Set(offered.flatMap((p) => p.place?.book ?? []));
   const next = new Map([...books].map((book) => [book, nextNumber(offered.flatMap((p) => (p.place?.book === book ? [{ number: p.place.number, demand: p.demand, learned: known.has(p.id) }] : [])), levels)]));
   return offered.filter((p) => !p.place || !p.shelved || next.get(p.place.book) === p.place.number);
