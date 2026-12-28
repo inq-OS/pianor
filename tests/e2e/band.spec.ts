@@ -1,6 +1,7 @@
 // Covers ft_1_83.AC1: from the menu to the first musician of the student's band. The fisherman asks for a beat, shows his part,
 // and once it is played clean on a later day he joins.
 import { type Page } from '@playwright/test';
+import { pickNext } from './exchanges';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, menuButton, openGame, playAtPace, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
@@ -201,6 +202,8 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     await expect.poll(() => band(page)).toMatchObject({ job: 'second', joinedOn: expect.any(String) });
     // he says it once, and is of the band from then on
     for (let i = 0; i < 12 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    // ft_1_22.AC24: heard out it is asked what comes now
+    await pickNext(page, 'Leave');
     await meet(page);
     expect((await talk(page))?.node).toBe('evening-asks');
     expectNoErrors(errors);
