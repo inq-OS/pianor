@@ -1,7 +1,12 @@
-// Covers core_08.AC23, core_08.AC24, core_08.AC28.
+// Covers core_08.AC23, core_08.AC24, core_08.AC28, ft_1_59.AC8.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusLevels, listCorpus, readCorpusPiece } from '../../tools/corpus/corpus';
+import { difficultyOf } from '../../src/core/difficulty';
+import { parseStyleList } from '../../src/core/properties/styles';
+import { BOOK_INDEX_FILE, readBookIndex } from '../../tools/corpus/bookCheck';
+import { PRINT_CHECKED_TAG, approvedNumbers, gameNumber } from '../../tools/corpus/gameNumber';
 import { bareBars } from '../../tools/corpus/bookImport';
 import { MACHINE_TAG, OPEN_LICENSES } from '../../tools/corpus/openImport';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -27,7 +32,7 @@ describe('content/corpus (core_08.AC23)', () => {
     expect(reads.filter((c) => !c.read.chart || c.read.chart.notes.length === 0).map((c) => c.folder)).toEqual([]);
   });
 
-  it('core_08.AC23 has every piece say its book and number, as a draft that is free to use', () => {
+  it('core_08.AC23 has every piece say its book and number, free to use', () => {
     const wrong = reads.flatMap((c) => {
       const meta = c.read.meta;
       if (!meta) return [`${c.book}/${c.folder}: no meta`];
@@ -38,7 +43,6 @@ describe('content/corpus (core_08.AC23)', () => {
         c.folder.startsWith(`${c.book}-`) || 'the id starts with its book',
         (Number.isInteger(params['number']) && (params['number'] as number) >= 1) || 'a number in the book',
         (Number.isInteger(params['part']) && (params['part'] as number) >= 1) || 'a part of 1 or more',
-        meta.status === 'draft' || 'a draft',
         (c.file === 'piece.abc' ? meta.license === 'public-domain' : (OPEN_LICENSES as readonly string[]).includes(meta.license)) || 'public domain, or given away when it is an open file',
         meta.source.length > 0 || 'a source',
         c.file === 'piece.abc' || (meta.generator.kind === 'import' && typeof params['file'] === 'string') || 'an open file names the file it came as',
@@ -53,6 +57,26 @@ describe('content/corpus (core_08.AC23)', () => {
     expect(open.length).toBeGreaterThanOrEqual(80);
     expect(open.filter((c) => c.read.chart?.repeats !== undefined).map((c) => c.folder)).toEqual([]);
     expect(reads.filter((c) => c.file === 'piece.abc').length).toBeGreaterThanOrEqual(155);
+  });
+});
+
+describe('approved numbers (ft_1_59.AC8)', () => {
+  const index = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE));
+  const styles = parseStyleList(JSON.parse(readFileSync(join(root, 'content/pieces/styles.json'), 'utf-8')));
+
+  it('ft_1_59.AC8 approves a number only when its notes were compared with the print and the check of the books, run on these notes, plays it', () => {
+    const wrong = approvedNumbers(join(root, 'content/corpus')).flatMap((piece) => {
+      const meta = readCorpusPiece(piece, levels).meta, checked = index.numbers.find((n) => n.id === piece.folder);
+      const made = gameNumber(piece, { levels: loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels, styles });
+      const said = [
+        meta?.tags.includes(PRINT_CHECKED_TAG) || `not tagged ${PRINT_CHECKED_TAG}`,
+        checked?.verdict === 'plays' || 'refused by the check of the books',
+        // the index keeps the score to three places: other notes give another one
+        (made.ok && made.check.ok && made.scored && Math.abs(difficultyOf(made.scored).score - (checked?.profile?.score ?? 0)) < 0.001) || 'changed since the check: run `npm run books:check`',
+      ];
+      return said.filter((s): s is string => s !== true).map((s) => `${piece.folder}: ${s}`);
+    });
+    expect(wrong).toEqual([]);
   });
 });
 

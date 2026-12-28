@@ -6,8 +6,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
-import { BOOK_INDEX_FILE, bookIndex, bookReport, checkBookNumber, findingLines, noLimitsLevel, readBookIndex, type BookCheckContext } from './bookCheck';
+import { BOOK_INDEX_FILE, bookIndex, bookReport, checkBookNumber, findingLines, readBookIndex, type BookCheckContext } from './bookCheck';
 import { listCorpus } from './corpus';
+import { noLimitsLevel } from './gameNumber';
 
 const root = join(import.meta.dirname, '../..');
 const ctx: BookCheckContext = {

@@ -19,7 +19,7 @@ function loadVirtualPieces(command: 'serve' | 'build', mode = command === 'build
   const resolved = (plugin.resolveId as Hook)('virtual:pieces') as string;
   const context = { error: (text: string) => { throw new Error(text); }, warn: () => {}, addWatchFile: () => {} };
   const code = (plugin.load as Hook).call(context, resolved) as string;
-  const match = /^export default (.*);\nexport const omittedIds = (.*);$/s.exec(code);
+  const match = /^export default (.*);\nexport const omittedIds = (.*);\nexport const bookNumbers = .*;$/s.exec(code);
   if (!match) throw new Error(`unexpected module: ${code.slice(0, 80)}`);
   return { pieces: JSON.parse(match[1]!), omittedIds: JSON.parse(match[2]!) };
 }
@@ -108,7 +108,7 @@ describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
       (plugin.configResolved as Hook)({ command });
       const context = { error: (text: string) => { throw new Error(text); }, warn: (text: string) => void warnings.push(text), addWatchFile: () => {} };
       const code = (plugin.load as Hook).call(context, (plugin.resolveId as Hook)('virtual:pieces')) as string;
-      const match = /^export default (.*);\nexport const omittedIds = (.*);$/s.exec(code)!;
+      const match = /^export default (.*);\nexport const omittedIds = (.*);\nexport const bookNumbers = .*;$/s.exec(code)!;
       return { pieces: JSON.parse(match[1]!) as { meta: { id: string; source: string } }[], omittedIds: JSON.parse(match[2]!) as string[] };
     };
     const dev = load('serve');

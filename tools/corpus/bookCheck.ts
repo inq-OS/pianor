@@ -1,23 +1,22 @@
 /**
- * The books checked as the game plays them (ft_1_59 slice 1): every corpus number fitted to the 61 keys
- * (`fitToKeyboard`), written as the game's ABC and compiled back, linted with no level limits, played through by the
+ * The books checked as the game plays them (ft_1_59 slice 1): every corpus number made the game's own
+ * (`gameNumber`: its repeats, the 61 keys, the game's ABC, linted with no level limits), played through by the
  * auto-player whole and hand by hand in Wait and Tempo mode, the likely ways of playing right and the Tempo judge's
  * timing included, and profiled. The verdicts make the book index (`content/corpus/books.index.json`) and the one-page
  * report (`book-check-cli.ts`).
  */
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Chart, LevelDefinition } from '../../src/core/chart/index.ts';
 import { difficultyOf, profileOf } from '../../src/core/difficulty/index.ts';
 import type { Ladder } from '../../src/core/concepts/index.ts';
-import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
-import { chartToAbc } from '../../src/core/import/toAbc.ts';
-import { checkPiece } from '../../src/core/piece/check.ts';
 import { handsOf, oneHand } from '../../src/core/learn/plan.ts';
 import { humanRuns } from '../../src/core/autoplay/human.ts';
 import { sweep, type SweepFinding } from '../../src/core/autoplay/sweep.ts';
 import { timingTruthRun } from '../../src/core/autoplay/timingTruth.ts';
 import type { StyleList } from '../../src/core/properties/styles.ts';
-import { corpusLevels, readCorpusPiece, type CorpusPiece } from './corpus.ts';
+import type { CorpusPiece } from './corpus.ts';
+import { gameNumber } from './gameNumber.ts';
 
 export const BOOK_INDEX_FILE = 'books.index.json';
 export const BOOK_INDEX_SCHEMA_VERSION = 1;
@@ -39,7 +38,7 @@ export interface BookNumber {
   fit: { octaves: number; folded: number };
   /** The linter's warnings with no level limits, by rule: for a reviewer, never a refusal. */
   warnings: Record<string, number>;
-  /** The profile of the number as the game plays it (after the fit); null when it never got that far. */
+  /** The profile of the number as the game holds it (after the fit), every printed bar once; null when it never got that far. */
   profile: { demand: Record<string, number>; score: number; points: number; halfStars: number } | null;
 }
 
@@ -57,42 +56,34 @@ export interface BookCheckContext {
   seed: number;
 }
 
-/**
- * The level a book number is linted at: the game's last level, with nothing held back the game can play at all. A book
- * has its own fingers (`corpusLevels`), its own length and as many voices as the game draws; the range stays the 61 keys,
- * as the number is fitted to them first.
- */
-export function noLimitsLevel(levels: readonly LevelDefinition[]): LevelDefinition {
-  const last = corpusLevels(levels).reduce((a, b) => (b.level > a.level ? b : a));
-  return { ...last, range: { low: 36, high: 96 }, bars: { min: 1, max: 10_000 }, maxLeapSteps: 1_000 };
-}
-
 /** One corpus number through every check of slice 1. */
 export function checkBookNumber(piece: CorpusPiece, ctx: BookCheckContext): BookNumber {
-  const read = readCorpusPiece(piece, corpusLevels(ctx.levels));
-  const params = (read.meta?.generator as { params?: { number?: unknown } } | undefined)?.params;
-  const base = { id: piece.folder, book: piece.book, number: typeof params?.number === 'number' ? params.number : null, fit: { octaves: 0, folded: 0 }, warnings: {}, profile: null };
+  const made = gameNumber(piece, ctx);
+  const base = { id: piece.folder, book: piece.book, number: numberOf(piece), fit: { octaves: 0, folded: 0 }, warnings: {}, profile: null };
   const refuse = (refusal: RefusalKind, reasons: string[], more: Partial<BookNumber> = {}): BookNumber => ({ ...base, ...more, verdict: 'refused', refusal, reasons });
-  if (!read.chart || !read.meta) return refuse('read', read.errors.length > 0 ? read.errors.slice(0, 3) : ['no notes read']);
-
-  const fitted = fitToKeyboard(read.chart);
-  const fit = { octaves: fitted.octaves, folded: fitted.folded };
-  const written = chartToAbc(fitted.chart);
-  if (!written.ok) return refuse('write', [`not written as the game's ABC: ${written.reason}`], { fit });
-  const level = noLimitsLevel(ctx.levels);
-  const meta = JSON.stringify({ ...read.meta, level: level.level, hands: written.hands, difficulty: undefined });
-  const check = checkPiece({ folder: piece.folder, abc: written.abc, meta, levels: [level], styles: ctx.styles });
+  if (!made.ok) return refuse(made.refusal, made.reasons, made.fit ? { fit: made.fit } : {});
+  const { fit, check } = made;
   const chart = check.compiled.chart;
   const warnings: Record<string, number> = {};
   for (const d of check.diagnostics) if (d.severity === 'warning') warnings[d.rule ?? 'other'] = (warnings[d.rule ?? 'other'] ?? 0) + 1;
-  if (!chart) return refuse('write', [`the written ABC does not compile: ${firstErrors(check.diagnostics)}`], { fit, warnings });
-  const profile = profileFor(chart, ctx.ladders);
+  if (!chart || !made.scored) return refuse('write', [`the written ABC does not compile: ${firstErrors(check.diagnostics)}`], { fit, warnings });
+  const profile = profileFor(made.scored, ctx.ladders);
   const errors = check.diagnostics.filter((d) => d.severity === 'error');
   if (errors.length > 0) return refuse('lint', errorLines(errors), { fit, warnings, profile });
 
   const findings = playFindings(piece.folder, chart, ctx);
   if (findings.length > 0) return refuse('play', findingLines(findings), { fit, warnings, profile });
   return { ...base, fit, warnings, profile, verdict: 'plays', reasons: [] };
+}
+
+/** The number a piece's meta file says it is in its book, read or not. */
+function numberOf(piece: CorpusPiece): number | null {
+  try {
+    const { generator } = JSON.parse(readFileSync(join(piece.dir, piece.folder, 'piece.meta.json'), 'utf-8')) as { generator?: { params?: { number?: unknown } } };
+    return typeof generator?.params?.number === 'number' ? generator.params.number : null;
+  } catch {
+    return null;
+  }
 }
 
 function profileFor(chart: Chart, ladders: readonly Ladder[]): BookNumber['profile'] {

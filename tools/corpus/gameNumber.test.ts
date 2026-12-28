@@ -1,0 +1,107 @@
+// Covers ft_1_59.AC7, ft_1_59.AC8: a book number as the game holds it, and the approved ones in the build.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { isBandPart } from '../../src/core/band/tune';
+import type { Chart, PieceMeta } from '../../src/core/chart';
+import { loadLevelsFile } from '../piece/levels';
+import { contentStyles } from '../piece/styles';
+import { piecesPlugin } from '../vite-pieces';
+import { listCorpus } from './corpus';
+import { approvedNumbers, bookPlace, gameNumber, placedMeta } from './gameNumber';
+
+const root = join(import.meta.dirname, '../..');
+const ctx = { levels: loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels, styles: contentStyles };
+const tmp = mkdtempSync(join(tmpdir(), 'pianor-numbers-'));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+/** A number of the real corpus copied into the corpus `into`, its meta changed. */
+function copied(into: string, id: string, change: Record<string, unknown> = {}, as = id): void {
+  const book = id.replace(/-\d+$/, ''), dir = join(tmp, into, book, as);
+  mkdirSync(dir, { recursive: true });
+  cpSync(join(root, 'content/corpus', book, id), dir, { recursive: true });
+  const path = join(dir, 'piece.meta.json'), meta = JSON.parse(readFileSync(path, 'utf-8')) as PieceMeta;
+  writeFileSync(path, JSON.stringify({ ...meta, id: as, ...change }));
+}
+const real = (id: string) => gameNumber(listCorpus(join(root, 'content/corpus')).find((p) => p.folder === id)!, ctx);
+const chartOf = (id: string): Chart => {
+  const made = real(id);
+  if (!made.ok) throw new Error(made.reasons.join());
+  return made.check.compiled.chart!;
+};
+
+type Hook = (this: unknown, ...args: unknown[]) => unknown;
+interface Shipped { meta: PieceMeta; chart: Chart; difficulty: number; drawn: boolean }
+/** What a build of `pieces` and the corpus `corpus` (under the test's folder) gives the game. */
+function build(corpus: string, pieces = 'no-pieces'): { pieces: Shipped[]; books: Shipped[] } {
+  const plugin = piecesPlugin(join(tmp, pieces), join(root, 'content/curriculum/levels.json'), null, join(tmp, corpus));
+  (plugin.configResolved as Hook)({ command: 'build', mode: 'production' });
+  const context = { error: (text: string) => { throw new Error(text); }, warn: () => {}, addWatchFile: () => {} };
+  const code = (plugin.load as Hook).call(context, (plugin.resolveId as Hook)('virtual:pieces')) as string;
+  const match = /^export default (.*);\nexport const omittedIds = .*;\nexport const bookNumbers = (.*);$/s.exec(code)!;
+  return { // the parts of the band's tunes come with every build
+    pieces: (JSON.parse(match[1]!) as Shipped[]).filter((p) => !isBandPart(p.meta)), books: JSON.parse(match[2]!) as Shipped[] };
+}
+
+describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
+  it('ft_1_59.AC7 has its printed repeat signs again', () => {
+    expect(chartOf('czerny-op599-11').repeats).toEqual([{ startBar: 0, endBar: 7 }, { startBar: 8, endBar: 15 }]);
+  });
+
+  it('ft_1_59.AC7 has a repeat from inside a bar played out, named in phrases to its last bar', () => {
+    // a beat of pick-up, 16 printed bars in two halves, each played twice
+    const chart = chartOf('czerny-op599-43');
+    expect(chart.repeats).toBeUndefined();
+    expect(chart.bars).toHaveLength(33);
+    expect(chart.phrases.at(-1)!.endBar).toBe(32);
+  });
+
+  it('ft_1_59.AC7 scores as its print, every printed bar once, so playing a repeat out makes it no harder', () => {
+    const made = real('czerny-op599-43');
+    expect(made.ok && made.scored!.bars.length).toBe(17);
+  });
+
+  it('ft_1_59.AC7 is refused with the reason when its meta names bars it does not have', () => {
+    copied('odd', 'czerny-op599-11', { generator: { kind: 'manual', params: { book: 'czerny-op599', number: 11, part: 1, repeats: '1-99' } } });
+    expect(gameNumber(listCorpus(join(tmp, 'odd'))[0]!, ctx)).toMatchObject({ ok: false, refusal: 'read', reasons: [expect.stringMatching(/^repeats: .*1-99/)] });
+  });
+
+  it('ft_1_59.AC8 takes the lowest level that holds it, and its place from how hard it is', () => {
+    const piece = listCorpus(join(root, 'content/corpus')).find((p) => p.folder === 'czerny-op599-90')!, made = gameNumber(piece, ctx);
+    if (!made.ok) throw new Error(made.reasons.join());
+    const meta = placedMeta(piece, made, ctx)!;
+    expect(meta.unlockLevel).toBe(6);
+    expect(ctx.levels.map((l) => l.level)).toContain(meta.level);
+  });
+});
+
+describe('the approved numbers in the build (ft_1_59 rule 7)', () => {
+  it('ft_1_59.AC8 gives the approved numbers beside the pieces, never among them, and no draft', () => {
+    copied('some', 'czerny-op599-11', { status: 'approved' });
+    copied('some', 'czerny-op599-12');
+    expect(approvedNumbers(join(tmp, 'some')).map((p) => p.folder)).toEqual(['czerny-op599-11']);
+    mkdirSync(join(tmp, 'no-pieces'), { recursive: true });
+    const { pieces, books } = build('some');
+    expect(pieces.map((p) => p.meta.id)).not.toContain('czerny-op599-11');
+    expect(books.map((p) => p.meta.id)).toEqual(['czerny-op599-11']);
+    expect(books[0]).toMatchObject({ drawn: true, meta: { status: 'approved' }, chart: { id: 'czerny-op599-11' } });
+    expect(books[0]!.difficulty).toBeGreaterThan(0);
+  });
+
+  it('ft_1_59.AC8 leaves out a number the piece book holds, under its id or another, so it is one piece with one progress', () => {
+    copied('held', 'czerny-op599-01', { status: 'approved' });
+    copied('held', 'czerny-op599-42', { status: 'approved' });
+    copied('held', 'czerny-op599-11', { status: 'approved' });
+    for (const id of ['czerny-op599-01', 'czerny-waltz-in-f']) cpSync(join(root, 'content/pieces', id), join(tmp, 'book-pieces', id), { recursive: true });
+    const { pieces, books } = build('held', 'book-pieces');
+    expect(pieces.map((p) => p.meta.id)).toEqual(['czerny-op599-01', 'czerny-waltz-in-f']);
+    expect(pieces.map((p) => bookPlace(p.meta)?.number)).toEqual([1, 42]);
+    expect(books.map((p) => p.meta.id)).toEqual(['czerny-op599-11']);
+  });
+
+  it('ft_1_59.AC8 fails a production build on an approved number the game cannot hold, with its file', () => {
+    copied('bad', 'lemoine-op37-18', { status: 'approved' });
+    expect(() => build('bad')).toThrow(/lemoine-op37\/lemoine-op37-18.*not written as the game's ABC/);
+  });
+});
