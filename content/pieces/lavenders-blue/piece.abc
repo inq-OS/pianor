@@ -1,0 +1,15 @@
+X:387
+T:Lavender's Blue
+M:3/8
+L:1/8
+Q:3/8=50
+K:G
+% A soft old song: every line jumps up a fifth or a sixth and slides down again.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!G!5!dd | d!4!c/!3!B/!2!A/!1!G/ | !1!G!5!ee | e3 | !1!G!5!dd | d!4!c/!3!B/!2!A/!1!G/ | !4!c!3!B!2!A | !1!G3 |
+!mf!!1!G!5!dd | d!4!c/!3!B/!2!A/!1!G/ | !1!G!5!ee | e3 | !1!G!5!dd | d!4!c/!3!B/!2!A/!1!G/ | !4!c!3!B!2!A | !1!G3 |]
+V:LH
+!5!G,3 | !3!B,3 | !2!C3 | !2!C!3!B,!4!A, | !5!G,3 | !3!B,3 | !1!D3 | !5!G,3 |
+!5!G,!3!B,!1!D | !5!G,!3!B,!1!D | !5!G,!2!C!1!E | !5!G,!2!C!1!E | !5!G,!3!B,!1!D | !5!G,!3!B,!1!D | !5!F,!2!C!1!D | !5!G,3 |]

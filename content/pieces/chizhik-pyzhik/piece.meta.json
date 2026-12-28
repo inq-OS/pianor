@@ -1,0 +1,54 @@
+{
+  "id": "chizhik-pyzhik",
+  "title": "Chizhik-Pyzhik",
+  "titles": {
+    "et": "Siisike"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The right hand asks",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The left hand asks",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Both together",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "two-four",
+    "eighths",
+    "sixteenths",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Russian joke song, traditional, public domain; the notes from the example in the English Wikipedia; the left hand, the second and third round, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

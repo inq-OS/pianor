@@ -95,9 +95,10 @@ describe('the student\'s own steady offset over every bundled piece (ft_1_67 rul
   for (const lag of [10, 30, 50, -30]) {
     it(`ft_1_67.AC10 a steady player ${lag} ms beside the clock is at gold or a slip from it, the Fantaisie-Impromptu too`, () => {
       const runs = settledRuns(() => lag);
-      // without it 3 to 8 runs in a hundred miss gold, most of the Fantaisie-Impromptu's
-      expect(runs.filter((r) => r.live !== 'gold').length).toBeGreaterThan(runs.length * 0.02);
-      expect(runs.filter((r) => r.settled !== 'gold').length).toBeLessThanOrEqual(runs.length * 0.005);
+      // without it many of the Fantaisie-Impromptu's runs miss gold; a share of its own runs, so that easy pieces added to the book do not thin it
+      const fantaisie = runs.filter((r) => r.id.startsWith('chopin-fantaisie-impromptu-'));
+      expect(fantaisie.filter((r) => r.live !== 'gold').length).toBeGreaterThan(fantaisie.length * 0.25);
+      expect(runs.filter((r) => r.settled !== 'gold').length).toBeLessThanOrEqual(3);
     });
   }
 

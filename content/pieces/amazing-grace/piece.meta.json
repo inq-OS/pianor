@@ -1,0 +1,61 @@
+{
+  "id": "amazing-grace",
+  "title": "Amazing Grace",
+  "titles": {
+    "et": "Imeline arm"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Long notes",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Up to the top",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Opening up",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "American hymn tune New Britain (1829), public domain; the notes from the example in the English Wikipedia, its two long notes held a bar more, as it is usually sung; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
