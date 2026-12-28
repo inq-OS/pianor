@@ -69,3 +69,12 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers 
     expect(off.map((p) => [p.folder, p.word, p.chart.tempoMap[0]!.bpm])).toEqual([]);
   });
 });
+
+describe('Czerny Op. 599 No. 74 beside its print (core_08.AC44)', () => {
+  const { bars, graces } = readBook('czerny-op599').find((p) => p.number === 74)!.chart;
+
+  it.each([[7, 'B4 C5 D5 C5 B4 C5'], [14, 'D6 C6 B5']])('core_08.AC44 has the grace notes of bar %i as printed', (bar, printed) => {
+    const { startTick, endTick } = bars[bar - 1]!;
+    expect(graces!.filter((g) => g.tick >= startTick && g.tick < endTick).map((g) => `${g.pitch.spelling.step}${g.pitch.spelling.octave}`).join(' ')).toBe(printed);
+  });
+});
