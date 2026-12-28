@@ -351,7 +351,7 @@ test.describe('place sounds (ft_1_40)', () => {
         const known = ['accordionist', 'fisherman'].flatMap((who) => [`met-${who}`, `known-${who}`]);
         await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: known, band: { musicians: {}, evenings: { fisherman: { on: '1998-11-20', playedOn: '1998-11-20' } } } });
       });
-      await friends(page, { traveller: 5, [partner]: 5 });
+      await friends(page, { traveller: 5, accordionist: 5, fisherman: 5 });
       await walk(page, ['keriMap', way, scene]);
       await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(expect.arrayContaining([partner, 'traveller']));
       expect(await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { walkers: { stance(id: string): { seat?: string } | null } }).walkers.stance('traveller')?.seat, scene)).toBeDefined();
@@ -460,10 +460,12 @@ test.describe('place sounds (ft_1_40)', () => {
   test('ft_1_41.AC4 the Sound page steps the music and keeps the step for the player', async ({ page }) => {
     const errors = await openGame(page, undefined, 'en', 'profiles');
     const volume = () => page.evaluate(() => window.__game.registry.get('context').profiles.musicVolume as number);
-    expect(await volume()).toBe(1);
+    expect(await volume()).toBe(2);
     await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
     // quieter first, and from off round to the loudest, as the place sounds
+    await press(page, 'Music medium');
+    await expect.poll(volume).toBe(1);
     await press(page, 'Music quiet');
     await expect.poll(volume).toBe(0);
     await press(page, 'No music');

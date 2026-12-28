@@ -23,7 +23,7 @@ const KERI = loadWorld(keriJson);
 const PLACES = (KERI.scenes ?? []).filter(({ within }) => within === undefined);
 const VOICED: ReadonlySet<string> = new Set(SCENE_VOICES.map(({ character }) => character));
 /** The room's window, in the warden's house. */
-const WINDOW: Ear = { ...KERI.places['livingRoom']!, through: 'window' };
+const WINDOW: Ear = { ...KERI.places['livingRoom'], through: 'window' };
 
 /** Where the student was last: over the map they hear what was heard there. */
 let stood: Ear = WINDOW;
@@ -70,7 +70,8 @@ export function hearMusic(scene: Phaser.Scene, listener: Listener): void {
   if (listener.at !== 'map') stood = ear;
   const now = () => {
     const present = listener.present ? listener.present() : [];
-    return present && heardFrom(listener.at, ear, present, listener.cast());
+    // who is out is told together with the world they play in: before it is read nobody knows what they play
+    return present && heardFrom(listener.at, ear, present, listener.world() && listener.cast());
   };
   const leaves = contextOf(scene).placeSounds?.peopled(
     // null is said only of a talk: with nobody heard nobody is present
