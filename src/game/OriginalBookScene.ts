@@ -1,6 +1,7 @@
 import type { Chart } from '../core/chart';
 import { sliceChart } from '../core/chart/section';
-import { bookSubtitleKey, bookTitleKey, chapterKey, chaptersOf, numberSpreads, remarkKey, spreadOf, type Chapter, type NumberSpread, type OriginalBook } from '../core/books/originalBook';
+import { bookSubtitleKey, bookTitleKey, chapterKey, chaptersOf, movesOf, numberSpreads, remarkKey, spreadOf, type Chapter, type NumberSpread, type OriginalBook } from '../core/books/originalBook';
+import { semitoneAway } from '../core/books/semitone';
 import { lessonsAmong } from '../core/books/lessonTies';
 import type { Medal } from '../core/learn/progress';
 import { topicNameKey } from '../core/lessons/catalog';
@@ -14,7 +15,7 @@ import type { Workset } from '../core/progression/worksets';
 import { MARK } from '../core/text/marks';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
-import { drawChoicesSlip } from './menu/ChoicesSlip';
+import { drawChoicesSlip, type SlipTool } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
 import { openBookNumber } from './bookNumber';
 import { LESSONS } from './lessonContent';
@@ -321,7 +322,7 @@ export class OriginalBookScene extends PixelScene {
     if (remark) {
       // the book's remark behind an asterisk, as in the print: a press, or the pointer on it, says its one line
       const said = t(remarkKey(this.book.id, remark.id) as StringKey);
-      const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: said, tooltip: said, look: 'ink', ownLabel: true, keepCase: true, picture: createBitmap(row.remark.w, row.remark.h), onClick: () => sign.sayName() });
+      const sign: PixelButton = this.button({ ...rectCentre(row.remark), width: row.remark.w, height: row.remark.h, label: said, tooltip: said, look: 'ink', ownLabel: true, keepCase: true, picture: createBitmap(row.remark.w, row.remark.h), onClick: () => (movesOf(this.book, number) ? this.openSlipOf(number) : sign.sayName()) });
       sign.attach(this.label(row.remarkSign.x, row.remarkSign.y, '*', C.white).setScale(SCALE.number));
       this.remarkButtons.set(number, sign);
     }
@@ -330,10 +331,7 @@ export class OriginalBookScene extends PixelScene {
     this.staff(piece.chart, row.staff);
     const more = this.button({
       ...rectCentre(row.dots), width: row.dots.w, height: row.dots.h, label: t('menu.cardMore'), tooltip: t('menu.cardMore'), look: 'ink', icon: TOOL_ICONS.cardMore, iconOnly: true,
-      onClick: () => {
-        this.slipOf = number;
-        this.redraw();
-      },
+      onClick: () => this.openSlipOf(number),
     });
     this.moreButtons.set(number, more);
   }
@@ -396,12 +394,30 @@ export class OriginalBookScene extends PixelScene {
     const slip = drawChoicesSlip({
       scene: this, root: layer, width: this.px.width, outer: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, size: INFO_SIZE,
       tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(number) }) },
-        { label: t(pinned ? 'book.unpin' : 'book.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned, onClick: () => saved(profiles.setPiecePinned(id, !pinned)) }],
+        { label: t(pinned ? 'book.unpin' : 'book.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned, onClick: () => saved(profiles.setPiecePinned(id, !pinned)) },
+        ...this.moveTools(number, piece)],
       inside: (n) => profiles.worksetIds(n).includes(id),
       toggle: (n: Workset, inside) => saved(inside ? profiles.takeOutOfWorkset(n, [id]) : profiles.setInWorkset(n, id, true)),
     });
     const lessons = this.lessonLines(layer, contextOf(this).pieces.lessonsOf(id).map(({ topic }) => ({ topic, number })), slip.box);
     this.slipButtons = [...slip.tools, ...slip.sets.values(), ...lessons];
+  }
+
+  private openSlipOf(number: number): void {
+    this.slipOf = number;
+    this.redraw();
+  }
+
+  /** The number a semitone higher or lower, where the book asks for it (rule 10): a press plays it there. */
+  private moveTools(number: number, { chart }: Piece): SlipTool[] {
+    const asked = movesOf(this.book, number);
+    return (asked?.by ?? []).filter((by) => semitoneAway(chart, by, asked!.fingers) !== null).map((by) => {
+      const sign = t(by > 0 ? 'book.higherSign' : 'book.lowerSign');
+      return {
+        label: t(by > 0 ? 'book.higher' : 'book.lower'), look: { tooltip: t(by > 0 ? 'book.higher' : 'book.lower'), keepCase: true, fitted: { lines: [sign], scale: SCALE.small } },
+        onClick: () => startScene(this, 'practice', { chartId: chart.id, moved: { by, fingers: asked!.fingers }, fromSong: this.comeBack(number) }),
+      };
+    });
   }
 
   /** A layer for a slip over the page; a press beside the slip closes it. */

@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { stretch } from '../difficulty';
+import type { SemitoneMove } from './semitone.ts';
 
 /** So many numbers stand on a page. */
 export const NUMBERS_A_PAGE = 5;
@@ -18,8 +19,14 @@ const originalBookSchema = z.object({
   numbers: z.number().int().positive(),
   /** The chapters in print order, each up to the next one's first number. Their names are string keys (`chapterKey`). A book without them goes by tens (`chaptersOf`). */
   chapters: z.array(z.object({ id: z.string().min(1), from: z.number().int().positive() })).min(1).exactOptional(),
-  /** The numbers with a remark of the book's own; the remark is a string key (`remarkKey`). */
-  remarks: z.array(z.object({ number: z.number().int().positive(), id: z.string().min(1) })),
+  /**
+   * The numbers with a remark of the book's own; the remark is a string key (`remarkKey`). `moves`: it asks for the number so many
+   * semitones away, `sameFingers` with its fingers as they are, and of every number up to `to`.
+   */
+  remarks: z.array(z.object({
+    number: z.number().int().positive(), id: z.string().min(1),
+    moves: z.array(z.union([z.literal(1), z.literal(-1)])).min(1).exactOptional(), sameFingers: z.literal(true).exactOptional(), to: z.number().int().positive().exactOptional(),
+  })),
 });
 
 export type OriginalBook = z.infer<typeof originalBookSchema>;
@@ -44,6 +51,12 @@ export function loadOriginalBook(json: unknown): OriginalBook {
   const remarked = book.remarks.map((r) => r.number);
   if (new Set(remarked).size < remarked.length || remarked.some((n) => n > book.numbers)) throw new Error(`${book.id}: a remark stands on a number twice or past the book`);
   return book;
+}
+
+/** The ways the book asks for a number again, a semitone higher or lower, and whether with the same fingers (ft_1_59 rule 10); null where it does not. */
+export function movesOf({ remarks }: OriginalBook, number: number): { readonly by: readonly SemitoneMove[]; readonly fingers: boolean } | null {
+  const asked = remarks.find((r) => r.moves && r.number <= number && number <= (r.to ?? r.number));
+  return asked?.moves ? { by: asked.moves, fingers: asked.sameFingers === true } : null;
 }
 
 /** The book's chapters, or two pages of numbers at a time where its print names none. */

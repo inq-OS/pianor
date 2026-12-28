@@ -1,4 +1,4 @@
-// Covers ft_1_59.AC17, ft_1_59.AC18, ft_1_59.AC14, ft_1_59.AC15, ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12, ft_1_59.AC13.
+// Covers ft_1_59.AC19, ft_1_59.AC17, ft_1_59.AC18, ft_1_59.AC14, ft_1_59.AC15, ft_1_59.AC9, ft_1_59.AC10, ft_1_59.AC11, ft_1_59.AC12, ft_1_59.AC13.
 // The old teaching book (ft_1_59) with real presses: from the stack in the room to its title page, a chapter, a number, and
 // back to the page it stands on; its three dots; its remark behind the asterisk; the next number once some are learned.
 import { type Page } from '@playwright/test';
@@ -406,5 +406,31 @@ test('ft_1_59.AC17 a number\'s dots and the sign by the heading open its lessons
   await press(page, 'Practice it: Carl Czerny, Op. 599, number 2', 'lesson');
   await waitForScene(page, 'practice');
   expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'czerny-op599-02', learn: true, fromSong: { original: 'czerny-op599', number: 2 } });
+  expectNoErrors(errors);
+});
+
+test('ft_1_59.AC19 the asterisk of a number the book asks for a semitone away opens its choices, and one plays it there', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await toCzerny(page);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+  await pressAt(page, 'remarkButtons', 1);
+  await expect.poll(() => slipNames(page)).toContain('A semitone higher');
+  await page.evaluate(() => {
+    const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: { options: { label: string } }[]; focusOn(b: unknown): void };
+    s.focusOn(s.slipButtons.find((b) => b.options.label === 'A semitone higher'));
+  });
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'practice');
+  const played = await page.evaluate((id) => {
+    const { fullChart } = window.__game.scene.getScene('practice') as unknown as { fullChart: { title: string; keyMap: { fifths: number }[]; notes: { midi: number }[] } };
+    const { chart } = (window.__game.registry.get('context') as unknown as { pieces: { find(id: string): { chart: { notes: { midi: number }[] } } } }).pieces.find(id);
+    return { key: fullChart.keyMap[0]!.fifths, title: fullChart.title, away: [...new Set(fullChart.notes.map((n, i) => n.midi - chart.notes[i]!.midi))] };
+  }, NUMBER_1);
+  expect(played).toEqual({ key: -5, title: 'Czerny, Op. 599 No. 1 ▲½', away: [1] });
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).open).toBe(1);
   expectNoErrors(errors);
 });
