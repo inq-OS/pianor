@@ -18,7 +18,7 @@ interface PrintedBar { number: number; part?: number; bar: number; hand: 'RH' | 
 const BOOKS: { book: string; title: string; numbers: number; missing?: number[]; minor: number[] }[] = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100, minor: [] }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100, minor: [33, 35, 37, 43, 52, 54, 57, 59, 65, 67, 74, 80, 85, 99, 100] }, {
   book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 91],
   missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60, 62, 65, 69, 70, 71, 74, 78, 80, 81, 83, 86, 87, 88, 89, 90, 92, 93, 94, 98, 100, 105, 107, 108, 109],
-}];
+}, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -41,8 +41,8 @@ const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curri
 const corpus = listCorpus(join(import.meta.dirname, '../../content/corpus'));
 const readBook = (book: string) => corpus.filter((p) => p.book === book).map((p) => {
   const { chart, meta } = readCorpusPiece(p, corpusLevels(levels));
-  const { number, part = 1, tempoWord } = meta!.generator.params as { number: number; part?: number; tempoWord?: string };
-  return { folder: p.folder, number, part, chart: chart!, tags: meta!.tags, word: tempoWord };
+  const { number, part = 1, tempoWord, metronome } = meta!.generator.params as { number: number; part?: number; tempoWord?: string; metronome?: number };
+  return { folder: p.folder, number, part, chart: chart!, tags: meta!.tags, word: tempoWord, metronome };
 });
 
 const ALTER = new Map([[-2, 'bb'], [-1, 'b'], [0, ''], [1, '#'], [2, 'x']]);
@@ -69,26 +69,34 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
     expect([...new Set(pieces.filter((p) => p.chart.keyMap[0]!.mode === 'minor').map((p) => p.number))].sort((a, b) => a - b)).toEqual(minor);
   });
 
-  it('core_08.AC44 has every number marked as compared with the print, each at the tempo of its printed word', () => {
+  it('core_08.AC44 has every number marked as compared with the print, each at its printed metronome number or the tempo of its printed word', () => {
     expect([...new Set(pieces.map((p) => p.number))].sort((a, b) => a - b)).toEqual(Array.from({ length: numbers }, (_, i) => i + 1).filter((n) => !missing.includes(n)));
     expect(pieces.filter((p) => !p.tags.includes('print-checked')).map((p) => p.folder)).toEqual([]);
     const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? WORD_TEMPOS[word.split(' ')[0]!]));
-    const off = pieces.filter((p) => Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(tempo(p.word)!, fastestTempo(p.chart))) > 1);
+    const off = pieces.filter((p) => Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(p.word)!, fastestTempo(p.chart))) > 1);
     expect(off.map((p) => [p.folder, p.word, p.chart.tempoMap[0]!.bpm])).toEqual([]);
   });
 });
 
-describe('the grace notes of Czerny Op. 599 beside its print (core_08.AC44)', () => {
-  const pieces = readBook('czerny-op599');
+describe('the grace notes beside the print (core_08.AC44)', () => {
   const nameOf = ({ step, alter, octave }: { step: string; alter: number; octave: number }) => `${step}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}${octave}`;
+  const gracesOf = (book: string, number: number, bar: number) => {
+    const { bars, graces } = readBook(book).find((p) => p.number === number)!.chart;
+    const { startTick, endTick } = bars[bar - 1]!;
+    return graces!.filter((g) => g.tick >= startTick && g.tick < endTick).map((g) => nameOf(g.pitch.spelling)).join(' ');
+  };
 
   it.each([
     [74, 7, 'B4 C5 D5 C5 B4 C5'], [74, 14, 'D6 C6 B5'], [76, 1, 'C6 B5 A5 B5'], [76, 2, 'A5 G5 F#5 G5'], [77, 1, 'F#5 E5 D#5'],
     [81, 1, 'A5 G5 F#5'], [81, 2, 'A5 G5 F#5'], [81, 5, 'A5 G5 F#5'], [81, 6, 'D6 G6 B6 D7'], [81, 7, 'B6 A6 G#6 E6 D6 C#6'], [81, 8, 'F#6 F#6'], [81, 13, 'A5 G5 F#5 F6 E6 D#6'],
     [86, 4, 'B5 A5 G#5 A5'], [95, 2, 'C#6 D6'],
-  ])('core_08.AC44 has the grace notes of No. %i bar %i as printed', (number, bar, printed) => {
-    const { bars, graces } = pieces.find((p) => p.number === number)!.chart;
-    const { startTick, endTick } = bars[bar - 1]!;
-    expect(graces!.filter((g) => g.tick >= startTick && g.tick < endTick).map((g) => nameOf(g.pitch.spelling)).join(' ')).toBe(printed);
+  ])('core_08.AC44 has the grace notes of Czerny Op. 599 No. %i bar %i as printed', (number, bar, printed) => {
+    expect(gracesOf('czerny-op599', number, bar)).toBe(printed);
+  });
+
+  it.each([
+    [3, 5, 'A4 B4'], [3, 19, 'F#5'], [3, 21, 'A4 B4'], [10, 13, 'D5 E5 C#5 D5'], [14, 1, 'C#4'], [14, 16, 'E5 F#5'], [14, 23, 'B4 C5'], [14, 24, 'A4 B4'],
+  ])('core_08.AC44 has the grace notes of Burgmüller Op. 100 No. %i bar %i as printed', (number, bar, printed) => {
+    expect(gracesOf('burgmuller-op100', number, bar)).toBe(printed);
   });
 });
