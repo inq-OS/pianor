@@ -21,12 +21,14 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 }, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] },
 { book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] },
 { book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [12, 14, 17, 20, 21, 22, 23, 24, 25], minor: [18] },
-{ book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43], minor: [6, 8, 11, 12, 16, 19] }];
+{ book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43], minor: [6, 8, 11, 12, 16, 19] },
+{ book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [3, 8, 9, 10, 11, 13, 20, 23, 24, 31, 37, 41, 46, 47, 48], minor: [18, 22, 34, 38, 43] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Largo: 50, Lento: 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120,
+  'Mouvement de Valse': 126,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -123,6 +125,15 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
 
   it('core_08.AC44 has Schumann Op. 68 No. 4 in the two half notes the print has', () => {
     expect(readBook('schumann-op68').find((p) => p.number === 4)!.chart.meterMap).toMatchObject([{ num: 2, den: 2 }]);
+  });
+
+  it.each([
+    [17, 25, '0-8,8-16,16-24'], [18, 52, undefined], [21, 33, '8-16,16-24,24-32'], [25, 71, '36-52,52-68'], [26, 49, undefined], [27, 33, '0-8,8-16,16-24'], [36, 33, undefined],
+  ])('core_08.AC44 has each bar of Lemoine Op. 37 No. %i a sign stands in once, not as two whole bars', (number, bars, repeats) => {
+    const piece = readBook('lemoine-op37').find((p) => p.number === number)!;
+    expect(piece.chart.bars).toHaveLength(bars);
+    const meta = JSON.parse(readFileSync(`content/corpus/lemoine-op37/${piece.folder.split('/').at(-1)}/piece.meta.json`, 'utf8')) as { generator: { params: { repeats?: string } } };
+    expect(meta.generator.params.repeats).toBe(repeats);
   });
 
   it('core_08.AC44 has the first part of Burgmüller Op. 100 No. 14 again at its end, as the print writes it out', () => {

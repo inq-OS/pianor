@@ -2,7 +2,7 @@
   "id": "lemoine-op37-33",
   "title": "Lemoine, Op. 37 No. 33",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -42,9 +42,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 33; an open score file from the PDMX dataset (QmcmPtY7yU2SuvFawoyPFEUqR43MfU1dvUVFBviftUkp5v.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 33; an open score file from the PDMX dataset (QmcmPtY7yU2SuvFawoyPFEUqR43MfU1dvUVFBviftUkp5v.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -53,7 +54,9 @@
       "number": 33,
       "part": 1,
       "format": "musicxml",
-      "file": "QmcmPtY7yU2SuvFawoyPFEUqR43MfU1dvUVFBviftUkp5v.mxl"
+      "file": "QmcmPtY7yU2SuvFawoyPFEUqR43MfU1dvUVFBviftUkp5v.mxl",
+      "tempoWord": "Moderato",
+      "fine": 8
     }
   }
 }
