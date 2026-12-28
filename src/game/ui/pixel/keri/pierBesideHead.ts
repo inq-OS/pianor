@@ -6,12 +6,12 @@ import { FACE_ASIDE } from './pierBesideFace.ts';
 import { BESIDE, sculpt } from './pierSculpt.ts';
 
 /**
- * The worshipper's head from beside her (`pierBeside.ts`): a Greek goddess's profile. She holds it a little higher and turns it
- * a little further away than in the look up from the platform, so that brow, nose, lips and chin stand clear against the sky.
+ * The worshipper's head from beside her (`pierBeside.ts`): a Greek goddess's profile. She holds her chin up, proud,
+ * and turns her head a little further away than in the look up from the platform, so that brow, nose, lips and chin stand clear.
  */
-const HEAD = posed((22 * Math.PI) / 180, (10 * Math.PI) / 180), ALL = [0, 0, BESIDE.w, BESIDE.h] as const;
+const HEAD = posed((22 * Math.PI) / 180, (-6 * Math.PI) / 180), ALL = [0, 0, BESIDE.w, BESIDE.h] as const;
 /** Where the flowers sit round her head: none of the far ones is seen, and her near arm hides those behind. */
-const FLOWERS = [-1.72, -1.34, -0.95, -0.55, -0.16, 0.2] as const;
+const FLOWERS = [-1.34, -0.95, -0.55, -0.16, 0.2] as const;
 
 /** Lays her throat, her hair in long waves drawn back from the parting to the nape, and her face; the parts they are. */
 export function headAside(b: Block): { throat: number; hair: number; face: number } {
@@ -25,4 +25,4 @@ export function headAside(b: Block): { throat: number; hair: number; face: numbe
   for (const p of [throat, hair, face]) b.low.add(p);
   return { throat, hair, face };
 }
-export const wreathAside = (b: Block): void => wreathBelow(b, BESIDE, FLOWERS, HEAD.on);
+export const wreathAside = (b: Block): void => wreathBelow(b, BESIDE, FLOWERS, (l, u, f) => HEAD.on(l, u + 0.2, f - 0.04));

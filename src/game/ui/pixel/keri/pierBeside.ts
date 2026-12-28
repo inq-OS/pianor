@@ -41,23 +41,23 @@ function arm(b: Block, wrist: V3, elbow: V3, shoulder: V3, { x, y, rows }: { x: 
 }
 
 /** The sleeve has slid down her raised arm and hangs as a loose bag behind the shoulder, its shade on her back; in front it ends in the fold of the armpit. */
-const NEAR_SLEEVE: readonly Point[] = [[277, 308], [290, 298], [306, 292], [322, 294], [333, 304], [331, 322], [325, 344], [323, 366], [326, 388], [328, 406], [319, 424], [306, 440], [292, 458], [277, 470], [260, 468], [246, 455], [238, 434], [235, 408], [240, 380], [251, 354], [265, 328]];
-const FAR_SLEEVE: readonly Point[] = [[372, 344], [386, 341], [400, 348], [413, 360], [427, 370], [436, 388], [433, 412], [416, 434], [392, 448], [372, 440], [358, 424], [356, 398], [362, 370]];
-const BODICE: readonly Point[] = [[262, 392], [286, 384], [300, 378], [316, 392], [331, 412], [345, 418], [357, 404], [364, 392], [376, 402], [388, 421], [393, 440], [387, 460], [376, 484], [370, 514], [350, 506], [328, 504], [304, 506], [288, 511], [272, 518], [275, 500], [267, 474], [259, 446], [256, 418]];
-const ROBE: readonly Point[] = [[272, 516], [290, 509], [312, 504], [334, 502], [354, 505], [371, 512], [379, 560], [390, 620], [404, 690], [430, 836], [210, 836], [234, 700], [249, 620], [262, 560]];
+const NEAR_SLEEVE: readonly Point[] = [[277, 308], [290, 298], [306, 292], [322, 294], [331, 303], [329, 320], [324, 340], [323, 360], [327, 380], [326, 398], [314, 410], [298, 420], [280, 430], [262, 432], [247, 424], [237, 406], [233, 384], [239, 360], [251, 338], [264, 320]];
+const FAR_SLEEVE: readonly Point[] = [[372, 344], [386, 341], [400, 348], [413, 360], [426, 370], [432, 386], [437, 408], [438, 430], [430, 446], [419, 449], [407, 438], [396, 424], [384, 410], [370, 404], [362, 384]];
+const BODICE: readonly Point[] = [[272, 392], [288, 384], [302, 378], [322, 388], [342, 400], [358, 402], [371, 392], [382, 396], [394, 410], [402, 427], [403, 442], [398, 460], [391, 478], [386, 496], [385, 512], [364, 506], [342, 504], [320, 506], [304, 511], [291, 518], [291, 500], [286, 478], [278, 454], [271, 428]];
+const ROBE: readonly Point[] = [[290, 518], [308, 510], [330, 505], [352, 503], [374, 505], [385, 510], [391, 550], [393, 600], [391, 660], [394, 730], [412, 790], [428, 836], [206, 836], [204, 780], [210, 720], [226, 660], [250, 600], [274, 552]];
 /** How deep each fold is cut, from her back to her front: a few troughs, the rest faint. */
 const BODICE_FOLDS = [0.7, 1.6, 0.6, 0.9, 1.8, 0.6, 0.8] as const, ROBE_FOLDS = [0.8, 2.3, 0.6, 0.9, 3, 0.6, 0.8, 2.5, 0.7, 0.8] as const;
 
 function body(b: Block): Set<number> {
-  const part = ++b.parts, from = [[290, 390], [304, 386], [318, 398], [332, 414], [347, 418], [360, 402], [372, 404]] as const, to = [280, 294, 308, 322, 336, 350, 362] as const;
-  cloth(b, BODICE, from.map(([x, y], k) => { const swell = k > 3 ? 9 : 3; return { at: [[x, y], [x + (to[k]! - x) * 0.2 + swell, y + (508 - y) * 0.36], [x + (to[k]! - x) * 0.7 + swell / 2, y + (508 - y) * 0.72], [to[k]!, 506]] as Point[], deep: BODICE_FOLDS[k]! }; }), 0.62, part, { shade: [[364, 432, 22, 22, 0.26], [366, 470, 22, 12, -0.34], [300, 470, 22, 40, -0.1]] });
-  const robe = ++b.parts, tops = [279, 289, 299, 309, 319, 329, 339, 349, 358, 366], ends = [234, 254, 274, 294, 314, 334, 354, 374, 393, 410];
-  cloth(b, ROBE, tops.map((x, k) => { const e = ends[k]!, bow = 14 * noise2(k * 3.1, 1, 851) - 7; return { at: [[x, 508 + 26 * noise2(k * 1.7, 2, 851) * (k % 2)], [x + (e - x) * 0.2 + bow, 566], [x + (e - x) * 0.54 + 2 * bow, 650], [e + (e - x) * 0.18, 826]] as Point[], deep: ROBE_FOLDS[k]! }; }), 0.62, robe, { hung: true, shade: [[322, 510, 56, 9, -0.3]] });
+  const part = ++b.parts, from = [[298, 390], [312, 388], [326, 396], [342, 404], [358, 406], [372, 398], [385, 404]] as const, to = [298, 311, 324, 337, 350, 363, 376] as const;
+  cloth(b, BODICE, from.map(([x, y], k) => { const swell = k > 3 ? 9 : 3; return { at: [[x, y], [x + (to[k]! - x) * 0.2 + swell, y + (508 - y) * 0.36], [x + (to[k]! - x) * 0.7 + swell / 2, y + (508 - y) * 0.72], [to[k]!, 506]] as Point[], deep: BODICE_FOLDS[k]! }; }), 0.62, part, { shade: [[380, 430, 22, 20, 0.3], [380, 474, 22, 14, -0.34], [306, 462, 20, 40, -0.12]] });
+  const robe = ++b.parts, tops = [297, 306, 315, 325, 335, 345, 354, 363, 372, 380], ends = [222, 238, 256, 276, 298, 320, 342, 362, 380, 398];
+  cloth(b, ROBE, tops.map((x, k) => { const e = ends[k]!, bow = 14 * noise2(k * 3.1, 1, 851) - 7; return { at: [[x, 508 + 26 * noise2(k * 1.7, 2, 851) * (k % 2)], [x + (e - x) * 0.14 + bow + 5, 566], [x + (e - x) * 0.62 + bow, 672], [e, 826]] as Point[], deep: ROBE_FOLDS[k]! }; }), 0.62, robe, { hung: true, shade: [[338, 510, 52, 9, -0.3], [372, 566, 20, 44, 0.16]] });
   return new Set([part, robe]);
 }
 function nearSleeve(b: Block): number {
   const part = ++b.parts;
-  cloth(b, NEAR_SLEEVE, [{ at: [[283, 312], [270, 342], [259, 374], [257, 404]], deep: 0.7 }, { at: [[304, 300], [299, 334], [284, 364], [266, 386]], deep: 1.4 }, { at: [[327, 338], [314, 370], [288, 394], [250, 402]], deep: 2 }, { at: [[324, 374], [304, 402], [280, 418], [246, 426]], deep: 0.6 }, { at: [[327, 396], [313, 422], [290, 440], [258, 450]], deep: 1.9 }], 0.7, part, { hem: 5, shade: [[286, 411, 40, 10, -0.6], [282, 460, 44, 15, -0.75], [316, 350, 12, 40, -0.3]] });
+  cloth(b, NEAR_SLEEVE, [{ at: [[283, 312], [270, 334], [258, 358], [252, 380]], deep: 0.7 }, { at: [[304, 300], [299, 328], [284, 352], [264, 370]], deep: 1.4 }, { at: [[327, 332], [314, 358], [288, 378], [246, 386]], deep: 2 }, { at: [[325, 360], [308, 384], [284, 398], [250, 404]], deep: 1.5 }, { at: [[326, 382], [311, 401], [290, 412], [264, 420]], deep: 0.8 }], 0.7, part, { hem: 5, shade: [[284, 393, 40, 9, -0.55], [282, 424, 46, 12, -0.75], [316, 346, 12, 36, -0.3]] });
   return part;
 }
 
@@ -89,7 +89,7 @@ const CRACKS: readonly (readonly Point[])[] = [
 ];
 
 /** Where her body turns from the sun, from her throat to her foot; the ridge of a fold carries it now to one side, now to the other. */
-const TURNS: readonly Point[] = [[372, 380], [352, 412], [356, 446], [344, 486], [336, 520], [350, 566], [340, 620], [358, 690], [352, 740], [366, 836]];
+const TURNS: readonly Point[] = [[384, 380], [368, 412], [372, 446], [360, 486], [356, 520], [368, 566], [362, 620], [360, 690], [354, 740], [368, 836]];
 /** The great light and shade on her: her front lies in one shade with a hard edge, and the pan throws another over her crown and the far sleeve. */
 function darkSide(b: Block, clothes: ReadonlySet<number>, away: readonly number[], beyond: number): void {
   for (let y = 240; y < 836; y++) {
@@ -115,7 +115,7 @@ function carved(): Carved {
   const pans = b.parts, far = arm(b, [3.36, 14.67, 0.69], her(2.2, 12.35, 0.9), her(1.05, 10.7, 0), FAR_HAND, -0.22), skin = new Set([far]), clothes = new Set<number>();
   const beyond = ++b.parts;
   clothes.add(beyond);
-  cloth(b, FAR_SLEEVE, [{ at: [[404, 354], [414, 382], [402, 412], [374, 428]], deep: 1.5 }, { at: [[388, 346], [396, 374], [388, 396], [366, 408]], deep: 0.9 }, { at: [[420, 368], [426, 392], [416, 420], [390, 438]], deep: 0.8 }], 0.5, b.parts, { hem: 4 });
+  cloth(b, FAR_SLEEVE, [{ at: [[394, 350], [402, 376], [412, 404], [424, 438]], deep: 1.5 }, { at: [[412, 364], [422, 388], [429, 410], [430, 436]], deep: 0.8 }, { at: [[378, 352], [384, 374], [394, 396], [408, 424]], deep: 1.1 }], 0.5, b.parts, { hem: 4 });
   const near = arm(b, [-2.19, 14.69, 1.74], her(-2.2, 12.35, 0.9), her(-1, 10.7, 0), NEAR_HAND, 0.02);
   // her head stands before the far arm, her near arm before her head
   const arms = b.part.slice(), tones = b.tone.slice(), { throat, face } = headAside(b);
@@ -124,17 +124,17 @@ function carved(): Carved {
   // the bodice ends at her neck: over it her throat shows
   wreathAside(b);
   arms.forEach((p, i) => { if (p === near) { b.part[i] = p; b.tone[i] = tones[i]!; b.iron[i] = 0; } });
-  band(b, [[272, 520, 8.6], [288, 513, 9.6], [310, 508, 10.4], [332, 506, 10.6], [352, 508, 10], [370, 515, 8.6]], 344);
+  band(b, [[292, 522, 8.6], [304, 516, 9.6], [326, 510, 10.4], [348, 506, 10.6], [368, 504, 10], [386, 507, 8.6]], 360);
   const under = b.part.slice(), sleeve = nearSleeve(b);
   clothes.add(sleeve);
   // the sleeve ends round her shoulder: a dark gap under it, and its shade on her side away from the light
-  for (let y = 380; y < 492; y++) for (let x = 226; x < 345; x++) { const i = y * W + x, near = (dx: number, dy: number): boolean => b.part[i - dx - dy * W] === sleeve; if (clothes.has(under[i]!) && b.part[i] !== sleeve) { if (near(1, 1) || near(0, 1)) b.tone[i] = 0.12; else if (near(4, 5) || near(6, 9) || near(0, 7) || near(2, 14) || near(4, 19)) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.32); } }
-  plait(b, [[366, 398, 6], [377, 420, 7], [379, 446, 7], [371, 480, 6.6], [366, 510, 6.4], [373, 552, 6], [381, 592, 5], [384, 612, 3]], -0.1, 21);
-  plait(b, [[320, 366, 8], [329, 390, 10.4], [337, 418, 11.6], [341, 446, 11.4], [339, 476, 10.6]], 0.02, 21, true);
+  for (let y = 380; y < 476; y++) for (let x = 226; x < 345; x++) { const i = y * W + x, near = (dx: number, dy: number): boolean => b.part[i - dx - dy * W] === sleeve; if (clothes.has(under[i]!) && b.part[i] !== sleeve) { if (near(1, 1) || near(0, 1)) b.tone[i] = 0.12; else if (near(4, 5) || near(6, 9) || near(0, 7) || near(2, 14) || near(4, 19)) b.tone[i] = Math.max(0.1, b.tone[i]! - 0.32); } }
+  plait(b, [[374, 398, 6], [389, 416, 7], [394, 440, 7], [387, 474, 6.6], [383, 506, 6.4], [386, 552, 6], [387, 592, 5], [386, 612, 3]], -0.1, 21);
+  plait(b, [[323, 362, 8], [334, 386, 10.4], [345, 412, 11.6], [351, 440, 11.4], [350, 470, 10.6]], 0.02, 21, true);
   darkSide(b, clothes, [far, near], beyond);
   handShade(b, [near, far], pans);
   chiselled(b, { skin, cloth: clothes, face: { part: 0, planes: [] }, asCut: face }, 1, MARKS);
-  buckle(b, 361, 510, 23, 0.5);
+  buckle(b, 377, 506, 23, 0.5);
   return rooted(b, { slabs: SLABS, from: [320, 700], floor: () => H, folds: 24, ledge: { rim: LEDGE, cracks: CRACKS } }, RIM, BESIDE);
 }
 
