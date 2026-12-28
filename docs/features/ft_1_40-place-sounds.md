@@ -29,5 +29,6 @@ The levels, rates and the picture on the setting are AX-3 provisional and wait f
 
 - AX-3 provisional: the levels of the place sounds (`src/core/sound/ambience.ts`, the mix in `AmbiencePlayer.ts`) and the setting's picture.
 - NEEDS-HUMAN: listen to the place sounds on the laptop (AC6); previews of the first round are in the project's files (`ambient-sounds/`).
+- AX-3 provisional: under the water (closed) one hears the muffled sea of the docks' hut.
 - AX-3 provisional: the wind, sea and gulls of each place (`OPEN` in `src/core/sound/ambience.ts`).
 - IDEA: the docks' water against the piers, crickets on a summer night.
