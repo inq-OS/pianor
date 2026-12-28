@@ -10,12 +10,12 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
   it('ft_1_59.AC1 leaves a number that fits the 61 keys as it is', () => {
     const chart = chartFromAbc('C E G c | c4 |', { length: '1/4' });
     const fit = fitToKeyboard(chart);
-    expect(fit).toEqual({ chart, octaves: 0, folded: 0 });
+    expect(fit).toEqual({ chart, octaves: 0, folded: 0, broken: 0 });
   });
 
   it('ft_1_59.AC1 leaves a number with no notes as it is', () => {
     const chart = { ...chartFromAbc('C4 |', { length: '1/4' }), notes: [] };
-    expect(fitToKeyboard(chart)).toEqual({ chart, octaves: 0, folded: 0 });
+    expect(fitToKeyboard(chart)).toEqual({ chart, octaves: 0, folded: 0, broken: 0 });
   });
 
   it('ft_1_59.AC1 moves a whole number that is too high down by octaves, so every interval stays', () => {
@@ -82,10 +82,23 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
   });
 
   it('ft_1_59.AC1 keeps one key where folding lays two notes of a chord on it', () => {
-    // C1 and C2 sounding together: C1 folds onto C2, which is one key pressed once
-    const chart = chartFromAbc("[C,,,C,,] E,, G,, C, | d''4 |", { length: '1/4' });
+    // C1 and C2 under a B6, too wide to move together: C1 folds onto C2, which is one key pressed once
+    const chart = chartFromAbc("[C,,,C,,b'] E,, G,, C, | d''4 |", { length: '1/4' });
     const fit = fitToKeyboard(chart);
-    expect(fit.chart.notes.filter((n) => n.tick === 0).map((n) => n.midi)).toEqual([36]);
+    expect(fit.chart.notes.filter((n) => n.tick === 0).map((n) => n.midi)).toEqual([36, 95]);
     expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
+  it('ft_1_59.AC1 moves the whole run over the top key down, cut at the rest and the bar line beside it, so no step of it breaks', () => {
+    // a low C2 in the left hand's place keeps the number from moving whole; the run climbs to E7 and back
+    const chart = chartFromAbc("C,, C E z | c'' d'' e'' d'' | c'' b' a' g' | z C E C |", { length: '1/4' });
+    const low = { ...chart, notes: chart.notes.map((n, i) => (i === 0 ? { ...n, midi: 36, spelling: { step: 'C' as const, alter: 0 as const, octave: 2 } } : n)) };
+    const run = (c: typeof chart) => pitches(c).slice(3, 11);
+    const fit = fitToKeyboard(low);
+    expect(fit.octaves).toBe(0);
+    expect(run(fit.chart)).toEqual(run(low).map((m) => m - 12));
+    expect(pitches(fit.chart).slice(0, 3)).toEqual(pitches(low).slice(0, 3));
+    expect(fit.folded).toBe(8);
+    expect(fit.broken).toBe(0);
   });
 });
