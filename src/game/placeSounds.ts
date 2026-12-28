@@ -6,6 +6,7 @@
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
 import { lastPhrase, PRESSES_KEPT, type Press } from '../core/voices';
 import { musicGain, type MusicVolume } from '../core/sound/music';
+import type { Heard } from '../core/island/earshot';
 import type { Home } from '../core/sound/leadIn';
 import type { BirdNote } from '../core/sound/kiurSong';
 import type { SceneLook } from '../core/sky/sceneLook';
@@ -89,15 +90,16 @@ export class PlaceSounds {
 
   /**
    * A scene tells who stands in it, each adding a voice to its music (ft_1_41.AC6): `present` is read as the music goes, null
-   * while somebody talks, and `together` what those of the student's band play (ft_1_82 rule 17). Returns what the scene calls as it closes; a scene opened since keeps its own.
+   * while somebody talks, `together` what those of the student's band play (ft_1_82 rule 17), and `from` where they are heard from (rule 26). Returns what the scene calls as it closes; a scene opened since keeps its own.
    */
-  peopled(present: () => readonly string[] | null, together?: Together): () => void {
+  peopled(present: () => readonly string[] | null, together?: Together, from?: () => Heard | null): () => void {
     this.present = present;
-    this.options.music?.setPresent(present, together);
+    this.options.music?.setPresent(present, together, from);
     return () => {
       if (this.present !== present) return;
       this.present = null;
-      this.options.music?.setPresent(() => []);
+      // the next screen may hear the same place: it tells soon
+      this.options.music?.setPresent(() => [], undefined, () => null);
     };
   }
 

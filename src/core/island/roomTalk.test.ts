@@ -115,6 +115,14 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
     expect(talk({}, { here: { fisherman: 'knoll' } }).tellsOf).toEqual({ id: 'fisherman', scene: 'knoll' });
   });
 
+  it('ft_1_82.AC39 friends who meet to play are told of as one, at the fullest place, and none of them by name', () => {
+    const here = { traveller: 'docks', fisherman: 'docks', scholar: 'plaza', fiddler: 'plaza', puuvaim: 'knoll' }, jams = [{ who: ['traveller', 'fisherman'], scene: 'docks' }, { who: ['scholar', 'fiddler'], scene: 'plaza' }];
+    const talk = (toldHere: Record<string, string>) => roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 1, here, jams, toldHere }));
+    expect(talk({}).kiur).toEqual([{ line: 'kiur.headsUp.jam.docks', params: {} }]);
+    expect(talk({ jam: 'docks' }).tellsOf).toEqual({ id: 'puuvaim', scene: 'knoll' });
+    expect(talk({ jam: 'docks', puuvaim: 'knoll' }).tellsOf).toBeNull();
+  });
+
   it('ft_1_27.AC2 on the deadline day the teacher is in the room and asks for the piece; not before, and not once she checked it', () => {
     expect(roomTalk(input()).checkup).toBeNull();
     expect(roomTalk(input({ day: '1998-11-25' })).checkup).toEqual({ piece: 'a', arrival: { line: 'teacherSays.arrive.today', piece: 'a', params: {} } });

@@ -9,6 +9,7 @@ import type { PieceStatus } from '../curriculum/play';
 import type { FireBook, FireHere } from './fireEvening';
 import type { Outing } from './habits';
 import type { Haunt } from './haunts';
+import type { Jam, JamHere } from './jams';
 import type { WorldState } from './worldState';
 
 export interface PresenceInput {
@@ -29,6 +30,8 @@ export interface PresenceInput {
   readonly fireBook?: FireBook | undefined;
   /** Who an evening in a style calls to its scene to play with the traveler (ft_1_82 rule 24); absent, nobody. */
   readonly partner?: { readonly id: CharacterId; readonly scene: SceneId } | undefined;
+  /** Who meets where to play (ft_1_82 rule 27); absent, nobody. */
+  readonly jams?: readonly Jam[] | undefined;
   /** Who plays that evening, or alone in a storm: one of those out, wherever its own draw would have it; absent, nobody. */
   readonly alone?: CharacterId | undefined;
 }
@@ -46,6 +49,8 @@ export interface Presence {
   readonly teacherBoat: { readonly progress: number } | null;
   /** The evening by the fire, when there is one. */
   readonly fire: FireHere | null;
+  /** The jams, the fullest first. */
+  readonly jams: readonly JamHere[];
   /** Whether only that evening in a style brings its partner. */
   readonly partnerGuest: boolean;
   /** Whether only the music brings the one who plays alone, or with the partner: it is not out by itself. */

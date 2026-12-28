@@ -131,6 +131,7 @@ import { askedOn, askedToday, remindedOn, roomVisit, toldOfOn } from './room/kiu
 import { charactersAvailable, whoToMeet } from '../core/island/available';
 import { placeKey } from '../core/island/presenceRules';
 import type { CastToday } from '../core/island/castToday';
+import { hearMusic } from './visit/nearby';
 import { castHere, startOuting } from './visit/castHere';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
@@ -772,6 +773,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     startOuting();
     void this.readWorld(this.worldVisit);
     void this.readMap(this.worldVisit);
+    // whoever plays near the house is heard through its window (ft_1_82 rule 26), also while Kiur talks, who only says words
+    hearMusic(this, { at: 'room', cast: () => this.cast, world: () => this.world, curriculum: () => this.curriculum, day: () => this.day, present: () => (this.over ? null : []) });
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
     const errandVisit = this.worldVisit;
     void this.readErrands(errandVisit);
@@ -1214,10 +1217,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.heard = null;
     if (heard && this.verdict(player, heard, log, statuses)) return;
     const now = this.now();
-    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined, lone: undefined } : this.moment;
-    const { characters: here, fire, lone }: Partial<CastToday> = cast ?? {};
+    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined, lone: undefined, jams: undefined } : this.moment;
+    const { characters: here, fire, lone, jams }: Partial<CastToday> = cast ?? {};
     const talk = roomTalk({
-      here, fire, lone, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
+      here, fire, lone, jams, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: DEFAULT_KIUR_RULES, presenceRules: DEFAULT_PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
       helper: this.helperNote(player, curriculum),

@@ -87,11 +87,11 @@ export interface Spoken extends Pick<LeadNote, 'midi' | 'velocity'> {
   readonly end: number;
 }
 
-export function speak(notes: readonly SoloNote[], random: Random): Spoken[] {
+/** `heard`: when what is written at a tick sounds; swung when not said. */
+export function speak(notes: readonly SoloNote[], random: Random, heard: (tick: number) => number = heardIn(notes)): Spoken[] {
   const midis = notes.map((n) => n.midi);
   const low = Math.min(...midis);
   const width = Math.max(1, Math.max(...midis) - low);
-  const heard = heardIn(notes);
   const touches = (a: SoloNote | undefined, b: SoloNote | undefined) => a !== undefined && b !== undefined && a.tick + a.dur >= b.tick && a.midi !== b.midi;
   const joined = notes.map((n, i) => {
     const before = notes[i - 1];

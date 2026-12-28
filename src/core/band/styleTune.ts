@@ -99,14 +99,14 @@ const OPEN = [40, 45, 50, 55];
 const steady = { slur: false, slide: 0 } as const;
 
 /** The backing's own strokes and bass, the bass brought up to where the instrument has it; `only` the bars asked for. */
-function strokes({ tune, round, loud }: Ground, low: number, { only = () => true, even = 1 }: { readonly only?: (bar: number) => boolean; readonly even?: number } = {}): VoiceNote[] {
+function strokes({ round, track, loud }: Pick<Ground, 'round' | 'track' | 'loud'>, low: number, { only = () => true, even = 1 }: { readonly only?: (bar: number) => boolean; readonly even?: number } = {}): VoiceNote[] {
   const heard = new Map<number, number>();
   return [...round.notes].sort((a, b) => a.startMs - b.startMs).flatMap((n): VoiceNote[] => {
     const midi = raised(n.midi, low), at = n.startMs / MS_PER_SECOND, last = heard.get(midi);
     // a bass brought up may be a string the chord has already
     if ((last !== undefined && at - last < SAME_STROKE_S) || !only(Math.floor(n.startMs / round.barMs + 1e-4))) return [];
     heard.set(midi, at);
-    return [{ midi, at, length: Math.min((n.endMs - n.startMs) / MS_PER_SECOND, (RULES.grip * 60) / tune.bpm), level: loud((n.velocity / MIDI_MAX) ** even * RULES.ground * (n.part === 'bass' ? 1 : RULES.chords), at), ...steady }];
+    return [{ midi, at, length: Math.min((n.endMs - n.startMs) / MS_PER_SECOND, (RULES.grip * 60) / track.bpm), level: loud((n.velocity / MIDI_MAX) ** even * RULES.ground * (n.part === 'bass' ? 1 : RULES.chords), at), ...steady }];
   });
 }
 
@@ -121,6 +121,12 @@ function fretted(notes: readonly VoiceNote[]): VoiceNote[] {
     const low = stroke.filter((n) => n.midi < OPEN.at(-1)!).sort((a, b) => a.midi - b.midi), gone = low.slice(2, -1);
     return stroke.filter((n) => !gone.includes(n));
   });
+}
+
+/** One round of `track` under others, by whoever keeps the rhythm on `instrument`, with nothing leading: `level` of a musician's loudness. */
+export function rhythmGround(track: BackingTrack, round: Round, instrument: VoiceInstrument, level: number): VoiceNote[] {
+  const notes = strokes({ round, track, loud: (n) => Math.min(1, n * level) }, Math.max(RULES.thumb.low, lowest(instrument)));
+  return instrument === 'nylon' ? fretted(notes) : notes;
 }
 
 /** One guitar under its own tune: the thumb has the style's bass, two soft strings below the tune its strokes wherever the tune strikes nothing. */

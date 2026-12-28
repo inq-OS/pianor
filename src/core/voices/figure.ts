@@ -47,6 +47,8 @@ export interface FigureRequest {
   readonly rings: boolean;
   /** What this player may do round a tune just now (`habitsNow`); without any the tune is played plain. */
   readonly habits?: readonly HabitNow[] | undefined;
+  /** The most lines of a tune it plays before another; as the rules have it when absent. */
+  readonly verse?: number | undefined;
   /** The seconds to fill, from its first note to the end of its last; it takes no more. */
   readonly seconds: number;
   /** What it played before in this place, the latest last (`Figure.said`). */
@@ -521,10 +523,10 @@ function withHabits(notes: readonly LineNote[], melody: FigureNote[], beat: numb
 const TRIES = 200;
 
 /** The lines to try, the best first: the tune's next, the one after it, how other tunes begin, and at last any line. */
-function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after }: FigureRequest, random: Random): Generator<Line> {
+function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after, verse = FIGURE_RULES.verse }: FigureRequest, random: Random): Generator<Line> {
   const known = [...lines, ...heardFrom];
   for (const on of [1, 2]) {
-    const next = after && after.line + on < FIGURE_RULES.verse ? known.find((l) => l.tune === after.tune && l.line === after.line + on) : undefined;
+    const next = after && after.line + on < verse ? known.find((l) => l.tune === after.tune && l.line === after.line + on) : undefined;
     for (let i = 0; next && i < TRIES / 16; i++) yield next;
   }
   const first = lines.filter((l) => l.line === 0);

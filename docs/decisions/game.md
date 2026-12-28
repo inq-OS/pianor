@@ -775,3 +775,11 @@ Check: untestable: a direction for a feature not built yet; its criteria are in 
 Two at first, never two in one place. A character has a level with the student, raised only by playing with it; from one level on (5 to begin with) it may stand together with another of that level, and three may be out. Then those of a high level are held back so that those of a low level come more often and catch up. Many at once leave a beginner not knowing whom to play with.
 
 Check: `src/core/island/castToday.test.ts` "ft_1_25.AC13 three are out once two have the level to stand together, and only those ever share a place"
+
+## d388
+
+**There is music wherever a character is, and how rich it is comes from levels; the weather and the hour only choose its theme.** Features: ft_1_82, ft_1_41, ft_1_25.
+
+A student who begins hears one character play short tunes of two to four bars; the character's level with the student makes them longer and more, and the student's own level brings jams of several, up to four places at once. No day, hour or weather decides whether there is music. Characters are bound to no place, so what a jam plays comes from who has gathered. Whoever plays is heard nearby, also through the window of the warden's house. So the island sounds the richer the more the student has played on it.
+
+Check: `src/core/voices/skill.test.ts` "ft_1_82.AC36 a tune is two lines long at first, and each level gives more until nothing is held back"; `src/core/island/earshot.test.ts` "ft_1_82.AC37 the knoll is heard in the room and the plaza is not, and of two places the nearer is"; `src/core/island/jams.test.ts` "ft_1_82.AC39 two friends of the first level that lets them stand together meet, at any hour and in any weather"

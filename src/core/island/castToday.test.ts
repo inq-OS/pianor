@@ -170,9 +170,10 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
       expect(Object.keys(at({}, days[0]!, { openScenes: haunts(['docks']) }).picked)).toHaveLength(1);
     });
 
-    it('ft_1_25.AC14 the evening by the fire has its three players whatever their level, and nobody else is out then', () => {
+    it('ft_1_25.AC14 the evening by the fire has its three players once they are friends who may stand together, and nobody else is out then', () => {
       const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes: [{ id: 'haul', kind: 'sea' }] as const };
-      const evenings = days.map((day) => at({}, day, { fireBook }, 'dusk')).filter((cast) => cast.fire !== undefined);
+      const evenings = days.map((day) => at(high, day, { fireBook }, 'dusk')).filter((cast) => cast.fire !== undefined);
+      expect(days.some((day) => at({ b: 9, c: 9 }, day, { fireBook }, 'dusk').fire)).toBe(false);
       expect(evenings.length).toBeGreaterThan(5);
       for (const { picked, fire } of evenings) expect(new Set(Object.keys(picked))).toEqual(new Set(fire!.who));
     });
@@ -189,14 +190,55 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
         expect(Object.keys(brought.picked)).toHaveLength(2);
         expect([brought.lone?.guest, comesToday(brought, 'traveller')]).toEqual([true, false]);
       }
-      const duos = days.map((day) => at({}, day, { styles: ['knoll-labajalg'] }, 'dusk')).filter(({ lone }) => lone?.partner !== undefined);
+      expect(days.some((day) => at({ fisherman: 9 }, day, { styles: ['knoll-labajalg'] }, 'dusk').lone)).toBe(false);
+      const duos = days.map((day) => at(high, day, { styles: ['knoll-labajalg'] }, 'dusk')).filter(({ lone }) => lone?.partner !== undefined);
       expect(duos.length).toBeGreaterThan(5);
-      for (const { picked } of duos) expect(picked).toEqual({ fisherman: 'knoll', traveller: 'knoll' });
+      for (const { picked } of duos) expect(picked).toMatchObject({ fisherman: 'knoll', traveller: 'knoll' });
       // a third may be out with them, never beside one of a low level
       for (const day of days) {
         const { picked, lone } = at({ fisherman: 5, b: 5, c: 5 }, day, { styles: ['knoll-labajalg'] }, 'dusk');
         if (lone?.partner) expect(Object.values(picked).filter((scene) => scene === 'knoll')).toHaveLength(2);
       }
+    });
+
+    describe('friends who meet to play (ft_1_82 rule 27)', () => {
+      const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes: [] }, jam = { fireBook, rhythm: ['traveller', 'puuvaim'] };
+
+      it('ft_1_82.AC39 with two friends there is a jam on every walk out, by day and in a storm, and a beginner finds none', () => {
+        for (const day of days) for (const [phase, wind] of [['day', 0], ['dusk', 3]] as const) {
+          expect(at({}, day, jam, phase, wind).jams).toBeUndefined();
+          expect(at({ fisherman: 5, b: 9 }, day, jam, phase, wind).jams).toBeUndefined();
+          const { jams, picked } = at({ traveller: 5, b: 5 }, day, { ...jam, ballads: ['air'] }, phase, wind);
+          expect(jams).toHaveLength(1);
+          for (const id of jams![0]!.who) expect(picked[id]).toBe(jams![0]!.scene);
+        }
+      });
+
+      it('ft_1_82.AC39 those who come only to play are guests who ask for nothing, and take nobody\'s place', () => {
+        let guests = 0;
+        for (const day of days) {
+          const cast = at(high, day, jam), own = Object.keys(cast.picked).filter((id) => comesToday(cast, id));
+          expect(own).toHaveLength(3);
+          for (const id of cast.jams!.flatMap((j) => j.guests)) { guests++; expect(own).not.toContain(id); }
+        }
+        expect(guests).toBeGreaterThan(5);
+      });
+
+      it('ft_1_82.AC39 those of a low level come as often as with no music, however many places friends could fill', () => {
+        const out = (over: Partial<CastTodayInput>, level: number) => days.reduce((sum, day) => {
+          const outing = { ...PLAIN_OUTING, world: { met }, minutes: 60, level, played: Object.fromEntries(['traveller', 'b'].map((id) => [id, { points: 9, on: '1998-11-01', of: 10, right: 10, worth: 1 }])) };
+          return sum + Object.keys(at({}, day, { ...over, outing }).picked).filter((id) => id !== 'traveller' && id !== 'b').length;
+        }, 0);
+        const quiet = out({}, 1);
+        for (const level of [1, 16]) expect(out(jam, level)).toBeGreaterThanOrEqual(quiet * 0.95);
+      });
+
+      it('ft_1_82.AC39 one of a low level stands where nobody plays', () => {
+        for (const day of days) {
+          const { jams, picked } = at({ traveller: 9, b: 9 }, day, jam);
+          for (const id of Object.keys(picked).filter((id) => id !== 'traveller' && id !== 'b')) expect(jams!.map(({ scene }) => scene)).not.toContain(picked[id]);
+        }
+      });
     });
 
     it('ft_1_25.AC13 a wanderer who comes by itself takes the place of the last of them, one the teacher sends comes besides', () => {

@@ -9,8 +9,9 @@ import { ringsOn, VOICE_SAMPLES, type Hum, type SceneVoice } from '../sound/scen
 import { habitsNow } from './habitNames.ts';
 import { makeFigure, type FigureRequest } from './figure.ts';
 import { mannerNow } from './manner.ts';
-import { movesIn, type HeardLine } from './sayings.ts';
+import { movesIn, type HeardLine, type Sayings } from './sayings.ts';
 import { makeSecond } from './second.ts';
+import { linesBy, shareOf } from './skill.ts';
 
 /** What a voice hums with: the lines of its tunes and its nature. */
 export type Repertoire = Pick<FigureRequest, 'sayings' | 'manner'>;
@@ -31,14 +32,24 @@ function playing({ instrument }: SceneVoice): Pick<FigureRequest, 'range' | 'rin
  */
 export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: (character: string) => Nature | undefined = () => undefined, heardFrom: (character: string) => readonly HeardLine[] = () => [], cells: readonly Cell[] = []): Hum {
   const moves = new Map([...repertoires].map(([id, { sayings }]) => [id, movesIn(sayings)]));
-  return (voice, { chord, chords, alone, seconds, heard, begun, after, answers, before, asked, now, dials, done }, rng) => {
+  const few = new Map<string, Sayings>();
+  const known = (id: string, { sayings, manner }: Repertoire, share: number): Sayings => {
+    if (share >= 1) return sayings;
+    const key = `${id} ${share}`, kept = few.get(key) ?? { ...sayings, lines: [...linesBy(sayings, manner.call, share)] };
+    few.set(key, kept);
+    return kept;
+  };
+  return (voice, { chord, chords, alone, seconds, heard, begun, after, answers, before, asked, now, dials, done, playing: skill }, rng) => {
     const id = voice.tunes;
     const own = id === undefined ? undefined : repertoires.get(id);
     if (id === undefined || !own) return null;
     const { range, rings } = playing(voice);
+    // whom the student hardly knows plays a few of its tunes, plainly and as they are (rule 25)
+    const share = skill?.share ?? 1, habits = voice.habits && shareOf(voice.habits, share);
     // the hour and the storm move a character whose dials were turned as they move any
     const felt = ({ manner }: Repertoire, turned: Nature | undefined) => (now ? mannerNow({ ...manner, ...turned }, now) : { ...manner, ...turned });
-    const figure = makeFigure({ ...own, cells: voice.jazz ? cells : undefined, habits: voice.habits && habitsNow(voice.habits, { now, alone, done }), heardFrom: dials ? [] : heardFrom(voice.character), manner: felt(own, dials ?? natureOf(voice.character)), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, begun, after, answers, before, asked }, new Random(rng()));
+    const manner = felt(own, dials ?? natureOf(voice.character));
+    const figure = makeFigure({ sayings: known(id, own, share), verse: skill?.lines, cells: voice.jazz && share >= 1 ? cells : undefined, habits: habits && habitsNow(habits, { now, alone, done }), heardFrom: dials ? [] : heardFrom(voice.character), manner: { ...manner, wander: manner.wander * share }, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, begun, after, answers, before, asked }, new Random(rng()));
     if (!figure) return null;
     const second = (other: SceneVoice) => {
       const theirs = other.tunes === undefined ? undefined : repertoires.get(other.tunes);

@@ -3,6 +3,7 @@ import tunesJson from '../content/music/tunes.json';
 import { tunesFileSchema } from './core/sound/music';
 import { MS_PER_SECOND } from './core/chart';
 import { RELEASES } from './core/judge/timing';
+import type { Playing } from './core/sound/sceneVoices';
 import type { HeardLine } from './core/voices';
 import { SCENE_VOICES, shippedHum } from './game/humming';
 import type { Nature } from './core/character/nature';
@@ -34,9 +35,9 @@ export interface SoundAndInputOptions {
  * one the game knows to sound (`auto`, AC6), and the metronome's click with it (AC7), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
-  // what the game tells the characters' music: the dials the admin turned for one (ft_1_50) and the student's own tunes (ft_1_82.AC17); neither until it has read them
-  const cast: { natureOf: (character: string) => Nature | undefined; tunes: (character: string) => readonly HeardLine[] } = { natureOf: () => undefined, tunes: () => [] };
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, rainUrl: `${import.meta.env.BASE_URL}audio/ambience/rain.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => cast.natureOf(character), (character) => cast.tunes(character)) });
+  // what the game tells the characters' music: the dials the admin turned for one (ft_1_50), the student's own tunes (ft_1_82.AC17) and how much of its music a character plays for them (rule 25); none until it has read them
+  const cast: { natureOf: (character: string) => Nature | undefined; tunes: (character: string) => readonly HeardLine[]; playing: (character: string) => Playing | undefined } = { natureOf: () => undefined, tunes: () => [], playing: () => undefined };
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, rainUrl: `${import.meta.env.BASE_URL}audio/ambience/rain.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => cast.natureOf(character), (character) => cast.tunes(character)), playingOf: (character) => cast.playing(character) });
   system.unlock(window);
   const { clock } = system;
   // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test

@@ -23,6 +23,7 @@ import { referenceWindows } from '../core/generate/similarity';
 import type { GateContent } from '../core/variation';
 import { parseStyleList } from '../core/properties/styles';
 import type { PassageContext } from '../core/sight/passage';
+import type { JamRequest } from '../core/band/jam';
 import { loadCells } from '../core/solo/cells';
 import { loadForms } from '../core/solo/chorus';
 import { parseFoundLoads, parseTemplates, parseTonalModel, type MakingRepository, type PoolContext } from '../core/templates';
@@ -55,8 +56,11 @@ export function generatorContext(avoid?: ReadonlySet<string>): PoolContext {
   };
 }
 
+let cells: JamRequest['cells'] | null = null;
+/** The phrases each style is joined from (ft_1_58), read once. */
+export const styleCells = (): JamRequest['cells'] => (cells ??= { manouche: loadCells(manoucheJson), cool: loadCells(coolJson), blues: loadCells(bluesJson) });
 /** The styles' cells and chords (ft_1_58 rule 1). */
-const styleBook = () => ({ cells: { manouche: loadCells(manoucheJson), cool: loadCells(coolJson), blues: loadCells(bluesJson) }, waltz: loadCells(waltzJson), forms: loadForms(styleFormsJson) });
+const styleBook = () => ({ cells: styleCells(), waltz: loadCells(waltzJson), forms: loadForms(styleFormsJson) });
 
 /** A First sight passage's content (ft_1_49 rule 1): the generator's and the styles', with the runs of eight notes of the hand-written pieces to avoid, read once a page load. */
 let passages: { charts: readonly Chart[]; context: PassageContext } | null = null;

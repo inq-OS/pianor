@@ -3,6 +3,7 @@
  * One audio clock serves the whole game: song time is `AudioContext` time in milliseconds, and key events,
  * the metronome and note playback are all placed on it.
  */
+import type { Heard } from '../core/island/earshot';
 import type { Dials } from '../core/character/nature';
 import type { TapSound } from '../core/backing/figures';
 import type { Guitar } from '../core/backing/track';
@@ -104,8 +105,11 @@ export type Together = (present: readonly string[], now: PlaceNow, heard: readon
 export interface MusicSound {
   /** Music of the time of day `place` reads when each tune begins, or none (null): left for a screen without music, it fades out. The characters' phrases follow the hour and the wind as they change. */
   play(place: (() => PlaceNow) | null): void;
-  /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
-  setPresent(present: () => readonly string[] | null, together?: Together): void;
+  /**
+   * Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. `from` reads where they play and how that is
+   * heard here (ft_1_82 rule 26), null while nobody is heard: whoever plays goes on where the student hears the same place from another; without it they are here, and new.
+   */
+  setPresent(present: () => readonly string[] | null, together?: Together, from?: () => Heard | null): void;
   /** The student has just played `phrase` and stopped: the next of them to play answers it (ft_1_82 rule 15). */
   answer(phrase: Phrase): void;
   /** The screen with music was left for a piece at home in `home`: two chords lead into its key in place of the fade, until the student plays (ft_1_41.AC9). */
