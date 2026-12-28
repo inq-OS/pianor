@@ -18,8 +18,8 @@ test('ft_1_90.AC12 an exchange stops under the notes, the lowest key plays the s
   await shot(page, '20-exchange');
   expect(await paused(page, knoll)).toBe(true);
   expect((await exchange(page))!.who).toBeNull();
-  // the way out, and the "?" and the beetle as on every screen
-  expect(Object.keys((await nav(page, knoll)).on)).toHaveLength(3);
+  // the way out, the speed of examples, and the "?" and the beetle as on every screen
+  expect(Object.keys((await nav(page, knoll)).on)).toHaveLength(4);
   await key(page, LOW);
   await expect.poll(() => paused(page, knoll)).toBe(false);
   await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('visitor');
@@ -42,6 +42,27 @@ test('ft_1_90.AC12 an exchange stops under the notes, the lowest key plays the s
   await choose(page, knoll, /./);
   await expect.poll(() => exchange(page)).toBeNull();
   expect(await activeScenes(page)).toContain(knoll);
+  expectNoErrors(errors);
+});
+
+test('ft_1_20.AC34 the speed of examples is set by the piano over a scene: its button and then the plus have notes, and the question comes again at that speed', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&actors=1', 'en');
+  await openExchange(page);
+  await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('visitor');
+  await call(page, knoll);
+  await choose(page, knoll, /exampleSpeed/);
+  // the bar is open, and its buttons have the notes now
+  const names = async () => Object.values((await nav(page, knoll)).on).join();
+  await expect.poll(names).toContain('+');
+  await shot(page, '25-exchange-speed');
+  await choose(page, knoll, /^\+$/);
+  await expect.poll(names).toContain('+');
+  // the lowest key puts the bar away, and then the notes
+  await key(page, LOW);
+  await expect.poll(names).not.toContain('+');
+  if ((await nav(page, knoll)).open) await key(page, LOW);
+  await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.exampleSpeed as number)).toBe(125);
+  await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('visitor');
   expectNoErrors(errors);
 });
 

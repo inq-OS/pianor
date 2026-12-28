@@ -1,7 +1,7 @@
 // Covers ft_1_20.AC34: one speed of examples for every character and trainer, kept with the player.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { buttonPoint, expectNoErrors, openFromStand, openGame, waitForScene } from './helpers';
+import { buttonPoint, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, waitForScene } from './helpers';
 
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
@@ -50,6 +50,19 @@ test('ft_1_20.AC34 the speed set in a trainer is taken at once, by the bar and t
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => speed(page)).toBe(225);
   await shot(page, 'speed-trainer-open');
+  const isOpen = () => page.evaluate(() => (window.__game.scene.getScene('ending') as unknown as { slideIsOpen: boolean }).slideIsOpen);
+  // a key of the piano, Esc and Shift+T close the bar and leave the round open; Shift+T opens it
+  await playWithVirtualPiano(page, [60]);
+  await expect.poll(isOpen).toBe(false);
+  await page.keyboard.press('Shift+T');
+  await expect.poll(isOpen).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(isOpen).toBe(false);
+  await page.keyboard.press('Shift+T');
+  await expect.poll(isOpen).toBe(true);
+  await page.keyboard.press('Shift+T');
+  await expect.poll(isOpen).toBe(false);
+  expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'ending'))).toBe(true);
   await page.evaluate(() => { window.__game.scene.stop('ending'); window.__game.scene.start('profile'); });
   await waitForScene(page, 'profile');
   expect(await speed(page)).toBe(225);

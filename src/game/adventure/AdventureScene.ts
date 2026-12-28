@@ -429,7 +429,7 @@ export class AdventureScene extends PixelScene {
   /** While somebody talks, the talk's own choices; while a board asks, its choices alone. */
   protected override pianoTargets(): PianoTarget[] {
     if (this.talk) return this.talk.pianoTargets();
-    if (this.playedHere()) return this.pianoWayOut();
+    if (this.playedHere() && !this.slideIsOpen) return this.pianoWayOut();
     if (this.book) return this.book.places();
     const all = super.pianoTargets();
     if (!this.boardAsks) return all;
@@ -563,7 +563,7 @@ export class AdventureScene extends PixelScene {
       // under Kiur's door the keys are the door's
       // nor while the bar of a number is open: the arrows, Enter and Esc are its own
       if (this.sys.isPaused() || this.slideIsOpen) return;
-      if (!(this.talk?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e) ?? this.book?.key(e) ?? this.evening?.key(e)) && !goesOnBy(e, this.teach ?? this.exchange)) return;
+      if (!(this.talk?.key(e) ?? this.teach?.key(e) ?? this.exchange?.key(e) ?? this.book?.key(e) ?? this.evening?.key(e)) && !(this.focusedButton === undefined && goesOnBy(e, this.teach ?? this.exchange))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });

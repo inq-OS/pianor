@@ -259,6 +259,9 @@ const SLIDE_AGAIN_MS = 3000;
 /** The room the two small arrows take at the right end of a number's button. */
 export const SLIDE_TAIL = STEP_MARKS_WIDTH + 3;
 
+/** The name of the number that is the speed of examples (ft_1_20.AC34). */
+export const EXAMPLE_SPEED_SLIDE = 'exampleSpeed';
+
 const TOOLBAR_ICON_WIDTH = 22;
 /** Room a band cell keeps round its word (the frame and a margin); a longer word shows its picture instead. */
 const CELL_PAD = 4;
@@ -1269,6 +1272,10 @@ export abstract class PixelScene extends Phaser.Scene {
       this.events.once('shutdown', () => this.game.events.off(MIDI_CHANGED, changed));
     }
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
+    // the hands are back at the piano: a number's bar goes (ft_1_20.AC33), also where the key drew the screen anew; a note that presses a button comes to nobody else
+    const played = contextOf(this).keyboard.onNote((event) => { if (event.kind === 'on' && event.velocity > 0 && this.slideIsOpen) this.closeMenu(); });
+    this.events.once('shutdown', played);
+    this.onWindowKey((e) => this.speedKey(e));
     this.onWindowKey((e) => this.onwardKey(e));
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
@@ -1717,6 +1724,17 @@ export abstract class PixelScene extends Phaser.Scene {
   /** What Space and Enter do here while no button is chosen by the keys: the action that goes on; null where nothing waits for it. */
   protected goesOnNow(): (() => void) | null {
     return this.stripActions().find((item) => item.goesOn && !item.disabled)?.onClick ?? null;
+  }
+
+  /** Shift+T, as practice's tempo: the bar of the speed of examples, opened or closed (ft_1_20.AC34). */
+  private speedKey(e: KeyboardEvent): void {
+    if (e.code !== 'KeyT' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat || this.sys.isPaused() || !this.scene.isActive() || !this.slides.has(EXAMPLE_SPEED_SLIDE)) return;
+    const tag = (e.target as { tagName?: string } | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (this.menuOpen && !this.slideIsOpen)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (this.slideIsOpen) this.closeMenu();
+    else this.openSlide(EXAMPLE_SPEED_SLIDE);
   }
 
   private onwardKey(e: KeyboardEvent): void {
@@ -3365,6 +3383,10 @@ export abstract class PixelScene extends Phaser.Scene {
     this.buttons.push(button);
     this.mountSlide(button, slide, layer);
     this.floating = { layer, button, slide };
+  }
+
+  protected get floatingButton(): PixelButton | null {
+    return this.floating?.button ?? null;
   }
 
   private dropFloating(): void {

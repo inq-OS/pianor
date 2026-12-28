@@ -3,7 +3,7 @@ import { EXAMPLE_SPEED, exampleSpeedMark, nextExampleSpeed } from '../core/progr
 import { language, displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
-import type { ToolbarItem } from './ui/pixel/PixelScene';
+import { EXAMPLE_SPEED_SLIDE, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 /** How many times as fast as written examples sound for the active player. */
@@ -17,7 +17,7 @@ export function exampleSpeedItem(scene: Phaser.Scene, taken: () => void, fixed =
     label, value: format(percent), icon: TOOL_ICONS.speed, tooltip: t('example.speed'), keepCase: true, onClick: () => undefined,
     ...(fixed ? { disabled: true } : {
       slide: {
-        name: 'exampleSpeed', value: percent, range: EXAMPLE_SPEED, normal: EXAMPLE_SPEED.normal, format, next: nextExampleSpeed,
+        name: EXAMPLE_SPEED_SLIDE, value: percent, range: EXAMPLE_SPEED, normal: EXAMPLE_SPEED.normal, format, next: nextExampleSpeed,
         less: t('practice.slower'), more: t('practice.faster'),
         commit: (value: number) => {
           profiles.updateExampleSpeed(value).catch((error: unknown) => console.error('updateExampleSpeed failed', error));

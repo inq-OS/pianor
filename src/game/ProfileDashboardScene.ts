@@ -562,7 +562,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   protected override pianoTargets(): PianoTarget[] {
-    if (this.playedHere()) return this.pianoWayOut();
+    if (this.playedHere() && !this.slideIsOpen) return this.pianoWayOut();
     if (this.book) return this.book.places();
     return this.talk ? this.talk.pianoTargets() : super.pianoTargets();
   }
@@ -579,7 +579,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   protected override focusables(): PixelButton[] {
     // under an exchange the corner is still the way out, ringed when its note points at it
-    if (this.over) return this.toolbarButtons.back ? [this.toolbarButtons.back] : [];
+    if (this.over) return this.slideIsOpen ? super.focusables() : [this.toolbarButtons.back, this.floatingButton].filter((b) => b !== null);
     if (this.talk) return [];
     if (this.leaveOpen) return this.leaveButtons;
     if (this.sheetOpen) return this.sheetButtons;
@@ -787,7 +787,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       // under an overlay the keys are the overlay's
       // nor while the bar of a number is open
       if (this.sys.isPaused() || this.slideIsOpen) return;
-      if (!this.over?.key(e) && !this.talk?.key(e) && !goesOnBy(e, this.trainer)) return;
+      if (!this.over?.key(e) && !this.talk?.key(e) && !(this.focusedButton === undefined && goesOnBy(e, this.trainer))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });
