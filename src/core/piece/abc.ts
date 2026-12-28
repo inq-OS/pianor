@@ -1128,6 +1128,12 @@ function closeSecond(voice: VoiceState, endBar: number): void {
   if (repeat && endBar >= ending.startBar) repeat.endings = { first: ending.first, second: { startBar: ending.startBar, endBar } };
 }
 
+/** A Fine inside a bar is written in one hand (core_09.AC115), and says of both why the pick-up has no rest at the end: then every voice's road signs, else undefined. */
+function sharedRoad(voices: readonly VoiceState[]): readonly RoadMark[] | undefined {
+  const road = voices.flatMap((v) => v.roadMap);
+  return road.some((r) => r.upbeat !== undefined) ? road : undefined;
+}
+
 export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const diagnostics: Diagnostic[] = [];
   const error = (line: number, column: number, message: string) => void diagnostics.push({ severity: 'error', file, line, column, message });
@@ -1544,8 +1550,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   if (!keySeen) error(lines.length, 1, 'missing K:C line');
   const lastLine = lines.length;
-  // a Fine inside a bar is written in one hand (core_09.AC115), and says of both why the pick-up has no rest at the end
-  const road = [...voices.values()].flatMap((v) => v.roadMap), shared = road.some((r) => r.upbeat !== undefined) ? road : undefined;
+  const shared = sharedRoad([...voices.values()]);
   for (const voice of voices.values()) {
     if (voice.openTuplet) {
       error(voice.openTuplet.line, voice.openTuplet.column, `a tuplet needs ${countWord(voice.openTuplet.members)} notes after its "(${voice.openTuplet.actual}"`);
