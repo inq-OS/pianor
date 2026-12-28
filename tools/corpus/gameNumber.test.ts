@@ -56,6 +56,12 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
     expect(unrollRepeats(chart).writtenBar.map((b) => b + 1)).toEqual([...to(1, fine), ...to(1, fine), ...to(fine + 1, last), ...to(1, fine)]);
   });
 
+  // the bars as the chart counts them from 0, a bar with a sign inside it being two
+  it.each([[25, 4, 36], [26, 1, 16], [36, 1, 16]])('ft_1_59.AC7 plays Lemoine No. %i as printed: after its last bar from the sign, bar %i, to the Fine, bar %i', (number, sign, fine) => {
+    const chart = chartOf(`lemoine-op37-${number}`), order = unrollRepeats(chart).writtenBar, last = chart.bars.length - 1;
+    expect(order.slice(order.lastIndexOf(last) + 1)).toEqual(Array.from({ length: fine - sign + 1 }, (_, i) => sign + i));
+  });
+
   it('ft_1_59.AC7 keeps the repeat signs inside a bar: the bar is cut in two there and has one number', () => {
     // a beat of pick-up, 16 printed bars in two halves, each played twice
     const chart = chartOf('czerny-op599-43');

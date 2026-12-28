@@ -1479,7 +1479,7 @@ export const strings = {
   'editor.finger.menu': 'Fingers',
   'editor.pagePrevious': 'Previous page',
   'editor.pageNext': 'Next page',
-  'editor.finger.tip': 'Finger of the selected note (1 to 5)',
+  'editor.finger.tip': 'Finger of what is selected (1 to 5)',
   'editor.finger.auto': 'AUTO',
   'editor.finger.auto.tip': 'Fill the missing fingers and fit the ones AUTO wrote again, yours stay: the easiest fingering, the hand position of your level first',
   'editor.finger.auto.none': 'No finger could be filled.',

@@ -48,8 +48,8 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
     const before = spans[i - 1];
     if (before && (s.from < before.to || (before.second && s.from <= before.second.to))) return no(`the repeats "${before.text}" and "${s.text}" overlap`);
   }
-  // a repeat from the pick-up ends as long before a bar line, and so does one that starts in the bar another ends in
-  const insideBar = (s: Span, i: number) => s.from === 0 || spans[i - 1]?.to === s.from;
+  // a repeat from the pick-up ends as long before a bar line, and so does one that starts in the bar another ends in; the first may follow a part played once
+  const insideBar = (s: Span, i: number) => s.from === 0 || spans[i - 1]?.to === s.from || (i === 0 && spans[1]?.from === s.to);
   if (spans.some(insideBar)) {
     if (pickup === 0) return no(`"${text}" repeats from inside a bar, but there is no pick-up to say where in it`);
     if (!spans.every(insideBar) || spans.some((s) => s.second)) return no(`"${text}" mixes repeats inside a bar with others`);
@@ -66,12 +66,16 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
 
 /**
  * `chart` with the *Fine* its book prints at the end of bar `fine` and the D.C. al Fine at its last bar (ft_1_59 rule 2), so the
- * player goes from the last bar back to the first and stops there. After a pick-up the Fine stands inside its bar, as long before
+ * player goes from the last bar back to the first and stops there. With a `segno` the player goes back to that sign (D.S. al Fine), printed at the
+ * start of its bar, or inside a bar the chart holds in two: there the sign is always taken to stand at the cut, never at the start. After a pick-up the Fine stands inside its bar, as long before
  * the end as the pick-up (core_09.AC115). Bars are counted as in the print, and the repeats are in the chart already.
  */
-export function withPrintedFine(chart: Chart, fine: number): PrintedRepeats {
+export function withPrintedFine(chart: Chart, fine: number, segno?: number): PrintedRepeats {
   const pickup = pickupTicks(chart.bars, chart.meterMap), numbers = printedNumbers(chart);
-  const roadMap: Chart['roadMap'] = [isCut(chart) ? { sign: 'fine', bar: numbers.indexOf(fine) } : pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: chart.bars.length - 1 }];
+  if (segno !== undefined && (segno > fine || !numbers.includes(segno))) return { ok: false, reason: `the segno at bar ${segno}: it stands in no bar before the Fine at bar ${fine}` };
+  const end: NonNullable<Chart['roadMap']>[number] = isCut(chart) ? { sign: 'fine', bar: numbers.indexOf(fine) } : pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 };
+  const last = chart.bars.length - 1;
+  const roadMap: Chart['roadMap'] = segno === undefined ? [end, { sign: 'D.C. al Fine', bar: last }] : [{ sign: 'segno', bar: numbers.lastIndexOf(segno) }, end, { sign: 'D.S. al Fine', bar: last }];
   const reason = roadProblem(roadMap, chart.repeats, chart.bars.length) ?? upbeatProblem({ ...chart, roadMap });
   return reason === undefined ? { ok: true, chart: { ...chart, roadMap } } : { ok: false, reason: `the Fine at bar ${fine}: ${reason}` };
 }
@@ -96,7 +100,8 @@ function signsAtCuts(chart: Chart, spans: readonly Span[], numbers: readonly num
 function cutAtSigns(chart: Chart, spans: readonly Span[], pickup: number, fine?: number): PrintedRepeats {
   const full = (tick: number) => ticksPerBar(meterAt(chart.meterMap, tick), chart.ppq);
   // printed bar n is bar n of the chart, as the pick-up is bar 0; a short last bar ends at its sign
-  const cuts = new Map([...spans.map(({ to }) => to), ...(fine === undefined ? [] : [fine])].flatMap((to) => {
+  const lead = spans[0]!.from;
+  const cuts = new Map([...(lead > 0 ? [lead] : []), ...spans.map(({ to }) => to), ...(fine === undefined ? [] : [fine])].flatMap((to) => {
     const bar = chart.bars[to]!;
     return bar.endTick - bar.startTick === full(bar.startTick) ? [[to, bar.endTick - pickup] as const] : [];
   }));
@@ -113,7 +118,7 @@ function cutAtSigns(chart: Chart, spans: readonly Span[], pickup: number, fine?:
     const cut = at.find((c) => r.tick < c && r.tick + r.dur > c);
     return cut === undefined ? [r] : [{ ...r, dur: cut - r.tick }, { ...r, tick: cut, dur: r.tick + r.dur - cut }];
   });
-  let from = 0;
+  let from = lead > 0 ? bars.findIndex((b) => b.startTick === cuts.get(lead)) : 0;
   const repeats = spans.map(({ to }) => {
     const endTick = cuts.get(to) ?? chart.bars[to]!.endTick, startBar = from, endBar = bars.findIndex((b) => b.endTick === endTick);
     from = endBar + 1;
