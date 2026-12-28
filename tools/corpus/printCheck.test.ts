@@ -14,15 +14,16 @@ import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
  */
 interface PrintedBar { number: number; part?: number; bar: number; hand: 'RH' | 'LH'; fingers?: true; printed: string }
 
-/** The books compared with their print, each with how many numbers it has, which of them the corpus does not hold yet and which are in minor. */
+/** The books compared with their print, each with how many numbers it has (of Türk's sixty in each part, the first section), which of them the corpus does not hold yet and which are in minor. */
 const BOOKS: { book: string; title: string; numbers: number; missing?: number[]; minor: number[] }[] = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100, minor: [] }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100, minor: [33, 35, 37, 43, 52, 54, 57, 59, 65, 67, 74, 80, 85, 99, 100] }, {
   book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 91],
   missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60, 62, 65, 69, 70, 71, 74, 78, 80, 81, 83, 86, 87, 88, 89, 90, 92, 93, 94, 98, 100, 105, 107, 108, 109],
-}, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] }];
+}, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] },
+{ book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
-  Adagio: 60, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
+  Largo: 50, Lento: 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -72,7 +73,7 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
   it('core_08.AC44 has every number marked as compared with the print, each at its printed metronome number or the tempo of its printed word', () => {
     expect([...new Set(pieces.map((p) => p.number))].sort((a, b) => a - b)).toEqual(Array.from({ length: numbers }, (_, i) => i + 1).filter((n) => !missing.includes(n)));
     expect(pieces.filter((p) => !p.tags.includes('print-checked')).map((p) => p.folder)).toEqual([]);
-    const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? WORD_TEMPOS[word.split(' ')[0]!]));
+    const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? word.split(/[ ,]+/).map((w) => WORD_TEMPOS[w]).find((bpm) => bpm !== undefined)));
     // a word the table lacks gives no number, which is off too
     const off = pieces.filter((p) => !(Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(p.word)!, fastestTempo(p.chart))) <= 1));
     expect(off.map((p) => [p.folder, p.word, p.chart.tempoMap[0]!.bpm])).toEqual([]);

@@ -2,7 +2,7 @@
   "id": "turk-handstuecke-1-06",
   "title": "Türk, Handstücke I No. 6",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -27,9 +27,10 @@
     "exercise"
   ],
   "tags": [
-    "turk-handstuecke-1"
+    "turk-handstuecke-1",
+    "print-checked"
   ],
-  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, first part, No. 6; the second edition of the first print (IMSLP #299257); typed from the scan and checked against it bar by bar. pick-up of one eighth",
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, first part, No. 6; the second edition of the first print (IMSLP 299257); typed from the scan and compared with it bar by bar, a second time with the notes read out. pick-up of one eighth",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
