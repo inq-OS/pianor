@@ -33,6 +33,12 @@ function outAt(a: number, y: number): { face: number; r: number } {
   FACES.forEach(({ n, d }, i) => { const toward = n[0] * Math.cos(a) + n[2] * Math.sin(a), at = toward > 0.05 ? (d - n[1] * y) / toward : 9; if (at < r) { r = at; face = i; } });
   return { face, r };
 }
+/** How far out the stone reaches that was carved toward her: wide at the foot, drawn in more and more quickly, then steep up to her robe; at her back, under the pier, the rock was left as it was. */
+const WAIST: readonly (readonly [number, number])[] = [[0, 4.45], [0.9, 4.3], [1.8, 3.8], [2.7, 3.08], [3.4, 2.56], [4, 2.2], [4.6, 1.94], [5.3, 1.66], [6.1, 1.4], [9, 1.3]];
+function drawnIn(a: number, y: number): number {
+  const i = Math.max(1, WAIST.findIndex(([h]) => h >= y)), [h0, r0] = WAIST[i - 1]!, [h1, r1] = WAIST[i]!, off = Math.abs(((((a / DEG - SEAM) % 360) + 540) % 360) - 180), back = clamp01((46 - off) / 20) * clamp01((3.4 - y) / 0.8), slim = r0 + ((r1 - r0) * (y - h0)) / (h1 - h0), was = outAt(a, y).r;
+  return Math.max(was * back + slim * (1 - back), 0.2) + 0.22 * (was - 4.2) * clamp01((2.4 - y) / 2);
+}
 /** Where a turn and a height lie on the paper the rock's recipe is told on, and how far its beds have sunk there. */
 function paper(turn: number, high: number): [x: number, y: number, dip: number] {
   const a = turn - FRONT * DEG;
@@ -41,7 +47,7 @@ function paper(turn: number, high: number): [x: number, y: number, dip: number] 
 /** How far out the skin of the rock lies: its faces, each block standing out of them or lying back, and drawn in a little at its foot. */
 function skin(a: number, y: number): number {
   const c = Math.cos(a), s = Math.sin(a), rough = 0.16 * (fbm(c * 5 + 9, s * 5 + y * 1.3, 2, 824) - 0.5) + 0.05 * (noise2(c * 17, s * 17 + y * 5, 825) - 0.5) + (TRY ? tryRelief(...paper(a, y)) : 0.13 * reliefAt(...paper(a, y)));
-  return outAt(a, y).r + rough - 0.35 * clamp01(1 - (y - LOW) / 0.7) ** 2;
+  return (TRY ? drawnIn(a, y) : outAt(a, y).r) + rough - 0.35 * clamp01(1 - (y - LOW) / 0.7) ** 2;
 }
 /** How light a face lies: the sun's side pale, the other in shade with the light off the sea on it, no two quite alike. */
 const LIGHT: readonly number[] = FACES.map(({ n }, i) => { const sun = dot(n, SUN), sea = Math.max(0, -n[0] * SUN[0] - n[2] * SUN[2]); return clamp01(0.42 + 0.32 * Math.max(0, sun) + 0.24 * Math.min(0, sun) + 0.1 * sea + 0.2 * (hash2(i, 5, 826) - 0.5)); });
@@ -49,7 +55,7 @@ const LIGHT: readonly number[] = FACES.map(({ n }, i) => { const sun = dot(n, SU
 /** The boulder as triangles; `u` is the turn, `v` the height. */
 export function layRock(b: Build): void {
   const part = b.part(), around = TRY ? 960 : 420, up = TRY ? 220 : 100, [x0, z0] = STATUE;
-  const c = (i: number, j: number): ReturnType<typeof corner> => { const a = (i / around) * 2 * Math.PI + SEAM * DEG, y = 0.2 + ((TOP - 0.2) * j) / up, r = Math.max(0.2, skin(a, y)); return corner([x0 + r * Math.cos(a), y, z0 + r * Math.sin(a)], a, y, FACES[outAt(a, y).face]!.n); };
+  const c = (i: number, j: number): ReturnType<typeof corner> => { const a = (i / around) * 2 * Math.PI + SEAM * DEG, y = 0.2 + ((TOP - 0.2) * j) / up, r = Math.max(0.2, skin(a, y)); const lean = TRY ? 0.46 * clamp01((y - 1.2) / 3) : 0; return corner([x0 + r * Math.cos(a) + 0.643 * lean, y, z0 + r * Math.sin(a) + 0.766 * lean], a, y, FACES[outAt(a, y).face]!.n); };
   for (let i = 0; i < around; i++) for (let j = 0; j < up; j++) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.rock, part);
 }
 

@@ -17,7 +17,7 @@ interface Size { w: number; h: number }
 /** One slab of the raw boulder: its corners and how light it lies. The first of a boulder's slabs is its whole outline, the later ones lie on it. */
 export interface Mass { at: readonly Point[]; tone: number }
 /** Raw stone: `from` is the middle of its top in the picture (its beds are counted from there), `floor` the row it ends on at a column, `ledge` a part of it that lies level enough to stand on, `folds` how broad (in pixels) the tongues of robe are that run down into it. */
-export interface Boulder { slabs: readonly Mass[]; from: Point; floor: (x: number) => number; ledge?: Ledge; folds?: number }
+export interface Boulder { slabs: readonly Mass[]; from: Point; floor: (x: number) => number; ledge?: Ledge; folds?: number; over?: number }
 /** A part of the rock one can stand on: its outline and the cracks across it. */
 export interface Ledge { readonly rim: readonly Point[]; readonly cracks: readonly (readonly Point[])[] }
 export interface Carved { b: Block; stone: number; inks: ReadonlyMap<number, number> }
@@ -56,7 +56,7 @@ function rawStone(b: Block, { slabs, from: [mx0, my0], floor, ledge }: Boulder, 
   return inks;
 }
 /** Raw stone that was modelled in the round (`pierRock.ts`): the rock at a pixel, or nothing. */
-export interface RawStone { at: (x: number, y: number) => Crag | undefined; folds?: number }
+export interface RawStone { at: (x: number, y: number) => Crag | undefined; folds?: number; over?: number }
 function modelled(b: Block, { at }: RawStone, { w, h }: Size): Map<number, number> {
   const part = ++b.parts, inks = new Map<number, number>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const crag = at(x, y); if (!crag) continue; set(b, x, y, part, crag.tone); if (crag.stone !== 'crag') inks.set(y * w + x, cragInk(crag)); }
@@ -68,10 +68,11 @@ function rowOf(line: readonly Point[], x: number): number { const i = Math.max(1
 export function rooted(b: Block, boulder: Boulder | RawStone, rim: readonly Point[], size: Size): Carved {
   const { w: W, h: H } = size, raw = blockAt(0, 0, W, H, b.parts), inks = 'at' in boulder ? modelled(raw, boulder, size) : rawStone(raw, boulder, size);
   b.parts = raw.parts;
+  if (boulder.over) b.low.add(raw.parts);
   for (let i = 0; i < b.part.length; i++) {
     if (!raw.part[i]) continue;
-    const x = i % W, y = Math.floor(i / W), turned = b.part[i] ? clamp01((y - rowOf(rim, x)) / 46 + 0.5 + 1.2 * (noise2(x / (boulder.folds ?? 7), y / 30, 341) - 0.5)) : 1;
-    if (turned >= 0.72) { b.part[i] = raw.part[i]!; b.tone[i] = raw.tone[i]!; } else if (turned > 0.2) b.tone[i] = b.tone[i]! + (raw.tone[i]! - b.tone[i]!) * turned;
+    const x = i % W, y = Math.floor(i / W), turned = b.part[i] ? clamp01((y - rowOf(rim, x)) / (boulder.over ?? 46) + 0.5 + (boulder.over ? 0.5 : 1.2) * (noise2(x / (boulder.folds ?? 7), y / 30, 341) - 0.5)) : 1;
+    if (turned >= (boulder.over ? 0.92 : 0.72)) { b.part[i] = raw.part[i]!; b.tone[i] = raw.tone[i]!; } else if (turned > 0.2) b.tone[i] = b.tone[i]! + (raw.tone[i]! - b.tone[i]!) * turned;
   }
   return { b, stone: raw.parts, inks };
 }
