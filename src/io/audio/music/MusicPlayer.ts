@@ -7,6 +7,7 @@ import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type Musi
 import { LEAD_IN, leadIn, type Home } from '../../../core/sound/leadIn';
 import { heardHere, type Heard } from '../../../core/island/earshot';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
+import type { MeetingTune } from '../../../core/band/meeting';
 import type { MusicSound, Together } from '../../audio';
 import { phraseSeconds, planVoices, startVoices, type Hum, type Phrase, type PlaceNow, type Playing, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
 import { SAMPLE_MIDIS, nearestSample, pianoTrim, playbackRate } from '../mapping';
@@ -208,6 +209,8 @@ export class MusicPlayer implements MusicSound {
   private bandRow = 0;
   /** Since when an instrument of theirs is waited for. */
   private fetching: number | null = null;
+  /** The tune that waits for its instruments, and for whom it was made. */
+  private fetchedFor: { readonly tune: MeetingTune; readonly who: string } | null = null;
   /** The ids of the tunes played so far, oldest first, so each time of day goes through all its tunes before one again. */
   private readonly heard: string[] = [];
   /** No tune starts before this time on the audio clock (a rest between two, or the wait when a screen opens). */
@@ -422,6 +425,15 @@ export class MusicPlayer implements MusicSound {
     this.voiced = voiced;
     this.came = voiced ? now : null;
     if (!voiced || !(this.current instanceof TuneVoice)) return;
+    // those who play together begin soon, and a quiet tune does not go on over them
+    const tune = this.level > 0 && this.place ? this.together?.(present, this.place(), this.bandHeard, this.rng) : null;
+    if (tune) {
+      this.current.fadeOut(FADE_S);
+      this.current = null;
+      this.waitUntil = now + FIRST_WAIT_S;
+      this.fetchedFor = { tune, who: present.join() };
+      return;
+    }
     // a tune begins with a chord of the piano alone: the one after this if this one is at its end, or if another is begun at once
     const alone = phraseSeconds(this.current.tune);
     if (this.current.end + (this.current.done ? alone : 0) > now + FIRST_WAIT_S + alone) {

@@ -483,6 +483,21 @@ describe('the music player (ft_1_41)', () => {
       expect(asked.at(-1)).toEqual(['t0']);
     });
 
+    it('ft_1_82.AC39 found while a quiet tune plays, they begin within seconds, and what they play is made once', async () => {
+      const { context, player, runTo } = setup(), here: { now: string[] } = { now: [] };
+      let made = 0;
+      player.setPresent(() => here.now, (present) => (present.length > 1 ? tune(`t${made++}`) : null));
+      player.play(at('day'));
+      player.setLevel(1);
+      await player.ready();
+      while (player.tune === null) await runTo(context.currentTime + 0.5);
+      await runTo(context.currentTime + 4);
+      expect(TUNES.map((t) => t.id)).toContain(player.tune);
+      here.now = ['fisherman', 'accordionist'];
+      await runTo(context.currentTime + 6);
+      expect([player.tune, made]).toEqual(['t0', 1]);
+    });
+
     it('ft_1_82.AC23 play several in a row where the tune says so, with no long quiet between, and then a quiet one', async () => {
       const { context, player, until } = await meet((id) => ({ ...tune(id), row: 3 })), begun = [context.currentTime];
       for (const id of ['t1', 't2']) {
