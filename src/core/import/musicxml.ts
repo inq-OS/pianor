@@ -23,7 +23,7 @@ import { chordNameOf } from '../chart/chordSymbols.ts';
 import { chordsOfSymbols } from '../backing/chordNames.ts';
 import type { OctaveLine } from '../chart/octaveLines.ts';
 import { barRepeatProblem, restRunProblem } from '../chart/barSigns.ts';
-import { atBarStart, inRoadOrder, roadProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
+import { atBarStart, inRoadOrder, roadProblem, upbeatProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { glissandosOf } from '../chart/glissando.ts';
 import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
@@ -1694,30 +1694,29 @@ function withBarSigns(r: ScoreReader, chart: Chart, ids: ReadonlyMap<string, str
  * The signs of the road (core_09.AC91), each once, at the bar they start or end; left out with a warning when they do not
  * make a road the piece can play. Of two codas drawn with no *To Coda*, the first is where the player leaves.
  */
-function readRoadMap(r: ScoreReader, { repeats, whole }: ReturnType<typeof readRepeats>): Chart['roadMap'] {
-  const lost = (): undefined => {
-    r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
-  };
+function readRoadMap(r: ScoreReader, { repeats, whole }: ReturnType<typeof readRepeats>, piece: Omit<Parameters<typeof upbeatProblem>[0], 'roadMap'>): Chart['roadMap'] {
   if (r.road.length === 0) return undefined;
-  // with endings left out (`readRepeats`) the way back would play them all
-  if (!whole) return lost();
-  const signs: RoadMark[] = [];
-  const add = (mark: RoadMark) => {
-    if (!signs.some((s) => s.sign === mark.sign && s.bar === mark.bar)) signs.push(mark);
-  };
   // a segno or a coda written past the middle of its bar belongs to the bar line after it
   const startOf = (x: { measure: number; at: number }) => (x.at > 0 && x.at * 2 >= r.contentLength[x.measure]! ? x.measure + 1 : x.measure);
-  for (const x of r.road) {
-    const inside = (x.sign === 'fine' || x.sign === 'segno') && beforePickup(r, x);
-    add(inside ? { sign: x.sign, bar: x.measure, upbeat: r.contentLength[0]! } : { sign: x.sign, bar: atBarStart(x.sign) ? startOf(x) : x.measure });
-  }
-  const codas = signs.filter((s) => s.sign === 'coda').sort((a, b) => a.bar - b.bar);
-  if (codas.length === 2 && codas[0]!.bar > 0 && !signs.some((s) => s.sign === 'toCoda')) Object.assign(codas[0]!, { sign: 'toCoda', bar: codas[0]!.bar - 1 });
-  // a Fine at the end of the coda says no more than the last bar line
-  const kept = codas.length > 0 ? signs.filter((s) => s.sign !== 'fine' || s.bar !== r.measureCount - 1) : signs;
-  if (kept.length === 0) return undefined;
-  if (roadProblem(kept, repeats, r.measureCount) === undefined) return inRoadOrder(kept);
-  return lost();
+  const signsWith = (inside: readonly RoadSign[]): RoadMark[] => {
+    const signs: RoadMark[] = [];
+    for (const x of r.road) {
+      const mark = inside.includes(x.sign) && beforePickup(r, x) ? { sign: x.sign, bar: x.measure, upbeat: r.contentLength[0]! } : { sign: x.sign, bar: atBarStart(x.sign) ? startOf(x) : x.measure };
+      if (!signs.some((s) => s.sign === mark.sign && s.bar === mark.bar)) signs.push(mark);
+    }
+    const codas = signs.filter((s) => s.sign === 'coda').sort((a, b) => a.bar - b.bar);
+    if (codas.length === 2 && codas[0]!.bar > 0 && !signs.some((s) => s.sign === 'toCoda')) Object.assign(codas[0]!, { sign: 'toCoda', bar: codas[0]!.bar - 1 });
+    // a Fine at the end of the coda says no more than the last bar line
+    return codas.length > 0 ? signs.filter((s) => s.sign !== 'fine' || s.bar !== r.measureCount - 1) : signs;
+  };
+  // a segno late in its bar stands before the next part's pick-up where the piece can be played so, else it is the next bar line's
+  const ways = [signsWith(['fine', 'segno']), signsWith(['fine'])];
+  if (whole && ways[0]!.length === 0) return undefined;
+  // with endings left out (`readRepeats`) the way back would play them all
+  const road = whole ? ways.find((signs) => (roadProblem(signs, repeats, r.measureCount) ?? upbeatProblem({ ...piece, roadMap: signs })) === undefined) : undefined;
+  if (road) return inRoadOrder(road);
+  r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
+  return undefined;
 }
 
 /** The bars under each ending's bracket, in order. A bracket with no end holds one bar, a first ending's runs to its repeat sign. */
@@ -2105,12 +2104,12 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const kept = readRepeats(r);
   const { repeats } = kept;
-  const roadMap = readRoadMap(r, kept);
   const meterMap = changeMap(
     r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
     meterAt(0),
     sameMeter,
   );
+  const roadMap = readRoadMap(r, kept, { bars, meterMap, ppq: PPQ, notes, tuplets });
   const chords = chordsOfSymbols({ bars, meterMap, directions });
   const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi), ...ornamentMidis(ornaments.ornaments ?? [])];
   const chart = {

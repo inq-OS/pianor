@@ -26,7 +26,7 @@ export const abcRoadSign = (sign: RoadSign): string => `!${Object.keys(ABC_ROAD_
 
 /** The signs of a piece in the order they stand: at one bar line, what ends the bar before what starts the next. */
 export const inRoadOrder = (signs: readonly RoadMark[]): RoadMark[] =>
-  [...signs].sort((a, b) => a.bar - b.bar || placeOf(a) - placeOf(b) || ROAD_SIGNS.indexOf(a.sign) - ROAD_SIGNS.indexOf(b.sign));
+  [...signs].sort((a, b) => a.bar - b.bar || placeOf(a) - placeOf(b) || Number(atBarStart(a.sign)) - Number(atBarStart(b.sign)) || ROAD_SIGNS.indexOf(a.sign) - ROAD_SIGNS.indexOf(b.sign));
 
 /** The tick a sign stands at. */
 export function roadTick({ sign, bar, upbeat }: RoadMark, bars: readonly BarSpan[]): number {

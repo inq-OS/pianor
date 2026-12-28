@@ -482,6 +482,24 @@ function layoutPartLines(p: Placer, barlines: StaffLayout['barlines']): Map<numb
   }));
 }
 
+/** A rest as it is printed: in one piece, or, over a double bar line inside its bar, in the lengths that fill each side of the line. */
+function cutRest(rest: ChartRest, cuts: readonly number[]): ChartRest[] {
+  const cut = cuts.find((c) => rest.tick < c && rest.tick + rest.dur > c);
+  if (cut === undefined) return [rest];
+  const out: ChartRest[] = [];
+  const fill = (from: number, to: number) => {
+    for (let tick = from; tick < to;) {
+      const dur = Object.values(NOTE_TICKS).filter((t) => t <= to - tick).reduce((a, b) => Math.max(a, b), 0);
+      if (dur === 0) return;
+      out.push({ ...rest, tick, dur });
+      tick += dur;
+    }
+  };
+  fill(rest.tick, cut);
+  fill(cut, rest.tick + rest.dur);
+  return out;
+}
+
 /** How much further than its padding a bar's end needs for the dots of a repeat sign, in staff spaces. */
 const repeatReach = (chart: Chart, bar: number): number => (chart.repeats?.some((r) => r.endBar === bar) ? REPEAT_DOTS : 0);
 
@@ -884,7 +902,7 @@ function keyPlanOf(chart: Chart): KeyPlan {
 }
 
 function staffSpecs(chart: Chart, tracks: readonly ChartTrack[], oneLine = false): StaffSpec[] {
-  const clefOf = clefsOf(chart), leaning = leaningOf(chart);
+  const clefOf = clefsOf(chart), leaning = leaningOf(chart), cuts = [...partLines(chart).keys()];
   const staves = tracks.map((track) => {
     const notes = chart.notes.map((note, index) => ({ note, index })).filter((e) => e.note.track === track.id);
     // A grace belongs to the lowest note of its track and voice that starts on its tick; one that starts on no such note
@@ -894,7 +912,7 @@ function staffSpecs(chart: Chart, tracks: readonly ChartTrack[], oneLine = false
       const mains = notes.filter((e) => e.note.tick === grace.tick && e.note.voice === grace.voice).sort((a, b) => a.note.midi - b.note.midi);
       return mains.length > 0 ? [{ grace, index, main: mains[0]!.index, bar: mains[0]!.note.bar }] : [];
     });
-    const rests = chart.rests.map((rest, index) => ({ rest, index })).filter((e) => e.rest.track === track.id);
+    const rests = chart.rests.flatMap((rest, index) => (rest.track === track.id ? cutRest(rest, cuts).map((part) => ({ rest: part, index })) : []));
     const twoVoiceBars = new Set([...notes.map((e) => e.note), ...rests.map((e) => e.rest)].filter((e) => e.voice === 2).map((e) => e.bar));
     const tuplets = (chart.tuplets ?? []).map((tuplet, index) => ({ tuplet, index })).filter((e) => e.tuplet.track === track.id);
     const clefChanges = oneLine ? [] : (chart.clefChanges ?? []).filter((c) => c.track === track.id);

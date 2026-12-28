@@ -221,6 +221,25 @@ describe('a sign of the road inside a bar, before the pick-up of the next part (
     }
   });
 
+  it('core_09.AC115 cuts a rest of a whole bar at the double bar line, so the line stands clear of it', () => {
+    const cases = [['G2 | C4 | D2 !fine! E2 | F4 | G2 !D.C.alfine! |]', 'z2 | C,4 | z4 | F,4 | G,2 |]', 2], ['G | C4 | D3 !fine! E | F4 | G3 !D.C.alfine! |]', 'z | C,4 | z4 | F,4 | G,3 |]', 2]] as const;
+    for (const [rh, lh, parts] of cases) {
+      const layout = staffOf(made(compile(`${head}V:RH clef=treble\n${rh}\nV:LH clef=bass\n${lh}\n`, ['RH', 'LH']))), S = layout.staffSpace;
+      const line = layout.barlines.find((b) => b.kind === 'double')!, rests = layout.rests.filter((r) => r.bar === 2);
+      expect(rests).toHaveLength(parts);
+      expect(rests.map((r) => r.x < line.x)).toEqual([true, false]);
+      for (const r of rests) expect(Math.abs(r.x - line.x)).toBeGreaterThan(S);
+    }
+  });
+
+  it('core_09.AC115 a D.C. that ends its part inside a bar stands before the coda that starts there', () => {
+    const chart = chartOf('G | C3 !dacoda! D | E3 !D.C.alcoda! !coda! F | A3 |]'), written = chartToAbc(chart);
+    expect(chart.roadMap!.map((s) => s.sign)).toEqual(['toCoda', 'D.C. al Coda', 'coda']);
+    expect(written.ok && written.abc).toMatch(/!D\.C\.alcoda!!coda!/);
+    const [, jump, coda] = staffOf(chart).road!;
+    expect(jump!.x + jump!.width).toBeLessThan(coda!.x);
+  });
+
   it('core_09.AC115 written back as ABC the sign comes back at its place, before a note or a rest', () => {
     for (const body of [minuet, 'G | C4 | D3 !fine! z | F4 | G3 !D.C.alfine! |]', 'G | C4 | z3 !segno! z | F3 !fine! z | G3 !D.S.alfine! |]']) {
       const chart = chartOf(body), written = chartToAbc(chart);
@@ -268,6 +287,21 @@ describe('the signs of the road in a MusicXML score (core_09.AC91)', () => {
     const endings = read(bar(''), bar('<barline location="left"><ending number="1, 2" type="start"/></barline>', '<barline location="right"><ending number="1, 2" type="stop"/><repeat direction="backward"/></barline>'), bar('', words('Fine')), bar('', words('D.C. al Fine')));
     expect(endings.chart).not.toHaveProperty('roadMap');
     expect(endings.warnings).toContain(lost);
+  });
+
+  it('core_09.AC115 leaves the signs out, not the score, where a note is held over a Fine inside its bar', () => {
+    const part = (duration: number, type: string) => note.replace('>4</duration>', `>${duration}</duration>`).replace('whole', type);
+    const held = `${part(2, 'half')}${part(1, 'quarter')}${words('Fine')}${part(1, 'quarter')}<backup><duration>4</duration></backup>${note.replace('<voice>1', '<voice>2').replace('>4</octave>', '>3</octave>')}`;
+    const { chart, warnings } = read(part(1, 'quarter'), bar(''), held, `${part(2, 'half')}${part(1, 'quarter')}${words('D.C. al Fine')}`);
+    expect(chart).not.toHaveProperty('roadMap');
+    expect(warnings).toContain(lost);
+  });
+
+  it('core_09.AC115 gives a segno late in its bar to the next bar line where the road needs it there', () => {
+    const part = (duration: number, type: string) => note.replace('>4</duration>', `>${duration}</duration>`).replace('whole', type);
+    const late = `${part(2, 'half')}${part(1, 'quarter')}${drawn('segno')}${part(1, 'quarter')}`;
+    const { chart } = read(part(1, 'quarter'), late, bar('', words('To Coda')), bar('', words('D.S. al Coda')), `${drawn('coda')}${part(2, 'half')}${part(1, 'quarter')}`);
+    expect(chart.roadMap).toEqual([{ sign: 'segno', bar: 2 }, { sign: 'toCoda', bar: 2 }, { sign: 'D.S. al Coda', bar: 3 }, { sign: 'coda', bar: 4 }]);
   });
 
   it('core_09.AC115 keeps a Fine before the next part\'s pick-up inside its bar', () => {
