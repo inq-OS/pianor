@@ -41,7 +41,7 @@ export interface Clip {
   octaves?: EditorOctave[];
   /** The wedges over the copied notes, cut to the bars (core_09.AC111). */
   wedges?: EditorWedge[];
-  /** The clefs of each copied bar, from a piece that changes them (core_09.AC113): bars keep their clefs where they are pasted. */
+  /** The clefs of each copied bar (core_09.AC113; empty bars put in have none): bars keep their clefs where they are pasted. */
   clefs?: BarClefs[];
 }
 
@@ -75,7 +75,7 @@ export function copyBars(piece: EditorPiece, range: BarRange): Clip {
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(octaves.length > 0 ? { octaves } : {}),
     ...(wedges.length > 0 ? { wedges } : {}),
-    ...(piece.clefs ? { clefs: clefsPerBar(piece).slice(range.from, range.to + 1) } : {}),
+    clefs: clefsPerBar(piece).slice(range.from, range.to + 1),
   };
 }
 

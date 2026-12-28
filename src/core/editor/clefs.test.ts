@@ -4,10 +4,10 @@ import { toAbc } from './abc';
 import { clearBars, copyBars, cutBars, insertBars, insertBlankBars, replaceBars } from './bars';
 import { withMetersPerBar } from './changes';
 import { toChart } from './chart';
-import { clefAt, clefStart, clefsWritten, turnClef, turnClefBars } from './clefs';
+import { changeStandsAt, clefAt, clefStart, clefsWritten, keptPiece, turnClef, turnClefBars } from './clefs';
 import { fromChart } from './fromChart';
 import { hitTest } from './hitTest';
-import { cursorAt, moveInTime, otherStaff } from './keyCursor';
+import { cursorAt, cursorKept, moveInTime, otherStaff } from './keyCursor';
 import { editorPieceSchema, emptyPiece, fitBars, placeNote, removeNote, setLength, setPickup, wholeFirstBar, type Edit, type EditorHand, type EditorPiece } from './model';
 import { withFixes } from './photoFix';
 import { rebar } from './rebar';
@@ -100,6 +100,34 @@ describe('core_09.AC113 clef changes in the piece maker', () => {
     expect(list(wholeFirstBar(up))).toEqual(['RH 0:0 bass', 'RH 0:1440 treble']);
     // bars of several times: the later changes keep their bars
     expect(list(withMetersPerBar(piece, [{ beats: 4 }, { beats: 4 }, { beats: 3 }, { beats: 3 }]))).toEqual(['RH 0:0 bass', 'RH 1:480 treble']);
+  });
+
+  it('a change stays where it is printed when the notes round it go, so a note written there keeps the line it was clicked on', () => {
+    const cleared = keptPiece(clearBars(turnClef(quarters(2), rh(0, 960)), { from: 0, to: 0 }));
+    expect(list(cleared)).toEqual(['RH 0:0 bass']);
+    const place = { ...rh(0), step: 'D' as const, octave: 3 };
+    const next = keptPiece(ok(placeNote(cleared, { ...place, length: 'quarter' })));
+    expect([clefAt(cleared, place), clefAt(next, place)]).toEqual(['bass', 'bass']);
+    // nothing to settle: the same piece
+    expect(keptPiece(next)).toBe(next);
+  });
+
+  it('bars copied in the treble clef before the piece had a clef change stay in it when pasted into the bass clef', () => {
+    const plain = quarters(4), clip = copyBars(plain, { from: 0, to: 0 });
+    expect(list(ok(insertBars(turnClefBars(plain, 'RH', { from: 1, to: 2 }), 2, clip)))).toEqual(['RH 1:0 bass', 'RH 2:0 treble', 'RH 3:0 bass', 'RH 4:0 treble']);
+  });
+
+  it('the cursor on an empty place keeps its line in the other clef, or goes to the middle one where that is off the keyboard; on a note it stays on it', () => {
+    const empty = emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 4 }), turned = turnClef(empty, rh(0));
+    expect(cursorKept(empty, turned, { ...rh(0), step: 'B', octave: 4 })).toMatchObject({ step: 'D', octave: 3 });
+    expect(cursorKept(empty, turned, { ...rh(0), step: 'F', octave: 3 })).toMatchObject({ step: 'D', octave: 3 });
+    const piece = quarters(1), on = { ...rh(0), step: 'C' as const, octave: 4 };
+    expect(cursorKept(piece, turnClef(piece, rh(0)), on)).toEqual(on);
+  });
+
+  it('knows a change from the first clef: only a change is taken away', () => {
+    const piece = turnClef(turnClef(quarters(4), rh(0)), rh(2));
+    expect([changeStandsAt(piece, rh(0)), changeStandsAt(piece, rh(1)), changeStandsAt(piece, rh(2))]).toEqual([false, false, true]);
   });
 
   it('is saved and read back, and a chart with clefs opens with them', () => {

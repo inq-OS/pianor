@@ -78,7 +78,9 @@ export function hitTest(layout: StaffLayout, chart: Chart, point: { x: number; y
     return point.y >= top && point.y < bottom;
   });
   if (!system) return null;
-  const clef = layout.clefChanges?.find((c) => c.system === system.index && point.x >= c.x && point.x <= c.x + c.w && point.y >= c.y && point.y <= c.y + c.h);
+  // a little wider than drawn, so a near miss is the clef and writes no note beside it
+  const near = S * 0.4;
+  const clef = layout.clefChanges?.find((c) => c.system === system.index && point.x >= c.x - near && point.x <= c.x + c.w + near && point.y >= c.y && point.y <= c.y + c.h);
   if (clef) return { kind: 'clef', trackId: system.staves[clef.staff]!.trackId, tick: clef.tick };
   const staves = system.staves;
   const staff = staves.length === 1 || point.y < (staves[0]!.bottomLineY + staves[1]!.topLineY) / 2 ? staves[0]! : staves[1]!;

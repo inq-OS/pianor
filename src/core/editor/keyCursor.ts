@@ -7,7 +7,7 @@
 import { naturalAtPosition, staffPosition, type Step } from '../chart/pitch';
 import { clefAt, pitchThere } from './clefs';
 import { HAND_CLEF } from './handClefs';
-import { barLength, handsOf, KEY_HIGH, KEY_LOW, LENGTH_TICKS, midiOf, placedRests, stepped, type EditorHand, type EditorLength, type EditorPiece, type NoteRef } from './model';
+import { barLength, findNote, handsOf, KEY_HIGH, KEY_LOW, LENGTH_TICKS, midiOf, placedRests, stepped, type EditorHand, type EditorLength, type EditorPiece, type NoteRef } from './model';
 import { octavesUpOf } from './octaves';
 import { ensureBars } from './playEntry';
 
@@ -31,6 +31,17 @@ export function onMiddleLine(piece: EditorPiece, at: Pick<KeyCursor, 'hand' | 'b
 export function cursorAt(piece: EditorPiece, cursor: KeyCursor, to: { bar: number; start: number }): KeyCursor {
   const next = { ...cursor, ...to }, moved = { ...next, ...pitchThere(piece, cursor, next) };
   return onKeys(moved) ? moved : next;
+}
+
+/**
+ * The cursor after the clef or the octave line over it changed: on the note it was on, else on the line or space it was on; where
+ * that is off the keyboard, on the staff's middle line (core_09.AC110, AC113).
+ */
+export function cursorKept(before: EditorPiece, after: EditorPiece, c: KeyCursor): KeyCursor {
+  const by = octavesUpOf(after, c) - octavesUpOf(before, c);
+  if (findNote(before, c)) return by === 0 ? c : { ...c, octave: c.octave + by };
+  const moved = { ...c, ...pitchThere(before, c, c, after) };
+  return onKeys(moved) ? moved : onMiddleLine(after, c);
 }
 
 const onKeys = (c: KeyCursor): boolean => midiOf(c.step, c.octave) >= KEY_LOW && midiOf(c.step, c.octave) <= KEY_HIGH;

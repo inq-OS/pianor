@@ -160,7 +160,7 @@ async function pickInBubble(page: Page, option: string, choice: string): Promise
 
 /** Opens the tie and slur menu (core_09.AC30; one item now) and returns its choices' labels by button index. */
 async function openTieMenu(page: Page): Promise<string[]> {
-  await clickButton(page, 'editor', await editorButton(page, 'Ties, slurs and 8va'));
+  await clickButton(page, 'editor', await editorButton(page, 'Ties, slurs, 8va and clef'));
   // a choice drawn as a picture says its word in its label
   return page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { buttons: { objects: { text?: string }[]; options: { label: string } }[] }).buttons.map((b) => b.objects.map((o) => o.text ?? '').join('') || b.options.label));
 }
@@ -1566,7 +1566,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await shot('before');
     const eightVa = async (octave = 4) => {
       await rightClick(page, { bar: 0, start: 0, step: 'E', octave });
-      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs and 8va'));
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
       return lastButton(page, 'editor', '8va');
     };
     // bars 1 and 2 selected: pointing at 8va shows the line and writes nothing, the click writes it
@@ -1797,6 +1797,31 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await page.mouse.click(point.x, point.y);
     await expect.poll(clefs).toEqual(['treble treble']);
     expect(JSON.stringify((await written(page)).notes)).toBe(notes);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(clefs).toEqual(['treble bass']);
+    // by the keyboard: T and 9 on a note
+    point = await at(1, 0, 'E', 4);
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.press('KeyT');
+    await page.keyboard.press('Digit9');
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920']);
+    await page.keyboard.press('Control+KeyZ');
+    // over bars of rests it is the pressed staff's own clef that changes, not that of the hand with notes
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { hand: string }[] } }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, notes: scene.history.present.notes.filter((n) => n.hand === 'RH') });
+    });
+    await page.keyboard.press('Escape');
+    point = await at(1, 0, 'E', 3);
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.up('Shift');
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
+    point = await pointAt('Treble clef');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(clefs).toEqual(['treble bass', 'treble 1920', 'bass 3840']);
     expectNoErrors(errors);
   });
 
@@ -3177,7 +3202,7 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await lassoBars(page);
     // a right click on a note inside the selection keeps the selection
     await bubbleAt(page, { bar: 0, start: 480, step: 'G' });
-    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs and 8va'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Ties, slurs, 8va and clef'));
     const slur = await lastButton(page, 'editor', 'Slur');
     expect(slur).toBeGreaterThanOrEqual(0);
     // the pointer on SLUR draws the slur faint first (d286)

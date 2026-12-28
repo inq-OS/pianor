@@ -4,7 +4,7 @@ import { mouseAction, wheelAction, type MouseAction, type WheelChanges } from '.
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
 import type { Rect } from '../core/layout/rect';
-import { cursorAt, freeStops, moveBar, moveInTime, moveOnGrowing, movePitch, onMiddleLine, otherStaff, startKeyCursor, withPitch, type KeyCursor } from '../core/editor/keyCursor';
+import { cursorAt, freeStops, moveBar, moveInTime, cursorKept, moveOnGrowing, movePitch, onMiddleLine, otherStaff, startKeyCursor, withPitch, type KeyCursor } from '../core/editor/keyCursor';
 import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
 import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
@@ -13,7 +13,7 @@ import { changedBar, clearBars, copyBars, cutBars, insertBars, insertBlankBars, 
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
 import { addArc, arcInto, curveOn, removeArc } from '../core/editor/arcs';
-import { clefAt, clefStart, pitchThere, turnClef, turnClefBars } from '../core/editor/clefs';
+import { changeStandsAt, clefAt, clefStart, keptPiece, pitchThere, turnClef, turnClefBars } from '../core/editor/clefs';
 import { otherClef } from '../core/editor/handClefs';
 import { clefPreview } from '../core/layout/clefPreview';
 import { octaveAt, octaveInto, octaveOverBars, octavesUpOf, removeOctave, toggleOctaveBars } from '../core/editor/octaves';
@@ -54,7 +54,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
+  BARS_DEFAULT, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
   MAX_BARS,
@@ -562,10 +562,10 @@ export class EditorScene extends PixelScene {
     // always both staves; an own piece saved for one hand opens with its notes on that hand's staff
     // the bars follow the writing (ft_1_02a.AC18): a piece opens with one free bar after its last written one
     this.partBars = 0;
-    const opened = record ? fitBars(onBothStaves(record.piece)) : null;
+    const opened = record ? keptPiece(onBothStaves(record.piece)) : null;
     this.saved = opened;
     const blank = data.song ? this.blankPiece(data.song) : null;
-    this.history = startHistory(opened ?? fitBars(blank ?? emptyPiece({ title: t('editor.untitled'), hands: 'both', beats: 4, bars: BARS_MIN }), this.barFloor()));
+    this.history = startHistory(opened ?? keptPiece(blank ?? emptyPiece({ title: t('editor.untitled'), hands: 'both', beats: 4, bars: BARS_MIN }), this.barFloor()));
     this.length = 'quarter';
     this.meterAuto = false;
     this.autoAt.set(this.history.present, false);
@@ -1481,7 +1481,7 @@ export class EditorScene extends PixelScene {
     const out = moveOnGrowing(this.piece, c, this.length);
     if (out.piece !== this.piece) {
       if (written) {
-        this.history = amend(this.history, fitBars(out.piece, this.barFloor()));
+        this.history = amend(this.history, keptPiece(out.piece, this.barFloor()));
         this.autoAt.set(this.history.present, this.meterAuto);
         this.resync();
       } else this.change(out.piece);
@@ -1738,9 +1738,9 @@ export class EditorScene extends PixelScene {
   private openArcKeyMenu(): void {
     // from the keyboard the hand is the cursor's, not that of a bubble opened before
     this.bubbleHand = null;
-    const curves = this.curveItems(), items = [...curves, ...this.octaveItems()];
+    const curves = this.curveItems(), items = [...curves, ...this.octaveItems(), ...this.clefItems()];
     if (items.length === 0) return this.say(t(this.selected || this.barSel ? 'editor.tie.all.none' : 'editor.arc.none'), MESSAGE_MS);
-    // no other key takes an octave line by itself: only a tie or slur is the menu's own first choice (core_09.AC110)
+    // no other key takes an octave line or a clef by itself: only a tie or slur is the menu's own first choice (core_09.AC110)
     const first = curves.length > 0 ? 0 : items.length;
     this.openKeyMenu('ties', items, first, ITEM_MENU_CELL, items.length, items.map((item, i) => item.shortcut ?? String(i + 1)));
   }
@@ -2104,7 +2104,7 @@ export class EditorScene extends PixelScene {
     if ((waits && !findNote(edit.piece, waits)) || (this.graceFor && !findNote(edit.piece, this.graceFor))) this.disarm();
     this.keepFixBars();
     const before = this.piece;
-    this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
+    this.history = push(this.history, keptPiece(edit.piece, this.barFloor()));
     this.keepCursorPlace(before);
     this.autoAt.set(this.history.present, this.meterAuto);
     if (shift && this.fix) this.fixAt.set(this.history.present, shiftedNumbers(this.fix.bars, shift));
@@ -2120,10 +2120,8 @@ export class EditorScene extends PixelScene {
   private keepCursorPlace(before: EditorPiece): void {
     const c = this.keyCursor, after = this.history.present;
     if (!c) return;
-    // a note keeps its sound under another clef, and the cursor on it goes with it; on an empty place it keeps its line (core_09.AC113)
-    const by = octavesUpOf(after, c) - octavesUpOf(before, c);
-    if (!findNote(before, c)) this.keyCursor = { ...c, ...pitchThere(before, c, c, after) };
-    else if (by !== 0) this.keyCursor = { ...c, octave: c.octave + by };
+    // the same cursor while nothing over it changed
+    this.keyCursor = cursorKept(before, after, c);
   }
 
   /** The bars to fix are those kept for the piece shown; a piece with none kept has the ones in use. */
@@ -3117,7 +3115,7 @@ export class EditorScene extends PixelScene {
   /** The working piece becomes the present of history, when it differs from it. */
   private flushEntry(): void {
     if (this.entryState.piece === this.history.present) return;
-    this.history = push(this.history, fitBars(this.entryState.piece, this.barFloor()));
+    this.history = push(this.history, keptPiece(this.entryState.piece, this.barFloor()));
     // the entry goes on in the fitted piece (its free bar), and an unchanged one is never pushed again
     this.entryState = { ...this.entryState, piece: this.history.present };
     this.autoAt.set(this.history.present, this.meterAuto);
@@ -4287,7 +4285,7 @@ export class EditorScene extends PixelScene {
     if (hit?.kind === 'clef' && this.chart) {
       const bar = this.chart.bars.findIndex((b) => hit.tick >= b.startTick && hit.tick < b.endTick);
       const place = { hand: this.handOf(hit.trackId), bar, start: hit.tick - this.chart.bars[bar]!.startTick };
-      return [null, null, { ...this.clefOption(place, () => turnClef(this.piece, place)), label: t('editor.clef.remove'), icon: TOOL_ICONS.trash, fineIcon: false, tooltip: t('editor.clef.remove') }];
+      return [null, null, { ...this.clefOption(place, () => turnClef(this.piece, place), 'from'), active: false, label: t('editor.clef.remove'), icon: TOOL_ICONS.trash, fineIcon: false, tooltip: t('editor.clef.remove') }];
     }
     if (hit?.kind === 'time') {
       const bar = this.timeStart(hit.bar);
@@ -4309,7 +4307,7 @@ export class EditorScene extends PixelScene {
       // the clef of the staff pressed, changed from where it was written (core_09.AC113)
       const hand = this.handOf(this.layout?.systems[hit.system]?.staves[hit.staff]?.trackId ?? 'rh');
       const from = clefStart(this.piece, { hand, bar: hit.bar, start: 0 });
-      const clef = hit.inside ? null : this.clefOption(from, () => turnClef(this.piece, from));
+      const clef = hit.inside ? null : this.clefOption(from, () => turnClef(this.piece, from), 'line');
       if (bar === 0) return [open, clef];
       const before = keyAtBar(this.piece, bar - 1);
       return [open, clef, { label: t('editor.keyFrom.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.keyFrom.remove'), preview: this.keySignsPreview(bar), onClick: () => this.chooseKey(before.fifths, before.mode, bar) }];
@@ -4515,7 +4513,7 @@ sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
       inRepeat && bar !== null
         ? { label: t('editor.repeat.remove'), icon: TOOL_ICONS.trash, tooltip: t('editor.repeat.remove'), preview: this.barsPreview(inRepeat.startBar, inRepeat.endBar), onClick: () => this.change(removeRepeatAt(this.piece, bar)) }
         : null,
-      fromMore ? circleItem(() => this.openCircle()) : place && this.clefOption(place, () => turnClef(this.piece, place)),
+      fromMore ? circleItem(() => this.openCircle()) : place && this.clefOption(place, () => turnClef(this.piece, place), 'from'),
     ];
   }
 
@@ -4827,7 +4825,7 @@ sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
     }
     this.meterAsk = null;
     this.meterAuto = false;
-    this.history = push(this.history, fitBars(edit.piece, this.barFloor()));
+    this.history = push(this.history, keptPiece(edit.piece, this.barFloor()));
     this.autoAt.set(this.history.present, false);
     this.resync();
     this.redraw();
@@ -4903,24 +4901,28 @@ sel ? this.barMarkOption() : note ? this.dynamicOption(note.dynamic) : null,
     return [...this.curveItems(), ...this.octaveItems(), ...this.clefItems()];
   }
 
-  /** The clef (core_09.AC113), after the octave lines: from the selected note on, or over the selected bars for the hand whose staff was pressed. */
+  /**
+   * The clef (core_09.AC113), after the octave lines: from the selected note on, over the selected bars for the hand whose
+   * staff was pressed (rests take a clef too, so never the other hand), or by the T key from the cursor's empty place.
+   */
   private clefItems(): MenuItem[] {
-    const sel = this.barSel, ref = this.selected;
-    const hand = sel ? this.barsHand(sel) ?? this.bubbleHand : ref?.hand ?? null;
-    if (!hand) return [];
-    const at = sel ? { hand, bar: sel.from, start: 0 } : ref!;
-    const { onClick, ...option } = this.clefOption(at, () => (sel ? turnClefBars(this.piece, hand, sel) : turnClef(this.piece, at)), ref, sel !== null);
-    return [{ ...option, apart: true, onPick: onClick }];
+    const sel = this.barSel, ref = this.selected ?? this.keyCursor;
+    const at = sel ? { hand: this.bubbleHand ?? this.keyCursor?.hand ?? 'RH', bar: sel.from, start: 0 } : ref;
+    if (!at) return [];
+    const { onClick, ...option } = this.clefOption(at, () => (sel ? turnClefBars(this.piece, at.hand, sel) : turnClef(this.piece, at)), sel ? 'bars' : 'from');
+    return [{ ...option, apart: true, shortcut: '9', onPick: onClick }];
   }
 
   /**
-   * One press writes the other clef than the one at `at` (core_09.AC113): there are two, so where a change stands the press
-   * takes it away. The clef and the heads on their new lines are shown first (d286).
+   * One press writes the other clef than the one at `at` (core_09.AC113). Where a change stands, the choice is that change's
+   * clef, lit, and the press takes it away. The clef and the heads on their new lines are shown first (d286).
+   * `reach`: from here, over the bars, or the clef of a line's start, whose own bar is named.
    */
-  private clefOption(at: { hand: EditorHand; bar: number; start: number }, edit: () => EditorPiece, keep: NoteRef | null = null, bars = false): { label: string; icon: Bitmap; fineIcon: true; tooltip: string; preview: (on: boolean) => void; onClick: () => void } {
-    const to = otherClef(clefAt(this.piece, at));
-    const label = t(`editor.clef.${to}`);
-    return { label, icon: itemPicture(`clef.${to}`), fineIcon: true, tooltip: t(bars ? `editor.clef.${to}.bars` : `editor.clef.${to}.tip`), preview: this.clefPreview(edit), onClick: () => this.apply({ ok: true, piece: edit() }, keep) };
+  private clefOption(at: { hand: EditorHand; bar: number; start: number }, edit: () => EditorPiece, reach: 'from' | 'bars' | 'line'): { label: string; icon: Bitmap; fineIcon: true; active: boolean; tooltip: string; preview: (on: boolean) => void; onClick: () => void } {
+    const now = clefAt(this.piece, at), stands = reach !== 'bars' && changeStandsAt(this.piece, at), shown = stands ? now : otherClef(now);
+    const bar = at.bar + (this.chart ? firstPrintedBar(this.chart) : 1);
+    const tooltip = reach === 'bars' ? t(`editor.clef.${shown}.bars`) : reach === 'line' ? t(stands ? 'editor.clef.remove.bar' : `editor.clef.${shown}.from`, { bar }) : t(stands ? 'editor.clef.remove' : `editor.clef.${shown}.tip`);
+    return { label: t(`editor.clef.${shown}`), icon: itemPicture(`clef.${shown}`), fineIcon: true, active: stands, tooltip, preview: this.clefPreview(edit), onClick: () => this.apply({ ok: true, piece: edit() }, this.selected) };
   }
 
   private clefPreview(edit: () => EditorPiece): (on: boolean) => void {

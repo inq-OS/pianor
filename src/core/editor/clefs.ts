@@ -5,7 +5,7 @@
  */
 import { naturalAtPosition, staffPosition, type Clef } from '../chart/pitch.ts';
 import { clefsOfHand, HAND_CLEF, otherClef, withClefs } from './handClefs.ts';
-import { barLength, barStartTick, handsOf, LENGTH_TICKS, restsFor, tickOf, type EditorClef, type EditorHand, type EditorPiece, type NoteRef, type SlurOnset } from './model.ts';
+import { barLength, barStartTick, fitBars, handsOf, LENGTH_TICKS, restsFor, tickOf, type EditorClef, type EditorHand, type EditorPiece, type NoteRef, type SlurOnset } from './model.ts';
 import { octavesUpOf } from './octaves.ts';
 
 /** Bars from the first to the last, both included (as `BarRange` of the bar edits). */
@@ -43,6 +43,25 @@ export function clefsWritten(piece: EditorPiece): WrittenClef[] {
     });
     return clefsOfHand(placed, hand).map((c) => ({ ...c, tick: tickOf(piece, c.bar, c.start) }));
   }).sort((a, b) => a.tick - b.tick || (a.hand === b.hand ? 0 : a.hand === 'RH' ? -1 : 1));
+}
+
+/**
+ * The piece as the piece maker keeps it after an edit: its bars fitted (`fitBars`), and each clef change where it is printed.
+ * One left standing in the middle of a rest or a note would move again when the next note is written there, and that note
+ * would stand on another line than the one clicked.
+ */
+export function keptPiece(piece: EditorPiece, floor?: number): EditorPiece {
+  const fitted = fitBars(piece, floor);
+  if (!fitted.clefs) return fitted;
+  const hands = handsOf(fitted);
+  const settled = withClefs(fitted, [...fitted.clefs.filter((c) => !hands.includes(c.hand)), ...clefsWritten(fitted).map(({ hand, bar, start, clef }) => ({ hand, bar, start, clef }))]);
+  return JSON.stringify(settled.clefs) === JSON.stringify(fitted.clefs) ? fitted : settled;
+}
+
+/** Whether a clef change stands at a place, so that the choice of the other clef takes it away; a hand's first clef is no change. */
+export function changeStandsAt(piece: EditorPiece, at: Place): boolean {
+  const tick = tickOf(piece, at.bar, at.start);
+  return tick > 0 && clefsWritten(piece).some((c) => c.hand === at.hand && c.tick === tick);
 }
 
 /** The change in force at a place: the one its clef was written with, or none where the hand is still in its first clef. */
