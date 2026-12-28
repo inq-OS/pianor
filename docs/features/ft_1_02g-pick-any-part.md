@@ -3,8 +3,8 @@ id: "ft_1_02g"
 title: "Picking and changing any part of a piece"
 scope: "One idea for every change in the piece maker: pick any part of a piece (some notes, the notes alike, one hand's bars, both hands'), change it once, and nothing that was not picked moves or changes"
 effort: "large"
-status: "in progress: the picks, every tool on all that is picked, copy and paste of one hand or of chosen notes; moves to the other hand and in time; not yet the lengths of a passage, notes that follow the key, a beat put into one hand"
-completeness: 75
+status: "in progress: the picks, every tool on all that is picked, copy and paste of one hand or of chosen notes; moves to the other hand and in time; a passage at half or twice its lengths; signs as in the key; the rest of a hand; not yet notes split over a bar line, pictures of a sign before it is set"
+completeness: 90
 depends_on: ["ft_1_02d"]
 ---
 # ft_1_02g: Picking and changing any part of a piece
@@ -30,15 +30,16 @@ Part of ft_1_02. The author picks a part of the piece, whatever its shape, and d
 
 - **ft_1_02g.AC7** X, or the move menu, puts what is picked in the other hand at its pitch and time (`toOtherHand`, `src/core/editor/movePick.ts`), without its finger numbers. A note of the same start and length there makes a chord with it and keeps its own loudness and marks.
 - **ft_1_02g.AC8** Q and W move what is picked, one note too, an eighth earlier or later, with Shift a beat (the dotted quarter where eighths go in threes), over bar lines too (`shiftNotes`, `shiftBeat`); a held key goes on.
-- **ft_1_02g.AC9** Both moves keep what stays and lose nothing in silence (`moveMarks.ts`): a slur, octave line or wedge goes with its notes, or follows the end that moves in its hand; the loudness of a chord stays with the notes that stay; a tie stays only while its two notes follow each other, and none begins; a placed rest gives way. What would go over another note or line, over a bar line or before the piece, or make a chord with a grace note or an ornament, refuses the whole move and flashes the notes. A line that keeps some of its notes when others change hand shrinks to those that stay.
-- **ft_1_02g.AC10** The moves stand in the bubble: slot 4 of picked notes, the bars menu of picked bars, the menu beside one note. Rings show first where the notes would stand, red the notes in the way and the rests that go (d286). What moved stays picked, as notes, and the page follows it.
+- **ft_1_02g.AC9** Both moves keep what stays and lose nothing in silence (`moveMarks.ts`): a slur, octave line or wedge goes with its notes, or follows the end that moves in its hand; the loudness of a chord stays with the notes that stay; a tie stays only while its two notes follow each other, and none begins; a placed rest gives way. A note may come to stand under a line that is there. A line that would go over another line, or take in or leave out a note that stays, a note over a bar line, before the piece or in a chord with a grace note or an ornament refuses the whole move and flashes the notes. A line that keeps some of its notes when others change hand shrinks to those that stay.
+- **ft_1_02g.AC10** The moves stand in the bubble: slot 4 of picked notes, the bars menu of picked bars, the menu beside one note (there by an eighth only, so the menu has room). Rings show first where the notes would stand, red the notes in the way and the rests that go (d286). What moved stays picked, as notes, and the page follows it.
+- **ft_1_02g.AC11** The length menu of what is picked (N then 7 or 0 on the keys) makes a passage half or twice as long: every length and the time between them, from the first note on, or from the first bar picked, so its silence at the start keeps its share (`scaleNotes`, `src/core/editor/scalePick.ts`). The piece gets the bars a longer passage needs, and the choice says how many. It is refused whole where a note would have no written length or start, lie over a bar line or meet another note; the slurs, lines, ties and rests go as in AC9.
+- **ft_1_02g.AC12** "As in the key" in the sign menu of what is picked, or J, gives each note the sign the key of its bar gives its letter (`setKeySigns`), grace notes too, so a passage follows a key set after it was written; the notes that would change are ringed first, red those whose tie or slur ends with it (kept, and back when the pitches are).
+- **ft_1_02g.AC13** Shift + End, or the menu beside one note, picks a hand from the note to the end of the piece (`restOfHand`). So a beat is put in with one move later (AC8), and taken out by deleting its notes and moving the rest earlier; the other hand waits where it is.
 
 ## TODO
 
 - TODO(R2): octave lines and wedges that lie wholly over copied notes go with them, as in a copy of bars.
-- TODO(R2): the lengths and starts of a passage doubled or halved, so a tune written in quarters becomes one in eighths.
-- TODO(R2): the sign choice "as in the key" on picked notes: each takes the sign the key gives its letter, so a passage follows a key set afterwards.
-- TODO(R2): a beat, not only a bar, put in or taken out of one hand's bar.
+- TODO(R2): a note that a move or a longer passage would lay over a bar line becomes two tied notes, instead of refusing the whole change.
 - TODO(R2): while the pointer rests on a sign, a finger or a dynamic the change is drawn faint on every note picked (d286).
 - IDEA(Later): Shift + `[` and `]` swap a note with its neighbour.
 - NEEDS-HUMAN: the box and Ctrl + click with a real mouse, and picking on an Android tablet, where there is no Ctrl.
