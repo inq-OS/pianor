@@ -14,7 +14,7 @@ import { clefsAtEnd, clefsAtStart, clefsPerBar, handsClefs, withClefsPerBar, typ
 import { fittedLines, lineBetween, lineSpan, shiftedLines, withOctaves, withWedges, type HandLine } from './handLines';
 import { moveNotes } from './noteEdits';
 import { octavesOf } from './octaves';
-import { lastBarOf, repeatsWithBars, repeatsWithoutBars } from './repeats';
+import { lastBarOf, repeatsReplaced, repeatsWithBars, repeatsWithoutBars } from './repeats';
 import { pasteWedge, wedgesOf } from './wedges';
 import { fittedSlurs, slurProblem } from './slurRules';
 
@@ -232,9 +232,8 @@ export function replaceBars(piece: EditorPiece, range: BarRange, clip: Clip): Ed
   });
   const inserted = insertBars(removeBars(piece, range), range.from, clip, 1, keys);
   if (!inserted.ok) return inserted;
-  // the same number of bars in as out: no bar moves, so the repeat signs stay where they were
-  const same = clip.bars === range.to - range.from + 1 && piece.repeats ? { repeats: piece.repeats } : {};
-  const out = { ...inserted.piece, bars: Math.max(inserted.piece.bars, piece.bars), ...same };
+  // a repeat round the bars, or the ending they are in, gets as much longer or shorter; as many in as out, and none changes
+  const out = { ...inserted.piece, bars: Math.max(inserted.piece.bars, piece.bars), ...(piece.repeats ? { repeats: repeatsReplaced(piece.repeats, range.from, range.to, clip.bars) } : {}) };
   // empty bars given back at the end keep their key, their time and their clefs too
   const put = <T>(perBar: T[], into: readonly T[]) => [...perBar.slice(0, range.from), ...into, ...perBar.slice(range.to + 1)].slice(0, out.bars);
   return { ok: true, piece: keepInBars(withClefsPerBar(withMetersPerBar(withKeysPerBar(out, put(keysPerBar(piece), keys)), put(metersPerBar(piece), metersPerBar(clip))), put(clefsPerBar(piece), clefs))) };
@@ -308,6 +307,8 @@ export function pasteTimes(
     made = edit.piece;
     last = range!;
     span = { from: i === 0 || !span ? last.from : span.from, to: last.to };
+    // more copies over the bars picked are in the same ending as the first
+    if (i > 0 && piece.repeats && selection && !fresh) made = { ...made, repeats: repeatsReplaced(piece.repeats, selection.from, selection.to, span.to - span.from + 1) };
     shift = { at: span.from, removed: selection && !fresh ? selection.to - selection.from + 1 : 0, added: span.to - span.from + 1 };
   }
   return { piece: made, span, last, shift, refused: null };

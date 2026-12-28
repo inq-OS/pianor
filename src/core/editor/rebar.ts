@@ -174,7 +174,10 @@ export function rebar(piece: EditorPiece, meter: EditorMeter, fromBar = 0): Reba
   // a clef stays before the note it stood before (core_09.AC114)
   const clefed = withClefs(out, (piece.clefs ?? []).map((c) => ({ ...c, ...(c.bar === 0 && c.start === 0 ? {} : placeOf(shape, at(c))) })).filter((c) => c.bar < shape.bars));
   // a repeat runs from the bar its start sign falls in to the bar its end sign closes
-  const repeats = repeatsRebarred(repeatsOf(piece), (bar, side) => placeOf(shape, at({ bar, start: side === 'start' ? 0 : barLength(piece, bar) - 1 })).bar, shape.bars);
+  const repeats = repeatsRebarred(repeatsOf(piece), (bar, side) => {
+    const place = placeOf(shape, at({ bar, start: side === 'start' ? 0 : barLength(piece, bar) - 1 }));
+    return { bar: place.bar, line: side === 'start' ? place.start === 0 : place.start === barLength(shape, place.bar) - 1 };
+  }, shape.bars);
   delete clefed.repeats;
   if (repeats.length > 0) clefed.repeats = repeats;
   return { piece: settleSlurs(withRests(clefed, rests)), report };

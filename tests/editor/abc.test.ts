@@ -154,7 +154,10 @@ describe('ABC from the editor', () => {
         // a hand with no note is read back without its staff, so without its clef
         for (const c of clefs) if (piece.notes.some((n) => n.hand === c.hand)) piece = turnClef(piece, { hand: c.hand, bar: c.bar, start: c.slot * 120 });
         if (repeat.on) piece = repeatAround(piece, repeat.from, repeat.to);
-        if (repeat.endings !== null) piece = endingsAt(piece, repeat.endings, 3)?.piece ?? piece;
+        if (repeat.endings !== null) {
+          const edit = endingsAt(piece, repeat.endings, 3);
+          if (edit && typeof edit !== 'string') piece = edit.piece;
+        }
         const result = check(piece, 5);
         if (piece.notes.length === 0) {
           // the compiler refuses a piece with no notes, so the editor asks for notes before saving

@@ -54,35 +54,48 @@ export function repeatAt(piece: Pick<EditorPiece, 'repeats' | 'bars'>, bar: numb
   return repeatsOf(piece).find((r) => r.startBar <= bar && bar <= lastBarOf(r)) ?? null;
 }
 
-/** What the endings' item does at a bar: the piece it makes, the repeat with its endings as they are shown, and whether they go. */
+/** What the endings' item does at a bar: the piece it makes, the endings as they are shown, and whether they go. */
 export interface EndingsEdit {
   piece: EditorPiece;
-  repeat: EditorRepeat & { endings: { first: BarSpan; second: BarSpan } };
+  endings: { first: BarSpan; second: BarSpan };
   removes: boolean;
 }
 
 /**
- * First and second endings in the repeat bar `from` lies in (core_09.AC117). The first runs from `from` to the repeat's end; the
- * second takes as many bars after it, or those up to `to` when bars past the repeat's end are picked, and stops before the next
- * repeat. In a bar of an ending it takes both away; so do picked bars that are just the first ending or both. Null where none
- * can go: outside a repeat, on its first bar (nothing would be left to repeat), with no bar after it. The second may
- * reach past the piece's last bar: the piece grows for it, as for a note.
+ * Why no endings can stand in a repeat: on its first bar nothing would be left to repeat (`short`: it has no other), no bar is
+ * free after it, or it starts with a pick-up, whose missing beats only the piece's last bar can leave out.
  */
-export function endingsAt(piece: EditorPiece, from: number, maxBars: number, to?: number): EndingsEdit | null {
+export type NoEndings = 'first' | 'short' | 'room' | 'pickup';
+
+/**
+ * First and second endings in the repeat bar `from` lies in (core_09.AC117). The first runs from `from` to the repeat's end; the
+ * second takes as many bars after it, or those up to `to` when picked bars go on past the repeat's end, and stops before the
+ * next repeat. In a bar of an ending, or with picked bars inside them, it takes both away. Null outside a repeat. The second
+ * may reach past the piece's last bar: the piece grows for it, as for a note.
+ */
+export function endingsAt(piece: EditorPiece, from: number, maxBars: number, to = from): EndingsEdit | NoEndings | null {
   const repeats = repeatsOf(piece), r = repeatAt(piece, from);
   if (!r) return null;
-  const put = (next: EditorRepeat) => withRepeats(piece, repeats.map((o) => (o === r || o.startBar === r.startBar ? next : o)));
-  if (r.endings) {
-    const { first, second } = r.endings;
-    const both = to === undefined ? from >= first.startBar : from === first.startBar && (to === first.endBar || to === second.endBar);
-    if (both) return { piece: put({ startBar: r.startBar, endBar: r.endBar }), repeat: { ...r, endings: r.endings }, removes: true };
-  }
-  if (from <= r.startBar || from > r.endBar || (to !== undefined && to < r.endBar)) return null;
-  const next = repeats.find((o) => o.startBar > r.startBar), count = r.endBar - from + 1;
-  const wanted = to !== undefined && to > r.endBar ? to - r.endBar : count;
-  const made = withEndings(r, count, Math.min(wanted, (next?.startBar ?? maxBars) - 1 - r.endBar));
-  return made.endings ? { piece: put(made), repeat: { ...made, endings: made.endings }, removes: false } : null;
+  const free = (repeats.find((o) => o.startBar > r.startBar)?.startBar ?? maxBars) - 1, last = Math.min(to, free);
+  const put = (next: EditorRepeat) => withRepeats(piece, repeats.map((o) => (o.startBar === r.startBar ? next : o)));
+  if (r.endings && from >= r.endings.first.startBar && last <= r.endings.second.endBar) return { piece: put({ startBar: r.startBar, endBar: r.endBar }), endings: r.endings, removes: true };
+  if (r.startBar === r.endBar) return 'short';
+  if (from === r.startBar) return 'first';
+  if (piece.pickup && r.startBar === 0) return 'pickup';
+  const count = r.endBar - from + 1;
+  const made = withEndings(r, count, Math.min(last > r.endBar ? last - r.endBar : count, free - r.endBar));
+  return made.endings ? { piece: put(made), endings: made.endings, removes: false } : 'room';
 }
+
+/** The bars of a repeat before its endings, of its first ending and of its second; with none all are before. */
+const partsOf = (r: EditorRepeat): [number, number, number] => {
+  const all = r.endBar - r.startBar + 1, first = r.endings ? r.endBar - r.endings.first.startBar + 1 : 0;
+  return [all - first, first, r.endings ? r.endings.second.endBar - r.endBar : 0];
+};
+
+/** The repeat from `startBar` with these bars in its parts; one with no bar left is none. */
+const ofParts = (startBar: number, [body, first, second]: readonly number[]): EditorRepeat[] =>
+  (body! + first! < 1 ? [] : [withEndings({ startBar, endBar: startBar + body! + first! - 1 }, first!, second!)]);
 
 /** The repeats once `count` bars were put in before bar `at`: one round them gets longer, and so does the ending they stand in. */
 export function repeatsWithBars(repeats: readonly EditorRepeat[], at: number, count: number): EditorRepeat[] {
@@ -94,22 +107,54 @@ export function repeatsWithBars(repeats: readonly EditorRepeat[], at: number, co
   });
 }
 
-/** The repeats once bars `from` to `to` are taken out: one that starts or ends in them goes; an ending keeps the bars it has left, and with none the endings go. */
+/**
+ * The repeats once bars `from` to `to` are taken out. One whose first bar goes, goes, and so does one with no endings whose last
+ * bar goes. An ending keeps the bars it has left; with none left in one the endings go, and the repeat keeps its other bars.
+ */
 export function repeatsWithoutBars(repeats: readonly EditorRepeat[], from: number, to: number): EditorRepeat[] {
   const out = (bar: number) => bar >= from && bar <= to, shift = (bar: number) => (bar > to ? bar - (to - from + 1) : bar);
-  const left = (span: BarSpan) => span.endBar - span.startBar + 1 - Math.max(0, Math.min(span.endBar, to) - Math.max(span.startBar, from) + 1);
-  return repeats.filter((r) => !out(r.startBar) && !out(r.endBar)).map((r) => {
-    const span = { startBar: shift(r.startBar), endBar: shift(r.endBar) };
-    return r.endings ? withEndings(span, left(r.endings.first), left(r.endings.second)) : span;
+  return repeats.filter((r) => !out(r.startBar) && (r.endings || !out(r.endBar))).flatMap((r) => {
+    let start = r.startBar;
+    const left = partsOf(r).map((bars) => {
+      const end = start + bars - 1, gone = Math.max(0, Math.min(end, to) - Math.max(start, from) + 1);
+      start = end + 1;
+      return bars - gone;
+    });
+    return ofParts(shift(r.startBar), left);
   });
 }
 
-/** The repeats in another time: `barOf` gives the new bar of an old bar's start or end. One that no longer stands clear of the one before it goes. */
-export function repeatsRebarred(repeats: readonly EditorRepeat[], barOf: (bar: number, side: 'start' | 'end') => number, bars: number): EditorRepeat[] {
+/**
+ * The repeats once `count` bars stand in place of bars `from` to `to`: written over inside one part of a repeat (before its
+ * endings, or in one of them) that part gets longer or shorter; over an edge of a part, as cut and put in.
+ */
+export function repeatsReplaced(repeats: readonly EditorRepeat[], from: number, to: number, count: number): EditorRepeat[] {
+  const more = count - (to - from + 1);
+  if (more === 0) return [...repeats];
+  return repeats.flatMap((r) => {
+    let start = r.startBar;
+    const parts = partsOf(r), into = parts.findIndex((bars) => {
+      const inside = from >= start && to < start + bars;
+      start += bars;
+      return inside;
+    });
+    if (into < 0) return repeatsWithBars(repeatsWithoutBars([r], from, to), from, count);
+    return ofParts(r.startBar, parts.map((bars, i) => (i === into ? bars + more : bars)));
+  });
+}
+
+/**
+ * The repeats in another time: `at` gives the new place of an old bar's start or end, and whether a bar line stands there. The
+ * endings go where one of their edges is no bar line any more: the second time through would enter or leave them in the middle
+ * of a bar. A repeat that no longer stands clear of the one before it goes.
+ */
+export function repeatsRebarred(repeats: readonly EditorRepeat[], at: (bar: number, side: 'start' | 'end') => { bar: number; line: boolean }, bars: number): EditorRepeat[] {
   return repeats
     .map((r) => {
-      const span = { startBar: barOf(r.startBar, 'start'), endBar: barOf(r.endBar, 'end') };
-      return r.endings ? withEndings(span, span.endBar - barOf(r.endings.first.startBar, 'start') + 1, barOf(r.endings.second.endBar, 'end') - span.endBar) : span;
+      const start = at(r.startBar, 'start'), end = at(r.endBar, 'end'), span = { startBar: start.bar, endBar: end.bar };
+      if (!r.endings) return span;
+      const first = at(r.endings.first.startBar, 'start'), second = at(r.endings.second.endBar, 'end');
+      return start.line && end.line && first.line && second.line ? withEndings(span, end.bar - first.bar + 1, second.bar - end.bar) : span;
     })
     .filter((r, i, all) => r.endBar < bars && r.startBar <= r.endBar && (i === 0 || r.startBar > lastBarOf(all[i - 1]!)));
 }

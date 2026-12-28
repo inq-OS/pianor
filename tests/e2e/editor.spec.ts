@@ -1802,6 +1802,21 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     await signShot(page, 'endings-bars');
     await page.mouse.click(point.x, point.y);
     await expect.poll(brackets).toEqual(['2-3 4-4', '12']);
+    // on a rest the author placed Delete has slot 2: the repeat's menu stands in slot 6, with its own way to remove it
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: { hand: string; bar: number }[] } }; change(piece: unknown): void };
+      scene.change({ ...scene.history.present, notes: scene.history.present.notes.filter((n) => n.hand === 'RH' || n.bar !== 1), rests: [{ hand: 'LH', bar: 1, start: 0, length: 'half' }] });
+    });
+    await page.keyboard.press('Escape');
+    point = await canvasPoint(page, { hand: 'LH', bar: 1, start: 0, step: 'A', octave: 3 });
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', '|: :|'));
+    await pointAt('Remove this repeat');
+    point = await pointAt('First and second ending');
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(brackets).toEqual(['1-3 4-6', '12']);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(brackets).toEqual(['none', '']);
     expectNoErrors(errors);
