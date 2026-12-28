@@ -16,6 +16,7 @@ import { OCTAVE_LINES } from '../chart/octaveLines.ts';
 import { ORNAMENT_KINDS } from '../chart/ornaments.ts';
 import { keyAtBar, keyChanges, keysPerBar, setKeyFrom, meterAtBar, meterChanges, meterTicks, metersPerBar, wholeBarAt, withKeysPerBar, withMetersPerBar } from './changes.ts';
 import type { KeyMode } from './key.ts';
+import { clefsPerBar, withClefsPerBar } from './handClefs.ts';
 import { fittedLines, withOctaves, withWedges } from './handLines.ts';
 import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules.ts';
 
@@ -146,6 +147,9 @@ const editorOctaveSchema = z.object({ hand: z.enum(['RH', 'LH']), kind: z.enum(O
 /** A wedge (core_09.AC111): the notes of one hand get louder or softer from its first onset to its last. */
 const editorWedgeSchema = z.object({ hand: z.enum(['RH', 'LH']), kind: z.enum(HAIRPINS), from: slurOnsetSchema, to: slurOnsetSchema });
 
+/** A clef change (core_09.AC114): from this place on the hand's staff is in `clef`; the notes are kept as they sound. */
+const editorClefSchema = z.object({ hand: z.enum(['RH', 'LH']), bar: z.int().min(0), start: z.int().min(0), clef: z.enum(['treble', 'bass']) });
+
 export const editorPieceSchema = z.object({
   title: z.string().max(TITLE_MAX),
   hands: z.enum(['RH', 'LH', 'both']),
@@ -176,6 +180,8 @@ export const editorPieceSchema = z.object({
   octaves: z.array(editorOctaveSchema).optional(),
   /** Loudness wedges (core_09.AC111); absent in pieces from before, which read as before. Kept fitted to the notes. */
   wedges: z.array(editorWedgeSchema).optional(),
+  /** Clef changes (core_09.AC114); absent in pieces from before, whose right hand is in the treble clef and left hand in the bass clef. */
+  clefs: z.array(editorClefSchema).optional(),
   /**
    * A pick-up (core_09.AC30): bar 0 holds only this many beats (fewer than the meter's) and the last bar the rest, so the
    * two make one whole bar. A note's `start` counts from the start of its own bar, a short one too. Absent means none, so
@@ -227,6 +233,7 @@ export type PlacedRest = z.infer<typeof placedRestSchema>;
 export type EditorSlur = z.infer<typeof editorSlurSchema>;
 export type EditorOctave = z.infer<typeof editorOctaveSchema>;
 export type EditorWedge = z.infer<typeof editorWedgeSchema>;
+export type EditorClef = z.infer<typeof editorClefSchema>;
 export type SlurOnset = z.infer<typeof slurOnsetSchema>;
 /** Which placed rest: rests of a hand never overlap, so hand, bar and start name it. */
 export type RestRef = Pick<PlacedRest, 'hand' | 'bar' | 'start'>;
@@ -749,7 +756,7 @@ export function slotsFor(piece: EditorPiece, hand: EditorHand, bar: number): num
 /**
  * More bars keep every note; fewer bars drop the notes and rests in the bars that go (undo brings them back). With a
  * pick-up the last bar is short, so what a new last bar cannot hold goes too; a piece of one bar has no pick-up. A change of
- * key or time in a bar that goes, goes with it (core_09.AC107, AC108): more bars later do not bring it back.
+ * key, time or clef in a bar that goes, goes with it (core_09.AC107, AC108, AC114): more bars later do not bring it back.
  */
 export function setBars(piece: EditorPiece, bars: number): EditorPiece {
   const count = clampBars(bars);
@@ -758,17 +765,18 @@ export function setBars(piece: EditorPiece, bars: number): EditorPiece {
   const shaped = count < 2 ? withoutPickup(piece) : piece;
   const fits = (e: { bar: number; start: number; length: EditorLength }) => e.bar < count && e.start + LENGTH_TICKS[e.length] <= barLength({ ...shaped, bars: count }, e.bar);
   const timed = withMetersPerBar(withKeysPerBar({ ...shaped, bars: count }, keysPerBar(piece).slice(0, count)), metersPerBar(piece).slice(0, count));
-  return settleSlurs(withRests({ ...timed, notes: piece.notes.filter(fits) }, placedRests(piece).filter(fits)));
+  const clefed = withClefsPerBar(timed, clefsPerBar(piece).slice(0, count));
+  return settleSlurs(withRests({ ...clefed, notes: piece.notes.filter(fits) }, placedRests(piece).filter(fits)));
 }
 
 /**
  * The bars follow the writing (ft_1_02a.AC18): one free bar after the last bar that holds a note, a placed rest or a
  * repeat's end, never fewer than `floor` (one line, BARS_MIN; a song's blank part its song's bars), never more than
- * MAX_BARS. A bar where the key or the time changes stays, so the change waits there for its music. Only empty bars at the end
+ * MAX_BARS. A bar where the key, the time or a clef changes stays, so the change waits there for its music. Only empty bars at the end
  * come or go, so nothing written is lost. The same piece when it already fits.
  */
 export function fitBars(piece: EditorPiece, floor = BARS_MIN): EditorPiece {
-  const target = Math.min(MAX_BARS, Math.max(floor, lastWrittenBar(piece) + 2, ...[...keyChanges(piece), ...meterChanges(piece)].map((c) => c.bar + 1)));
+  const target = Math.min(MAX_BARS, Math.max(floor, lastWrittenBar(piece) + 2, ...[...keyChanges(piece), ...meterChanges(piece), ...(piece.clefs ?? [])].map((c) => c.bar + 1)));
   return target === piece.bars ? piece : setBars(piece, target);
 }
 
@@ -818,10 +826,11 @@ export function setPickup(piece: EditorPiece, beats: number): Edit {
   return insideBars(next) ? { ok: true, piece: next } : refuse('pickup');
 }
 
-/** The piece with the ends of its slurs, octave lines and wedges moved. */
+/** The piece with the ends of its slurs, octave lines and wedges moved, and its clefs; the clef a hand starts in stays at the start. */
 export function movedLines(piece: EditorPiece, moved: (at: SlurOnset) => SlurOnset): EditorPiece {
   const ends = <T extends { from: SlurOnset; to: SlurOnset }>(line: T): T => ({ ...line, from: moved(line.from), to: moved(line.to) });
-  return { ...piece, ...(piece.slurs ? { slurs: piece.slurs.map(ends) } : {}), ...(piece.octaves ? { octaves: piece.octaves.map(ends) } : {}), ...(piece.wedges ? { wedges: piece.wedges.map(ends) } : {}) };
+  const clefs = piece.clefs?.map((c) => (c.bar === 0 && c.start === 0 ? c : { ...c, ...moved({ bar: c.bar, start: c.start }) })).map((c) => ({ ...c, start: Math.max(0, c.start) }));
+  return { ...piece, ...(clefs ? { clefs } : {}), ...(piece.slurs ? { slurs: piece.slurs.map(ends) } : {}), ...(piece.octaves ? { octaves: piece.octaves.map(ends) } : {}), ...(piece.wedges ? { wedges: piece.wedges.map(ends) } : {}) };
 }
 
 /** Whether every note and placed rest is inside its bar, a short pick-up or last bar too (core_09.AC30). */

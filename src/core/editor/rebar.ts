@@ -9,6 +9,7 @@ import {
   type BarShape, type EditorLength, type EditorNote, type EditorPiece, type PlacedRest,
 } from './model.ts';
 import { keyChanges, keyAtBar, meterAtBar, meterChanges, metersPerBar, meterTicks, withKeysPerBar, withMetersPerBar, type EditorKey } from './changes.ts';
+import { withClefs } from './handClefs.ts';
 import type { HandLine } from './handLines.ts';
 import { repeatsOf } from './repeats.ts';
 
@@ -170,13 +171,15 @@ export function rebar(piece: EditorPiece, meter: EditorMeter, fromBar = 0): Reba
   const over = <T extends HandLine>(lines: readonly T[]): T[] => lines.map((o) => ({ ...o, from: placeOf(shape, at(o.from)), to: placeOf(shape, lastEnd(o.hand, tickOf(piece, o.to.bar, o.to.start)) - 1) }));
   if (piece.octaves) out.octaves = over(piece.octaves);
   if (piece.wedges) out.wedges = over(piece.wedges);
+  // a clef stays before the note it stood before (core_09.AC114)
+  const clefed = withClefs(out, (piece.clefs ?? []).map((c) => ({ ...c, ...(c.bar === 0 && c.start === 0 ? {} : placeOf(shape, at(c))) })).filter((c) => c.bar < shape.bars));
   // a repeat runs from the bar its start sign falls in to the bar its end sign closes
   const repeats = repeatsOf(piece)
     .map((r) => ({ startBar: placeOf(shape, at({ bar: r.startBar, start: 0 })).bar, endBar: placeOf(shape, at({ bar: r.endBar, start: barLength(piece, r.endBar) - 1 })).bar }))
     .filter((r, i, all) => r.endBar < shape.bars && r.startBar <= r.endBar && (i === 0 || r.startBar > all[i - 1]!.endBar));
-  delete out.repeats;
-  if (repeats.length > 0) out.repeats = repeats;
-  return { piece: settleSlurs(withRests(out, rests)), report };
+  delete clefed.repeats;
+  if (repeats.length > 0) clefed.repeats = repeats;
+  return { piece: settleSlurs(withRests(clefed, rests)), report };
 }
 
 /** The share of heads that came through unchanged, 0 to 100 (100 for a piece with no notes). */

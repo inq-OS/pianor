@@ -43,8 +43,8 @@ import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/aga
 import { SPOT_MARK, spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
-import { COURTESY_ARC, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
-import { drawAccidental, drawArticulation, drawHairpin } from './markDraw';
+import { COURTESY_ARC, ORNAMENT_STROKES, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, type Pt } from './glyphs';
+import { drawAccidental, drawArticulation, drawClef, drawHairpin } from './markDraw';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -2077,11 +2077,7 @@ export class StaffView {
   /** Stroke a glyph path given in staff spaces from the box origin (x0, y0). */
   /** A clef from its top left corner; one written inside the music is smaller (core_09.AC90). */
   private drawClef(g: Phaser.GameObjects.Graphics, clef: StaffLayout['clefs'][number] & { scale?: number }): void {
-    const S = this.layout.staffSpace * (clef.scale ?? 1);
-    if (clef.clef === 'treble') return this.stroke(g, TREBLE_CLEF_STROKE, clef.x, clef.y, S * 0.3, S);
-    this.stroke(g, BASS_CLEF_STROKE, clef.x, clef.y, S * 0.32, S);
-    g.fillStyle(this.theme.ink, 1).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
-    for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
+    drawClef(g, clef, this.layout.staffSpace, this.theme.ink);
   }
 
   /** The segno or the coda round its middle (core_09.AC91). */

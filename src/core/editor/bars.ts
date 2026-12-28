@@ -10,6 +10,7 @@
 import { keyAtBar, keyChanges, keysPerBar, meterAtBar, meterChanges, metersPerBar, withKeysPerBar, withMetersPerBar, type EditorKey } from './changes';
 import { BARS_MIN, MAX_BARS, handsOf, keepInBars, movedLines, wholeFirstBar, placedRests, refOf, settleSlurs, withRests, withSlurs } from './model';
 import type { Edit, EditorHand, EditorNote, EditorOctave, EditorPiece, EditorSlur, EditorWedge, NoteRef, PlacedRest, Refusal, SlurOnset } from './model';
+import { clefsAtEnd, clefsAtStart, clefsPerBar, handsClefs, withClefsPerBar, type BarClefs } from './handClefs';
 import { fittedLines, lineBetween, lineSpan, shiftedLines, withOctaves, withWedges, type HandLine } from './handLines';
 import { moveNotes } from './noteEdits';
 import { octavesOf } from './octaves';
@@ -49,6 +50,8 @@ export interface Clip {
   octaves?: EditorOctave[];
   /** The wedges over the copied notes, cut to the bars (core_09.AC111). */
   wedges?: EditorWedge[];
+  /** The clefs of each copied bar (core_09.AC114; empty bars put in have none): bars keep their clefs where they are pasted. */
+  clefs?: BarClefs[];
 }
 
 const refuse = (reason: Refusal): Edit => ({ ok: false, reason });
@@ -102,6 +105,7 @@ export function copyBars(whole: EditorPiece, range: BarSelection): Clip {
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(octaves.length > 0 ? { octaves } : {}),
     ...(wedges.length > 0 ? { wedges } : {}),
+    clefs: clefsPerBar(piece).slice(range.from, range.to + 1),
   };
 }
 
@@ -132,8 +136,8 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
   const out = <T>(perBar: T[]) => perBar.filter((_, bar) => !inRange(bar, range));
   const repeats = movedRepeats(piece, shift, (r) => !inRange(r.startBar, range) && !inRange(r.endBar, range));
   // a cut last bar makes another bar the short one (core_09.AC30)
-  // the later bars keep their key and their time, whatever bar they move to (core_09.AC107, AC108)
-  const timed = withMetersPerBar(withKeysPerBar({ ...moved, ...repeats }, out(keysPerBar(piece))), out(metersPerBar(piece)));
+  // the later bars keep their key, their time and their clefs, whatever bar they move to (core_09.AC107, AC108, AC114)
+  const timed = withClefsPerBar(withMetersPerBar(withKeysPerBar({ ...moved, ...repeats }, out(keysPerBar(piece))), out(metersPerBar(piece))), out(clefsPerBar(piece)));
   return keepInBars(withSlurs(withRests(timed, rests.map((r) => ({ ...r, bar: shift(r.bar) }))), slurs));
 }
 
@@ -177,7 +181,8 @@ export function withClipLines(piece: EditorPiece, clip: Pick<Clip, 'slurs' | 'oc
  * Inserts the clip `times` times in a row before bar `at` (at the piece's end when `at` is its bar count). Bars after it
  * move forward. The piece gets as long as its content needs, but never shorter than it was: empty bars at the end are
  * used up before the piece grows. The bars that go in keep the time they were copied in (core_09.AC108) and are in the key of
- * the bar before them (core_09.AC107) or in `keys`, one a bar; the bars after them keep their own.
+ * the bar before them (core_09.AC107) or in `keys`, one a bar; so with the clefs, where the clip brings none (core_09.AC114).
+ * The bars after them keep their own.
  */
 export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 1, keys?: readonly EditorKey[]): Edit {
   // bars put in before a pick-up make it a whole bar (core_09.AC30)
@@ -199,7 +204,7 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
   // a moved repeat keeps its bars: the piece grows for it like for a note
   const repeats = movedRepeats(piece, shift);
   const lastRepeatBar = Math.max(-1, ...(repeats.repeats ?? []).map((r) => r.endBar));
-  const lastChange = Math.max(-1, ...[...keyChanges(piece), ...meterChanges(piece)].map((c) => shift(c.bar)));
+  const lastChange = Math.max(-1, ...[...keyChanges(piece), ...meterChanges(piece), ...(piece.clefs ?? [])].map((c) => shift(c.bar)));
   const bars = Math.max(piece.bars, lastContentBar(notes, rests) + 1, lastRepeatBar + 1, lastChange + 1);
   if (bars > MAX_BARS) return refuse('bars-full');
   // the piece's slurs move with their notes; a copied slur is pasted only where it fits (no shared time, no repeat sign), so
@@ -208,7 +213,11 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
   const put = <T>(perBar: T[], into: readonly T[]) => [...perBar.slice(0, at), ...into, ...perBar.slice(at)].slice(0, bars);
   const inKeys = keys ?? Array.from({ length: count }, () => keyAtBar(piece, Math.max(0, at - 1)));
   const timed = withMetersPerBar(withKeysPerBar({ ...piece, bars, notes, ...repeats }, put(keysPerBar(piece), inKeys)), put(metersPerBar(piece), copies.flatMap(() => metersPerBar(clip))));
-  let next = movedLines(withRests(timed, rests), shiftOnset);
+  const perBar = clefsPerBar(piece);
+  const around = at === 0 ? clefsAtStart(perBar[0]!) : clefsAtEnd(perBar[at - 1]!);
+  // a hand the clip has no bars of goes on in its own clef
+  const inClefs = copies.flatMap(() => Array.from({ length: clip.bars }, (_, i) => (clip.clefs ? handsClefs(around, clip.clefs[i]!, clip.hands) : around)));
+  let next = withClefsPerBar(movedLines(withRests(timed, rests), shiftOnset), put(perBar, inClefs));
   for (const offset of copies) next = withClipLines(next, clip, at + offset);
   // bars put in after the short last bar make another bar the short one (core_09.AC30)
   return { ok: true, piece: keepInBars(next) };
@@ -219,16 +228,21 @@ export function insertBars(before: EditorPiece, at: number, clip: Clip, times = 
  * its length, so pasting over empty bars does not make it shorter.
  */
 export function replaceBars(piece: EditorPiece, range: BarRange, clip: Clip): Edit {
-  // the pasted bars are in the key of the bars they replace (core_09.AC107)
+  // the pasted bars are in the key of the bars they replace (core_09.AC107), and in their clefs when they bring none (core_09.AC114)
   const keys = Array.from({ length: clip.bars }, (_, i) => keyAtBar(piece, Math.min(range.to, range.from + i)));
+  const own = clefsPerBar(piece);
+  const clefs = Array.from({ length: clip.bars }, (_, i) => {
+    const here = own[Math.min(range.to, range.from + i)]!;
+    return clip.clefs ? handsClefs(here, clip.clefs[i]!, clip.hands) : here;
+  });
   const inserted = insertBars(removeBars(piece, range), range.from, clip, 1, keys);
   if (!inserted.ok) return inserted;
   // the same number of bars in as out: no bar moves, so the repeat signs stay where they were
   const same = clip.bars === range.to - range.from + 1 && piece.repeats ? { repeats: piece.repeats } : {};
   const out = { ...inserted.piece, bars: Math.max(inserted.piece.bars, piece.bars), ...same };
-  // empty bars given back at the end keep their key and their time too
+  // empty bars given back at the end keep their key, their time and their clefs too
   const put = <T>(perBar: T[], into: readonly T[]) => [...perBar.slice(0, range.from), ...into, ...perBar.slice(range.to + 1)].slice(0, out.bars);
-  return { ok: true, piece: keepInBars(withMetersPerBar(withKeysPerBar(out, put(keysPerBar(piece), keys)), put(metersPerBar(piece), metersPerBar(clip)))) };
+  return { ok: true, piece: keepInBars(withClefsPerBar(withMetersPerBar(withKeysPerBar(out, put(keysPerBar(piece), keys)), put(metersPerBar(piece), metersPerBar(clip))), put(clefsPerBar(piece), clefs))) };
 }
 
 /** The notes of the selection one staff step or one octave up or down (`moveNotes`); bars with no note stay as they are. */
@@ -343,7 +357,7 @@ export function pasteStep(warned: PasteWarning | null, piece: EditorPiece, selec
 }
 
 /**
- * The first bar `after` differs from `before` in (its notes, placed rests, slurs, octave lines, wedges or repeats; changes of key or time; with fewer bars the last one
+ * The first bar `after` differs from `before` in (its notes, placed rests, slurs, octave lines, wedges or repeats; changes of key, time or clef; with fewer bars the last one
  * left, with more the first new one), or null when only the whole piece changed (title, tempo, key): undo and redo turn
  * to that bar's page (ft_1_02a.AC11).
  */
@@ -364,6 +378,7 @@ export function changedBar(before: EditorPiece, after: EditorPiece): number | nu
   differ(before.repeats ?? [], after.repeats ?? [], (r) => [r.startBar]);
   differ(before.keys ?? [], after.keys ?? [], (k) => [k.bar]);
   differ(before.meters ?? [], after.meters ?? [], (m) => [m.bar]);
+  differ(before.clefs ?? [], after.clefs ?? [], (c) => [c.bar]);
   if (before.bars !== after.bars) bars.add(after.bars < before.bars ? after.bars - 1 : before.bars);
   const first = Math.min(...[...bars].map((bar) => Math.min(bar, after.bars - 1)));
   return Number.isFinite(first) ? first : null;

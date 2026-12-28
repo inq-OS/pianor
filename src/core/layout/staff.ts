@@ -522,7 +522,7 @@ function layoutClefChanges(p: Placer, staves: readonly StaffSpec[]): NonNullable
     if (p.bars[at.index]!.system === bar.system) info.clefChanges = [...(info.clefChanges ?? []), { tick, x, clef }];
     // the treble clef keeps its curl on the G line, the bass clef its ball on the F line
     const y = info.topLineY + (clef === 'treble' ? 3 - (3 + GLYPH.trebleClef.above) * SMALL_CLEF : 1 - SMALL_CLEF) * S;
-    return { system: bar.system, staff, clef, x, y, w: width * SMALL_CLEF * S, h: height * SMALL_CLEF * S, scale: SMALL_CLEF };
+    return { system: bar.system, staff, tick, clef, x, y, w: width * SMALL_CLEF * S, h: height * SMALL_CLEF * S, scale: SMALL_CLEF };
   }));
 }
 

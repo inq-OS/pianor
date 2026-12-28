@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { findThings } from '../concepts';
 import { passageChart } from '../difficulty';
+import { toChart } from '../editor/chart';
 import { fromChart } from '../editor/fromChart';
 import { musicXmlToChart } from '../import/musicxml';
 import { chartToAbc } from '../import/toAbc';
@@ -147,7 +148,7 @@ describe('clef changes inside a staff (core_09.AC90)', () => {
     expect([again.clefChanges, again.notes]).toEqual([chart.clefChanges, chart.notes]);
   });
 
-  it('core_09.AC90 a MusicXML score keeps the clef changes of each staff, and the piece maker says that it leaves them out', () => {
+  it('core_09.AC90 a MusicXML score keeps the clef changes of each staff, and the piece maker opens it with them (core_09.AC114)', () => {
     const clef = (sign: string, staff = 1) => `<attributes><clef number="${staff}"><sign>${sign}</sign></clef></attributes>`;
     const note = (step: string, octave: number, staff: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>2</duration><voice>${staff}</voice><type>half</type><staff>${staff}</staff></note>`;
     const xml = `<score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign></clef><clef number="2"><sign>F</sign></clef></attributes>${note('C', 5, 1)}${clef('F')}${note('C', 3, 1)}<backup><duration>4</duration></backup>${note('C', 3, 2)}${note('C', 3, 2)}${clef('G', 2)}</measure><measure number="2">${clef('G')}${note('C', 5, 1)}${note('C', 5, 1)}<backup><duration>4</duration></backup>${note('C', 5, 2)}${note('C', 5, 2)}${clef('F', 2)}</measure></part></score-partwise>`;
@@ -155,7 +156,8 @@ describe('clef changes inside a staff (core_09.AC90)', () => {
     if (!read.ok) throw new Error(read.reason);
     expect(changes(read.chart)).toEqual([['rh', 960, 'bass'], ['rh', 1920, 'treble'], ['lh', 1920, 'treble']]);
     const made = fromChart(read.chart);
-    expect(made.ok && made.warnings).toEqual([expect.stringContaining('3 clef changes inside a staff')]);
+    expect(made.ok && made.warnings).toEqual([]);
+    expect(made.ok && changes(toChart(made.piece, { id: 'x' }))).toEqual(changes(read.chart));
   });
 
   it('core_09.AC90 a section with no change inside keeps the right hand over the left', () => {
