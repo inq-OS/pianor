@@ -2,7 +2,7 @@
   "id": "lemoine-op37-17",
   "title": "Lemoine, Op. 37 No. 17",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -49,13 +49,6 @@
         21,
         24
       ]
-    },
-    {
-      "name": "Bars 25-26",
-      "bars": [
-        25,
-        26
-      ]
     }
   ],
   "styles": [
@@ -63,9 +56,10 @@
   ],
   "tags": [
     "lemoine-op37",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Henry Lemoine, Études enfantines Op. 37, No. 17; an open score file from the PDMX dataset (QmfTvtpvFyWHHZ95rBcfNob9yWF1wme3VoKo2S24WARpVX.mxl), read by the game's reader and not checked against a print",
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 17; an open score file from the PDMX dataset (QmfTvtpvFyWHHZ95rBcfNob9yWF1wme3VoKo2S24WARpVX.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -75,7 +69,9 @@
       "part": 1,
       "format": "musicxml",
       "file": "QmfTvtpvFyWHHZ95rBcfNob9yWF1wme3VoKo2S24WARpVX.mxl",
-      "repeats": "1-8,9-17"
+      "repeats": "0-8,8-16,16-24",
+      "tempoWord": "Allegretto",
+      "fine": 16
     }
   }
 }

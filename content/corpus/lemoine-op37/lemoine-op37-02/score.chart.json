@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 2",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":180}],
+"tempoMap": [{"tick":0,"bpm":120}],
 "meterMap": [{"tick":0,"num":2,"den":2}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -79,9 +79,9 @@
   {"tick":10800,"dur":240,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":5,"finger":3},
   {"tick":11040,"dur":240,"midi":59,"spelling":{"step":"B","alter":0,"octave":3},"track":"lh","voice":1,"bar":5},
   {"tick":11280,"dur":240,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":5},
-  {"tick":11520,"dur":1920,"midi":79,"spelling":{"step":"G","alter":0,"octave":5},"track":"rh","voice":1,"bar":6,"finger":2,"tieNext":true},
-  {"tick":11520,"dur":1920,"midi":83,"spelling":{"step":"B","alter":0,"octave":5},"track":"rh","voice":1,"bar":6,"finger":4,"tieNext":true},
-  {"tick":11520,"dur":1920,"midi":86,"spelling":{"step":"D","alter":0,"octave":6},"track":"rh","voice":1,"bar":6,"finger":1,"tieNext":true},
+  {"tick":11520,"dur":1920,"midi":79,"spelling":{"step":"G","alter":0,"octave":5},"track":"rh","voice":1,"bar":6,"finger":1,"tieNext":true},
+  {"tick":11520,"dur":1920,"midi":83,"spelling":{"step":"B","alter":0,"octave":5},"track":"rh","voice":1,"bar":6,"finger":2,"tieNext":true},
+  {"tick":11520,"dur":1920,"midi":86,"spelling":{"step":"D","alter":0,"octave":6},"track":"rh","voice":1,"bar":6,"finger":4,"tieNext":true},
   {"tick":11760,"dur":240,"midi":43,"spelling":{"step":"G","alter":0,"octave":2},"track":"lh","voice":1,"bar":6,"finger":5},
   {"tick":12000,"dur":240,"midi":45,"spelling":{"step":"A","alter":0,"octave":2},"track":"lh","voice":1,"bar":6},
   {"tick":12240,"dur":240,"midi":47,"spelling":{"step":"B","alter":0,"octave":2},"track":"lh","voice":1,"bar":6},
@@ -215,6 +215,8 @@
   {"index":15,"startTick":28800,"endTick":30720}
 ],
 "phrases": [],
-"slurs": [{"track":"lh","voice":1,"startTick":27120,"endTick":28800}],
+"slurs": [
+  {"track":"lh","voice":1,"startTick":27120,"endTick":28800}
+],
 "range": {"low":43,"high":88}
 }

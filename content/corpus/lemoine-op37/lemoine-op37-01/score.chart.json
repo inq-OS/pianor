@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 1",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":180}],
+"tempoMap": [{"tick":0,"bpm":120}],
 "meterMap": [{"tick":0,"num":2,"den":2}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -211,6 +211,8 @@
   {"index":15,"startTick":28800,"endTick":30720}
 ],
 "phrases": [],
-"slurs": [{"track":"rh","voice":1,"startTick":27120,"endTick":28800}],
+"slurs": [
+  {"track":"rh","voice":1,"startTick":27120,"endTick":28800}
+],
 "range": {"low":48,"high":88}
 }
