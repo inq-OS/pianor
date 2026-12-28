@@ -229,10 +229,10 @@ test.describe('the player room', () => {
     expect(first.animators).toBeGreaterThanOrEqual(6);
     expect(first.animators).toBeLessThanOrEqual(7);
     // every place stands under its name, one plate for each and one more that shows under the pointer
-    expect(first.plates).toBe(10);
-    // the warden's house, the knoll, the docks, the crossroads and the plaza (ft_1_19.AC2: the scenes a new player has open; the
-    // pier and the terrace are shelved off the map)
-    expect(first.buttons).toHaveLength(5);
+    expect(first.plates).toBe(12);
+    // the warden's house, the knoll, the docks, the crossroads, the plaza and the pier (ft_1_19.AC2: the scenes a new player has open;
+    // the terrace is shelved off the map)
+    expect(first.buttons).toHaveLength(6);
     expect(first.labels.filter((l) => l.endsWith(': not open yet'))).toHaveLength(0);
     for (const b of first.buttons) {
       expect(b.x).toBeGreaterThanOrEqual(0);

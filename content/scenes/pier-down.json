@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "pier-down",
+  "picture": "pier-down",
+  "hotspots": [
+    {
+      "id": "old-steps",
+      "area": {
+        "x": 222,
+        "y": 132,
+        "w": 250,
+        "h": 180
+      },
+      "name": "scene.pier.steps",
+      "look": "scene.pier.stepsLook"
+    }
+  ],
+  "places": [],
+  "exits": [
+    {
+      "id": "to-platform",
+      "area": {
+        "x": 70,
+        "y": 0,
+        "w": 380,
+        "h": 124
+      },
+      "to": "pier-platform",
+      "name": "map.scene.pier-platform",
+      "arrow": "up"
+    },
+    {
+      "id": "to-deep",
+      "area": {
+        "x": 222,
+        "y": 132,
+        "w": 250,
+        "h": 180
+      },
+      "to": "under-water",
+      "name": "map.scene.under-water",
+      "arrow": "down"
+    }
+  ]
+}

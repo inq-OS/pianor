@@ -28,6 +28,9 @@ export const LAYERS = [{ r: 0.33, high: 0.24, count: 9 }, { r: 0.74, high: 0.24,
 /** The rings between them, the double ones cut deeper. */
 export const RINGS = [0.22, 0.27, 0.63, 0.68, 1.04, 1.09, 1.49] as const;
 
+/** Where the ring `i` runs in the direction `turn`: it was cut by hand and wavers. The same rings are found in more than one place on the island. */
+export const ringAt = (i: number, turn: number): number => RINGS[i]! + 0.008 * Math.sin(turn * 3 + i * 2) + 0.004 * Math.sin(turn * 11 + i);
+
 const round = (r: number, a: number): Spot => [r * Math.cos(a), r * Math.sin(a)];
 /** The spiral's number; the signs before it are counted from the inner layer outward. */
 export const SPIRAL = LAYERS.reduce((n, l) => n + l.count, 0);
@@ -60,8 +63,7 @@ export function runeDepth(out: ReadonlySet<number>): (x: number, z: number) => n
   return (x, z) => {
     const r = Math.hypot(x, z), turn = Math.atan2(z, x);
     let best = 9;
-    // a ring was cut by hand: it wavers
-    for (const [i, ring] of RINGS.entries()) best = Math.min(best, Math.abs(r - ring - 0.008 * Math.sin(turn * 3 + i * 2) - 0.004 * Math.sin(turn * 11 + i)));
+    for (const i of RINGS.keys()) best = Math.min(best, Math.abs(r - ringAt(i, turn)));
     const i = at(x), j = at(z);
     if (i < 0 || j < 0 || i >= wide || j >= wide) return best;
     for (const [a, b] of grid[j * wide + i]!) {

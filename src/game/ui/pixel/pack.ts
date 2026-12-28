@@ -188,7 +188,7 @@ export interface LoadedPictures<K extends string, T> {
   load(key: K): Promise<T>;
 }
 
-export function loadedOnce<K extends string, P, T>(loaders: Readonly<Record<K, PictureLoader<P>>>, unpack: (packed: P) => T): LoadedPictures<K, T> {
+export function loadedOnce<K extends string, P, T>(loaders: Readonly<Record<K, PictureLoader<P>>>, unpack: (packed: P) => T | Promise<T>): LoadedPictures<K, T> {
   const unpacked = new Map<K, T>();
   const loading = new Map<K, Promise<T>>();
   return {
@@ -198,8 +198,8 @@ export function loadedOnce<K extends string, P, T>(loaders: Readonly<Record<K, P
       if (done !== undefined) return Promise.resolve(done);
       let pending = loading.get(key);
       if (!pending) {
-        pending = loaders[key]().then((module) => {
-          const picture = unpack(module.default);
+        pending = loaders[key]().then(async (module) => {
+          const picture = await unpack(module.default);
           unpacked.set(key, picture);
           return picture;
         }).finally(() => loading.delete(key));

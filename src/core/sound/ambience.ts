@@ -43,6 +43,11 @@ const PLACE_OF: ReadonlyMap<string, AmbientPlace> = new Map([
   ['docks-hut-inside', 'hut'],
   ['lighthouse-foot', 'tower'],
   ['lighthouse-back', 'tower'],
+  ['pier', 'shore'],
+  ['pier-platform', 'shore'],
+  ['pier-down', 'shore'],
+  // AX-3 provisional: the sea overhead, muffled as in the hut, and no gulls, until the water has a sound of its own
+  ['under-water', 'hut'],
   ['crossroads', 'village'],
   ['plaza', 'village'],
 ]);

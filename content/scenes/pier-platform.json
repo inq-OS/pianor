@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "pier-platform",
+  "picture": "pier-platform",
+  "hotspots": [],
+  "places": [],
+  "exits": [
+    {
+      "id": "to-pier",
+      "area": {
+        "x": 0,
+        "y": 72,
+        "w": 300,
+        "h": 130
+      },
+      "to": "pier",
+      "name": "map.scene.pier",
+      "arrow": "up-left",
+      "stand": "stairs"
+    },
+    {
+      "id": "to-rocks",
+      "area": {
+        "x": 0,
+        "y": 236,
+        "w": 212,
+        "h": 124
+      },
+      "to": "pier-down",
+      "name": "map.scene.pier-down",
+      "arrow": "down-left",
+      "stand": "stairs"
+    }
+  ]
+}

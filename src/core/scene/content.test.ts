@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import keri from '../../../content/world/keri.json';
 import { strings } from '../text/strings';
+import { meetingPlaces } from '../world/openScenes';
 import { loadWorld } from '../world/world';
 import { actorDefSchema } from './actor';
 import { sceneDataSchema } from './scene';
@@ -34,6 +35,11 @@ describe('every scene in content/scenes (ft_1_24.AC1)', () => {
       }
       if (scene.musicTie) expect(scene.musicTie in strings).toBe(true);
     }
+  });
+
+  it('d376 a character is drawn only to a place where somebody can stand', () => {
+    const standing = Object.values(scenes).map((raw) => sceneDataSchema.parse(raw)).filter((s) => s.places.length > 0).map((s) => s.id);
+    for (const { id } of meetingPlaces(loadWorld(keri).scenes ?? [])) expect(standing, id).toContain(id);
   });
 });
 

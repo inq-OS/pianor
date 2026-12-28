@@ -6,8 +6,7 @@ import { Worker } from 'node:worker_threads';
 import { build } from 'esbuild';
 import type { Plugin } from 'vite';
 import { paintedFrom } from './art/paintSources.ts';
-import { closedPictures, KERI_PICTURES, paintOne, PICTURE_ENTRIES, PRIVATE_PORTRAIT_FILE, privatePortraitFile, shippedWorld, WORLD_FILE } from './keri-painters.ts';
-import { SKY_PHASES, type SkyPhase } from '../src/core/sky/skyPhase.ts';
+import { closedPictures, KERI_PICTURES, paintOne, partsOf, PICTURE_ENTRIES, PRIVATE_PORTRAIT_FILE, privatePortraitFile, shippedWorld, WORLD_FILE } from './keri-painters.ts';
 
 /** A string as a JavaScript literal for generated source: JSON plus the characters that could end a script or a line. */
 export const jsLiteral = (text: string): string =>
@@ -26,10 +25,10 @@ const CACHE = 'node_modules/.cache/pianor-keri';
  */
 const CACHE_KEEP = 3;
 
-/** One picture at one hour of the sky: the unit that is painted, kept and counted. */
+/** One part of a picture, for most of them an hour of the sky (`partsOf`): the unit that is painted, kept and counted. */
 interface Job {
   name: string;
-  phase: SkyPhase;
+  part: string;
 }
 
 /**
@@ -78,21 +77,24 @@ function stampOf(files: readonly string[]): string {
 const folderOf = (name: string, key: string): string => join(CACHE, `${name}-${key}`);
 
 /** A kept painting of one picture at one hour, or undefined (none, or a file cut short). */
-export function readKept(folder: string, phase: SkyPhase): unknown {
+export function readKept(folder: string, part: string): unknown {
   try {
-    return JSON.parse(readFileSync(join(folder, `${phase}.json`), 'utf8')) as unknown;
+    return JSON.parse(readFileSync(join(folder, `${part}.json`), 'utf8')) as unknown;
   } catch {
     return undefined;
   }
 }
 
 /** Keeps a painting at once, written beside and renamed so that a start stopped in the middle of it leaves no half file. */
-export function keep(folder: string, phase: SkyPhase, text: string): void {
+export function keep(folder: string, part: string, text: string): void {
   mkdirSync(folder, { recursive: true });
-  const part = join(folder, `${phase}.${process.pid}.part`);
-  writeFileSync(part, text);
-  renameSync(part, join(folder, `${phase}.json`));
+  const half = join(folder, `${part}.${process.pid}.part`);
+  writeFileSync(half, text);
+  renameSync(half, join(folder, `${part}.json`));
 }
+
+/** How much memory a painting worker may fill before it cleans up: left alone, one that paints many pictures in a row takes three times as much. */
+const WORKER_MB = 1500;
 
 /** The newest few paintings of each picture stay in the cache; older ones, and the files of an older cache layout, go. */
 export function pruneCache(cache = CACHE): void {
@@ -116,7 +118,7 @@ export function pruneCache(cache = CACHE): void {
  */
 function paintHere(jobs: readonly Job[], portrait: unknown, done: (job: Job, picture: unknown) => void): void {
   const sources = { portrait, world: shippedWorld() };
-  for (const job of jobs) done(job, paintOne(job.name, job.phase, sources));
+  for (const job of jobs) done(job, paintOne(job.name, job.part, sources));
 }
 
 /**
@@ -126,13 +128,13 @@ function paintHere(jobs: readonly Job[], portrait: unknown, done: (job: Job, pic
  * art changed meanwhile).
  */
 async function paintAtOnce(jobs: readonly Job[], portrait: unknown, stop: AbortSignal, done: (job: Job, picture: unknown) => void): Promise<void> {
-  // the room takes longest: started first, it does not leave one worker painting it alone at the end
-  const queue = [...jobs].sort((a, b) => Number(b.name === 'room') - Number(a.name === 'room'));
+  // the walk round the pier's platform and the room take longest: started first, they do not leave one worker painting alone at the end
+  const LONG = ['room', 'pier-walk'], queue = [...jobs].sort((a, b) => LONG.indexOf(b.name) - LONG.indexOf(a.name));
   const count = Math.max(1, Math.min(queue.length, availableParallelism() - 1));
   const workers: Worker[] = [];
   let next = 0;
   const run = (): Promise<void> => new Promise((resolveRun, reject) => {
-    const worker = new Worker(resolve(WORKER), { workerData: { portrait }, execArgv: ['--import', 'tsx'] });
+    const worker = new Worker(resolve(WORKER), { workerData: { portrait }, execArgv: ['--import', 'tsx'], resourceLimits: { maxOldGenerationSizeMb: WORKER_MB } });
     workers.push(worker);
     let finished = false;
     const give = (): void => {
@@ -143,8 +145,8 @@ async function paintAtOnce(jobs: readonly Job[], portrait: unknown, stop: AbortS
         void worker.terminate().then(() => resolveRun());
       }
     };
-    worker.on('message', ({ name, phase, picture }: Job & { picture: unknown }) => {
-      done({ name, phase }, picture);
+    worker.on('message', ({ name, part, picture }: Job & { picture: unknown }) => {
+      done({ name, part }, picture);
       give();
     });
     worker.on('error', reject);
@@ -165,10 +167,10 @@ async function paintAtOnce(jobs: readonly Job[], portrait: unknown, stop: AbortS
 /** `virtual:keri-pictures/<picture>-<hour>`: one picture at one hour, its own module and so its own file in the build (`room-night-<hash>.js`). */
 export function pictureHour(id: string): Job | null {
   if (!id.startsWith(`${RESOLVED_ID}/`)) return null;
-  // a picture's own name may hold a hyphen (`docks-hut`): the hour is what follows the last one
-  const asked = id.slice(RESOLVED_ID.length + 1), at = asked.lastIndexOf('-'), name = asked.slice(0, Math.max(0, at)), phase = asked.slice(at + 1);
-  if (!KERI_PICTURES.includes(name) || !(SKY_PHASES as readonly string[]).includes(phase)) return null;
-  return { name, phase: phase as SkyPhase };
+  // a picture's own name may hold a hyphen (`docks-hut`): the part is what follows the last one
+  const asked = id.slice(RESOLVED_ID.length + 1), at = asked.lastIndexOf('-'), name = asked.slice(0, Math.max(0, at)), part = asked.slice(at + 1);
+  if (!KERI_PICTURES.includes(name) || !partsOf(name).includes(part)) return null;
+  return { name, part };
 }
 
 type Painted = Record<string, Record<string, unknown>>;
@@ -214,30 +216,30 @@ export function keriPlugin(): Plugin {
       const missing: Job[] = [];
       for (const name of open) {
         const folder = folderOf(name, keys.get(name)!);
-        for (const phase of SKY_PHASES) {
-          const kept = readKept(folder, phase);
-          if (kept === undefined) missing.push({ name, phase });
-          else result[name]![phase] = kept;
+        for (const part of partsOf(name)) {
+          const kept = readKept(folder, part);
+          if (kept === undefined) missing.push({ name, part });
+          else result[name]![part] = kept;
         }
         // a painting in use is the newest to the cache's pruning
         if (existsSync(folder)) utimesSync(folder, new Date(), new Date());
       }
       if (missing.length === 0) return result;
-      const total = open.length * SKY_PHASES.length;
+      const total = open.reduce((sum, name) => sum + partsOf(name).length, 0);
       console.log(`pianor-keri: painting ${missing.length} of ${total} pictures of Keri (the rest are kept from earlier starts); each is kept as it is painted, so Ctrl+C loses none of them`);
       let count = 0;
       let warned = false;
-      const done = ({ name, phase }: Job, picture: unknown): void => {
+      const done = ({ name, part }: Job, picture: unknown): void => {
         const text = JSON.stringify(picture);
         try {
-          keep(folderOf(name, keys.get(name)!), phase, text);
+          keep(folderOf(name, keys.get(name)!), part, text);
         } catch (error) {
           // a full or read-only disk: the painting is used, only not kept
           if (!warned) console.warn(`pianor-keri: the cache cannot be written (${String(error)})`);
           warned = true;
         }
-        result[name]![phase] = JSON.parse(text) as unknown;
-        console.log(`pianor-keri: painted ${++count} of ${missing.length} (${name}, ${phase})`);
+        result[name]![part] = JSON.parse(text) as unknown;
+        console.log(`pianor-keri: painted ${++count} of ${missing.length} (${name}, ${part})`);
       };
       try {
         await paintAtOnce(missing, portrait, stop.signal, done);
@@ -246,7 +248,7 @@ export function keriPlugin(): Plugin {
         // a worker could not start (tsx missing, say), stopped, or threw (a painter's bug): the rest painted again in
         // this process, where a painter's bug throws once more, now with its own stack
         console.warn(`pianor-keri: the painting workers failed, painting in this process instead (${String(error)})`);
-        paintHere(missing.filter(({ name, phase }) => result[name]![phase] === undefined), portrait, done);
+        paintHere(missing.filter(({ name, part }) => result[name]![part] === undefined), portrait, done);
       }
       pruneCache();
       return result;
@@ -278,14 +280,14 @@ export function keriPlugin(): Plugin {
       if (id === RESOLVED_ID) {
         // the table of loaders: a dynamic import for every picture and hour, so the build splits each into its own file
         const left = closedPictures();
-        const table = KERI_PICTURES.map((name) => `${jsLiteral(name)}: {${SKY_PHASES.map((phase) => left.includes(name) ? `${phase}: () => Promise.reject(new Error('a closed scene is not in this build'))` : `${phase}: () => import(${jsLiteral(`${VIRTUAL_ID}/${name}-${phase}`)})`).join(', ')}}`);
+        const table = KERI_PICTURES.map((name) => `${jsLiteral(name)}: {${partsOf(name).map((part) => left.includes(name) ? `${part}: () => Promise.reject(new Error('a closed scene is not in this build'))` : `${part}: () => import(${jsLiteral(`${VIRTUAL_ID}/${name}-${part}`)})`).join(', ')}}`);
         return `export default {\n  ${table.join(',\n  ')}\n};`;
       }
       const one = pictureHour(id);
       if (!one) return null;
       const all = await pictures();
       for (const file of files) this.addWatchFile(file);
-      return `export default ${JSON.stringify(all[one.name]![one.phase])};`;
+      return `export default ${JSON.stringify(all[one.name]![one.part])};`;
     },
   };
 }

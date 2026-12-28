@@ -37,5 +37,4 @@ Shapes in metres (`mapTopThings.ts`) seen by one camera (`paint/stage.ts`), tone
 
 ## Left
 
-- TODO(painter, R3): the night's stone and shore a step greyer against the sea; a lit window in the red shed; a paler rim on the statue's chalice by day, together with the pier's pictures.
-- TODO(painter, R3): the pier gets its own place on the map when its scene ships.
+- TODO(painter, R3): the night's stone and shore a step greyer against the sea; a lit window in the red shed; a paler rim on the statue's chalice by day.

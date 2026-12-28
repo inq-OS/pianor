@@ -10,6 +10,8 @@ export interface ScenePlace {
   closed?: boolean | undefined;
   /** The scene this one is a part of: it closes with it, and its characters stand here. */
   within?: string | undefined;
+  /** Nobody can stand here yet: its scene file has no places. */
+  empty?: boolean | undefined;
 }
 
 /** The scenes open to a player, in the world model's order: every one that is not closed nor part of a closed one; every scene for a power user (`fullAccess`). */
@@ -18,8 +20,11 @@ export function openScenes(scenes: readonly ScenePlace[], fullAccess = false): s
   return scenes.filter((scene) => fullAccess || !(shut.has(scene.id) || (scene.within !== undefined && shut.has(scene.within)))).map((scene) => scene.id);
 }
 
-/** The places a character is drawn to: every scene but the parts of another (the docks' hut), where the place's own characters are met. */
+/** The places on the map: every scene but the parts of another (the docks' hut), where the place's own characters are met. */
 export const wholePlaces = <S extends ScenePlace>(scenes: readonly S[]): S[] => scenes.filter((scene) => scene.within === undefined);
+
+/** The places a character is drawn to: those of the map where somebody can stand. */
+export const meetingPlaces = <S extends ScenePlace>(scenes: readonly S[]): S[] => wholePlaces(scenes).filter((scene) => scene.empty !== true);
 
 /** The scene whose characters stand in scene `id`: its own, or the place it is a part of (the docks' for their hut). */
 export function castSceneOf(scenes: readonly ScenePlace[], id: string): string {

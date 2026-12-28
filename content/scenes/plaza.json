@@ -65,6 +65,18 @@
   },
   "exits": [
     {
+      "id": "to-pier",
+      "area": {
+        "x": 0,
+        "y": 246,
+        "w": 190,
+        "h": 60
+      },
+      "to": "pier",
+      "name": "map.scene.pier",
+      "arrow": "left"
+    },
+    {
       "id": "to-lighthouse",
       "area": {
         "x": 548,

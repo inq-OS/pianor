@@ -3,7 +3,7 @@ import wanderersJson from '../../../content/world/wanderers.json';
 import keri from '../../../content/world/keri.json';
 import { characterDefSchema } from '../character/character';
 import { SKY_PHASES } from '../sky/skyPhase';
-import { wholePlaces } from '../world/openScenes';
+import { meetingPlaces } from '../world/openScenes';
 import { loadWorld } from '../world/world';
 import { habitHolds, onOuting, PLAIN_OUTING, tunesAwaited, type Deeds, type Habit, type Moment, type Outing } from './habits';
 import { mayStandIn, sceneAt, type Haunt } from './haunts';
@@ -13,7 +13,7 @@ import type { WorldState } from './worldState';
 
 const characters = Object.values(import.meta.glob<unknown>('../../../content/characters/*.json', { eager: true, import: 'default' })).map((raw) => characterDefSchema.parse(raw));
 const wanderers = parseWandererRules(wanderersJson);
-const all = wholePlaces(loadWorld(keri).scenes ?? []);
+const all = meetingPlaces(loadWorld(keri).scenes ?? []);
 const open = all.filter((s) => s.closed !== true);
 const fisherman = characters.find((c) => c.id === 'fisherman')!;
 const outing = (moment: Partial<Moment>, rest: Partial<Outing> = {}): Outing => ({ ...PLAIN_OUTING, ...rest, moment: { ...PLAIN_OUTING.moment, ...moment } });

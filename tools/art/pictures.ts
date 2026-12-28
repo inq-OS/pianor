@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { LIGHTHOUSE_FOOT_HORIZON, LIGHTHOUSE_WAYS } from '../../src/core/layout/lighthouseFoot.ts';
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON, DOCKS_HUT_WAY } from '../../src/core/layout/docksHut.ts';
+import { PIER_HORIZON, PIER_PLATFORM_HORIZON, PIER_PLATFORM_WAY, PIER_STANDS, PIER_WAY } from '../../src/core/layout/pier.ts';
 import { DOCKS_WAY, docksPlan } from '../../src/core/layout/docks.ts';
 import { LANTERN_WAY, lanternPlan } from '../../src/core/layout/lantern.ts';
 import { MAP_ROOM, MAP_WAY } from '../../src/core/layout/keriMap.ts';
@@ -16,6 +17,14 @@ import { docksPalette, docksRuns, paintDocks } from '../../src/game/ui/pixel/ker
 import { lanternPalette, lanternRuns, paintLantern } from '../../src/game/ui/pixel/keri/lanternPicture.ts';
 import { APART, KNOLL_PALETTE } from '../../src/game/ui/pixel/keri/keriPalette.ts';
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
+import { paintAbove } from '../../src/game/ui/pixel/keri/deepAbove.ts';
+import { deepPalette, deepRuns, type DeepPicture } from '../../src/game/ui/pixel/keri/deepInks.ts';
+import { paintPierArrival } from '../../src/game/ui/pixel/keri/pierArrival.ts';
+import { paintPierDown } from '../../src/game/ui/pixel/keri/pierDown.ts';
+import { layFireOver, layPierFire } from '../../src/game/ui/pixel/keri/pierFire.ts';
+import { SHARED as PIER_COLOURS, walkColours } from '../../src/game/ui/pixel/keri/pierInks.ts';
+import { paintPier } from '../../src/game/ui/pixel/keri/pierPicture.ts';
+import { paintPierRound } from '../../src/game/ui/pixel/keri/pierRound.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
 import { footPalette, footRuns, footStill, paintFoot } from '../../src/game/ui/pixel/keri/footPicture.ts';
@@ -106,6 +115,9 @@ function hut(picture: HutLayers, horizon: number, fire: { bitmap: Bitmap; x: num
   };
 }
 
+const deep = (picture: DeepPicture): ToolPicture => ({ bitmap: picture.bitmap, palette: picture.palette, day: deepPalette('day'), runs: deepRuns(), kinds: SHARED_KINDS, apart: APART, shared: true, moving: [] });
+/** A view of the pier, in the colours its four views share. */
+const pier = (phase: SkyPhase, bitmap: Bitmap, more: Partial<ToolPicture> = {}): ToolPicture => ({ bitmap, palette: PIER_COLOURS.at(phase), day: PIER_COLOURS.at('day'), runs: PIER_COLOURS.fine, kinds: SHARED_KINDS, apart: APART, shared: true, moving: [], ...more });
 /** One side of the lighthouse's foot. */
 function footOf(phase: SkyPhase, side: Side): ToolPicture {
   const picture = paintFoot(phase, side);
@@ -198,6 +210,28 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     return hut(picture, DOCKS_HUT_HORIZON, [{ bitmap: fire, x: box.x, y: box.y }]);
   },
   'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
+  // her fire at one moment, over the pan and in the light it throws
+  pier(phase) {
+    const picture = paintPier(phase), still = laid(picture);
+    layPierFire(still.pixels, picture.fire, phase, 4000);
+    return pier(phase, still, { horizon: PIER_HORIZON, clouds: picture.clouds.map((c) => c.bitmap), way: PIER_WAY, moving: picture.fore.frames });
+  },
+  'pier-platform'(phase) {
+    const picture = paintPierArrival(phase), still = laid(picture), { fire } = picture;
+    if (fire) {
+      const { box } = fire, out = createBitmap(box.w, box.h);
+      layFireOver(out.pixels, fire, 4000);
+      blit(still, out, box.x, box.y);
+    }
+    return pier(phase, still, { palette: walkColours(phase), horizon: PIER_PLATFORM_HORIZON, way: PIER_PLATFORM_WAY });
+  },
+  // the walk's pictures lie in the same colours at every hour: the stands one stops at, the last of them as its picture
+  'pier-walk'(phase) {
+    const stops = PIER_STANDS.map(({ at }) => paintPierRound(at));
+    return pier(phase, stops.at(-1)!, { palette: walkColours(phase), moving: stops.slice(0, -1) });
+  },
+  'pier-down': (phase) => pier(phase, paintPierDown(phase)),
+  'under-water': (phase) => deep(paintAbove(phase)),
   'lighthouse-foot': (phase) => footOf(phase, 'doors'),
   'lighthouse-back': (phase) => footOf(phase, 'back'),
   plaza(phase) {

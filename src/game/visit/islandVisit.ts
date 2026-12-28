@@ -3,7 +3,7 @@ import { mayStandIn, type Haunt, type Roamer } from '../../core/island/haunts';
 import type { PlaceKind } from '../../core/world/placeKind';
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
-import { castSceneOf, openScenes, reachableExits, wholePlaces } from '../../core/world/openScenes';
+import { castSceneOf, meetingPlaces, openScenes, reachableExits } from '../../core/world/openScenes';
 import { seesAllOfKeri } from '../fullAccess';
 import { t } from '../../core/text/strings';
 import { VISIT, nextVisit } from '../../core/visit/islandVisit';
@@ -19,7 +19,7 @@ const KERI: World = loadWorld(keriJson);
  * round (ft_1_17.AC4). A scene without one is painted on the map but is no button and is not visited.
  */
 /** The scenes of Keri that have a screen, by their scene key. */
-export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'lighthouse-foot' | 'lighthouse-back' | 'crossroads' | 'plaza';
+export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'lighthouse-foot' | 'lighthouse-back' | 'crossroads' | 'plaza' | 'pier' | 'pier-platform' | 'pier-down' | 'under-water';
 
 export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: () => string }>> = {
   knoll: { scene: 'knoll', label: () => t('map.scene.knoll') },
@@ -30,6 +30,10 @@ export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: 
   'lighthouse-back': { scene: 'lighthouse-back', label: () => t('map.scene.lighthouse-back') },
   crossroads: { scene: 'crossroads', label: () => t('map.scene.crossroads') },
   plaza: { scene: 'plaza', label: () => t('map.scene.plaza') },
+  pier: { scene: 'pier', label: () => t('map.scene.pier') },
+  'pier-platform': { scene: 'pier-platform', label: () => t('map.scene.pier-platform') },
+  'pier-down': { scene: 'pier-down', label: () => t('map.scene.pier-down') },
+  'under-water': { scene: 'under-water', label: () => t('map.scene.under-water') },
 };
 
 /** What a scene of Keri is started with: `visiting` when the screensaver shows it (ft_1_17.AC4). */
@@ -64,13 +68,13 @@ export function sceneKinds(id: string): readonly PlaceKind[] {
 
 /** The scenes of Keri `who` may be met in, open or not, in the world model's order (d376). */
 export function scenesFor(who: Roamer): string[] {
-  return wholePlaces(KERI.scenes ?? []).map((s) => s.id).filter((id) => mayStandIn(who, id));
+  return meetingPlaces(KERI.scenes ?? []).map((s) => s.id).filter((id) => mayStandIn(who, id));
 }
 
 /** The open scenes that have a screen, as places a character is drawn to (d376); a part of a place (the docks' hut) is met through it. */
 export function openHaunts(from: Phaser.Scene): Haunt[] {
   const open = new Set(visitable(from));
-  return wholePlaces(KERI.scenes ?? []).filter((s) => open.has(s.id));
+  return meetingPlaces(KERI.scenes ?? []).filter((s) => open.has(s.id));
 }
 
 /** The open scenes (every one built and not closed, d113) that have a screen, in the world model's order. */

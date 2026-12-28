@@ -6,7 +6,7 @@ import keri from '../../../content/world/keri.json';
 import { mayStandIn } from '../island/haunts';
 import { headsUpLine, placeKey } from '../island/presenceRules';
 import { strings } from '../text/strings';
-import { wholePlaces, type ScenePlace } from '../world/openScenes';
+import { meetingPlaces, type ScenePlace } from '../world/openScenes';
 import itemsJson from '../../../content/items/items.json';
 import { bandInventory, parseItems } from '../item/item';
 import { conceptSchema } from '../exchange/concept';
@@ -21,7 +21,7 @@ const metas = import.meta.glob<unknown>('../../../content/pieces/*/piece.meta.js
 const fileId = (path: string) => path.split('/').pop()!.replace(/\.json$/, '');
 const pieces = new Map(Object.values(metas).map((m) => pieceMetaSchema.parse(m)).map((m) => [m.id, m]));
 // the places a character is drawn to; a part of one (the docks' hut) is told of as the place
-const sceneIds = wholePlaces<ScenePlace>(keri.scenes).map((scene) => scene.id);
+const sceneIds = meetingPlaces<ScenePlace>(keri.scenes).map((scene) => scene.id);
 const conversationIds = new Set(Object.values(conversations).map((c) => conversationSchema.parse(c).id));
 
 describe('every character in content/characters (ft_1_22.AC2)', () => {

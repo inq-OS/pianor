@@ -5,9 +5,11 @@ import { PICTURES, type ToolPicture } from './pictures';
 
 /** The views that look up a tower: the sky stretches up the tall picture (its own palest row lies elsewhere) and no sea shows. */
 const LOOKING_UP: ReadonlySet<string> = new Set(['lighthouse-foot', 'lighthouse-back']);
+/** The walk round the pier's platform turns its sky and sea with the view (and has no one horizon to measure from), one looks steeply down from its rocks, and under the water there is no sky. */
+const NO_LEVEL_SEA: ReadonlySet<string> = new Set(['pier-platform', 'pier-walk', 'pier-down', 'under-water']);
 /** The room's windows and the drawn map are not painted at a scene's size or in its runs. */
 const SCENES = Object.keys(PICTURES).filter((name) => name !== 'room' && name !== 'map');
-const LEVEL = SCENES.filter((name) => !LOOKING_UP.has(name));
+const LEVEL = SCENES.filter((name) => !LOOKING_UP.has(name) && !NO_LEVEL_SEA.has(name));
 
 const middle = (of: number[]): number => of.sort((a, b) => a - b)[of.length >> 1]!;
 
@@ -42,7 +44,7 @@ describe('one sky and one sea over all of Keri (art-direction rule 27)', () => {
     }
   });
 
-  it.each([...SCENES, 'room'])('%s has a sky of small steps, as fine as the palettes leave room for: no bands', (name) => {
+  it.each([...SCENES.filter((name) => name !== 'under-water'), 'room'])('%s has a sky of small steps, as fine as the palettes leave room for: no bands', (name) => {
     expect(PICTURES[name]!('day').runs.sky!.length).toBeGreaterThanOrEqual(13);
   });
 });

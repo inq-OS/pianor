@@ -90,27 +90,50 @@ export class Stage {
     this.at.set(at, i * 3);
   }
 
-  /** Lays triangles, nearest wins. `holes` says where a thing is open (the ragged lip of a thatch). */
-  lay(tris: readonly Tri[], holes: (made: number, u: number, v: number) => boolean = () => false): void {
-    const { w, h, view } = this;
+  /**
+   * Lays triangles, nearest wins. `holes` says where a thing is open (the ragged lip of a thatch); nothing is laid above the row `top`.
+   * Written out in plain numbers: a picture lays some hundred thousand triangles, and little arrays for each would cost more than the work.
+   */
+  lay(tris: readonly Tri[], holes: (made: number, u: number, v: number) => boolean = () => false, top = 0): void {
+    const { w, h, view } = this, { eye, ahead, right, up, k, cx, cy } = view;
+    const place = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    // as `seen` has it
+    const put = (at: number, { p }: Corner): void => {
+      const x = p[0] - eye[0], y = p[1] - eye[1], z = p[2] - eye[2], far = x * ahead[0] + y * ahead[1] + z * ahead[2];
+      place[at] = cx + ((x * right[0] + y * right[1] + z * right[2]) * k) / far;
+      place[at + 1] = cy - ((x * up[0] + y * up[1] + z * up[2]) * k) / far;
+      place[at + 2] = far;
+    };
     for (const t of tris) {
-      const A = seen(view, t.a.p), B = seen(view, t.b.p), C = seen(view, t.c.p);
-      if (A[2] < 0.2 || B[2] < 0.2 || C[2] < 0.2) continue;
-      const area = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]);
+      const { a, b, c } = t;
+      put(0, a);
+      put(3, b);
+      put(6, c);
+      const ax = place[0]!, ay = place[1]!, az = place[2]!, bx = place[3]!, by = place[4]!, bz = place[5]!, qx = place[6]!, qy = place[7]!, qz = place[8]!;
+      if (az < 0.2 || bz < 0.2 || qz < 0.2) continue;
+      const area = (bx - ax) * (qy - ay) - (qx - ax) * (by - ay);
       if (Math.abs(area) < 1e-6) continue;
-      const x0 = Math.max(0, Math.ceil(Math.min(A[0], B[0], C[0]) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(A[0], B[0], C[0]) - 0.5));
-      const y0 = Math.max(0, Math.ceil(Math.min(A[1], B[1], C[1]) - 0.5)), y1 = Math.min(h - 1, Math.floor(Math.max(A[1], B[1], C[1]) - 0.5));
+      const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, qx) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(ax, bx, qx) - 0.5));
+      const y0 = Math.max(top, Math.ceil(Math.min(ay, by, qy) - 0.5)), y1 = Math.min(h - 1, Math.floor(Math.max(ay, by, qy) - 0.5));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        const X = x + 0.5 - A[0], Y = y + 0.5 - A[1];
-        const wb = (X * (C[1] - A[1]) - (C[0] - A[0]) * Y) / area, wc = ((B[0] - A[0]) * Y - X * (B[1] - A[1])) / area, wa = 1 - wb - wc;
+        const X = x + 0.5 - ax, Y = y + 0.5 - ay;
+        const wb = (X * (qy - ay) - (qx - ax) * Y) / area, wc = ((bx - ax) * Y - X * (by - ay)) / area, wa = 1 - wb - wc;
         if (wa < 0 || wb < 0 || wc < 0) continue;
-        const ia = wa / A[2], ib = wb / B[2], ic = wc / C[2], far = 1 / (ia + ib + ic), i = y * w + x;
+        const ia = wa / az, ib = wb / bz, ic = wc / qz, far = 1 / (ia + ib + ic), i = y * w + x;
         if (far >= this.far[i]!) continue;
         const ka = ia * far, kb = ib * far, kc = ic * far;
-        const u = t.a.u * ka + t.b.u * kb + t.c.u * kc, v = t.a.v * ka + t.b.v * kb + t.c.v * kc;
+        const u = a.u * ka + b.u * kb + c.u * kc, v = a.v * ka + b.v * kb + c.v * kc;
         if (holes(t.made, u, v)) continue;
-        const three = (f: (c: Corner) => V3): V3 => add(add(mul(f(t.a), ka), mul(f(t.b), kb)), mul(f(t.c), kc));
-        this.set(i, far, t.made, t.part, u, v, norm(three((c) => c.n)), three((c) => c.p));
+        const nx = a.n[0] * ka + b.n[0] * kb + c.n[0] * kc, ny = a.n[1] * ka + b.n[1] * kb + c.n[1] * kc, nz = a.n[2] * ka + b.n[2] * kb + c.n[2] * kc, l = 1 / (Math.hypot(nx, ny, nz) || 1);
+        this.far[i] = far;
+        this.made[i] = t.made;
+        this.part[i] = t.part;
+        this.uv[i * 2] = u;
+        this.uv[i * 2 + 1] = v;
+        this.n[i * 3] = nx * l;
+        this.n[i * 3 + 1] = ny * l;
+        this.n[i * 3 + 2] = nz * l;
+        for (let j = 0; j < 3; j++) this.at[i * 3 + j] = a.p[j]! * ka + b.p[j]! * kb + c.p[j]! * kc;
       }
     }
   }

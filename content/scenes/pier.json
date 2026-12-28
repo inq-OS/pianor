@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "pier",
+  "picture": "pier",
+  "hotspots": [],
+  "places": [],
+  "exits": [
+    {
+      "id": "to-platform",
+      "area": {
+        "x": 196,
+        "y": 92,
+        "w": 216,
+        "h": 262
+      },
+      "to": "pier-platform",
+      "name": "map.scene.pier-platform",
+      "arrow": "down"
+    },
+    {
+      "id": "to-plaza",
+      "area": {
+        "x": 540,
+        "y": 186,
+        "w": 100,
+        "h": 56
+      },
+      "to": "plaza",
+      "name": "map.scene.plaza",
+      "arrow": "right"
+    }
+  ]
+}

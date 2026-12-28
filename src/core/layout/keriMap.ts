@@ -31,6 +31,7 @@ export const MAP_PLACES: Readonly<Record<string, MapPlace>> = {
   knoll: { box: { x: 368, y: 264, w: 54, h: 32 }, tag: { x: 398, y: 309 }, stop: { x: 372, y: 290 } },
   // the lighthouse stands on the plaza and its foot is a part of it, so a press on the tower goes there too
   plaza: { box: { x: 287, y: 84, w: 109, h: 108 }, tag: { x: 420, y: 161 }, stop: { x: 376, y: 184 } },
+  pier: { box: { x: 496, y: 116, w: 58, h: 74 }, tag: { x: 566, y: 150 }, stop: { x: 515, y: 179 } },
 };
 
 /** The ways as the picture shows them; one that leaves another starts on it. */
