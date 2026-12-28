@@ -371,6 +371,12 @@ async function start(): Promise<void> {
     return () => alike()[at]?.focus({ preventScroll: true });
   }
 
+  /** What is chosen in the start page's lists (the plan or topic a new one starts from) stays when the page is drawn again, as when the students' saves are read. */
+  function picked(): () => void {
+    const was = [...page.querySelectorAll<HTMLSelectElement>('select[id]')].map(({ id, value }) => ({ id, value }));
+    return () => was.forEach(({ id, value }) => { const list = page.querySelector<HTMLSelectElement>(`select#${id}`); if (list) list.value = value; });
+  }
+
   /** The plans desk: what is chosen is kept in sight and in focus, so the arrows go on from it. */
   function drawPlan(at: { id: string; state: PlanState }, board: Plan): void {
     const back = focused(), wrap = page.querySelector('.boardWrap'), seen = { left: wrap?.scrollLeft ?? 0, top: wrap?.scrollTop ?? 0, parts: page.querySelector('.parts')?.scrollTop ?? 0 };
@@ -508,7 +514,9 @@ async function start(): Promise<void> {
     if (plan && board) return drawPlan(plan, board);
     plan = null;
     if (student) return drawStudent(student);
+    const pickAgain = picked();
     page.replaceChildren(...drawStartPage({ students: drawStudents(studentsDesk(), openStudent), studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, removed, undo, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson, plans: [...OFFERED_PLANS.values()].map((p) => ({ plan: p, name: t(`plan.${p.id}` as StringKey) })), openPlan }));
+    pickAgain();
     if (added) page.querySelector('.row.new')?.scrollIntoView({ block: 'nearest' });
   }
   keepStart();

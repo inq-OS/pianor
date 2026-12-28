@@ -22,7 +22,7 @@ const ticksOf = (parts: readonly EditorNote[]) => parts.reduce((sum, n) => sum +
  * The notes whose keys are `held`, those tied over a bar line as one, and those tied in a bar where no
  * one length says it; any other tie in a bar was written so and stays. Only where the whole chord on both sides is held and
  * tied, as a chord has one length; and not where something is written from or to a part in between:
- * the later one's loudness, or a line that ends on the earlier or begins on the later.
+ * the later one's loudness or word, or a line that ends on the earlier or begins on the later.
  */
 export function longNotes(piece: EditorPiece, held: ReadonlySet<string>): LongNote[] {
   const chords = new Map<string, EditorNote[]>();
@@ -35,7 +35,7 @@ export function longNotes(piece: EditorPiece, held: ReadonlySet<string>): LongNo
     const chord = chords.get(chordKey(n))!, target = next(n);
     if (!target || to.has(chordKey(n)) || from.has(chordKey(target))) return null;
     const into = chords.get(chordKey(target))!;
-    return chord.length === into.length && chord.every(next) && [...chord, ...into].every((x) => held.has(refKey(x))) && into.every((x) => x.dynamic === undefined) ? target : null;
+    return chord.length === into.length && chord.every(next) && [...chord, ...into].every((x) => held.has(refKey(x))) && into.every((x) => x.dynamic === undefined && x.word === undefined) ? target : null;
   };
   const picked = piece.notes.filter((n) => held.has(refKey(n)));
   const later = new Set(picked.flatMap((n) => { const target = joined(n); return target ? [refKey(target)] : []; }));

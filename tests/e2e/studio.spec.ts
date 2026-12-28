@@ -245,6 +245,24 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('rule 5: the plan and topic chosen for a new one stay when the start page is drawn again', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    const from = studio.locator('#plan-from'), topic = studio.locator('#topic');
+    await from.selectOption({ index: 1 });
+    await topic.selectOption('D1');
+    const chosen = await from.inputValue();
+    expect(chosen).not.toBe('');
+    // a lesson copied draws the page again, as the students' saves do once they are read
+    await find(studio, 'half steps');
+    await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
+    await expect(studio.locator('[data-lesson="my-half-step"]')).toHaveCount(1);
+    await expect(from).toHaveValue(chosen);
+    await expect(topic).toHaveValue('D1');
+    await studio.locator('[data-action="new-plan"]').click();
+    await expect(studio.locator('[data-box]').first()).toBeVisible();
+    expectNoErrors(errors);
+  });
+
   test('rule 9: a lesson prints as its steps with pictures and notes, a plan as its board and outline', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     const sheet = studio.locator('[data-part="print"]');

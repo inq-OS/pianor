@@ -15,6 +15,7 @@ import { SPAN_DECORATION } from '../chart/directions.ts';
 import { marksWritten } from './marks.ts';
 import { octavesOf } from './octaves.ts';
 import { wedgesOf } from './wedges.ts';
+import { wordAt } from './words.ts';
 import { clefsWritten } from './clefs.ts';
 import { HAND_CLEF } from './handClefs.ts';
 import { slursOf } from './slurRules.ts';
@@ -97,7 +98,9 @@ function voice(piece: EditorPiece, hand: EditorHand): string {
       const marks = marksWritten(piece, chord[0]!).map((m) => ARTICULATION_DECORATION[m]).join('');
       const prefix = `${dynamic === undefined ? '' : `!${dynamic}!`}${open}${marks}${sign ? `!${ORNAMENT_DECORATION[sign]}!` : ''}`;
       const close = closes.has(`${b}:${start}`) ? ')' : '';
-      return { start, text: lineAt('from', b, start) + prefix + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close + lineAt('to', b, start) };
+      // a word stands before all of them (core_09.AC119)
+      const word = wordAt(piece, chord[0]!);
+      return { start, text: (word === undefined ? '' : `"^${word}"`) + lineAt('from', b, start) + prefix + (pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!) + ABC_LENGTH[chord[0]!.length] + tie + close + lineAt('to', b, start) };
     });
     const events = [
       ...chords,
