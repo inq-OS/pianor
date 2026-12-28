@@ -95,7 +95,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d122](art.md#d122) | Painted pictures get an advisory art review by a fresh reviewer against the MI2 atlas, and a picture is done only after the maintainer has seen it; nothing blocks, and a near match to a reference is reported as a trace check |  |
 | [d123](art.md#d123) | Hours move a material's lightness along a curve and tint it instead of multiplying, so the night keeps MI2's light range | ft_1_19 |
 | [d124](art.md#d124) | Recurring things in Keri's pictures are painted by one shared kit of families, types and variants, each material after one model picture | ft_1_19 |
-| [d125](game.md#d125) | The map draws a caricature of Keri, 1.45 times as wide and turned 8 degrees, with places and rocks larger than to scale; a pass on the map changes only the places it was asked to change | ft_1_18, ft_1_19 |
+| [d125](game.md#d125) | The travel map shows the island's top half from the west, a caricature with places and rocks far larger than to scale; characters are met only there, and a pass on the map changes only the places it was asked to change | ft_1_18, ft_1_19 |
 | [d126](game.md#d126) | The main menu is the lighthouse's lantern over the open sea filling the screen, with the players down a parchment sheet, and paints every row itself | ft_1_07, ft_1_20 |
 | [d127](stack.md#d127) | The scenery moves whatever the operating system says; only the game's own switch stands it still | ft_1_08, ft_1_17, ft_1_19 |
 | [d128](art.md#d128) | The room stays a lit set but is drawn as the 1991 rooms are: a bent view, leaning things, light in pools, flat island in the windows | ft_1_18, ft_1_20, ft_1_08 |
@@ -131,7 +131,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d176](art.md#d176) | The garden scene is paused: no passes or pushes on it until the maintainer reopens it | ft_1_19 |
 | [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
 | [d178](art.md#d178) | The circle of fifths is a ship's helm whose rim is the ring of counts | ft_1_28 |
-| [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors and the teacher land at the southern docks; the terrace is before the main door, the garden at the house's south-east end; walkers show on the map only while they move | ft_1_19, ft_1_27, ft_1_24, ft_1_25 |
+| [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, the teacher's and the visitors' boats land at the pier with the statue, the fisherman's boat may lie anywhere, on the coast too; the terrace is before the main door, the garden at the house's south-east end; walkers show on the map only while they move | ft_1_19, ft_1_27, ft_1_24, ft_1_25 |
 | [d180](game.md#d180) | Every place where a painting swaps a real Keri feature for an MI one is logged as a decision; lore and a tour-guide layer are documented only | ft_1_18, ft_1_19 |
 | [d181](workflow.md#d181) | Requests to outside sites use a neutral client name; the maintainer's e-mail address and the people of Keri never go into a file |  |
 | [d189](game.md#d189) | Screens say each thing once: no text that repeats a picture, no hint lines, symbol buttons, and a set of options is one cycling button; every grade is five stars |  |

@@ -1,8 +1,8 @@
-import type { Bitmap } from '../bitmap';
-import { createBitmap } from '../bitmap';
-import { unpackBitmap } from '../pack';
-import { lchOf } from './lab';
-import { SCROLL_COLOURS, SCROLL_PICTURE, SCROLL_PIXELS } from './parchmentScrollPicture';
+import type { Bitmap } from '../bitmap.ts';
+import { createBitmap } from '../bitmap.ts';
+import { unpackBitmap } from '../pack.ts';
+import { lchOf } from './lab.ts';
+import { SCROLL_COLOURS, SCROLL_PICTURE, SCROLL_PIXELS } from './parchmentScrollPicture.ts';
 
 /**
  * The one parchment scroll every menu is written on (the main menu, Kiur's ask, the practice stand, later the player's

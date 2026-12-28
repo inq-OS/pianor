@@ -75,7 +75,7 @@ src/
     ui/sharp/            The application layer's sharp icons (d338): flat shapes as data by the pixel icon's name (`iconId.ts`), drawn by SharpImage at the screen's resolution; a sharp screen's buttons use them. One file per family, registered in `sharpIcons.ts` (`adminIcons.ts`: the admin, teacher and name screens; `editorIcons.ts`: the piece maker's tools and help pictures; `itemShapes.ts`: its parchment items and their cut signs); `markShapes.ts` holds the marks of play (✓ ✗ ▲ ↻ ♩ ♭) a sharp line draws in place of their pixel glyphs
     ui/pixel/paint/      Painting a picture from a set in metres: ray caster, painter (light, shadow, outline), materials,
                          noise, and bringing full colour down to a palette (d111). No Phaser, no DOM: it runs in Node at build time
-    ui/pixel/keri/       Keri's painted pictures: the room (roomSet, roomPicture), the map (mapPicture), the knoll
+    ui/pixel/keri/       Keri's painted pictures: the room (roomSet, roomPicture), the map (mapTopPicture), the knoll
                          (knollPicture), the shared palette (keriPalette), clouds (kit/clouds), and their packing. Also Node-safe.
                          The look and its rules: docs/art-direction.md
     ui/staff/            StaffView: draws a StaffLayout and the play state
