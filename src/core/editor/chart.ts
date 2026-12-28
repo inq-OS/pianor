@@ -3,26 +3,26 @@
  * written, also when it has no notes yet (the compiler refuses an empty piece). A test proves it equals what the ABC
  * compiler makes of the editor's ABC, so what the editor shows is what the game will play. Pure.
  */
-import { PPQ } from '../chart/time';
-import { chartSchema, type Chart } from '../chart/schema';
-import type { Direction } from '../chart/directions';
-import { tempoMapWith } from '../chart/words';
-import { withClefs } from '../chart/clefs';
-import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model';
-import { cleanTitle } from './abc';
-import { repeatsOf } from './repeats';
-import { roadMarks } from './road';
-import { octavesOf } from './octaves';
-import { marksWritten } from './marks';
-import { wedgesOf } from './wedges';
-import { wordDirections } from './words';
-import { clefsWritten } from './clefs';
-import { HAND_CLEF } from './handClefs';
-import { slursOf } from './slurRules';
-import { tieWritten } from './ties';
-import { graceWritten } from './graces';
-import { keyChanges, meterChanges, wholeBarAt } from './changes';
-import { ornamentNeighbours, ornamentWritten } from './ornaments';
+import { PPQ } from '../chart/time.ts';
+import { chartSchema, type Chart } from '../chart/schema.ts';
+import type { Direction } from '../chart/directions.ts';
+import { tempoMapWith } from '../chart/words.ts';
+import { withClefs } from '../chart/clefs.ts';
+import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model.ts';
+import { cleanTitle } from './abc.ts';
+import { repeatsOf } from './repeats.ts';
+import { roadMarks } from './road.ts';
+import { octavesOf } from './octaves.ts';
+import { marksWritten } from './marks.ts';
+import { wedgesOf } from './wedges.ts';
+import { wordDirections } from './words.ts';
+import { clefsWritten } from './clefs.ts';
+import { HAND_CLEF } from './handClefs.ts';
+import { slursOf } from './slurRules.ts';
+import { tieWritten } from './ties.ts';
+import { graceWritten } from './graces.ts';
+import { keyChanges, meterChanges, wholeBarAt } from './changes.ts';
+import { ornamentNeighbours, ornamentWritten } from './ornaments.ts';
 
 /** A pitch as the chart keeps it. */
 const pitchOf = (p: Pick<EditorNote, 'step' | 'octave' | 'alter'>) => ({ midi: soundingMidi(p), spelling: { step: p.step, alter: p.alter, octave: p.octave } });
