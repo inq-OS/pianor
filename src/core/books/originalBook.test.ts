@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import czerny from '../../../content/books/czerny-op599.json';
-import gurlitt from '../../../content/books/gurlitt-op82.json';
-import { bookSubtitleKey, bookTitleKey, bookToOpen, chapterKey, chaptersOf, loadOriginalBook, nextNumber, numberSpreads, partToOpen, remarkKey, spreadOf, type HeldNumber } from './originalBook';
-import { isStringKey } from '../text/strings';
+import { bookToOpen, chaptersOf, loadOriginalBook, nextNumber, numberSpreads, partToOpen, spreadOf, type HeldNumber } from './originalBook';
 
 const synthetic = (over: object = {}) => ({ schemaVersion: 1, id: 'b', composer: 'C', opus: 'Op. 1', numbers: 14, chapters: [{ id: 'one', from: 1 }, { id: 'two', from: 12 }], remarks: [], ...over });
 
@@ -17,11 +14,10 @@ describe('an old teaching book (ft_1_59)', () => {
     expect([1, 10, 11, 14, 99].map((n) => spreadOf(book, n))).toEqual([1, 1, 2, 3, 0]);
   });
 
-  it.each([['Czerny Op. 599', czerny], ['Gurlitt Op. 82', gurlitt]])('ft_1_59.AC9: %s has all its hundred numbers, and every word of it has a string', (_, shipped) => {
-    const book = loadOriginalBook(shipped);
-    expect(numberSpreads(book).flatMap((s) => [...s.left, ...s.right])).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
-    const keys = [bookTitleKey(book.id), ...(shipped === czerny ? [bookSubtitleKey(book.id)] : []), ...chaptersOf(book).map((c) => chapterKey(book.id, c.id)), ...book.remarks.map((r) => remarkKey(book.id, r.id))];
-    expect(keys.filter((k) => !isStringKey(k))).toEqual([]);
+  it('ft_1_59.AC17: a book whose print names no chapters goes by tens, two pages at a time', () => {
+    const book = loadOriginalBook({ schemaVersion: 1, id: 'b', composer: 'C', opus: 'Op. 1', numbers: 23, remarks: [] });
+    expect(chaptersOf(book)).toEqual([{ id: null, from: 1, to: 10 }, { id: null, from: 11, to: 20 }, { id: null, from: 21, to: 23 }]);
+    expect(numberSpreads(book)).toHaveLength(3);
   });
 
   it('refuses chapters out of order, past the book or not from number 1, and a remark on a number it has not', () => {

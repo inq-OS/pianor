@@ -17,12 +17,25 @@ import { exerciseToday, lagsOf, pieceAsks, suggestable, suggestToday, withDone, 
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { nextNoteLevel } from '../../src/core/trainer/readingRound';
 import { isStudy } from '../../src/game/pieceList';
+import { approvedNumbers, gameNumber } from '../corpus/gameNumber';
+import { loadLevelsFile } from '../piece/levels';
+import { contentStyles } from '../piece/styles';
 import { pieceChart } from './labelledSet';
 
 const CHORDS = loadChordContent(JSON.parse(readFileSync('content/trainer/chords.json', 'utf8')));
 
 /** A piece of the trial; `place`: a study's place in an old book that stands on the shelf (ft_1_59 rule 11). */
 export type TrialPiece = OfferedPiece & { readonly chart: Chart; readonly place?: { readonly book: string; readonly number: number } };
+
+/** The approved numbers of these old books that `content/pieces` does not hold, as the game's build takes them; each at its place, or, not `placed`, as any piece. */
+export function bookNumbers(books: readonly string[], ladders: readonly Ladder[], held: readonly string[], placed = true): TrialPiece[] {
+  const { levels } = loadLevelsFile('content/curriculum/levels.json'), taken = new Set(held);
+  return approvedNumbers('content/corpus').filter((p) => books.includes(p.book) && !taken.has(p.folder)).flatMap((number) => {
+    const made = gameNumber(number, { levels, styles: contentStyles });
+    const { chart, meta } = made.ok ? made.check.compiled : {}, place = meta && bookPlace(meta);
+    return chart && meta && place ? [{ id: meta.id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart), ...(placed ? { place } : {}) }] : [];
+  });
+}
 
 /** The approved pieces the suggestion may name, as the game offers them; `shelf`: the old books that stand open. */
 export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces', shelf: readonly string[] = []): TrialPiece[] {

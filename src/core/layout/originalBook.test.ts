@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bookPages } from './bookPages';
-import { numberPages, titlePage } from './originalBook';
+import { numberPages, stackPage, titlePage } from './originalBook';
 import type { Rect } from './rect';
 
 /** The student's open book on the 1920 x 1080 target at the game's zoom, its foot off the screen. */
@@ -42,6 +42,15 @@ describe('an old teaching book on the screen (ft_1_59)', () => {
       expect(inside(r, { ...right, h: right.h - 11 })).toBe(true);
       expect(r.h).toBeGreaterThanOrEqual(9);
       if (i > 0) expect(r.y).toBeGreaterThanOrEqual(chapters[i - 1]!.y + chapters[i - 1]!.h);
+    });
+  });
+
+  it('ft_1_59.AC17: the books of the stack stand down the left page and then the right one, each a row big enough for a finger', () => {
+    const { left, right } = bookPages(BOOK), rows = stackPage(BOOK, 6);
+    expect(rows.map((r) => (inside(r, { ...left, h: left.h - 11 }) ? 'left' : inside(r, { ...right, h: right.h - 11 }) ? 'right' : 'off'))).toEqual(['left', 'left', 'left', 'left', 'right', 'right']);
+    rows.forEach((r, i) => {
+      expect(r.h).toBeGreaterThanOrEqual(28);
+      rows.slice(i + 1).forEach((other) => expect(apart(r, other)).toBe(true));
     });
   });
 });

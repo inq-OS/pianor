@@ -320,13 +320,16 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
   });
 });
 
-test('ft_1_59.AC5 a study of an old teaching book stands in the book with its sign after the tunes, and opens to be played', async ({ page }) => {
+test('ft_1_59.AC5 a study of an old teaching book, pinned, stands in the piece book with its sign, and opens to be played', async ({ page }) => {
   const errors = await openGame(page);
-  const titles = await allMenuTitles(page);
-  expect(titles.filter((title) => /^Beyer, Op\./.test(title))).toHaveLength(12);
+  const studies = async () => (await allMenuTitles(page)).filter((title) => /^(Beyer|Czerny), Op\./.test(title));
   // a book on the shelf has its own studies (ft_1_59.AC13)
-  expect(titles.filter((title) => /^Czerny, Op\./.test(title))).toEqual([]);
-  expect(titles.indexOf('Beyer, Op. 101 No. 3')).toBeGreaterThan(titles.indexOf('Rowing Home'));
+  expect(await studies()).toEqual([]);
+  await page.evaluate(async () => {
+    await (window.__game.registry.get('context') as unknown as { profiles: { setPiecePinned(id: string, on: boolean): Promise<unknown> } }).profiles.setPiecePinned('beyer-op101-03', true);
+    (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw();
+  });
+  await expect.poll(studies).toEqual(['Beyer, Op. 101 No. 3']);
 
   const index = await showMenuPageWith(page, 'Beyer, Op. 101 No. 3');
   const signs = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { getAll(key: string, value: string): unknown[] } }).root.getAll('name', 'studySign').length);
