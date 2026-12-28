@@ -10,6 +10,7 @@ import { keyAlters, type Alter } from '../chart/key.ts';
 import { PIECE_HIGH, PIECE_LOW, STEPS, STEP_SEMITONES, type Step } from '../chart/pitch.ts';
 import { NOTE_TICKS, PIECE_BPM, PPQ } from '../chart/time.ts';
 import { DYNAMICS, type Dynamic } from '../chart/dynamics.ts';
+import { isStaffWord } from '../chart/words.ts';
 import { ARTICULATIONS } from '../chart/articulations.ts';
 import { HAIRPINS } from '../chart/directions.ts';
 import { OCTAVE_LINES } from '../chart/octaveLines.ts';
@@ -81,6 +82,8 @@ export const editorNoteSchema = z.object({
   fingerAuto: z.literal(true).optional(),
   /** A dynamic mark written on this note; it holds from here on (core_09.AC14, AC16). */
   dynamic: z.enum(DYNAMICS).optional(),
+  /** A word along the staff from this note (core_09.AC119), such as "rit." or "dolce": one the game knows, but no tempo word. Absent when none. */
+  word: z.string().refine(isStaffWord).optional(),
   /**
    * A pre-note (grace note, eelnoot) written small before this note (core_09.AC35, d121): its letter, octave and alter, and
    * whether it has the slash (an acciaccatura). Absent when none; an own piece from before reads as before.
@@ -699,8 +702,11 @@ export function shorten(piece: EditorPiece, ref: NoteRef): Edit {
 }
 
 export function removeNote(piece: EditorPiece, ref: NoteRef): Edit {
-  if (!findNote(piece, ref)) return refuse('no-note');
-  return { ok: true, piece: settleSlurs({ ...piece, notes: piece.notes.filter((n) => !sameRef(n, ref)) }) };
+  const gone = findNote(piece, ref);
+  if (!gone) return refuse('no-note');
+  // the chord's word stays while any note of it does (core_09.AC119)
+  const heir = gone.word === undefined ? undefined : chordOf(piece, ref).find((n) => n !== gone);
+  return { ok: true, piece: settleSlurs({ ...piece, notes: piece.notes.filter((n) => n !== gone).map((n) => (n === heir ? { ...n, word: gone.word! } : n)) }) };
 }
 
 /** Place a rest of its own: the next note of the hand goes after it. */

@@ -9,7 +9,7 @@
  * triplet, double dot), a start off the sixteenth grid, a note across a bar line, a double sharp or flat, a key off the EZ-220, two rhythms
  * at once in one hand; past the editor's last bar. Tempo changes and voices in unison are only warned about.
  */
-import { tempoChanges } from '../chart/words.ts';
+import { isStaffWord, tempoChanges } from '../chart/words.ts';
 import { isHairpin, type Direction, type Hairpin } from '../chart/directions.ts';
 import { isChordSymbol } from '../chart/chordSymbols.ts';
 import { isOctaveLine } from '../chart/octaveLines.ts';
@@ -29,6 +29,8 @@ import { roadFromMarks } from './road.ts';
 import { tieTargetOf } from './ties.ts';
 import { lineBetween, lineOver, lineSpan, onsetsBetween, withOctaves, withWedges, type HandLine } from './handLines.ts';
 import { withClefs } from './handClefs.ts';
+import { toChart } from './chart.ts';
+import { toggleWord, wordAt } from './words.ts';
 import { onsetTick, slurShapeProblem } from './slurRules.ts';
 
 /** A place the editor cannot hold: the bar as printed (1 is the first), the beat inside it (1 is the first, 2.5 the "and" of 2). */
@@ -123,8 +125,7 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   if (chart.bars.length > MAX_BARS) warnings.push(`the piece has ${chart.bars.length} bars; the piece maker holds ${MAX_BARS}, so bars ${MAX_BARS + 1} to ${chart.bars.length} were left out`);
   const written = chart.tempoMap[0]!.bpm;
   const bpm = Math.round(Math.min(BPM_MAX, Math.max(BPM_MIN, written)));
-  if (chart.tempoMap.length > 1) warnings.push(`the tempo changes ${tempoChanges(chart.tempoMap)} times; the piece keeps the first tempo (${bpm})`);
-  else if (bpm !== Math.round(written)) warnings.push(`the tempo ${written} is outside ${BPM_MIN} to ${BPM_MAX}, so it became ${bpm}`);
+  if (chart.tempoMap.length === 1 && bpm !== Math.round(written)) warnings.push(`the tempo ${written} is outside ${BPM_MIN} to ${BPM_MAX}, so it became ${bpm}`);
   // a pick-up of whole beats of the meter's note whose last bar holds the rest of a bar is the piece maker's own pick-up (core_09.AC30)
   const first = chart.bars[0]!;
   const lastBar = chart.bars[chart.bars.length - 1]!;
@@ -288,10 +289,39 @@ class Taker {
     }
   }
 
-  /** Sudden accents the piece maker cannot write yet (core_09.AC87), and words along the staff (core_09.AC88). */
+  /** The words along the staff (core_09.AC119): one on a note; a tempo word, a word over a rest and a second one at a place are left out. */
+  words(): void {
+    const left: string[] = [];
+    for (const d of this.chart.directions ?? []) {
+      const hand = this.frame.handOf.get(d.track), bar = this.barAt(d.startTick);
+      if (d.kind !== 'words' || !hand || bar >= this.frame.bars) continue;
+      const text = (d.text ?? '').trim().replace(/\s+/g, ' '), start = this.startIn(bar, d.startTick);
+      const main = this.piece.notes.find((x) => x.hand === hand && x.bar === bar && x.start === start);
+      const edit = main && isStaffWord(text) && wordAt(this.piece, main) === undefined ? toggleWord(this.piece, refOf(main), text) : null;
+      if (edit?.ok) this.piece = edit.piece;
+      else left.push(`"${text}" in bar ${bar + 1}`);
+    }
+    if (left.length > 0) this.warnings.push(`words along the staff the piece maker cannot write there yet left out: ${left.join(', ')}`);
+  }
+
+  /** The tempo changes the words taken do not make themselves: said, as the piece has one tempo. */
+  tempo(): void {
+    const { tempoMap, bars } = this.chart;
+    if (tempoMap.length === 1) return;
+    const own = toChart(this.piece, { id: 'taken' }), last = Math.min(this.frame.bars, own.bars.length);
+    // each change by its bar and place, as a share of the first tempo (which the piece rounds)
+    const shape = (map: Chart['tempoMap'], of: Chart['bars']) => map.slice(1).filter((x) => x.tick < of[last - 1]!.endTick).map((x) => {
+      const bar = of.findIndex((b) => x.tick < b.endTick);
+      return `${bar}:${of[bar]!.endTick - x.tick}:${Math.round((50 * x.bpm) / map[0]!.bpm)}`;
+    }).join(' ');
+    if (shape(tempoMap, bars) === shape(own.tempoMap, own.bars)) return;
+    const said = tempoChanges(own.tempoMap);
+    this.warnings.push(`the tempo changes ${Math.max(1, tempoChanges(tempoMap) - said)} times${said > 0 ? ' beside what its words say' : ''}; the piece keeps the first tempo (${own.tempoMap[0]!.bpm})`);
+  }
+
+  /** What the piece maker cannot write yet on a note or along the staff (core_09.AC87 and others). */
   loudness(): void {
-    const all = this.chart.directions ?? [], words = all.filter((d) => d.kind === 'words').length;
-    if (words > 0) this.warnings.push(`${plural(words, 'word', 'words')} along the staff the piece maker cannot write yet left out`);
+    const all = this.chart.directions ?? [];
     const rolled = new Set(this.chart.notes.filter((x) => x.rolled).map((x) => `${x.track}/${x.tick}`)).size, courtesy = this.chart.notes.filter((x) => x.courtesy).length;
     if (rolled > 0) this.warnings.push(`${plural(rolled, 'rolled chord', 'rolled chords')} taken without the wavy line, which the piece maker cannot write yet`);
     const leaning = this.chart.notes.filter((x) => x.leaning).length, slides = this.chart.notes.filter((x) => x.gliss !== undefined).length;
@@ -391,12 +421,14 @@ export function fromChart(chart: Chart, options: { title?: string; pickup?: bool
   taker.ties();
   taker.graces();
   taker.ornaments();
+  taker.words();
   taker.loudness();
   taker.clefs();
   taker.slurs();
   taker.octaves();
   taker.wedges();
   taker.repeats();
+  taker.tempo();
   const problems = [...taker.problems].sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.hand.localeCompare(b.hand));
   return { ok: true, piece: taker.piece, problems, warnings };
 }

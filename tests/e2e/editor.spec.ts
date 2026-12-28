@@ -1748,6 +1748,71 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expectNoErrors(errors);
   });
 
+  test('core_09.AC119 words along the staff: chosen from the note, shown first, changed, taken away, and heard', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { history: { present: { notes: unknown[] } }; change(piece: unknown): void };
+      const tune = ['CEGE', 'DFAF', 'EGCG', 'DGEC'].flatMap((bar, b) => [...bar].map((step, i) => ({ hand: 'RH', bar: b, start: i * 480, length: 'quarter', step, octave: 4, alter: 0 })));
+      scene.change({ ...scene.history.present, notes: [...tune, ...[0, 1, 2, 3].map((bar) => ({ hand: 'LH', bar, start: 0, length: 'whole', step: 'C', octave: 3, alter: 0 }))] });
+    });
+    const words = () => page.evaluate(() => {
+      const { layout, chart } = window.__game.scene.getScene('editor') as unknown as { chart: { tempoMap: unknown[] }; layout: { words?: { text: string }[] } };
+      return [(layout.words ?? []).map((w) => w.text).join(', '), chart.tempoMap.length > 1];
+    });
+    const ghosts = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { wordGhosts: { text: string }[] }).wordGhosts.map((g) => g.text));
+    await signShot(page, 'words-before');
+    const open = async (place: { hand?: 'RH' | 'LH'; bar: number; start: number; step: Step; octave?: number }, option = 'No dynamic mark') => {
+      const spot = await canvasPoint(page, place);
+      await page.mouse.click(spot.x, spot.y, { button: 'right' });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', option));
+      await page.waitForTimeout(300);
+      if (place.bar === 0) await signShot(page, 'words-ring');
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Words along the staff'));
+    };
+    const pick = async (word: string, shot?: string) => {
+      const point = await buttonPoint(page, 'editor', await lastButton(page, 'editor', word)), before = await words();
+      await page.mouse.move(point.x, point.y, { steps: 3 });
+      await expect.poll(ghosts).toContain(word);
+      await page.waitForTimeout(500);
+      if (shot) await signShot(page, shot);
+      expect(await words()).toEqual(before);
+      await page.mouse.click(point.x, point.y);
+      await expect.poll(ghosts).toEqual([]);
+    };
+    await open({ bar: 0, start: 0, step: 'C' });
+    await pick('dolce', 'words-menu');
+    await expect.poll(words).toEqual(['dolce', false]);
+    await open({ bar: 2, start: 0, step: 'E' });
+    await pick('rit.');
+    await expect.poll(words).toEqual(['dolce, rit.', true]);
+    await open({ bar: 3, start: 0, step: 'D' });
+    await pick('a tempo');
+    await open({ hand: 'LH', bar: 1, start: 0, step: 'C', octave: 3 });
+    await pick('una corda', 'words-under');
+    await expect.poll(words).toEqual(['dolce, una corda, rit., a tempo', true]);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(500);
+    await signShot(page, 'words-after');
+    // another word takes the place of the one there, which shows red; the lit one goes with a press
+    await open({ bar: 0, start: 0, step: 'C' });
+    await pick('cantabile', 'words-change');
+    await expect.poll(words).toEqual(['cantabile, una corda, rit., a tempo', true]);
+    await open({ bar: 0, start: 0, step: 'C' });
+    await pick('cantabile', 'words-remove');
+    await expect.poll(words).toEqual(['una corda, rit., a tempo', true]);
+    // the keyboard: D, 0, the arrows from the first word on, Enter
+    await page.keyboard.press('KeyD');
+    await page.keyboard.press('Digit0');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(ghosts).toEqual(['rall.']);
+    await signShot(page, 'words-keys');
+    await page.keyboard.press('Enter');
+    await expect.poll(words).toEqual(['rall., una corda, rit., a tempo', true]);
+    expect((await written(page)).notes).toHaveLength(20);
+    expectNoErrors(errors);
+  });
+
   test('core_09.AC118 D.C. and D.S.: the signs of the way back set from a bar, moved, changed and taken away, and heard', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);

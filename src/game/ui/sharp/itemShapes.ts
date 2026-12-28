@@ -160,6 +160,7 @@ function sign(name: ItemSign): Parts {
     case 'tie': return tie(false);
     case 'tieTo': return tie(true);
     case 'curves': return [...tie(false), ellipse(28, 23, 3.4, 3, { stroke: INK, width: 2.6 }), ellipse(28, 31, 4.1, 3.6, { stroke: INK, width: 2.6 })];
+    case 'words': return [text('rit.', 28, 12, 15, INK, 'center', true)];
     case 'loudness': return [text('f', 28, 2, 14, INK, 'center', true), wedge('crescendo', 12, 44, 29, 11)];
     case 'barMarks': return [wedge('crescendo', 10, 46, 9, 11), head(18, 24, 5.6, 4), dot(18, 34), head(38, 24, 5.6, 4), dot(38, 34)];
     case 'tieOff': return [...tie(false), line([pt(14, 36), pt(42, 6)], 3.6, INK)];

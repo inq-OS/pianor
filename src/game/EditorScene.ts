@@ -41,7 +41,7 @@ import { ORNAMENT_KINDS } from '../core/chart/ornaments';
 import { ORNAMENT_STROKES } from './ui/staff/glyphs';
 import { graceFromKey, graceFromPlace, removeGrace, takesGrace } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
-import { addedMarks, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
+import { addedMarks, addedWords, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
 import { DIGITS, ROAD_WORDS } from './ui/staff/glyphs';
@@ -83,6 +83,9 @@ import { inEveryLanguage, strings, t, type StringKey } from '../core/text/string
 import { contextOf } from './context';
 import { titleProblem } from '../core/editor/title';
 import { compileOwn } from './editor/OwnPieces';
+import { toggleWord, WORD_CHOICES, WORD_COLUMNS, WORD_GROUPS, wordAt, type WordChoice } from '../core/editor/words';
+import { WORD_SIZE } from '../core/layout/words';
+import type { WordGlyph } from '../core/layout/staffTypes';
 import { digitOf, EDITOR_KEYS, editorKeyOf, VIM_HELP, vimHelpColumns, vimKeyOf, vimLabelOf, vimWordOf, type EditorKeyName } from './editor/shortcuts';
 import { ChartPlayer } from './preview/ChartPlayer';
 import { panelBitmap } from './ui/pixel/frames';
@@ -138,6 +141,8 @@ const KEY_WIDTH = 26;
 const ICON_BUTTON_WIDTH = 20;
 /** A menu cell that holds an item's picture (`itemArt.ts`, 28 x 20 cells) inside its frame. */
 const ITEM_MENU_CELL = { w: 32, h: 24 } as const;
+/** A choice of the words along the staff: the longest is "espressivo". */
+const WORD_CELL = { w: 58, h: BAR_BUTTON_HEIGHT } as const;
 /** The curriculum's levels, for AUTO fingers: the hand positions of each level (content/curriculum/levels.json). */
 const LEVEL_TABLE: readonly LevelDefinition[] = levelsFileSchema.parse(levelsJson).levels;
 const FLASH_MS = 500;
@@ -344,6 +349,8 @@ export class EditorScene extends PixelScene {
   private previewCache: { piece: EditorPiece; key: string; marks: AddedMarks; gone: AddedMarks } | null = null;
   /** Where a menu item's preview is drawn while the pointer rests on it (d286). */
   private itemGhost: Phaser.GameObjects.Graphics | null = null;
+  /** The words along the staff an item's preview shows (core_09.AC119). */
+  private readonly wordGhosts: Phaser.GameObjects.Text[] = [];
   /** The repeat item's pick: waiting for the bar the repeat starts on, then for the bar it ends on. */
   private repeatPick: { startBar: number | null } | null = null;
   /** The accidental item (with the band): it shows the selected note's sharp, flat or natural. */
@@ -833,6 +840,7 @@ export class EditorScene extends PixelScene {
     this.ghost = null;
     this.ghostLabel?.destroy();
     this.ghostLabel = null;
+    for (const text of this.wordGhosts.splice(0)) text.destroy();
     this.itemGhost?.destroy();
     this.itemGhost = null;
     this.shadows?.destroy();
@@ -1992,9 +2000,9 @@ export class EditorScene extends PixelScene {
   private openDynamicKeyMenu(): void {
     this.bubbleHand = null;
     if (this.tooMany()) return;
-    const items = this.barSel ? this.barMarkItems() : this.dynamicItems();
+    const items = this.barSel ? this.barMarkItems() : this.dynamicItems('keyboard');
     if (items.length === 0) return this.say(t('editor.why.no-note'), MESSAGE_MS);
-    this.openKeyMenu('dynamics', items, this.barSel ? items.length : this.nextDynamicIndex(), ITEM_MENU_CELL, items.length);
+    this.openKeyMenu('dynamics', items, this.barSel ? items.length : this.nextDynamicIndex(), ITEM_MENU_CELL, items.length, items.map((item, i) => item.shortcut ?? String(i + 1)));
   }
 
   /** T: the tie and slur items that apply here, each with its own number whatever is left out (ft_1_02d.AC35), or why there are none. */
@@ -2199,8 +2207,8 @@ export class EditorScene extends PixelScene {
     return next === undefined ? DYNAMICS.length : DYNAMICS.indexOf(next);
   }
 
-  /** The dynamics for the selected note, pp to ff and none, the one it has lit; then the two wedges from it (core_09.AC111). */
-  private dynamicItems(): MenuItem[] {
+  /** The dynamics for the selected note, pp to ff and none, the one it has lit; then the two wedges from it (core_09.AC111) and the words (core_09.AC119). */
+  private dynamicItems(walk: 'pointer' | 'keyboard' = 'pointer'): MenuItem[] {
     const current = this.selected ? findNote(this.piece, this.selected)?.dynamic : undefined;
     const set = (mark: (typeof DYNAMICS)[number] | undefined) => () => {
       if (!this.selected) return this.say(t('editor.dyn.none'), MESSAGE_MS);
@@ -2209,7 +2217,55 @@ export class EditorScene extends PixelScene {
     };
     // no mark: the dashed empty picture, named in its tooltip (the marks keep their case: pp is not PP)
     const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, onPick: set(mark) }));
-    return [...dynamics, ...this.wedgeItems()];
+    return [...dynamics, ...this.wedgeItems(), ...this.wordsItem(walk)];
+  }
+
+  /** The words along the staff (core_09.AC119): a menu of its own, too many for the ring; lit while the note has one. */
+  private wordsItem(walk: 'pointer' | 'keyboard'): MenuItem[] {
+    const ref = this.selected;
+    if (!ref) return [];
+    return [{ label: t('editor.words'), icon: itemPicture('words'), fineIcon: true, tooltip: t('editor.words.tip'), active: wordAt(this.piece, ref) !== undefined, apart: true, shortcut: '0', onPick: () => this.openWords(ref, walk) }];
+  }
+
+  /**
+   * The words for the note, in rows by what they do, over or under its line so the note and its word stay in sight. The word
+   * it has is lit and a press takes it away; one that came in with the piece and is not on offer stands last.
+   */
+  private openWords(ref: NoteRef, walk: 'pointer' | 'keyboard'): void {
+    const layout = this.layout, now = wordAt(this.piece, ref);
+    const glyph = layout?.notes.find((n) => { const r = this.refOf(n.index); return r !== null && sameRef(r, ref); });
+    const system = layout?.systems[glyph?.system ?? -1];
+    if (!glyph || !system || !layout) return;
+    const own = now !== undefined && !(WORD_CHOICES as readonly string[]).includes(now) ? [now] : [];
+    const items = [...WORD_CHOICES, ...own].map((word): MenuItem => {
+      const lit = word === now, edit = () => toggleWord(this.piece, ref, word);
+      return { label: word, keepCase: true, active: lit, tooltip: t(lit ? 'editor.words.remove' : `editor.word.${word as WordChoice}`), preview: this.wordPreview(edit), onPick: () => this.apply(edit(), ref) };
+    });
+    const S = layout.staffSpace, { scale } = this.px;
+    const top = (this.staffTop + system.topLineY - 4 * S - this.root.y) / scale, bottom = (this.staffTop + system.bottomLineY + 5 * S - this.root.y) / scale;
+    const anchor = { rect: { x: (this.staffLeft + glyph.column - this.root.x) / scale, y: top, width: 1, height: bottom - top } };
+    this.openMenu(anchor, items, { cell: WORD_CELL, columns: WORD_COLUMNS, groups: WORD_GROUPS, least: 10, open: 'below', walk, tapShows: true });
+  }
+
+  /** The word an edit writes, in the cursor's blue where the staff will have it, and the one it takes away in red (d286). */
+  private wordPreview(edit: () => Edit): (on: boolean) => void {
+    return (on) => {
+      this.itemGhostGraphics().clear();
+      for (const text of this.wordGhosts.splice(0)) text.destroy();
+      const { layout, chart } = this, made = on ? edit() : null;
+      if (!layout || !chart || !made?.ok) return;
+      const next = toChart(made.piece, { id: this.id ?? DRAFT_ID });
+      const was = { chart, layout }, after = { chart: next, layout: editorStaff(made.piece, next, this.staffViewport(), this.piece) };
+      const draw = (words: readonly WordGlyph[], ink: number) => {
+        for (const w of words) {
+          if (layout.systems[w.system]?.page !== this.page) continue;
+          const text = this.add.text(this.staffLeft + w.x, this.staffTop + w.y, w.text, { fontFamily: STAFF_FONT, fontStyle: 'bold italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: hexCss(ink) }).setOrigin(0, 0.5).setDepth(10);
+          this.wordGhosts.push(text.setScale(Math.min(1, w.width / text.width)));
+        }
+      };
+      draw(addedWords(after, was, layout), DEFAULT_THEME.wrong);
+      draw(addedWords(was, after), DEFAULT_THEME.cursor);
+    };
   }
 
   /**
@@ -4838,7 +4894,7 @@ export class EditorScene extends PixelScene {
   /** The loudness of the selected note: its dynamic, and the wedge that starts on it (core_09.AC111). */
   private dynamicOption(mark: Dynamic | undefined): ToolbarItem {
     const tip = t('editor.dyn.tip');
-    return { label: mark ?? t('editor.dyn.off'), icon: mark ? dynamicPicture(mark) : itemPicture('loudness'), fineIcon: true, keepCase: mark !== undefined, tooltip: mark ? tip : `${t('editor.dyn.off')}: ${tip}`, shortcut: EDITOR_KEYS.dynamics.label, onClick: () => undefined, menu: { items: () => this.dynamicItems(), cell: ITEM_MENU_CELL, columns: 9 } };
+    return { label: mark ?? t('editor.dyn.off'), icon: mark ? dynamicPicture(mark) : itemPicture('loudness'), fineIcon: true, keepCase: mark !== undefined, tooltip: mark ? tip : `${t('editor.dyn.off')}: ${tip}`, shortcut: EDITOR_KEYS.dynamics.label, onClick: () => undefined, menu: { items: () => this.dynamicItems(), cell: ITEM_MENU_CELL, columns: 10 } };
   }
 
   /** The wedges and marks over the selected bars (core_09.AC111, AC112); none where they hold no note. */

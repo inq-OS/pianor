@@ -89,19 +89,19 @@ export function putLines(before: EditorPiece, after: EditorPiece, moved: Readonl
 }
 
 /**
- * The chords a move breaks or makes. The loudness written on a chord stays with the notes that stay; notes that join a chord
- * take its loudness and its marks; a note with a grace note or an ornament joins none, as a chord takes neither.
+ * The chords a move breaks or makes. The loudness and the word written on a chord stay with the notes that stay; notes that join
+ * a chord take its loudness, its word and its marks; a note with a grace note or an ornament joins none, as a chord takes neither.
  */
 export function settledChords(before: EditorPiece, after: EditorPiece, moved: ReadonlySet<string>, move: Move): EditorPiece | Refused {
   const place = (n: Pick<EditorNote, 'hand' | 'bar' | 'start'>) => `${n.hand}:${n.bar}:${n.start}`;
   const signed = (n: EditorNote) => n.grace !== undefined || n.ornament !== undefined;
-  // the loudness each note leaves to those that stay of its chord
-  const left = new Map<string, NonNullable<EditorNote['dynamic']>>(), gives = new Set<string>();
+  // the loudness and the word each note leaves to those that stay of its chord
+  const left = new Map<string, Pick<EditorNote, 'dynamic' | 'word'>>(), gives = new Map<string, EditorNote>();
   const staying = new Set(before.notes.filter((n) => !move.held.has(refKey(n))).map(place));
   for (const n of before.notes) {
-    if (!n.dynamic || !move.held.has(refKey(n)) || !staying.has(place(n))) continue;
-    left.set(place(n), n.dynamic);
-    gives.add(refKey(move.first(n)));
+    if ((!n.dynamic && !n.word) || !move.held.has(refKey(n)) || !staying.has(place(n))) continue;
+    left.set(place(n), { ...left.get(place(n)), ...(n.dynamic ? { dynamic: n.dynamic } : {}), ...(n.word ? { word: n.word } : {}) });
+    gives.set(refKey(move.first(n)), n);
   }
   const residents = new Map<string, EditorNote[]>();
   for (const n of after.notes) if (!moved.has(refKey(n))) residents.set(place(n), [...(residents.get(place(n)) ?? []), n]);
@@ -113,11 +113,13 @@ export function settledChords(before: EditorPiece, after: EditorPiece, moved: Re
         return { ok: false, reason: [n, ...chord].some((x) => x.grace) ? 'grace-chord' : 'ornament-chord', at: chord.map(refOf) };
       }
       const own = chord ? withMarks(n, chord.find((x) => x.marks)?.marks ?? []) : { ...n };
-      if (chord || gives.has(refKey(n))) delete own.dynamic;
+      const given = gives.get(refKey(n));
+      if (chord || given?.dynamic) delete own.dynamic;
+      if (chord || given?.word) delete own.word;
       notes.push(own);
     } else {
-      const dynamic = chord!.some((x) => x.dynamic) || chord![0] !== n ? undefined : left.get(place(n));
-      notes.push(dynamic ? { ...n, dynamic } : n);
+      const { dynamic, word } = (chord![0] === n ? left.get(place(n)) : undefined) ?? {};
+      notes.push({ ...n, ...(dynamic && !chord!.some((x) => x.dynamic) ? { dynamic } : {}), ...(word && !chord!.some((x) => x.word) ? { word } : {}) });
     }
   }
   return { ...after, notes };

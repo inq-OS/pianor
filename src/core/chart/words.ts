@@ -81,6 +81,9 @@ export function wordKind(text: string): WordKind | undefined {
   return kind;
 }
 
+/** Whether a text can stand before a note as a word along the staff: known, no tempo word (which has a number of its own), written on one line. */
+export const isStaffWord = (text: string): boolean => /^\S+( \S+)*$/.test(text) && ![undefined, 'tempo'].includes(wordKind(text));
+
 /** What a word does to the tempo, for the words that do something. */
 export const changesTempo = (kind: WordKind | undefined): kind is 'slower' | 'faster' | 'held' | 'back' | 'first' =>
   kind === 'slower' || kind === 'faster' || kind === 'held' || kind === 'back' || kind === 'first';

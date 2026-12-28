@@ -14,6 +14,7 @@ import { ORNAMENT_KINDS } from '../../src/core/chart/ornaments';
 import { arcInto } from '../../src/core/editor/arcs';
 import { endingsAt, repeatAround } from '../../src/core/editor/repeats';
 import { roadAt } from '../../src/core/editor/road';
+import { toggleWord, WORD_CHOICES } from '../../src/core/editor/words';
 import { octaveInto } from '../../src/core/editor/octaves';
 import { OCTAVE_LINES } from '../../src/core/chart/octaveLines';
 import { turnClef } from '../../src/core/editor/clefs';
@@ -88,7 +89,7 @@ describe('ABC from the editor', () => {
     expect(toMeta(emptyPiece({ title: 'Mine', hands: 'LH', beats: 4, bars: 2 }), { id: 'own-mine', level: 2, author: '  ' }).source).toBe('written in Pianor by a player');
   });
 
-  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, slurs, pre-notes, ornaments, changes of key and time, octave lines, wedges, marks, clefs, repeats and way back (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108, core_09.AC110 to core_09.AC114, core_09.AC117, core_09.AC118)', async () => {
+  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, slurs, pre-notes, ornaments, changes of key and time, octave lines, wedges, marks, clefs, words, repeats and way back (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108, core_09.AC110 to core_09.AC114, core_09.AC117 to core_09.AC119)', async () => {
     const lengths: readonly EditorLength[] = EDITOR_LENGTHS;
     const steps = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
     await fc.assert(fc.property(
@@ -96,7 +97,7 @@ describe('ABC from the editor', () => {
       fc.array(fc.record({ hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 2 }), slot: fc.integer({ min: 0, max: 15 }), length: fc.constantFrom(...lengths), pitch: fc.integer({ min: 0, max: 27 }), rest: fc.integer({ min: 0, max: 4 }),
         // a pre-note on the note just placed (d121): this many steps away (0 is none), with its own accidental and slash; then perhaps a tie
         grace: fc.integer({ min: -3, max: 3 }), graceAlter: fc.constantFrom<-1 | 0 | 1>(-1, 0, 1), slash: fc.boolean(), tie: fc.boolean(),
-        second: fc.integer({ min: 0, max: 3 }), ornament: fc.option(fc.constantFrom(...ORNAMENT_KINDS)), marks: fc.array(fc.constantFrom(...ARTICULATIONS), { maxLength: 2 }) }), { maxLength: 24 }),
+        second: fc.integer({ min: 0, max: 3 }), ornament: fc.option(fc.constantFrom(...ORNAMENT_KINDS)), marks: fc.array(fc.constantFrom(...ARTICULATIONS), { maxLength: 2 }), word: fc.option(fc.constantFrom(...WORD_CHOICES), { freq: 1 }) }), { maxLength: 24 }),
       // the key and the time of each bar: the first bar's time is `beats`
       fc.array(fc.integer({ min: -7, max: 7 }), { minLength: 3, maxLength: 3 }), fc.array(fc.constantFrom<2 | 3 | 4>(2, 3, 4), { minLength: 2, maxLength: 2 }),
       // octave lines, each between two of the notes
@@ -131,6 +132,10 @@ describe('ABC from the editor', () => {
           for (const mark of w.marks) {
             const marked = toggleMark(piece, ref, mark);
             if (marked.ok) piece = marked.piece;
+          }
+          if (w.word !== null) {
+            const worded = toggleWord(piece, ref, w.word);
+            if (worded.ok) piece = worded.piece;
           }
           // a tie into the note before it, when there is one of the same pitch: a pre-note may now sit on a tie's second note
           if (w.tie) {

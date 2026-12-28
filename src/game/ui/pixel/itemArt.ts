@@ -48,6 +48,8 @@ export type ItemSign =
   /** The two loudness wedges, and the menu of a note's loudness: an f over a wedge. */
   | `wedge.${Hairpin}`
   | 'loudness'
+  /** The menu of the words along the staff: one of them. */
+  | 'words'
   /** A note head with a mark of how it is played. */
   | `mark.${Articulation}`
   /** The menu of a note's accidental and marks: the accidental with an accent and a dot beside it. */
@@ -95,6 +97,7 @@ export const ITEM_SIGNS: readonly ItemSign[] = [
   'clef.bass',
   'endings',
   ...ROAD_ITEMS.map((s) => `road.${s}` as const),
+  'words',
 ];
 
 /** The skin of a scrap, dark to light: its torn rim, the grain and the pale body (the sheet's own pale pick). */
@@ -297,6 +300,7 @@ function sign(name: ItemSign): Shape {
     // the curve struck through: the item that takes a tie or slur away (ft_1_02d.AC57)
     // the menu of the ties, the slurs and the octave lines (core_09.AC110): the curve with an 8 under it
     case 'curves': return union(tie(false), minus(ellipse(28, 23, 4.6, 4.2), ellipse(28, 23, 1.9, 1.6)), minus(ellipse(28, 31, 5.4, 4.8), ellipse(28, 31, 2.4, 2)));
+    case 'words': return letters(['......xx....xx..', '...........xx...', 'xxxx.xxx..xxxx..', '.xxx.xx....xx...', '.xx.xx....xx....', 'xx..xx....xx..xx', 'xx..xxx...xxx.xx'], 5, 9, 3);
     case 'loudness': return union(letters(DYNAMIC_LETTERS.f.rows, 23, 2, 1), wedge('crescendo', 12, 44, 29, 11));
     case 'barMarks': return union(wedge('crescendo', 10, 46, 9, 11), ellipse(18, 24, 5.6, 4, TILT), ellipse(18, 34, 2.4, 2.4), ellipse(38, 24, 5.6, 4, TILT), ellipse(38, 34, 2.4, 2.4));
     case 'tieOff': return union(tie(false), stroke([[14, 36], [42, 6]], 2));
