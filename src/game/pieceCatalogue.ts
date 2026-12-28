@@ -2,13 +2,15 @@ import { parseChart, type Chart, type PieceMeta } from '../core/chart';
 import { difficultyOf } from '../core/difficulty';
 import { GENERATOR_KINDS } from '../core/generate/generators';
 import { PARTS, isBandPart, partPieceId } from '../core/band/tune';
-import { offeredPieces, type Piece } from './pieceList';
+import { offeredPieces, setDrawable, type Piece } from './pieceList';
 
 /** One compiled piece file as `virtual:pieces` gives it (`tools/vite-pieces.ts`). */
 export interface PieceFile {
   meta: PieceMeta;
   chart: Chart;
   difficulty?: number;
+  /** Whether the staff can draw the chart, asked once when the game is built; absent, the game asks itself. */
+  drawn?: boolean;
 }
 
 /** What a catalogue is built from: everything the composition root knows about this page load, passed in once. */
@@ -45,8 +47,8 @@ const samePieces = (a: readonly Piece[], b: readonly Piece[]): boolean =>
 
 /**
  * The pieces the game offers, built once by the composition root and handed to scenes in `GameContext`. The offered
- * list is built on first use and kept: the menu, the results screens and every profile save ask for it, and
- * building it lays out every piece's staff. It is built again when the own pieces are not the ones it was built with.
+ * list is built on first use and kept: the menu, the results screens and every profile save ask for it. Whether the
+ * staff draws a bundled piece the build has said (`drawn`); only the student's own pieces are laid out here (and the dev server's samples). It is built again when the own pieces are not the ones it was built with.
  */
 export class PieceCatalogue {
   private readonly sources: PieceCatalogueSources;
@@ -56,6 +58,7 @@ export class PieceCatalogue {
 
   constructor(sources: PieceCatalogueSources) {
     this.sources = sources;
+    for (const { chart, drawn } of sources.files) if (drawn !== undefined) setDrawable(chart, drawn);
   }
 
   /**

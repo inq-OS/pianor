@@ -13,7 +13,7 @@ afterAll(() => vi.resetConfig()); // the next file in this worker keeps the suit
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
 
 /** Runs the plugin's `load` of `virtual:pieces` as a dev server or a production build would, and reads back what it exports. */
-function loadVirtualPieces(command: 'serve' | 'build', mode = command === 'build' ? 'production' : 'development'): { pieces: { meta: { id: string; status: string } }[]; omittedIds: string[] } {
+function loadVirtualPieces(command: 'serve' | 'build', mode = command === 'build' ? 'production' : 'development'): { pieces: { meta: { id: string; status: string }; drawn: boolean }[]; omittedIds: string[] } {
   const plugin = piecesPlugin();
   (plugin.configResolved as Hook)({ command, mode });
   const resolved = (plugin.resolveId as Hook)('virtual:pieces') as string;
@@ -47,6 +47,8 @@ describe('virtual:pieces', () => {
     expect(build.omittedIds).toEqual([]);
     expect(build.pieces.filter((p) => p.meta.status !== 'approved').map((p) => p.meta.id).sort()).toEqual(drafts.sort());
     expect(build.pieces.length).toBe(dev.pieces.length);
+    // ft_0_11.AC5: each says whether the staff can draw it, and it can draw every one
+    expect(build.pieces.filter((p) => p.drawn !== true).map((p) => p.meta.id)).toEqual([]);
   });
 
   it('a build in mode development (the end-to-end tests\' bundle) keeps the drafts, as the dev server does', () => {
