@@ -7,12 +7,12 @@ import { versionsLookAlike, type VersionFacts } from './ui/sharp/versionShapes';
 
 /** The pieces that can be versions of a song (ft_1_80) for the active player: those that are on. */
 export function versionPieces(context: Pick<GameContext, 'pieces' | 'songs' | 'profiles'>): VersionPiece[] {
-  return asVersions(context, piecesThatAreOn(context.pieces.list(), context.profiles.hiddenPieces));
+  return asVersions(context, piecesThatAreOn(context.pieces.all(), context.profiles.hiddenPieces));
 }
 
 /** Every version of the piece's song, those the active player turned off too: what is joined by hand holds for every player. */
 export function wholeSong(context: Pick<GameContext, 'pieces' | 'songs' | 'versionsByHand'>, id: string): readonly string[] {
-  return versionGroups(asVersions(context, context.pieces.list()), context.versionsByHand.now()).get(id) ?? [id];
+  return versionGroups(asVersions(context, context.pieces.all()), context.versionsByHand.now()).get(id) ?? [id];
 }
 
 /** The parts of a song (ft_1_36) are never versions. */

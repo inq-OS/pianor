@@ -263,9 +263,12 @@ export class OriginalBookScene extends PixelScene {
     this.staves.push(new StaffView(this, layout, undefined, undefined, { x: this.root.x + (rect.x - BARE.x) * k, y: this.root.y + (rect.y - BARE.y) * k }, [], null));
   }
 
-  /** A number's choices beside its dots, over the page (rule 9): how it was played, and the worksets. A press anywhere else closes them. */
+  /** A number's choices beside its dots, over the page (rule 9): how it was played, the pin and the worksets, as on the piece book's card. A press anywhere else closes them. */
   private slip(piece: Piece, dots: PixelButton): void {
-    const { profiles } = contextOf(this), id = piece.chart.id, { rect } = dots;
+    const { profiles } = contextOf(this), id = piece.chart.id, { rect } = dots, pinned = profiles.pinnedPieceIds.includes(id);
+    const saved = (change: Promise<unknown>): void => void change.then(() => {
+      if (this.scene.isActive()) this.redraw();
+    });
     const layer = (this.slipLayer = this.overlayLayer().setName('choices'));
     const close = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     close.on('pointerup', () => this.back());
@@ -275,11 +278,10 @@ export class OriginalBookScene extends PixelScene {
     layer.add(this.add.rectangle(row.x, row.y, row.width, row.height).setOrigin(0, 0).setStrokeStyle(0.5, PALETTE[C.gold]));
     const slip = drawChoicesSlip({
       scene: this, root: layer, width: this.px.width, outer: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }, size: INFO_SIZE,
-      tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(this.slipOf!) }) }],
+      tools: [{ label: t('info.button'), look: { tooltip: t('menu.details'), keepCase: true }, onClick: () => startScene(this, 'results', { chartId: id, tab: 'info', fromSong: this.comeBack(this.slipOf!) }) },
+        { label: t(pinned ? 'book.unpin' : 'book.pin'), look: { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, active: pinned, onClick: () => saved(profiles.setPiecePinned(id, !pinned)) }],
       inside: (n) => profiles.worksetIds(n).includes(id),
-      toggle: (n: Workset, inside) => void (inside ? profiles.takeOutOfWorkset(n, [id]) : profiles.setInWorkset(n, id, true)).then(() => {
-        if (this.scene.isActive()) this.redraw();
-      }),
+      toggle: (n: Workset, inside) => saved(inside ? profiles.takeOutOfWorkset(n, [id]) : profiles.setInWorkset(n, id, true)),
     });
     this.slipButtons = [...slip.tools, ...slip.sets.values()];
   }

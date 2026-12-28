@@ -59,7 +59,7 @@ export function suggestStudents(ladders: readonly Ladder[]): SuggestStudent[] {
 function openOn(offered: readonly TrialPiece[], known: ReadonlySet<string>, levels: Readonly<Record<string, number>>): TrialPiece[] {
   const books = new Set(offered.flatMap((p) => p.place?.book ?? []));
   const next = new Map([...books].map((book) => [book, nextNumber(offered.flatMap((p) => (p.place?.book === book ? [{ number: p.place.number, demand: p.demand, learned: known.has(p.id) }] : [])), levels)]));
-  return offered.filter((p) => !p.place || known.has(p.id) || next.get(p.place.book) === p.place.number);
+  return offered.filter((p) => !p.place || next.get(p.place.book) === p.place.number);
 }
 
 export interface SuggestRow {
@@ -139,7 +139,9 @@ export function suggestJourney(offered: readonly TrialPiece[], ladders: readonly
       if (options.exercises !== false) exercise(today);
       continue;
     }
-    const found = suggestToday({ offered: openOn(offered, known, levels), levels, levelled, known, won, inHand: hand?.piece, log, today });
+    // a learned number of a book is no longer offered and only shows what the student can do, as in the game
+    const open = openOn(offered, known, levels), beside = offered.filter((p) => known.has(p.id) && !open.includes(p));
+    const found = suggestToday({ offered: open, beside, levels, levelled, known: new Set(open.filter((p) => known.has(p.id)).map((p) => p.id)), won, inHand: hand?.piece, log, today });
     if (found === null) { empty++; continue; }
     log = found.log;
     row = found.shown.piece === before ? row + 1 : 1;

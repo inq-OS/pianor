@@ -3148,6 +3148,8 @@ export const strings = {
   'book.number': 'Number {n}',
   'book.notHere': 'Not in the game yet',
   'book.off': 'Turned off',
+  'book.pin': 'Put first among your pieces',
+  'book.unpin': 'No longer first among your pieces',
   'room.books': 'Old piano books',
   'results.book': 'Back to the book',
   'book.czerny-op599.title': 'Practical Method for Beginners',

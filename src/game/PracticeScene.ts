@@ -2812,8 +2812,9 @@ export class PracticeScene extends PixelScene {
       goBackFrom(this, this.startData.fromSong);
       return;
     }
-    // a number of an old book learned from the room's map or a workset has no card to drop its clef onto: to its page all the same
-    const shelved = this.startData.teacher ? undefined : contextOf(this).pieces.shelvedAt(this.fullChart.id);
+    // a number of an old book has no card to drop its clef onto: learned from the map, the room or a place on Keri it goes back
+    // there, as any piece in hand (ft_1_62 rule 7); from anywhere else to its page
+    const shelved = this.startData.teacher || this.startData.learnFrom || placeOf(this.startData.fromSong) ? undefined : contextOf(this).pieces.shelvedAt(this.fullChart.id);
     if (shelved && this.startData.learn === true) {
       startScene(this, 'originalBook', shelved);
       return;

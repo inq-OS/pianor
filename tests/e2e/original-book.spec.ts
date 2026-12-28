@@ -70,13 +70,21 @@ test('ft_1_59.AC12 a number\'s dots put it into a workset and its asterisk says 
   await expect.poll(async () => (await book(page)).open).toBe(1);
 
   await pressAt(page, 'moreButtons', 1);
-  await expect.poll(async () => (await book(page)).slip).toBe(4);
+  await expect.poll(async () => (await book(page)).slip).toBe(5);
   const three = await page.evaluate(() => {
     const c = (window.__game.scene.getScene('originalBook') as unknown as { slipButtons: { screenCenter(): { x: number; y: number } }[] }).slipButtons.at(-1)!.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
     return { x: r.left + (c.x / canvas.width) * r.width, y: r.top + (c.y / canvas.height) * r.height };
   });
   await page.mouse.click(three.x, three.y);
   await expect.poll(() => page.evaluate(() => [...(window.__game.registry.get('context') as { profiles: { worksetIds(n: number): string[] } }).profiles.worksetIds(3)])).toEqual([NUMBER_1]);
+  // the pin beside them, on and off again
+  const pins = () => page.evaluate(() => [...(window.__game.registry.get('context') as unknown as { profiles: { pinnedPieceIds: string[] } }).profiles.pinnedPieceIds]);
+  for (const held of [[NUMBER_1], []]) {
+    await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[1]); });
+    await page.keyboard.press('Enter');
+    await expect.poll(pins).toEqual(held);
+    await expect.poll(async () => (await book(page)).slip).toBe(5);
+  }
   // the computer keys walk the choices alone: Left from the first shown one stays among them
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
@@ -148,9 +156,19 @@ test('ft_1_59.AC11 a learned number opens to be played, and its details, its res
   await waitForScene(page, 'originalBook');
   expect((await book(page)).open).toBe(1);
 
+  // learned as the piece in hand it goes back where it was opened from, the map or the room (ft_1_62 rule 7)
+  for (const from of ['pieceMap', 'profile'] as const) {
+    await page.evaluate(({ id, learnFrom }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(k: string, d: object): void } }).scene.start('practice', { chartId: id, learn: true, learnFrom }); }, { id: NUMBER_1, learnFrom: from });
+    await waitForScene(page, 'practice');
+    await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { afterLearned(): void }).afterLearned(); });
+    await waitForScene(page, from);
+  }
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+
   // the details behind the dots
   await pressAt(page, 'moreButtons', 1);
-  await expect.poll(async () => (await book(page)).slip).toBe(4);
+  await expect.poll(async () => (await book(page)).slip).toBe(5);
   await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[0]); });
   await page.keyboard.press('Enter');
   await waitForScene(page, 'results');
