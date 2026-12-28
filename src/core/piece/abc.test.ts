@@ -614,8 +614,9 @@ describe('grace notes (core_09.AC31)', () => {
     expect(items('{cBc}d C D E |]')[0]).toMatchObject({ graces: [{ note: { midi: 72 } }, { note: { midi: 71 } }, { note: { midi: 72 } }] });
   });
 
-  it('core_09.AC60 refuses a group of five, two of one pitch in a row, and a second pair of braces, with their position', () => {
-    expect(only('{gfgfg}E F G A |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('at most 4') });
+  it('core_09.AC60 takes a group of six, and refuses one of seven and two of one pitch in a row, with their position', () => {
+    expect(items('{gfgfgf}E F G A |]')[0]).toMatchObject({ graces: [79, 77, 79, 77, 79, 77].map((midi) => ({ note: { midi } })) });
+    expect(only('{gfgfgfg}E F G A |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('at most 6') });
     expect(only('{gg}E F G A |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('in a row') });
   });
 

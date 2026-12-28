@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { isBandPart } from '../../src/core/band/tune';
-import type { Chart, PieceMeta } from '../../src/core/chart';
+import { unrollRepeats, type Chart, type PieceMeta } from '../../src/core/chart';
 import { loadLevelsFile } from '../piece/levels';
 import { contentStyles } from '../piece/styles';
 import { piecesPlugin } from '../vite-pieces';
@@ -47,6 +47,12 @@ function build(corpus: string, pieces = 'no-pieces'): { pieces: Shipped[]; books
 describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
   it('ft_1_59.AC7 has its printed repeat signs again', () => {
     expect(chartOf('czerny-op599-11').repeats).toEqual([{ startBar: 0, endBar: 7 }, { startBar: 8, endBar: 15 }]);
+  });
+
+  it.each([[48, 8, 16], [53, 8, 16], [56, 16, 32], [66, 8, 16]])('ft_1_59.AC7 plays Czerny No. %i as printed: bars 1 to %i twice, on to bar %i, and from the start to the Fine once', (number, fine, last) => {
+    const chart = chartOf(`czerny-op599-${number}`), to = (from: number, end: number) => Array.from({ length: end - from + 1 }, (_, i) => from + i);
+    expect(chart.bars).toHaveLength(last);
+    expect(unrollRepeats(chart).writtenBar.map((b) => b + 1)).toEqual([...to(1, fine), ...to(1, fine), ...to(fine + 1, last), ...to(1, fine)]);
   });
 
   it('ft_1_59.AC7 has a repeat from inside a bar played out, named in phrases to its last bar', () => {

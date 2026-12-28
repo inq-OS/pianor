@@ -1197,6 +1197,14 @@ describe('grace notes (core_09.AC32)', () => {
     expect(note(layout, 1).column).toBeGreaterThan(note(layoutStaff(withGraces(quarters(), [grace(480, pitch('B', 4))]), view), 1).column);
   });
 
+  it('core_09.AC63 draws a group of six graces in order on one beam, clear of the notes around it', () => {
+    const layout = layoutStaff(withGraces(quarters(), (['B', 'C', 'D', 'C', 'B', 'C'] as const).map((step) => grace(480, pitch(step, step === 'B' ? 3 : 4)))), view);
+    expect(layout.graces).toHaveLength(6);
+    layout.graces.slice(1).forEach((g, i) => expect(g.left).toBeGreaterThan(layout.graces[i]!.right));
+    expectClear(layout, 0, 1);
+    expect(layout.graces[0]!.beam).toMatchObject({ x1: layout.graces[0]!.stem.x, x2: layout.graces[5]!.stem.x });
+  });
+
   it('core_09.AC63 draws an ornament sign over its note, above the top line and above an up stem', () => {
     const low = chartSchema.parse({ ...quarters(), ornaments: [{ track: 't', voice: 1, tick: 480, kind: 'trill', upper: pitch('F', 4) }] });
     const layout = layoutStaff(low, view);
