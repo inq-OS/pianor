@@ -6,7 +6,7 @@
 import { withoutBarSigns } from '../chart/barSigns.ts';
 import { roadProblem, upbeatProblem } from '../chart/roadMap.ts';
 import type { Chart } from '../chart/schema.ts';
-import { printedNumbers } from '../chart/shortBars.ts';
+import { partedBars, printedNumbers } from '../chart/shortBars.ts';
 import { meterAt, pickupTicks, ticksPerBar } from '../chart/time.ts';
 
 export type PrintedRepeats =
@@ -40,7 +40,7 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
   const spans = readSpans(text);
   if (typeof spans === 'string') return no(spans);
   const numbers = printedNumbers(chart);
-  if (isCut(numbers)) return signsAtCuts(chart, spans, numbers);
+  if (isCut(chart)) return signsAtCuts(chart, spans, numbers);
   const pickup = pickupTicks(chart.bars, chart.meterMap), first = pickup > 0 ? 1 : 0, last = chart.bars.length - (pickup > 0 ? 1 : 0);
   for (const [i, s] of spans.entries()) {
     if ((s.second?.to ?? s.to) > last) return no(`the repeat "${s.text}" goes past the end: ${last} bars`);
@@ -71,13 +71,13 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
  */
 export function withPrintedFine(chart: Chart, fine: number): PrintedRepeats {
   const pickup = pickupTicks(chart.bars, chart.meterMap), numbers = printedNumbers(chart);
-  const roadMap: Chart['roadMap'] = [isCut(numbers) ? { sign: 'fine', bar: numbers.indexOf(fine) } : pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: chart.bars.length - 1 }];
+  const roadMap: Chart['roadMap'] = [isCut(chart) ? { sign: 'fine', bar: numbers.indexOf(fine) } : pickup > 0 ? { sign: 'fine', bar: fine, upbeat: pickup } : { sign: 'fine', bar: fine - 1 }, { sign: 'D.C. al Fine', bar: chart.bars.length - 1 }];
   const reason = roadProblem(roadMap, chart.repeats, chart.bars.length) ?? upbeatProblem({ ...chart, roadMap });
   return reason === undefined ? { ok: true, chart: { ...chart, roadMap } } : { ok: false, reason: `the Fine at bar ${fine}: ${reason}` };
 }
 
-/** Whether the corpus holds a bar of the print as two already, as a score file that was cut at its repeat signs does. */
-const isCut = (numbers: readonly number[]): boolean => numbers.some((n, i) => i > 0 && n === numbers[i - 1]);
+/** Whether the corpus holds the bars at the repeat signs short already, as a score file with such signs does: a bar of the print in two, or the end of a part that lacks its pick-up. */
+const isCut = (chart: Chart): boolean => partedBars(chart).bars.some((b, i, all) => i > 0 && i < all.length - 1 && b.length < b.whole);
 
 /** The repeats of a number whose bars are cut already: one that starts at a cut bar starts with its second half, one that ends there, or a second ending, with its first. */
 function signsAtCuts(chart: Chart, spans: readonly Span[], numbers: readonly number[]): PrintedRepeats {

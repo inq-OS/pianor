@@ -81,4 +81,8 @@ describe('core_09.AC116 a printed bar cut in two by a repeat sign', () => {
   it('finds nothing wrong with a piece whose pick-up and last bar make one', () => {
     expect(misfitBars(partedBars(chart('G/ | C3 | D3 :| E3 | F5/2 |]')))).toEqual([]);
   });
+
+  it('refuses a whole last bar that goes back into a pick-up, in the second part as in the first', () => {
+    for (const abc of ['|: G | C3 | D3 :|', '|: G | C3 | D2 :|: A | E3 | F3 :|']) expect(errors(abc).length, abc).toBeGreaterThan(0);
+  });
 });

@@ -53,6 +53,17 @@ describe('an open score file as a corpus piece (core_08.AC24)', () => {
     expect(again.ok && again.chart.repeats).toEqual([{ startBar: 0, endBar: 3 }, { startBar: 4, endBar: 7 }]);
   });
 
+  it('core_09.AC116 names repeats that go back in where only the first part has a pick-up', () => {
+    const note = (n: number, staff: number) => `<note><pitch><step>C</step><octave>${staff === 1 ? 5 : 3}</octave></pitch><duration>${n}</duration><staff>${staff}</staff></note>`;
+    const quarters = (n: number) => `${note(n, 1)}<backup><duration>${n}</duration></backup>${note(n, 2)}`;
+    const measures = [`${attrs}${quarters(1)}`, quarters(4), quarters(4), `${quarters(3)}${repeat('backward')}`, `${repeat('forward')}${quarters(4)}`, quarters(4), `${quarters(4)}${repeat('backward')}`];
+    const piece = openPiece(pick, musicXmlToChart(score(measures), 'early'));
+    if (!piece.ok) throw new Error(piece.reason);
+    const named = pieceMetaSchema.parse(JSON.parse(piece.meta)).generator.params!.repeats as string;
+    const again = withPrintedRepeats(JSON.parse(piece.chart) as Chart, named);
+    expect(again).toMatchObject({ ok: true, chart: { repeats: [{ startBar: 0, endBar: 3 }, { startBar: 4, endBar: 6 }] } });
+  });
+
   it("core_08.AC24 keeps the chart the reader read, every printed bar once, under the piece's own name", () => {
     const read = musicXmlToChart(score(eightBars), 'abc123');
     const piece = openPiece(pick, read);

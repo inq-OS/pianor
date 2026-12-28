@@ -48,6 +48,16 @@ describe('a meter change in time (core_09.AC78)', () => {
     expect(t.timeOfTick(0)).toBe(1500);
   });
 
+  it('core_09.AC116 a section that is one cut bar, or a half of it, is counted in from where it starts in that bar', () => {
+    const piece = chartOf('|: G2 | c6 | d4 :|: e2 | f6 | g4 :|', '3/4');
+    const beatsBefore = (first: number, last: number) => {
+      const t = new Transport(sliceChart(piece, first, last), { countInBars: 1 });
+      t.start(0);
+      return t.timeOfTick(0) / 500;
+    };
+    expect([beatsBefore(2, 3), beatsBefore(2, 2), beatsBefore(3, 3), beatsBefore(3, 4), beatsBefore(0, 1), beatsBefore(1, 2)]).toEqual([3, 3, 5, 5, 5, 3]);
+  });
+
   it('core_09.AC78 a click switched on mid-piece joins on the next beat of the bar it is in', () => {
     const t = new Transport(chart, { countInBars: 1 });
     t.start(0);

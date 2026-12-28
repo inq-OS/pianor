@@ -12,16 +12,18 @@ export interface PartedBars {
   readonly bars: readonly { readonly length: number; readonly whole: number; readonly pulse: number }[];
   readonly repeats?: Chart['repeats'];
   readonly roadMap?: Chart['roadMap'];
+  /** What lies before the first bar where the bars do not tell (`Chart.leadBefore`). */
+  readonly leadBefore?: number;
 }
 
-type Timed = Pick<Chart, 'bars' | 'meterMap'> & Partial<Pick<Chart, 'ppq' | 'repeats' | 'roadMap'>>;
+type Timed = Pick<Chart, 'bars' | 'meterMap'> & Partial<Pick<Chart, 'ppq' | 'repeats' | 'roadMap' | 'leadBefore'>>;
 
-export const partedBars = ({ bars, meterMap, ppq, repeats, roadMap }: Timed): PartedBars => ({
+export const partedBars = ({ bars, meterMap, ppq, repeats, roadMap, leadBefore }: Timed): PartedBars => ({
   bars: bars.map((b) => {
     const meter = meterAt(meterMap, b.startTick);
     return { length: b.endTick - b.startTick, whole: ticksPerBar(meter, ppq), pulse: pulseTicks(meter, ppq) };
   }),
-  ...(repeats ? { repeats } : {}), ...(roadMap ? { roadMap } : {}),
+  ...(repeats ? { repeats } : {}), ...(roadMap ? { roadMap } : {}), ...(leadBefore === undefined ? {} : { leadBefore }),
 });
 
 /** The bars a part of the piece starts with: its first, those at a repeat's start or after its end, and those after or at a sign of the road. A second ending starts none. */
@@ -59,6 +61,8 @@ export function misfitBars(parted: PartedBars): number[] {
     const beats = (ends.has(e) ? bars[e]!.length : 0) + (ups.has(s) ? bars[s]!.length : 0);
     if (beats % bars[e]!.pulse !== 0) for (const b of [e, s]) if (ends.has(b) || ups.has(b)) out.add(b);
   }
+  // the piece ends as it goes back into its last repeat: a whole bar there leaves the pick-up over
+  for (const r of repeats) if ((r.endings?.second.endBar ?? r.endBar) === last && ups.has(r.startBar) && bars[last]!.length === bars[last]!.whole) out.add(r.startBar);
   return [...out].sort((a, b) => a - b);
 }
 
@@ -67,19 +71,20 @@ export function misfitBars(parted: PartedBars): number[] {
  * what stands before the second half of a bar cut in two; 0 for a bar that starts at its first beat.
  */
 export function leadsOf(parted: PartedBars): number[] {
-  const { bars, repeats = [] } = parted, { ups, starts } = sides(parted);
+  const { bars, repeats = [], leadBefore } = parted, { ups, starts } = sides(parted);
   // two short bars alone, with no sign between them, are a pick-up and the bar that ends the piece
-  const pair = bars.length === 2 && !starts.has(1);
+  const pair = bars.length === 2 && !starts.has(1) && leadBefore === undefined;
   const second = new Set(repeats.flatMap((r) => (r.endings ? [r.endings.second.startBar] : [])));
   const out: number[] = [];
   bars.forEach(({ length, whole }, i) => {
+    if (i === 0 && leadBefore !== undefined) return void out.push(leadBefore);
     const before = bars[i - 1];
     // the part before it lacks what this one holds, and is no second part itself
     const half = before !== undefined && !pair && !second.has(i) && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
     out.push(half || (i > 0 && ups.has(i)) ? whole - length : 0);
   });
   // a first bar cut in two is no pick-up
-  if (ups.has(0) && out[1] === 0) out[0] = bars[0]!.whole - bars[0]!.length;
+  if (leadBefore === undefined && ups.has(0) && out[1] === 0) out[0] = bars[0]!.whole - bars[0]!.length;
   return out;
 }
 
