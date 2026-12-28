@@ -311,8 +311,9 @@ export class MenuScene extends BookScene {
     });
   }
 
-  /** The page turned: the card taken out last is let go. */
+  /** The page turned: the card taken out last is let go, and open choices close. */
   protected override pageTurned(): void {
+    this.setsOpenFor = null;
     this.putBackOf = null;
   }
 
@@ -982,7 +983,7 @@ export class MenuScene extends BookScene {
   }
 
   /**
-   * A draft's ✓ Approve and ✗ Not yet (ft_0_11 rule 5), in the pin's and the hide's places. Approve keeps the decision on
+   * A draft's ✓ Approve and ✗ Not yet (ft_0_11 rule 5), at its card's outer end. Approve keeps the decision on
    * this device (and in the piece's file where Pianor's own server runs): every player has the piece at once; it stays listed
    * here for this visit with its ✓ lit, so ✗ takes a wrong press back (d293). Not yet keeps it a draft, its ✗ lit, so a draft
    * heard and left is told from one not heard yet.
@@ -1033,7 +1034,8 @@ export class MenuScene extends BookScene {
     }
     const shown = this.setsOpenFor === id;
     const more = this.own(new PixelButton(this, this.root, {
-      ...outer, label: t('menu.cardMore'), icon: TOOL_ICONS.cardMore,
+      // the dots stand without a box until they are open, so a page of cards is not a page of boxes
+      ...outer, inkBox: shown, label: t('menu.cardMore'), icon: TOOL_ICONS.cardMore,
       onClick: this.orGoOn(() => {
         this.setsOpenFor = shown ? null : id;
         this.redraw();
@@ -1054,19 +1056,25 @@ export class MenuScene extends BookScene {
     const saved = (change: Promise<unknown>): void => void change.then(() => {
       if (this.scene.isActive()) this.redraw();
     });
-    const places = (this.hasParts(piece) ? 2 : 1) + WORKSETS.length;
-    const step = INFO_SIZE + 3, inward = outer.x < this.px.width / 2 ? 1 : -1;
-    const near = outer.x + inward * (step + 4), first = inward === 1 ? near : near - (places - 1) * step;
+    const tools = this.hasParts(piece) ? 2 : 1, step = INFO_SIZE + 3, inward = outer.x < this.px.width / 2 ? 1 : -1;
+    // the worksets stand apart, a ribbon before them saying what 1, 2 and 3 are
+    const ribbon = TOOL_ICONS.toWorkset, apart = ribbon.width + 5;
+    const span = (tools + WORKSETS.length - 1) * step + apart, near = outer.x + inward * (step + 4), first = inward === 1 ? near : near - span;
     const slipLeft = Math.round(first - INFO_SIZE / 2 - 3), slipTop = Math.round(outer.y - INFO_SIZE / 2 - 3);
-    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap((places - 1) * step + INFO_SIZE + 6, INFO_SIZE + 6, 'bubble')).setName('worksetSlip');
+    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(span + INFO_SIZE + 6, INFO_SIZE + 6, 'bubble')).setName('worksetSlip');
     slip.setInteractive(); // a press between the choices never reaches the card under it
     this.root.add(slip);
+    this.iconImage(Math.round(first + (tools - 1) * step + INFO_SIZE / 2 + 4), Math.round(outer.y - ribbon.height / 2), ribbon).setName('worksetSign');
     let place = 0;
     const choice = (label: string, look: Partial<PixelButtonOptions>, onClick: () => void): PixelButton =>
-      this.own(new PixelButton(this, this.root, { x: first + place++ * step, y: outer.y, width: INFO_SIZE, height: INFO_SIZE, label, ...SHARP_INK_BOX, ...look, onClick: this.orGoOn(onClick) }));
+      this.own(new PixelButton(this, this.root, { x: first + place * step + (place++ < tools ? 0 : apart), y: outer.y, width: INFO_SIZE, height: INFO_SIZE, label, ...SHARP_INK_BOX, ...look, onClick: this.orGoOn(onClick) }));
     // AX-3 provisional: the parts page (the song page with the piece at its root, ft_1_36.AC13) is reached from here, not by the card, so a tap still plays at once (core_06)
     if (this.hasParts(piece)) this.partsButtons.set(id, choice(t('parts.button'), {}, () => startScene(this, 'song', { chartId: id })));
-    const pin = choice(t(pinned ? 'menu.unpin' : 'menu.pin'), { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, () => saved(pinned ? profiles.releasePins(versions) : profiles.setPiecePinned(id, true)));
+    const pin = choice(t(pinned ? 'menu.unpin' : 'menu.pin'), { icon: TOOL_ICONS.pin, iconOnly: true, inkFilled: true }, () => {
+      // the piece moves in the book, so its choices close
+      this.setsOpenFor = null;
+      saved(pinned ? profiles.releasePins(versions) : profiles.setPiecePinned(id, true));
+    });
     pin.setActive(pinned);
     this.pinButtons.set(id, pin);
     for (const n of WORKSETS) {
@@ -1257,14 +1265,15 @@ export class MenuScene extends BookScene {
     const stars = this.difficultyStars(place, piece.difficulty, cursor, this.orGoOn(() => startScene(this, 'results', { chartId: piece.chart.id, tab: 'info' })));
     this.starsButtons.set(piece.chart.id, stars.button);
     this.cardButtons(piece, at);
+    const drafts = this.bookmark === 'drafts' && this.workset === null; // its two buttons stand there
     const slipOpen = this.setsOpenFor === piece.chart.id;
     // the open choices stand where the hat does (ft_1_12.AC18)
-    if (mark && !slipOpen) signImages.push(...this.curriculumSign(mark, place));
+    if (mark && !slipOpen && !drafts) signImages.push(...this.curriculumSign(mark, place));
     // a song's part standing on its own in a workset names its song there, as its title alone ("Verse") does not (ft_1_65 rule 6)
     const song = this.workset === null ? undefined : contextOf(this).songs.holding(piece.chart.id);
     const under = song ? `${SONG_MARK} ${pieceTitle(song)}` : piece.composer;
     // the writing ends before the open choices, the hat and days, or the button
-    const secondLineEnd = place.secondLineEnd(slipOpen ? -1 : mark ? 1 : 3);
+    const secondLineEnd = place.secondLineEnd(slipOpen ? -2 : mark ? 1 : 3);
     // a song's title is cut at its end; a composer falls back to the surname
     const composer = under === undefined ? [] : [this.smallLine(place, song ? [under] : [under, surnameOf(under)], secondLineEnd).setName('composer')];
     // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs; with no

@@ -1,6 +1,6 @@
 // Covers ft_1_65.AC1, ft_1_65.AC3, ft_1_65.AC5, ft_1_65.AC7, ft_1_65.AC8, ft_1_65.AC9.
 // The book's three worksets (ft_1_65): a piece put into one from All with real clicks, the workset opened at its ribbon,
-// the piece taken out with its card's button, and the book opening at the workset used last on the next visit.
+// the piece taken out from its card's choices, and the book opening at the workset used last on the next visit.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { LITTLE_STEPS, allMenuTitles, bookTool, clickButton, expectNoErrors, openCardChoices, openGame, openPiece, openRoomPiano, playWithKeys, sceneButton, toScoreScreen, songsButton, waitForScene } from './helpers';

@@ -148,11 +148,15 @@ test.describe('taking a piece out of the book (ft_1_02c.AC9) and the card\'s but
     const rest = await seen();
     expect(rest.choices).toEqual([]);
     const left = rest.dots.filter((d) => d.x < rest.width / 2), right = rest.dots.filter((d) => d.x > rest.width / 2);
-    for (const dots of [left[0]!, right[0]!]) {
+    // the first card of each page that has parts
+    const withParts = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { slots: { id: string }[]; shown: { chart: { id: string } }[]; hasParts(piece: unknown): boolean };
+      return menu.slots.map((s) => s.id).filter((id) => menu.hasParts(menu.shown.find((p) => p.chart.id === id)));
+    });
+    for (const dots of [left, right].map((on) => on.find((d) => withParts.includes(d.id))!)) {
       await openCardChoices(page, dots.id);
       const { choices } = await seen();
-      expect(choices.map((c) => c.kind).filter((k) => k !== 'P')).toEqual(['pin', '1', '2', '3']);
-      if (choices.some((c) => c.kind === 'P')) expect(choices[0]!.kind).toBe('P');
+      expect(choices.map((c) => c.kind)).toEqual(['P', 'pin', '1', '2', '3']);
       // beside the three dots, toward the spine, on their own page
       if (dots.x < rest.width / 2) {
         expect(choices[0]!.x).toBeGreaterThan(dots.end);
@@ -164,6 +168,16 @@ test.describe('taking a piece out of the book (ft_1_02c.AC9) and the card\'s but
       await page.keyboard.press('Escape');
       await expect.poll(async () => (await seen()).choices).toEqual([]);
     }
+    // a page turned closes them too, and so does the pin, whose piece goes to the first page
+    const openFor = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { setsOpenFor: string | null }).setsOpenFor);
+    await openCardChoices(page, left[0]!.id);
+    await page.keyboard.press('PageDown');
+    await expect.poll(openFor).toBeNull();
+    const { dots } = await seen();
+    await openCardChoices(page, dots[0]!.id);
+    await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, { options: { onClick(): void } }> }).pinButtons.get(id)!.options.onClick(), dots[0]!.id);
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { pinnedPieceIds: string[] } }).profiles.pinnedPieceIds)).toEqual([dots[0]!.id]);
+    expect(await openFor()).toBeNull();
     expectNoErrors(errors);
   });
 
