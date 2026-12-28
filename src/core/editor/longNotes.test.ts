@@ -129,8 +129,11 @@ describe('ft_1_02g.AC14 a note over a bar line', () => {
   it('ft_1_02g.AC14 wherever notes go, they sound as long as before, every tie is written, and back they are as they were', async () => {
     const p = piece(ordered([0, 1, 2].flatMap((bar) => [note({ bar, length: 'dottedQuarter' }), note({ bar, step: 'E', length: 'dottedQuarter' }), note({ bar, start: 960, step: 'G', length: 'eighth' }), note({ bar, start: 1440, step: 'A' }), note({ bar, hand: 'RH', octave: 5, start: 480, length: 'half' })])));
     const ticks = (q: EditorPiece) => q.notes.reduce((sum, n) => sum + LENGTH_TICKS[n.length], 0);
+    // the same cases every run (`seed`), so the count below is no matter of luck
     let over = 0;
-    await fc.assert(fc.property(fc.subarray(p.notes, { minLength: 1 }), fc.integer({ min: -12, max: 12 }), (refs, sixteenths) => {
+    // some notes, or a whole hand, which is seldom in its own way
+    const hands = (['LH', 'RH'] as const).map((hand) => p.notes.filter((n) => n.hand === hand));
+    await fc.assert(fc.property(fc.oneof(fc.subarray(p.notes, { minLength: 1 }), fc.constantFrom(p.notes, ...hands)), fc.integer({ min: -12, max: 12 }), (refs, sixteenths) => {
       const edit = sixteenths === 0 ? toOtherHand(p, refs) : shiftNotes(p, refs, sixteenths * 120);
       if (!edit.ok) return;
       if (edit.piece.notes.length > p.notes.length) over++;
@@ -138,7 +141,7 @@ describe('ft_1_02g.AC14 a note over a bar line', () => {
       expect(edit.piece.notes.filter((n) => n.tieNext && !tieWritten(edit.piece, n))).toEqual([]);
       const back = made(sixteenths === 0 ? toOtherHand(edit.piece, edit.notes) : shiftNotes(edit.piece, edit.notes, -sixteenths * 120));
       expect(back.piece.notes).toEqual(p.notes);
-    }), { numRuns: 500 });
+    }), { numRuns: 500, seed: 1 });
     expect(over).toBeGreaterThan(20);
   });
 });
@@ -158,6 +161,7 @@ describe('ft_1_02g.AC14 tied notes of the author', () => {
       }).sort();
     };
     const groups = [p.notes.filter((n) => n.hand === 'LH' && n.step === 'C'), p.notes.filter((n) => n.step === 'E'), p.notes.filter((n) => n.bar > 0 && 'GB'.includes(n.step)), p.notes.filter((n) => n.hand === 'RH')];
+    // the same cases every run (`seed`), so the count below is no matter of luck
     let done = 0;
     await fc.assert(fc.property(fc.subarray(groups, { minLength: 1 }), fc.integer({ min: -16, max: 16 }), (picked, sixteenths) => {
       const edit = sixteenths === 0 ? toOtherHand(p, picked.flat()) : shiftNotes(p, picked.flat(), sixteenths * 120);
@@ -165,7 +169,7 @@ describe('ft_1_02g.AC14 tied notes of the author', () => {
       done++;
       const back = made(sixteenths === 0 ? toOtherHand(edit.piece, edit.notes) : shiftNotes(edit.piece, edit.notes, -sixteenths * 120));
       expect(sounds(back.piece)).toEqual(sounds(p));
-    }), { numRuns: 500 });
+    }), { numRuns: 500, seed: 1 });
     expect(done).toBeGreaterThan(50);
   });
 });

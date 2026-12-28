@@ -1486,7 +1486,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.finger.menu': 'Sõrmed',
   'editor.pagePrevious': 'Eelmine lehekülg',
   'editor.pageNext': 'Järgmine lehekülg',
-  'editor.finger.tip': 'Valitud noodi sõrm (1 kuni 5)',
+  'editor.finger.tip': 'Valitud nootide sõrm (1 kuni 5)',
   'editor.finger.auto': 'AUTO',
   'editor.finger.auto.tip': 'Täida puuduvad sõrmed ja sobita AUTO omad uuesti, sinu omad jäävad: kõige mugavam sõrmestus, eelkõige oma taseme käeasend',
   'editor.finger.auto.none': 'Ühtegi sõrme ei saanud täita.',

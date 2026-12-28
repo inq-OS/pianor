@@ -41,11 +41,11 @@ import { ORNAMENT_KINDS } from '../core/chart/ornaments';
 import { ORNAMENT_STROKES } from './ui/staff/glyphs';
 import { graceFromKey, graceFromPlace, removeGrace, takesGrace } from '../core/editor/graces';
 import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../core/layout/barNumbers';
-import { addedMarks, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
+import { addedMarks, NO_MARKS, noteMarks, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
 import { DIGITS, ROAD_WORDS } from './ui/staff/glyphs';
-import { drawArticulation, drawClef, drawHairpin, drawRoadSign } from './ui/staff/markDraw';
+import { drawAccidental, drawArticulation, drawClef, drawHairpin, drawRoadSign } from './ui/staff/markDraw';
 import { printedBar, printedNumbers, levelsFileSchema, lastSoundMs, playbackNotes, staffPosition, OCTAVE_LINES, type OctaveLine, type Chart, type LevelDefinition, type Step } from '../core/chart';
 import { toChart } from '../core/editor/chart';
 import { autoFingers } from '../core/editor/fingers';
@@ -344,6 +344,8 @@ export class EditorScene extends PixelScene {
   private previewCache: { piece: EditorPiece; key: string; marks: AddedMarks; gone: AddedMarks } | null = null;
   /** Where a menu item's preview is drawn while the pointer rests on it (d286). */
   private itemGhost: Phaser.GameObjects.Graphics | null = null;
+  /** The loudness letters of that preview. */
+  private itemGhostTexts: Phaser.GameObjects.Text[] = [];
   /** The repeat item's pick: waiting for the bar the repeat starts on, then for the bar it ends on. */
   private repeatPick: { startBar: number | null } | null = null;
   /** The accidental item (with the band): it shows the selected note's sharp, flat or natural. */
@@ -835,6 +837,7 @@ export class EditorScene extends PixelScene {
     this.ghostLabel = null;
     this.itemGhost?.destroy();
     this.itemGhost = null;
+    this.itemGhostTexts = [];
     this.shadows?.destroy();
     this.shadows = null;
     this.target?.destroy();
@@ -1049,15 +1052,14 @@ export class EditorScene extends PixelScene {
     }
     for (const pin of marks.hairpins) if (onPage(pin.system)) drawHairpin(g, { ...pin, y: this.staffTop + pin.y }, S, ink, 0.85);
     for (const mark of marks.articulations) if (onPage(mark.system)) drawArticulation(g, { ...mark, y: this.staffTop + mark.y }, S, ink, 0.85);
-    // a finger as the staff's 3 x 5 digit, faint where its number will stand
-    const dot = Math.max(1, S * 0.2);
-    for (const f of marks.fingers) {
-      if (!onPage(f.system)) continue;
-      const rows = DIGITS[String(f.finger)] ?? [];
-      rows.forEach((row, ry) => [...row].forEach((c, rx) => {
-        if (c === '#') g.fillStyle(ink, 0.85).fillRect(f.x + (rx - 1.5) * dot, this.staffTop + f.y + (ry - 2.5) * dot, dot, dot);
-      }));
-    }
+    for (const sign of marks.signs) if (onPage(sign.system)) drawAccidental(g, sign.alter, sign.x, this.staffTop + sign.y, S, ink, 1, 0.85);
+    // letters and numbers are text, as on the staff; only the layer of the menus' previews takes them away again
+    if (g !== this.itemGhost) return;
+    const write = (system: number, x: number, y: number, text: string, fontStyle: string) => {
+      if (onPage(system)) this.itemGhostTexts.push(this.add.text(this.staffLeft + x, this.staffTop + y, text, { fontFamily: STAFF_FONT, fontStyle, fontSize: `${Math.round(S * 1.1)}px`, color: hexCss(ink) }).setOrigin(0.5).setAlpha(0.85).setDepth(10));
+    };
+    for (const d of marks.dynamics) write(d.system, d.x, d.y, d.text, 'bold italic');
+    for (const f of marks.fingers) write(f.system, f.x, f.y, String(f.finger), 'bold');
   }
 
   /**
@@ -1070,6 +1072,29 @@ export class EditorScene extends PixelScene {
       g.clear();
       if (on && this.layout) this.drawEdit(g, this.layout, key, edit);
     };
+  }
+
+  /**
+   * A sign or a finger on every note picked (ft_1_02g.AC16): faint beside each head it changes, red what it takes the place of,
+   * and ringed red the notes that refuse it or lose their tie or slur.
+   */
+  private notesPreview(edit: () => Edit | NotesEdit): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      if (!on || !this.layout) return;
+      const made = edit(), notes = this.toolNotes();
+      if (!made.ok) return this.ringNotes(g, this.layout, 'at' in made ? made.at : notes, DEFAULT_THEME.wrong);
+      this.drawNoteMarks(g, this.layout, made.piece);
+      this.ringNotes(g, this.layout, curvesLost(this.piece, made.piece), DEFAULT_THEME.wrong);
+    };
+  }
+
+  /** The signs, fingers and loudness marks `after` has on the notes, blue, and red those it takes the place of. */
+  private drawNoteMarks(g: Phaser.GameObjects.Graphics, layout: StaffLayout, after: EditorPiece): void {
+    const { added, gone } = noteMarks(layout, editorStaff(after, toChart(after, { id: this.id ?? DRAFT_ID }), this.staffViewport()));
+    this.drawMarks(g, layout, gone, DEFAULT_THEME.wrong);
+    this.drawMarks(g, layout, added);
   }
 
   /**
@@ -1130,6 +1155,8 @@ export class EditorScene extends PixelScene {
 
   /** The layer a menu item's preview is drawn on, over the staff and under the menu. */
   private itemGhostGraphics(): Phaser.GameObjects.Graphics {
+    for (const text of this.itemGhostTexts) text.destroy();
+    this.itemGhostTexts = [];
     if (!this.itemGhost?.scene) this.itemGhost = this.add.graphics().setDepth(10);
     return this.itemGhost.setX(this.staffLeft);
   }
@@ -2201,14 +2228,14 @@ export class EditorScene extends PixelScene {
 
   /** The dynamics for the selected note, pp to ff and none, the one it has lit; then the two wedges from it (core_09.AC111). */
   private dynamicItems(): MenuItem[] {
-    const current = this.selected ? findNote(this.piece, this.selected)?.dynamic : undefined;
+    const ref = this.selected, current = ref ? findNote(this.piece, ref)?.dynamic : undefined;
     const set = (mark: (typeof DYNAMICS)[number] | undefined) => () => {
       if (!this.selected) return this.say(t('editor.dyn.none'), MESSAGE_MS);
       this.apply(setDynamic(this.piece, this.selected, mark), this.selected);
       this.showDynamic(mark);
     };
     // no mark: the dashed empty picture, named in its tooltip (the marks keep their case: pp is not PP)
-    const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, onPick: set(mark) }));
+    const dynamics = [...DYNAMICS, undefined].map((mark): MenuItem => ({ ...(mark ? { label: mark, keepCase: true, icon: dynamicPicture(mark), fineIcon: true } : { label: t('editor.dyn.off'), icon: TOOL_ICONS.blank }), active: mark === current, ...(ref ? { preview: this.notesPreview(() => setDynamic(this.piece, ref, mark)) } : {}), onPick: set(mark) }));
     return [...dynamics, ...this.wedgeItems()];
   }
 
@@ -2639,10 +2666,13 @@ export class EditorScene extends PixelScene {
   private setFingerTo(finger: 1 | 2 | 3 | 4 | 5 | null): void {
     if (this.pick()) return this.applyToPick(setFingers(this.piece, this.toolNotes(), finger));
     if (!this.selected) return this.say(t('editor.finger.none'), MESSAGE_MS);
-    const edit = setFinger(this.piece, this.selected, finger);
-    if (!edit.ok) return this.apply(edit, this.selected);
-    const scope = { hand: this.selected.hand, bar: this.selected.bar };
-    this.apply({ ok: true, piece: autoFingers(edit.piece, this.fingerLevel(), scope).piece }, this.selected);
+    this.apply(this.oneFinger(this.selected, finger), this.selected);
+  }
+
+  /** A finger set on one note, the ones AUTO wrote in its bar fitted again around it. */
+  private oneFinger(ref: NoteRef, finger: 1 | 2 | 3 | 4 | 5 | null): Edit {
+    const edit = setFinger(this.piece, ref, finger);
+    return edit.ok ? { ok: true, piece: autoFingers(edit.piece, this.fingerLevel(), { hand: ref.hand, bar: ref.bar }).piece } : edit;
   }
 
   /** The piece's own level, the one it is saved and practised at, for AUTO fingers and the arrows: its hand positions (content/curriculum/levels.json). */
@@ -5205,7 +5235,7 @@ export class EditorScene extends PixelScene {
     const now = this.selectedAlter();
     return [...([1, -1, 0] as const).map((alter) => {
       const sign = ACCIDENTAL_SIGN[alter];
-      return { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, active: alter === now, onPick: () => this.accidental(alter) };
+      return { label: t(`editor.acc.${sign}`), icon: itemPicture(sign), fineIcon: true, active: alter === now, preview: this.notesPreview(() => setAlters(this.piece, this.toolNotes(), alter)), onPick: () => this.accidental(alter) };
     }), ...(this.pick() ? [this.keySignItem()] : []), ...this.markItems()];
   }
 
@@ -5220,6 +5250,7 @@ export class EditorScene extends PixelScene {
         const made = on ? setKeySigns(this.piece, this.toolNotes()) : null;
         if (!made || !this.layout) return;
         const wrong = this.piece.notes.filter((n) => this.toolNotes().some((ref) => sameRef(n, ref)) && (n.alter !== keyAlterOf(this.piece, n.step, n.bar) || gracesOf(n).some((g) => g.alter !== keyAlterOf(this.piece, g.step, n.bar))));
+        if (made.ok) this.drawNoteMarks(g, this.layout, made.piece);
         this.ringNotes(g, this.layout, made.ok ? wrong : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
         // the notes that lose their tie or slur
         if (made.ok) this.ringNotes(g, this.layout, curvesLost(this.piece, made.piece), DEFAULT_THEME.wrong);
@@ -5250,9 +5281,9 @@ export class EditorScene extends PixelScene {
     const auto = autoFingers(this.piece, this.fingerLevel());
     const now = this.selected ? findNote(this.piece, this.selected)?.finger : undefined;
     return [
-      ...([1, 2, 3, 4, 5] as const).map((finger) => ({ label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), active: finger === now, onPick: () => this.setFingerTo(finger) })),
+      ...([1, 2, 3, 4, 5] as const).map((finger) => ({ label: String(finger), keepCase: true, tooltip: t('editor.finger.tip'), active: finger === now, preview: this.notesPreview(() => (this.pick() || !this.selected ? setFingers(this.piece, this.toolNotes(), finger) : this.oneFinger(this.selected, finger))), onPick: () => this.setFingerTo(finger) })),
       // AUTO as the fingers' picture: the word is wider than a choice
-      ...(auto.filled + auto.changed === 0 ? [] : [{ label: t('editor.finger.auto'), icon: TOOL_ICONS.fingers, tooltip: `${t('editor.finger.auto')}: ${t('editor.finger.auto.tip')}`, preview: this.itemPreview('auto', () => ({ ok: true, piece: autoFingers(this.piece, this.fingerLevel()).piece })), onPick: () => this.autoFillFingers() }]),
+      ...(auto.filled + auto.changed === 0 ? [] : [{ label: t('editor.finger.auto'), icon: TOOL_ICONS.fingers, tooltip: `${t('editor.finger.auto')}: ${t('editor.finger.auto.tip')}`, preview: this.notesPreview(() => ({ ok: true, piece: autoFingers(this.piece, this.fingerLevel()).piece })), onPick: () => this.autoFillFingers() }]),
     ];
   }
 
