@@ -2,7 +2,7 @@
   "id": "czerny-op821-11",
   "title": "Czerny, Op. 821 No. 11",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -28,9 +28,10 @@
   ],
   "tags": [
     "czerny-op821",
-    "open-file"
+    "open-file",
+    "print-checked"
   ],
-  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 11; an open score file from the PDMX dataset (QmTweH6fqVhz4zYvL7uDEj1Lj4vGcSsuG8E2ou1swGDHo2.mxl), read by the game's reader and not checked against a print",
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 11; an open score file from the PDMX dataset (QmTweH6fqVhz4zYvL7uDEj1Lj4vGcSsuG8E2ou1swGDHo2.mxl), read by the game's reader; compared bar by bar with the Peters edition of 1920 (IMSLP 242438), and put right where the print differs",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",
@@ -39,7 +40,8 @@
       "number": 11,
       "part": 1,
       "format": "musicxml",
-      "file": "QmTweH6fqVhz4zYvL7uDEj1Lj4vGcSsuG8E2ou1swGDHo2.mxl"
+      "file": "QmTweH6fqVhz4zYvL7uDEj1Lj4vGcSsuG8E2ou1swGDHo2.mxl",
+      "tempoWord": "Allegro moderato"
     }
   }
 }
