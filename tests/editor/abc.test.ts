@@ -13,6 +13,7 @@ import { fromChart } from '../../src/core/editor/fromChart';
 import { ORNAMENT_KINDS } from '../../src/core/chart/ornaments';
 import { arcInto } from '../../src/core/editor/arcs';
 import { endingsAt, repeatAround } from '../../src/core/editor/repeats';
+import { roadAt } from '../../src/core/editor/road';
 import { octaveInto } from '../../src/core/editor/octaves';
 import { OCTAVE_LINES } from '../../src/core/chart/octaveLines';
 import { turnClef } from '../../src/core/editor/clefs';
@@ -87,7 +88,7 @@ describe('ABC from the editor', () => {
     expect(toMeta(emptyPiece({ title: 'Mine', hands: 'LH', beats: 4, bars: 2 }), { id: 'own-mine', level: 2, author: '  ' }).source).toBe('written in Pianor by a player');
   });
 
-  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, slurs, pre-notes, ornaments, changes of key and time, octave lines, wedges, marks, clefs and repeats (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108, core_09.AC110 to core_09.AC114, core_09.AC117)', async () => {
+  it('any piece the editor can make compiles, and its chart has exactly the editor\'s notes, ties, slurs, pre-notes, ornaments, changes of key and time, octave lines, wedges, marks, clefs, repeats and way back (property) (core_09.AC35, core_09.AC55, core_09.AC105 to core_09.AC108, core_09.AC110 to core_09.AC114, core_09.AC117, core_09.AC118)', async () => {
     const lengths: readonly EditorLength[] = EDITOR_LENGTHS;
     const steps = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
     await fc.assert(fc.property(
@@ -105,7 +106,9 @@ describe('ABC from the editor', () => {
       fc.array(fc.record({ hand: fc.constantFrom('RH' as const, 'LH' as const), bar: fc.integer({ min: 0, max: 2 }), slot: fc.integer({ min: 0, max: 7 }) }), { maxLength: 4 }),
       // a repeat of these three bars, perhaps with endings
       fc.record({ from: fc.integer({ min: 0, max: 2 }), to: fc.integer({ min: 0, max: 2 }), endings: fc.option(fc.integer({ min: 0, max: 2 })), on: fc.boolean() }),
-      (beats, hands, wanted, keys, times, octaves, wedges, slurs, clefs, repeat) => {
+      // presses on the signs of the way back, as far as the three bars hold them
+      fc.array(fc.record({ choice: fc.constantFrom('back' as const, 'segno' as const, 'fine' as const, 'toCoda' as const, 'coda' as const), bar: fc.integer({ min: 0, max: 2 }) }), { maxLength: 3 }),
+      (beats, hands, wanted, keys, times, octaves, wedges, slurs, clefs, repeat, presses) => {
         const perBar = [beats, ...times];
         const barStarts = perBar.map((_, b) => perBar.slice(0, b).reduce((sum, m) => sum + m * 480, 0));
         let piece = withMetersPerBar(withKeysPerBar(emptyPiece({ title: 'Random', hands, beats, bars: 3 }), keys.map((fifths) => ({ fifths, mode: 'major' as const }))), perBar.map((b) => ({ beats: b })));
@@ -157,6 +160,10 @@ describe('ABC from the editor', () => {
         if (repeat.endings !== null) {
           const edit = endingsAt(piece, repeat.endings, 3);
           if (edit && typeof edit !== 'string') piece = edit.piece;
+        }
+        for (const p of presses) {
+          const edit = roadAt(piece, p.choice, p.bar);
+          if (typeof edit !== 'string') piece = edit.piece;
         }
         const result = check(piece, 5);
         if (piece.notes.length === 0) {

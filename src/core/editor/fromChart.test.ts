@@ -4,7 +4,8 @@ import { musicXmlToChart } from '../import/musicxml';
 import { compilePiece } from '../piece/compile';
 import type { Chart } from '../chart/schema';
 import { beatOf, fromChart, problemLabel, type ImportProblem } from './fromChart';
-import { MAX_BARS, pieceProblem } from './model';
+import { toChart } from './chart';
+import { emptyPiece, MAX_BARS, pieceProblem } from './model';
 
 /** synthetic: a one-part score, each measure the XML inside its <measure>. */
 function score(measures: string[], opts: { beats?: number; beatType?: number; divisions?: number; staves?: number; parts?: number } = {}): string {
@@ -97,6 +98,14 @@ describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
     expect(r.piece.repeats).toEqual([{ startBar: 0, endBar: 0 }, { startBar: 1, endBar: 2, endings: { first: { startBar: 2, endBar: 2 }, second: { startBar: 3, endBar: 3 } } }]);
     expect(r.piece.notes).toHaveLength(4);
     expect(r.warnings).toEqual([]);
+  });
+
+  it('core_09.AC118 a D.C. or D.S. comes in with its signs; one inside a bar is left out and said so', () => {
+    const chart = toChart({ ...emptyPiece({ title: 'Back', hands: 'RH', beats: 4, bars: 5 }), notes: [0, 1, 2, 3, 4].map((bar) => ({ hand: 'RH', bar, start: 0, length: 'whole', step: 'C', octave: 4, alter: 0 })), road: { segno: 1, toCoda: 1, coda: 4 } }, { id: 'own-back' });
+    const back = fromChart(chart);
+    expect(back.ok && [back.piece.road, back.warnings]).toEqual([{ segno: 1, toCoda: 1, coda: 4 }, []]);
+    const inside = fromChart({ ...chart, roadMap: [{ sign: 'fine', bar: 1, upbeat: 480 }, { sign: 'D.C. al Fine', bar: 4 }] });
+    expect(inside.ok && [inside.piece.road, inside.warnings.length]).toEqual([undefined, 1]);
   });
 
   it('ft_Y_04.AC6 slurs and dynamics read from MusicXML come in', () => {

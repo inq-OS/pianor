@@ -1,6 +1,8 @@
 import { handShiftMap } from '../core/fingering/shifts';
 import { endingsPreview } from '../core/editor/endingsPreview';
 import { endingsAt, lastBarOf, type EndingsEdit, removeRepeatAt, repeatAround, repeatAt } from '../core/editor/repeats';
+import { roadAt, roadOf, type RoadChoice, type RoadEdit } from '../core/editor/road';
+import { roadPreview } from '../core/editor/roadPreview';
 import { mouseAction, wheelAction, type MouseAction, type WheelChanges } from '../core/editor/mouse';
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
@@ -38,8 +40,8 @@ import { BAR_NUMBER, barNumbersToShow, barOfNumberAt, type BarNumber } from '../
 import { addedMarks, NO_MARKS, pendingArc, replacedMarks, slurPoints, tiePoints, type AddedMarks } from '../core/layout/preview';
 import Phaser from 'phaser';
 import { strokePolyline } from './ui/staff/polyline';
-import { DIGITS } from './ui/staff/glyphs';
-import { drawArticulation, drawClef, drawHairpin } from './ui/staff/markDraw';
+import { DIGITS, ROAD_WORDS } from './ui/staff/glyphs';
+import { drawArticulation, drawClef, drawHairpin, drawRoadSign } from './ui/staff/markDraw';
 import { printedBar, printedNumbers, levelsFileSchema, lastSoundMs, playbackNotes, staffPosition, OCTAVE_LINES, type OctaveLine, type Chart, type LevelDefinition, type Step } from '../core/chart';
 import { toChart } from '../core/editor/chart';
 import { autoFingers } from '../core/editor/fingers';
@@ -4595,7 +4597,7 @@ export class EditorScene extends PixelScene {
     if (numbered !== null) {
       const [key, time] = this.fromBarOptions(numbered);
       const whole: ToolbarItem | null = numbered === 0 || this.meterAuto ? { label: t('editor.timePanel'), icon: TOOL_ICONS.timePanel, onClick: () => this.openTime(0) } : null;
-      return trimSlots([whole, null, null, key!, whole ? null : time!]);
+      return trimSlots([whole, null, null, key!, whole ? null : time!, null, this.roadOption(numbered)]);
     }
     // the key is changed where it is written: the circle only on the clef or the key signature (ft_1_02d.AC39)
     if (hit?.kind === 'key') {
@@ -4660,9 +4662,8 @@ export class EditorScene extends PixelScene {
     const options = this.placeOptions(), rest = this.restAt(place);
     if (!rest) return options;
     options[2] = { label: t('editor.delete'), icon: TOOL_ICONS.trash, shortcut: EDITOR_KEYS.delete.label, onClick: () => this.apply(removeRest(this.piece, rest), null) };
-    // the repeat it stands in is changed from the slot that removes it (core_09.AC117)
-    const remove = this.removeRepeatItem(place.bar);
-    if (remove) options[6] = this.inRepeatOption(place.bar, [remove]);
+    // the repeat it stands in is changed from the slot of the way back, together with it (core_09.AC117, AC118)
+    if (repeatAt(this.piece, place.bar)) options[6] = { ...this.inRepeatOption(place.bar, this.roadItems(place.bar)), tooltip: t('editor.repeat.menu.road') };
     return options;
   }
 
@@ -4851,19 +4852,19 @@ export class EditorScene extends PixelScene {
 
   /**
    * The bubble on an empty place of the staff: notes or rests from here, paste only with something copied (ft_1_02d.AC35),
-   * the repeat, and "remove repeat" on a bar inside a repeat (ft_1_02d.AC39); how played notes are written is on the
+   * the repeat, with its endings and "remove repeat" on a bar inside one (ft_1_02d.AC39), the way back of a D.C. or D.S. (core_09.AC118); how played notes are written is on the
    * settings bar (`settingsItems`). The key's circle is the bubble of the clef and the key signature, and slot 7 of More's, where a
    * place has the other clef from there on (core_09.AC114).
    */
   private placeOptions(fromMore = false): (ToolbarItem | null)[] {
-    const bar = this.bubbleBar, place = this.keyCursor, remove = bar === null ? null : this.removeRepeatItem(bar);
+    const bar = this.bubbleBar, place = this.keyCursor;
     return [
       { label: t(`editor.entry.${this.entry}`), icon: this.lengthPicture(this.length), fineIcon: true, onClick: () => undefined, menu: { items: () => this.entryItems(), cell: ITEM_MENU_CELL, columns: 2 } },
       this.pasteOption(),
-      remove && bar !== null ? this.inRepeatOption(bar) : this.repeatOption(),
+      bar !== null && repeatAt(this.piece, bar) ? this.inRepeatOption(bar) : this.repeatOption(),
       ...(bar === null ? [null, null] : this.fromBarOptions(bar)),
       bar === null ? null : this.insertOption(bar, 1),
-      remove && { label: remove.label, icon: TOOL_ICONS.trash, tooltip: remove.label, preview: remove.preview!, onClick: remove.onPick },
+      bar === null ? null : this.roadOption(bar),
       fromMore ? circleItem(() => this.openCircle()) : place && this.clefOption(place, () => turnClef(this.piece, place), 'from'),
     ];
   }
@@ -4906,19 +4907,60 @@ export class EditorScene extends PixelScene {
     return { ...(this.barClip ? {} : { disabled: true }), label: t('editor.paste'), icon: TOOL_ICONS.paste, shortcut: EDITOR_KEYS.paste.label, onClick: () => undefined, menu: { items: () => this.pasteItems(), cell: { w: PASTE_ITEM_WIDTH, h: BAR_BUTTON_HEIGHT }, columns: 3 } };
   }
 
-  /** The repeat a bar lies in, taken away with its endings (ft_1_02d.AC39); null in none. */
-  private removeRepeatItem(bar: number): MenuItem | null {
-    const r = repeatAt(this.piece, bar), label = t('editor.repeat.remove');
-    return r && { label, icon: TOOL_ICONS.trash, tooltip: label, preview: this.barsPreview(r.startBar, lastBarOf(r)), onPick: () => this.change(removeRepeatAt(this.piece, bar)) };
+  /** The repeat a bar lies in, taken away with its endings (ft_1_02d.AC39). */
+  private removeRepeatItem(bar: number): MenuItem {
+    const r = repeatAt(this.piece, bar)!, label = t('editor.repeat.remove');
+    return { label, icon: TOOL_ICONS.trash, tooltip: label, preview: this.barsPreview(r.startBar, lastBarOf(r)), onPick: () => this.change(removeRepeatAt(this.piece, bar)) };
   }
 
-  /** Slot 2 on a bar in a repeat (core_09.AC117): a new repeat, or first and second endings from this bar; `more` after them. */
+  /** Slot 2 on a bar in a repeat (core_09.AC117): a new repeat, first and second endings from this bar, or the repeat away; `more` after them. */
   private inRepeatOption(bar: number, more: readonly MenuItem[] = []): ToolbarItem {
     const old = repeatAt(this.piece, bar)!, items = (): MenuItem[] => [
       { label: t('editor.repeat'), icon: itemPicture('repeat'), fineIcon: true, tooltip: t('editor.repeat.from'), preview: this.barsPreview(old.startBar, lastBarOf(old)), onPick: () => this.pressRepeat(bar) },
-      ...this.endingsItems(bar), ...more,
+      ...this.endingsItems(bar), this.removeRepeatItem(bar), ...more,
     ];
-    return { ...this.repeatOption(), tooltip: t('editor.repeat.menu'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 2 + more.length } };
+    return { ...this.repeatOption(), tooltip: t('editor.repeat.menu'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 3 + more.length } };
+  }
+
+  /** The way back of a D.C. or D.S. (core_09.AC118), its signs set at a bar; with one in the piece its own words stand on it. */
+  private roadOption(bar: number): ToolbarItem {
+    return { label: t('editor.road'), icon: this.backPicture(), fineIcon: true, tooltip: t('editor.road.tip'), onClick: () => undefined, menu: { items: () => this.roadItems(bar), cell: ITEM_MENU_CELL, columns: 5 } };
+  }
+
+  private backPicture(): Bitmap {
+    return itemPicture(roadOf(this.piece)?.segno === undefined ? 'road.D.C.' : 'road.D.S.');
+  }
+
+  /** The way back itself and its four signs at a bar: lit where they stand, a press taking them away; greyed with the reason where one cannot stand. */
+  private roadItems(bar: number): MenuItem[] {
+    return (['back', 'segno', 'fine', 'toCoda', 'coda'] as const).map((choice: RoadChoice) => {
+      const edit = roadAt(this.piece, choice, bar), item = { label: t(`editor.road.${choice}`), icon: choice === 'back' ? this.backPicture() : itemPicture(`road.${choice}`), fineIcon: true };
+      if (typeof edit === 'string') return { ...item, disabled: true, tooltip: t(`editor.road.why.${edit}`), onPick: () => undefined };
+      return { ...item, active: edit.stands, tooltip: t(edit.stands ? `editor.road.${choice}.remove` : `editor.road.${choice}`), preview: this.roadGhost(edit), onPick: () => this.change(edit.piece) };
+    });
+  }
+
+  /** The signs that come, each over its bar line, and those that go in red (d286). */
+  private roadGhost(edit: RoadEdit): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics(), layout = this.layout;
+      g.clear();
+      if (!on || !layout) return;
+      const S = layout.staffSpace, dot = S * 0.26, ink = DEFAULT_THEME.cursor, shown = roadPreview(layout, edit, this.page);
+      for (const box of shown.gone) g.fillStyle(DEFAULT_THEME.wrong, 0.4).fillRect(box.x, this.staffTop + box.y, box.width, box.height);
+      for (const { sign, x, y1, y2, row, right = x + S } of shown.added) {
+        const y = this.staffTop + row, glyph = sign === 'toCoda' || sign === 'coda' ? 'coda' : sign === 'segno' ? 'segno' : null;
+        g.fillStyle(ink, 0.85).fillRect(x - S * 0.15, this.staffTop + y1, S * 0.3, y2 - y1);
+        if (glyph) drawRoadSign(g, glyph, right - S, y, S, ink, 0.85);
+        if (sign === 'segno' || sign === 'coda') continue;
+        const word: readonly string[] = ROAD_WORDS[sign === 'fine' ? 'Fine' : sign === 'toCoda' ? 'To' : sign.startsWith('D.C.') ? 'D.C.' : 'D.S.'];
+        const left = right - (glyph ? 2 * S : 0) - word[0]!.length * dot;
+        g.fillStyle(ink, 0.85);
+        word.forEach((cells, ry) => [...cells].forEach((cell, rx) => {
+          if (cell === '#') g.fillRect(left + rx * dot, y + (ry - 2.5) * dot, dot, dot);
+        }));
+      }
+    };
   }
 
   /**

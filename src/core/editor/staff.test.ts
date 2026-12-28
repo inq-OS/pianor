@@ -7,6 +7,7 @@ import { toChart } from './chart';
 import { hitTest, placeClick, pointOf, targetOf } from './hitTest';
 import { EDITOR_LENGTHS, emptyPiece, placeNote, placeRest, restLengthFor, type EditorHands, type EditorLength, type EditorPiece } from './model';
 import { endingsPreview } from './endingsPreview';
+import { roadPreview } from './roadPreview';
 import { barBoxes, barsInRect, columnWidth, drawnWhileWriting, editorFrame, editorStaff, firstBarOfPage, keyNameSpot, pageOfBar, repeatPreview, RESERVE_CHORD, snapBar, RESERVE_HIGH, RESERVE_LOW, shadowsFor, targetBox } from './staff';
 
 /** The editor's staff area on 1280x720 and on the 1366x768 laptop at 4x, on 960x540 at 3x, and on a 1920x1080 screen. */
@@ -322,6 +323,20 @@ describe('the highlight of selected bars', () => {
       boxes: [0, 100, 200].map((x1) => ({ x1, x2: x1 + 100, y1: 40, y2: 100, page: 1 })),
       brackets: [{ number: 1, x1: 0, x2: 100, y: 40, first: false, last: true }, { number: 2, x1: 100, x2: 300, y: 40, first: true, last: true }],
     });
+  });
+
+  it('core_09.AC118 a sign of the way back shows over its bar line on the page shown, clear of a coda there; one of a bar still to come at the end of the last', () => {
+    const S = layout.staffSpace, row = layout.systems[0]!.topLineY - 4 * S;
+    const added = [{ sign: 'toCoda' as const, bar: 0 }, { sign: 'D.C. al Coda' as const, bar: 1 }, { sign: 'coda' as const, bar: 2 }, { sign: 'fine' as const, bar: 9 }];
+    expect(roadPreview(layout, { added, gone: [] }, 0).added).toEqual([
+      { sign: 'toCoda', x: 100, y1: 40, y2: 170, row, right: 100 },
+      { sign: 'D.C. al Coda', x: 200, y1: 40, y2: 170, row, right: 200 - 1.2 * S },
+    ]);
+    expect(roadPreview(layout, { added, gone: [] }, 1).added.map((g) => [g.sign, g.x])).toEqual([['coda', 0], ['fine', 100]]);
+    // what goes is where it is drawn
+    const drawn = { ...layout, road: [{ sign: 'fine' as const, system: 0, text: 'Fine', x: 60, y: 20, width: 40 }] };
+    expect(roadPreview(drawn, { added: [], gone: [{ sign: 'fine', bar: 0 }] }, 0).gone).toEqual([{ x: 60, y: 20 - S, width: 40, height: 2 * S }]);
+    expect(roadPreview(drawn, { added: [], gone: [{ sign: 'fine', bar: 0 }] }, 1).gone).toEqual([]);
   });
 
   it('ft_1_02d.AC31 a repeat sign snaps to the bar line nearest the pointer, on the line of music the pointer is on', () => {

@@ -19,6 +19,7 @@ import type { KeyMode } from './key.ts';
 import { clefsPerBar, withClefsPerBar } from './handClefs.ts';
 import { fittedLines, withOctaves, withWedges } from './handLines.ts';
 import { lastBarOf } from './repeats.ts';
+import { lastRoadBar } from './road.ts';
 import { fittedSlurs, slurShapeProblem, sortSlurs } from './slurRules.ts';
 
 export type EditorHand = 'RH' | 'LH';
@@ -177,6 +178,8 @@ export const editorPieceSchema = z.object({
   rests: z.array(placedRestSchema).optional(),
   /** Repeats (core_09.AC20), written bars played twice, with first and second endings where they have them (core_09.AC117); absent in pieces from before, which read as before. */
   repeats: z.array(z.object({ ...barSpan, endings: z.object({ first: z.object(barSpan), second: z.object(barSpan) }).optional() })).optional(),
+  /** The way back of a D.C. or D.S. (core_09.AC118): the bars its signs stand at, none for a plain D.C. (`road.ts`); absent in a piece without one. */
+  road: z.object({ segno: z.int().min(0), fine: z.int().min(0), toCoda: z.int().min(0), coda: z.int().min(0) }).partial().optional(),
   /** Slurs (core_09.AC30); absent in pieces from before, which read as before. Kept fitted to the notes (`settleSlurs`). */
   slurs: z.array(editorSlurSchema).optional(),
   /** Octave lines (core_09.AC110); absent in pieces from before, which read as before. Kept fitted to the notes. */
@@ -795,12 +798,12 @@ export function trimBars(piece: EditorPiece, keep = 1): EditorPiece {
   return out.notes.length === piece.notes.length && placedRests(out).length === placedRests(piece).length ? out : piece;
 }
 
-/** The last bar that holds a note, a placed rest or a repeat's end; -1 for none. */
+/** The last bar that holds a note, a placed rest, a repeat's end or what a sign of the way back needs; -1 for none. */
 function lastWrittenBar(piece: EditorPiece): number {
   let last = -1;
   for (const e of [...piece.notes, ...placedRests(piece)]) last = Math.max(last, e.bar);
   for (const r of piece.repeats ?? []) last = Math.max(last, lastBarOf(r));
-  return last;
+  return piece.road ? Math.max(last, lastRoadBar(piece.road)) : last;
 }
 
 /** The piece with no pick-up field (a piece from before has none). */
