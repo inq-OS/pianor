@@ -8,10 +8,10 @@ import { paintClouds, grown, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, type KitBrush } from './kit/kit.ts';
-import { alongShore, alongWay, bent, inland, landHeight, lineAt, MAP_TOP, MAP_VIEW, offWay, onLand, onPlaza, seaAt, SPOT, SUN, TAIL, upBank, type Flat } from './mapTopGround.ts';
+import { alongShore, bent, inland, landHeight, lineAt, MAP_TOP, MAP_VIEW, offWay, onLand, onPlaza, seaAt, SPOT, SUN, TAIL, upBank, wayAt, type Flat } from './mapTopGround.ts';
 import { compass, mapTopScroll, type MapScroll } from './mapTopChart.ts';
 import { F, INKS, of } from './mapTopInks.ts';
-import { FLAGPOLE, MADE, mapTopBuild } from './mapTopThings.ts';
+import { MADE, mapTopBuild, SHADELESS } from './mapTopThings.ts';
 import { thingTone } from './mapTopTones.ts';
 import { leanRock } from './leanRock.ts';
 import { seaRock } from './seaRock.ts';
@@ -101,11 +101,15 @@ function breakers(put: Put): void {
   }
 }
 
+/** Where a way goes down through the bank to the water: the boats' slip on trodden earth, the docks' trail on worn steps. */
+function wayDown(x: number, z: number, up: number, cast: boolean): number {
+  if (wayAt(x, z).kind === 'slip') return trailTone(x, z, cast, -2);
+  return of(F.cliff, (cast ? 0.44 : 0.84) - (up > 0 && (up * 5) % 1 < 0.4 ? 0.26 : 0) + 0.12 * (noise2(x / 3, z / 3, 689) - 0.5));
+}
 /** The land at a place: turf brushed into flanks, trodden ways, the paved plaza, the bank's slabs, the beach. */
 function landTone(x: number, z: number, n: V3, cast: boolean, px: number, py: number): number {
   const d = inland(x, z), up = upBank(x, z, d) + 0.5 * (noise2(x / 5, z / 5, 690) - 0.5), sun = dot(n, SUN), speck = hash2(px, py, 691);
-  // the way down to the docks is cut through the bank: worn steps, then trodden stones
-  if (up < 1.1 && offWay(x, z) < 0) return of(F.cliff, (cast ? 0.44 : 0.84) - (up > 0 && (up * 5) % 1 < 0.4 ? 0.26 : 0) + 0.12 * (noise2(x / 3, z / 3, 689) - 0.5));
+  if (up < 1.1 && offWay(x, z) < 0) return wayDown(x, z, up, cast);
   if (up < 0) {
     // the beach: bleached cobbles, wet at the sea's edge, weed in a line
     const wet = d < 1.6 ? 0.16 : 0, stone = noise2(x / 1.7, z / 1.7, 692) > 0.84 && noise2(x / 13, z / 13, 693) > 0.42;
@@ -126,18 +130,25 @@ function landTone(x: number, z: number, n: V3, cast: boolean, px: number, py: nu
     return stone > 0.6 ? of(F.cliff, (cast ? 0.5 : 0.84) + 0.2 * (stone - 0.8) - (paved * 6 - ring < 0.16 ? 0.12 : 0)) : of(F.lime, (cast ? 0.36 : 0.6) + 0.2 * stone - (paved * 6 - ring < 0.16 ? 0.16 : 0));
   }
   const way = offWay(x, z);
-  if (way < 0) return slabTone(x, z, cast, way);
+  if (way < 0) { const on = wayAt(x, z); return on.kind === 'slabs' ? slabTone(x, z, cast, way, on.along) : trailTone(x, z, cast, way); }
   // trodden bare round the fire
   const fire = Math.hypot(x - SPOT.fire[0], (z - SPOT.fire[1]) * 0.9) / 14 + 0.5 * (fbm(x / 6, z / 6, 2, 704) - 0.5);
   if (fire < 0.95) return of(F.cliff, (cast ? 0.4 : 0.74) - 0.16 * smooth(0.6, 0.95, fire) + 0.14 * (noise2(x / 3, z / 3, 705) - 0.5));
   return turf(x, z, sun, cast, way);
 }
 /** Keri's ways are old concrete: pale grey slabs of unlike length, stained, a dark gap between, grass creeping in at the edge. */
-function slabTone(x: number, z: number, cast: boolean, way: number): number {
-  const s = alongWay(x, z) / 6.5, id = Math.floor(s + 0.35 * hash2(Math.floor(s), 1, 706)), at = s + 0.35 * hash2(Math.floor(s), 1, 706) - id, own = hash2(id, 2, 706);
+function slabTone(x: number, z: number, cast: boolean, way: number, along: number): number {
+  const s = along / 6.5, id = Math.floor(s + 0.35 * hash2(Math.floor(s), 1, 706)), at = s + 0.35 * hash2(Math.floor(s), 1, 706) - id, own = hash2(id, 2, 706);
   if (way > -0.8 && noise2(x / 3, z / 3, 707) > 0.6) return of(F.turf, 0.4);
   if (at < 0.17) return of(F.crag, cast ? 0.2 : 0.36);
   return of(F.lime, clamp01((cast ? 0.3 : 0.62) + 0.16 * (own - 0.5) + 0.24 * (fbm(x / 6, z / 6, 2, 708) - 0.5) - (way > -0.7 ? 0.1 : 0)));
+}
+/** A trodden trail: earth and sand in warm blotches, paler where the feet go, crumbs of stone, tufts left standing in it. */
+function trailTone(x: number, z: number, cast: boolean, way: number): number {
+  const blot = fbm(x / 4.5, z / 4.5, 2, 709);
+  if ((way > -0.7 && blot > 0.46) || blot > 0.66) return of(F.turf, blot > 0.6 ? 0.5 : 0.36);
+  if (noise2(x / 1.4, z / 1.4, 712) > 0.86) return of(F.lime, cast ? 0.3 : 0.6);
+  return of(F.cliff, clamp01((cast ? 0.32 : 0.6) + 0.5 * (blot - 0.5) + (way < -1 ? 0.08 : 0)));
 }
 /** The turf's ground tone: the land's lit and shaded flanks in a few flat steps; the brush's dabs lie over it (`dabs`). */
 function turf(x: number, z: number, sun: number, cast: boolean, way: number): number {
@@ -175,7 +186,7 @@ function outline(stage: Stage, pic: Uint8Array): void {
   const from = pic.slice();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, made = stage.made[i]!;
-    if (made <= MADE.land || made === MADE.cloth || made === MADE.pan) continue;
+    if (made <= MADE.land || made === MADE.cloth || made === MADE.pan || made === MADE.walk || made === MADE.rail) continue;
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
       const X = x + dx, Y = y + dy, k = Y * W + X;
       if (X < 0 || Y < 0 || X >= W || Y >= H || stage.part[k] === stage.part[i]) continue;
@@ -211,7 +222,7 @@ function bushes(): { x: number; z: number; r: number }[] {
 /** Leaves: the turf's own run without its straw. */
 const LEAVES = F.turf.slice(0, -2);
 /** No bush stands in a house or before its door. */
-const HOUSE_ROOM: readonly (readonly [number, number, number])[] = [[43, 12, 26], [73, -1, 22], [-6, -26, 23], [15.5, -43, 20], [-33, 104, 17], [-196, 67, 30], [-90, 0, 20], [-134, 90, 20]];
+const HOUSE_ROOM: readonly (readonly [number, number, number])[] = [[43, 12, 26], [73, -1, 22], [-6, -26, 23], [15.5, -43, 20], [-33, 104, 17], [-196, 67, 30], [-90, 0, 20], [36, 17, 24], [30, -76, 24], [22, -84, 18], [-134, 90, 20]];
 
 /** Paints the top half at an hour. */
 export function paintMapTop(phase: SkyPhase): MapTopPicture {
@@ -220,7 +231,7 @@ export function paintMapTop(phase: SkyPhase): MapTopPicture {
   stage.lay(things.tris);
   // what the sun does not reach: the same shapes seen from the sun
   const size = 1100, middle: V3 = [0, 0, 10], dark = new Stage(size, size, viewFrom(add(middle, mul(SUN, 4000)), middle, 9200, size / 2, size / 2));
-  dark.lay(things.tris.filter((t) => t.part !== FLAGPOLE));
+  dark.lay(things.tris.filter((t) => !SHADELESS.has(t.part)));
   dark.lay(land.tris);
   const shaded = (p: V3): boolean => { const s = seen(dark.view, p), x = Math.floor(s[0]), y = Math.floor(s[1]); return x >= 0 && y >= 0 && x < size && y < size && dark.far[y * size + x]! < s[2] - 1.6; };
   const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < W && py < H) pic[py * W + px] = c; };
@@ -261,7 +272,7 @@ function stones(put: Put, near: (x: number, y: number, far: number) => boolean):
   };
   ROCKS.forEach(([x, y, w, h, lean, block], n) => rock(x, y, w, h, lean, 730 + n, 9e8, block === 1));
   const [dx, dy, df] = seen(MAP_VIEW, [SPOT.docks[0], 0, SPOT.docks[1]]);
-  rock(Math.round(dx), Math.round(dy) + 11, 27, 33, 0.1, 764, df + 6, true);
+  rock(Math.round(dx), Math.round(dy) + 8, 27, 38, 0.1, 765, df + 6, true);
   const [sx, sy, sf] = seen(MAP_VIEW, [SPOT.statue[0], 0, SPOT.statue[1]]);
   rock(Math.round(sx) - 1, Math.round(sy) + 4, 16, 19, 0.2, 762, sf + 2, true);
 }

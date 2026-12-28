@@ -78,29 +78,37 @@ export const alongShore = (x: number, z: number): number => lineAt(COAST, x, z, 
 
 /** Where each place stands. */
 export const SPOT = {
-  light: [11, 31.5], plaza: [40, -10], crossroads: [-77, 50], knoll: [-75, -17], docks: [-112.5, 144.4], jetty: [-112, 114], memorial: [-24, 50],
+  light: [11, 31.5], plaza: [43, -14], crossroads: [-77, 50], knoll: [-75, -17], docks: [-112.5, 144.4], jetty: [-124, 121], memorial: [-24, 50],
   well: [-84, 29], statue: [98, -130.7], fire: [-84, -12], pine: [-67, -35],
 } as const satisfies Record<string, Flat>;
 
+/** What a way is: Keri's old concrete slabs, a trodden trail, or the boats' slip (rails over trodden ground, `mapTopThings.ts`). */
+export type WayKind = 'slabs' | 'trail' | 'slip';
+/** Half a way round the lighthouse, as an arc of the ring at 22 metres: the side building stands against the tower where the ring is open. */
+const ring = (from: number, to: number): Flat[] => Array.from({ length: 28 }, (_, i): Flat => { const a = ((from + ((to - from) * i) / 27) * Math.PI) / 180; return [11 + 22 * Math.cos(a), 31.5 + 22 * Math.sin(a)]; });
+/** From the boat shack's gable down into the bay behind the pier. */
+export const SLIP: readonly Flat[] = [[17.5, -55], [24, -66], [32, -77], [41, -90], [46, -99]];
 /** The ways, each with its half width in metres. */
-export const WAYS: readonly { half: number; line: readonly Flat[] }[] = [
-  { half: 2.7, line: [[-225, 46], [-185, 45], [-155, 46], [-134, 49], [-122, 53], [-106, 50], [-92, 46], [-73, 40], [-56, 32], [-40, 26], [-14, 15], [0, 12], [9, 6.6], [10.3, -11.7], [11.8, -30]] },
-  { half: 2.6, line: [[-92, 46], [-80, 54], [-68, 62], [-57, 75], [-51, 88], [-36, 99]] },
-  { half: 3, line: [[-120, 54], [-113, 66], [-112, 78], [-117, 88], [-120, 98], [-118, 108], [-112, 117]] },
-  { half: 2.2, line: [[9, 6.6], [18, -1], [30, -8]] },
-  { half: 2.2, line: Array.from({ length: 37 }, (_, i): Flat => [11 + 22 * Math.cos((i * Math.PI) / 18), 31.5 + 22 * Math.sin((i * Math.PI) / 18)]) },
+export const WAYS: readonly { kind: WayKind; half: number; line: readonly Flat[] }[] = [
+  { kind: 'slabs', half: 2.7, line: [[-225, 46], [-185, 45], [-155, 46], [-134, 49], [-122, 53], [-106, 50], [-92, 46], [-73, 40], [-56, 32], [-40, 26], [-14, 15], [0, 12], [9, 6.6], [10.3, -11.7], [11.8, -30]] },
+  { kind: 'slabs', half: 2.6, line: [[-92, 46], [-80, 54], [-68, 62], [-57, 75], [-51, 88], [-36, 99]] },
+  { kind: 'trail', half: 1.7, line: [[-120, 54], [-115, 66], [-117, 78], [-124, 88], [-130, 97], [-131, 108], [-127, 117], [-123, 122]] },
+  { kind: 'slabs', half: 2.2, line: [[9, 6.6], [18, -2], [31, -12]] },
+  // round the back of the tower and of the building that leans on it, to the plaza
+  { kind: 'slabs', half: 2.2, line: [...ring(-95, -352), [47, 30], [58, 21], [61, 8], [55, -2]] },
+  { kind: 'slip', half: 4.2, line: SLIP },
 ];
 /** How far a point lies outside the nearest way's edge, in metres (below 0 on it), its edges worn. */
 export function offWay(x: number, z: number): number {
   let best = Infinity;
-  for (const way of WAYS) best = Math.min(best, lineAt(way.line, x, z).off - way.half);
+  for (const way of WAYS) best = Math.min(best, lineAt(way.line, x, z).off - way.half * (way.kind === 'trail' ? 0.55 + 0.9 * noise2(x / 8, z / 8, 617) : 1));
   return best + 1.3 * (noise2(x / 5, z / 5, 611) - 0.5);
 }
-/** How far along the nearest way a point is, in metres: its slabs lie across it. */
-export function alongWay(x: number, z: number): number {
-  let best = Infinity, along = 0;
-  for (const way of WAYS) { const q = lineAt(way.line, x, z); if (q.off - way.half < best) { best = q.off - way.half; along = q.along; } }
-  return along;
+/** The nearest way: what it is, and how far along it the point lies in metres (its slabs lie across it). */
+export function wayAt(x: number, z: number): { kind: WayKind; along: number } {
+  let best = Infinity, along = 0, kind: WayKind = 'slabs';
+  for (const way of WAYS) { const q = lineAt(way.line, x, z); if (q.off - way.half < best) { best = q.off - way.half; ({ along } = q); ({ kind } = way); } }
+  return { kind, along };
 }
 /** The paved plaza: 0 in its middle, 1 at its edge. */
 export const PAVED = { x: 18.5, z: 15 } as const;
@@ -120,7 +128,9 @@ const SWELLS: readonly Swell[] = [
   { at: SPOT.light, round: 44, high: 6 }, { at: [-70, -24], round: 34, high: 11 }, { at: [-196, 67], round: 45, high: 5 }, { at: [150, -30], round: 60, high: 13 },
   { at: [-38, 78], round: 26, high: 7 }, { at: [70, 80], round: 46, high: 11 }, { at: [205, -50], round: 34, high: 7 },
   // a dip before the way to the docks, so that it is seen all along
-  { at: [-138, 100], round: 27, high: -11 },
+  // and the ground cut away for the boats' slip
+  { at: [32, -76], round: 20, high: -7 },
+  { at: [-148, 102], round: 27, high: -12 },
 ];
 /** Three backs of the land, long and low, each with a sunny and a shaded flank. */
 const RIDGES: readonly { line: readonly Flat[]; wide: number; high: number }[] = [
@@ -141,6 +151,9 @@ export function landHeight(x: number, z: number): number {
   h += inner * smooth(-2, 16, offWay(x, z)) * (0.25 + 0.75 * flat) * (13 * (fbm(x / 46, z / 62, 2, 614) - 0.5) + 6 * (noise2(x / 15, z / 21, 615) - 0.5));
   // the plaza lies level, tipped a little to the viewer so that all of it is seen
   const level = smooth(1.75, 1.02, onPlaza(x, z));
+  // the boats' slip runs down through the bank in a cutting, wider on the viewer's side so that it is seen to the water
+  const cut = lineAt(SLIP, x, z), open = smooth(cut.side > 0 ? 13 : 40, 6, cut.off);
+  if (open > 0) h += open * (Math.min(h, 14.5 * Math.max(0, 1 - cut.along / 45) + 0.4 + 0.03 * cut.off) - h);
   return h * (1 - level) + (17 + 0.16 * (x - SPOT.plaza[0])) * level;
 }
 /** On the bank: 0 at its foot, 1 at its brow; below 0 the beach, above 1 the turf. */

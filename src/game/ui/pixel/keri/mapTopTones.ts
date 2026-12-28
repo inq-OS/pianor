@@ -22,14 +22,19 @@ function doorTone(run: readonly number[], q: Spot, shed: boolean, x: number, dar
 /** A window in its frame, `x` and `y` from its middle; undefined beside it. */
 function windowTone(q: Spot, x: number, y: number, dark: boolean): number | undefined {
   if (Math.abs(x) >= 2.3 || Math.abs(y) >= 2.7) return undefined;
+  if (Math.floor(q.part / 10) === LEANS && Math.abs(y - 0.35 * x - 0.6) < 0.75) return of(F.boards, dark ? 0.6 : 0.84);
   return Math.abs(x) > 1.6 || Math.abs(y) > 2 ? of(q.made === MADE.plaster ? F.boards : F.lime, dark ? 0.4 : 0.74) : glass(y / 2);
 }
 
+/** The number of the building that leans on the lighthouse; its windows are boarded over, as on the plaza. */
+const LEANS = 1;
 function wall(run: readonly number[], q: Spot): number {
   const h = HOUSES[Math.floor(q.part / 10) - 1]!, side = q.part % 10, half = side < 2 ? h.long : h.short, dark = q.sun < 0.08, light = dark ? (side === 3 ? 0.46 : 0.34) : 0.56 + 0.42 * clamp01(q.sun);
   const count = side < 2 ? (half > 17 ? 5 : 3) : 1, cell = (2 * half) / count, i = Math.floor((q.u + half) / cell), x = q.u + half - (i + 0.5) * cell + 0.5 * (hash2(i, q.part, 630) - 0.5), y = q.v - 5.3;
-  const shed = q.made === MADE.ochre || q.made === MADE.boards, door = side < 2 && i === Math.floor(count / 2);
-  const hole = door || (shed && side >= 2) ? doorTone(run, q, shed, x, dark, light) : windowTone(q, x, y, dark);
+  const shed = q.made === MADE.ochre || q.made === MADE.boards, middle = side < 2 && i === Math.floor(count / 2);
+  // the sheds open to the plaza, away from the viewer, and the lighthouse's building shows no door at all
+  const door = middle && !(shed && side === 0) && Math.floor(q.part / 10) !== LEANS;
+  const hole = door || (shed && side >= 2) ? doorTone(run, q, shed, x, dark, light) : middle && shed ? undefined : windowTone(q, x, y, dark);
   if (hole !== undefined) return hole;
   if (side >= 2 && !shed && Math.hypot(q.u, q.v - h.wall - 2.6) < 1.4) return glass(0);
   if (q.v < 1.2) return of(F.crag, dark ? 0.3 : 0.56);
@@ -62,14 +67,13 @@ function drum(q: Spot): number {
   for (const [n, h] of HOOPS.entries()) {
     if (Math.abs(y - h) < 0.2) return noise2(turn * 7, n, 645) > 0.62 ? of(F.cliff, dark ? 0.2 : 0.36) : of(F.crag, dark ? 0.06 : 0.2);
     // rust run down from the iron
-    const run = noise2(turn * 13, n * 3, 646), down = h - y;
-    if (down > 0 && run > 0.7 && down < (run - 0.7) * 9) return of(F.cliff, (dark ? 0.36 : 0.66) + 0.1 * down);
+    const run = noise2(turn * 24, n * 3, 646), down = h - y;
+    if (down > 0 && run > 0.74 && down < (run - 0.74) * 11) return of(F.cliff, (dark ? 0.36 : 0.66) + 0.1 * down);
   }
   for (const [t, up] of WINDOWS) {
     const x = (turn - t) * 6.6;
     if (Math.abs(x) < 0.75 && Math.abs(y - up) < 1) return Math.abs(x) > 0.5 || y - up > 0.7 ? of(F.crag, 0.3) : y - up < -0.7 ? of(F.lime, 0.8) : of(F.tin, 0.05);
   }
-  if (turn > -Math.PI && Math.abs(Math.abs(turn) - 3.02) < 0.14 && turn < 0 && y < 2.6) return of(F.boards, y > 2.2 ? 0.5 : 0.12);
   const own = 0.09 * (hash2(id, row, 642) - 0.5), open = noise2(turn * 5, y, 643);
   if ((y / 1.25 - row < 0.3 && open > 0.5) || (cut - id < 0.13 && open > 0.62)) return of(F.lime, light - 0.15);
   return of(F.lime, clamp01(light + own + 0.14 * (fbm(turn * 6, y * 1.4, 2, 644) - 0.5) - 0.08 * clamp01(1 - y / 2)));
@@ -98,6 +102,12 @@ const hutTone = (q: Spot): number => of(F.boards, Math.abs(q.u - 4.3) < 0.24 && 
 const hollowTone = (q: Spot): number => of(F.boards, q.part !== 976 ? 0 : Math.abs(q.u - 0.32) < 0.1 || Math.abs(q.u + 0.3) < 0.1 ? 0.7 : 0.12);
 const flagTone = (q: Spot): number => (q.v < 1 ? of(F.tin, 0.62) : q.v < 2 ? of(F.crag, 0.02) : of(F.lime, 0.96));
 
+/** A tarred board weathered red-brown: each its own tone, a streak along it, dark where it ends. */
+function plankTone(q: Spot, l: Light): number {
+  const own = hash2(Math.floor(q.at[2] / 2.7), q.part, 664), up = q.n[1] > 0.6;
+  if (!up) return of(F.cliff, 0.14 + 0.1 * own);
+  return of(F.cliff, clamp01((l.dark ? 0.44 : 0.64) + 0.24 * (own - 0.5) + (q.v > 0.8 ? 0.08 : q.v < 0.14 ? -0.12 : 0) - (Math.abs(q.u) > 0.86 ? 0.24 : 0)));
+}
 const wood = (_: Spot, l: Light): number => of(F.boards, l.light + l.rough);
 const TONES: Readonly<Record<number, (q: Spot, l: Light) => number>> = {
   [MADE.plaster]: (q) => wall(F.lime, q),
@@ -115,6 +125,9 @@ const TONES: Readonly<Record<number, (q: Spot, l: Light) => number>> = {
   [MADE.brick]: (_, l) => of(F.red, (l.dark ? 0.2 : 0.5) + 1.4 * l.rough),
   [MADE.post]: wood,
   [MADE.log]: wood,
+  [MADE.walk]: (q, l) => plankTone(q, l),
+  [MADE.leg]: (_, l) => of(F.cliff, (l.dark ? 0.2 : 0.4) + 1.2 * l.rough),
+  [MADE.rail]: (q) => of(F.crag, q.at[1] < 2.6 ? 0.4 : 0.84),
   [MADE.sign]: (_, l) => of(F.boards, 0.72 + 0.3 * l.light + l.rough),
   [MADE.plaque]: () => of(F.crag, 0.05),
   [MADE.deck]: (_, l) => of(F.boards, l.light + l.rough + 0.05),

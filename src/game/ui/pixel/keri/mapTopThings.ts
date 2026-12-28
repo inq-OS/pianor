@@ -1,6 +1,6 @@
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, mul, norm, sub, type Corner, type V3 } from '../paint/stage.ts';
-import { bent, landHeight, onLand, SPOT, type Flat } from './mapTopGround.ts';
+import { bent, landHeight, onLand, SLIP, SPOT, type Flat } from './mapTopGround.ts';
 
 /**
  * What stands on the island map, built in map metres (`mapTopGround.ts`): crooked and drawn far larger than life, as the
@@ -9,7 +9,7 @@ import { bent, landHeight, onLand, SPOT, type Flat } from './mapTopGround.ts';
 
 export const MADE = {
   none: 0, land: 1, plaster: 2, ochre: 3, boards: 4, sauna: 5, tin: 6, redTin: 7, plank: 8, drum: 9, rim: 10, iron: 11, glass: 12, dome: 13, brick: 14, post: 15,
-  thatch: 16, deck: 17, pier: 18, pierSide: 19, carved: 20, pan: 21, bed: 22, hull: 23, hollow: 24, cloth: 25, slab: 26, log: 27, ash: 28, hutWall: 29, pot: 30, sign: 31, plaque: 32,
+  thatch: 16, deck: 17, pier: 18, pierSide: 19, carved: 20, pan: 21, bed: 22, hull: 23, hollow: 24, cloth: 25, slab: 26, log: 27, ash: 28, hutWall: 29, pot: 30, sign: 31, plaque: 32, walk: 33, leg: 34, rail: 35,
 } as const;
 
 const DEG = Math.PI / 180;
@@ -18,7 +18,7 @@ const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
 interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; made: number; tiles: number; seed: number }
 /** Half sizes in metres; `turn` from the east. The tall roofs, the flared walls and the lean are the maps' own. */
 export const HOUSES: readonly House[] = [
-  { at: [43, 12], long: 18, short: 8.8, turn: -6, wall: 10, roof: 11, flare: 0.1, lean: [-0.4, 1.4], made: MADE.plaster, tiles: MADE.tin, seed: 1 },
+  { at: [36.2, 17], long: 18, short: 8.8, turn: -30, wall: 10, roof: 11, flare: 0.1, lean: [-0.4, 1.4], made: MADE.plaster, tiles: MADE.tin, seed: 1 },
   { at: [73, -1], long: 12, short: 9, turn: -68, wall: 10.5, roof: 11, flare: 0.12, lean: [0.8, -1.8], made: MADE.plaster, tiles: MADE.tin, seed: 2 },
   { at: [-6, -26], long: 14, short: 8, turn: 79, wall: 9, roof: 11, flare: 0.1, lean: [-0.8, 0.8], made: MADE.ochre, tiles: MADE.redTin, seed: 3 },
   { at: [15.5, -43], long: 12, short: 7, turn: 80, wall: 8, roof: 9.5, flare: 0.14, lean: [1, -1.4], made: MADE.boards, tiles: MADE.plank, seed: 4 },
@@ -103,8 +103,9 @@ function well(b: Build): void {
   for (const g of [-1, 1]) b.pole([add(o, [0.6 * g, 0, 4.3 * g]), add(o, [0.8 * g, 11.5, 4.6 * g])], () => 0.7, MADE.post, 931, 6);
   lathe(b, add(o, [0, 10.6, 0]), [[7.4, 0], [4, 3], [0, 6.6]], MADE.redTin, 933, 6);
 }
-/** The flagpole's part: it casts no shade, a line across the grass reads as a crack. */
-export const FLAGPOLE = 945;
+const FLAGPOLE = 945, FLAG = 946, CROSS = 9421;
+/** These thin things cast no shade: a line or a crumb of it on the grass reads as a crack. */
+export const SHADELESS: ReadonlySet<number> = new Set([FLAGPOLE, FLAG, CROSS]);
 function memorial(b: Build): void {
   const o = onLand(SPOT.memorial);
   b.box(add(o, [0, 0.8, 0]), [7.4, 0, -3], [0, 1.4, 0], [2.7, 0, 6.6], MADE.slab, 940);
@@ -112,38 +113,62 @@ function memorial(b: Build): void {
   // shore stones heaped round the dark plaques, and the cross the poles carry
   for (let i = 0; i < 11; i++) { const a = i * 0.571, s = 1.3 + 0.9 * hash2(i, 1, 623); lathe(b, add(o, [5 * Math.cos(a), 2, 5 * Math.sin(a)]), [[s, -0.5], [s * 0.9, s * 0.8], [s * 0.4, s * 1.3], [0, s * 1.3]], MADE.slab, 9400 + i, 7); }
   for (const z of [-1.8, 1.8]) b.box(add(o, [-4.6, 3.6, z]), [0.4, 0, 0], [0, 1.5, 0], [0, 0, 1.4], MADE.plaque, 9420);
-  b.box(add(o, [-0.6, 16.8, 0]), [0.5, 0, 0], [0, 4, 0], [0, 0, 0.75], MADE.sign, 9421);
-  b.box(add(o, [-0.6, 18, 0]), [0.5, 0, 0], [0, 0.75, 0], [0, 0.2, 2.7], MADE.sign, 9421);
+  b.box(add(o, [-0.6, 16.8, 0]), [0.5, 0, 0], [0, 4, 0], [0, 0, 0.75], MADE.sign, CROSS);
+  b.box(add(o, [-0.6, 18, 0]), [0.5, 0, 0], [0, 0.75, 0], [0, 0.2, 2.7], MADE.sign, CROSS);
   const f = add(o, [8, 0, 10]);
   b.pole([f, add(f, [0, 25, 0])], () => 0.55, MADE.slab, FLAGPOLE, 6);
   const flag = (t: number, y: number): Corner => corner(add(f, [1.2 * Math.sin(t * 5), y - 1.6 * t, -0.5 - 9 * t]), t, 0, [-1, 0, 0]);
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) b.quad({ ...flag(i / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 22.5 - 1.9 * j), v: j + 1 }, { ...flag(i / 6, 22.5 - 1.9 * j), v: j + 1 }, MADE.cloth, 946);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) b.quad({ ...flag(i / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 24.4 - 1.9 * j), v: j }, { ...flag((i + 1) / 6, 22.5 - 1.9 * j), v: j + 1 }, { ...flag(i / 6, 22.5 - 1.9 * j), v: j + 1 }, MADE.cloth, FLAG);
 }
 /** The hut on its boulder, its deck and its thatch; the boulder is a sprite. */
-export const DOCKS = { deck: 12, half: 12.4 } as const;
+export const DOCKS = { deck: 15, half: 11.6 } as const;
 function docks(b: Build): void {
   const o: V3 = [SPOT.docks[0], 0, SPOT.docks[1]], { deck, half } = DOCKS;
-  lathe(b, o, [[half - 3, deck - 3], [half, deck - 1.3], [half + 0.2, deck], [0, deck + 0.1]], (i) => (i === 3 ? MADE.deck : MADE.post), 950, 28);
+  lathe(b, o, [[half - 3, deck - 3], [half, deck - 1.3], [half + 0.2, deck], [0, deck + 0.1]], (i) => (i === 3 ? MADE.deck : MADE.leg), 950, 28);
   // the hut's wall of boards, set back under the eaves, and the posts that carry them; a rail between the posts
   lathe(b, add(o, [0, deck, 0]), [[7.2, 0], [7.2, 11]], MADE.hutWall, 952, 26);
   for (let i = 0; i < 9; i++) {
     const at = (k: number, y: number): V3 => { const a = k * 0.698 + 0.42; return add(o, [(half - 0.9) * Math.cos(a), deck + y, (half - 0.9) * Math.sin(a)]); };
-    b.pole([at(i, 0), at(i, 11.4)], () => 0.8, MADE.post, 953, 6);
-    if (i !== 5) b.pole([at(i, 3.6), at(i + 1, 3.4)], () => 0.5, MADE.post, 954, 5);
+    b.pole([at(i, 0), at(i, 11.4)], () => 0.85, MADE.leg, 953, 6);
+    if (i !== 5) b.pole([at(i, 3.6), at(i + 1, 3.4)], () => 0.5, MADE.leg, 954, 5);
   }
   lathe(b, add(o, [0, deck + 10.2, 0]), [[14, 0], [12.6, 2.6], [8.6, 6.6], [4.4, 11], [1.5, 14.6], [1.1, 15.4], [1.3, 17], [0, 17.8]], MADE.thatch, 960, 30);
   lathe(b, add(o, [0, deck + 10.2, 0]), [[13.9, 0.1], [8, 2.6], [0, 4]], MADE.hollow, 961, 24);
-  jetty(b, [SPOT.jetty[0], 3.4, SPOT.jetty[1]], [o[0] + 0.2, 5, o[2] - 9]);
-  boat(b, [SPOT.docks[0] - 9, 0, SPOT.docks[1] + 23], 1.75, 1.75);
+  boardwalk(b);
+  boat(b, [-124, 0, 172], 1.66, 1.75);
 }
-function jetty(b: Build, from: V3, to: V3): void {
-  const d = norm(sub(to, from)), s = mul(norm(cross(d, [0, 1, 0])), 3.6), long = Math.hypot(...sub(to, from)), up: V3 = [0, 1, 0];
-  for (let i = 0; i < 9; i++) {
-    // planks of unlike length, one a little askew
-    const c = add(from, mul(d, (long * (i + 0.5)) / 9)), own = 1 + 0.25 * (hash2(i, 1, 620) - 0.5);
-    b.box(add(c, [0, 0.3 * (hash2(i, 2, 620) - 0.5), 0]), mul(s, own), mul(up, 0.45), mul(d, long / 19), MADE.deck, 970 + (i % 2));
+/** Where the boardwalk goes: off the beach, before the boulder and round it to a landing on its far side; it never touches the stone. */
+const WALK: readonly V3[] = [[SPOT.jetty[0], 3.6, SPOT.jetty[1]], [-127, 5, 128], [-130.5, 6, 135], [-131.5, 6, 145], [-131, 6, 158]];
+/** Old boards of unlike length on two beams, one gone, some sprung; legs that bend, each its own way; and a steep stair from the landing up to the hut. */
+function boardwalk(b: Build): void {
+  let n = 0;
+  for (let i = 1; i < WALK.length; i++) {
+    const from = WALK[i - 1]!, to = WALK[i]!, d = norm(sub(to, from)), s = norm(cross(d, [0, 1, 0])), long = Math.hypot(...sub(to, from));
+    for (const g of [-1, 1]) b.pole([add(add(from, mul(s, 2.4 * g)), [0, -1, 0]), add(add(to, mul(s, 2.4 * g)), [0, -1, 0])], () => 0.6, MADE.leg, 970, 5);
+    for (let at = 1.2; at < long; at += 2.7, n++) {
+      if (n === 6) continue;
+      const h = (k: number): number => hash2(n, k, 620) - 0.5, wide = i === 4 && at > 6 ? 5.4 : 4, turn = norm(add(d, mul(s, 0.07 * h(1))));
+      const c = add(add(from, mul(d, at)), add(mul(s, 0.9 * h(2)), [0, 0.2 * h(3), 0]));
+      b.box(c, add(mul(norm(cross(turn, [0, 1, 0])), wide * (1 + 0.3 * h(4))), [0, 0.2 * h(5), 0]), [0, 0.4, 0], mul(turn, 1.12), MADE.walk, 20000);
+    }
+    for (const g of [-1, 1]) for (const t of i === 4 ? [0.1, 0.96] : [0.5]) {
+      const foot = add(add(from, mul(d, long * t)), mul(s, 4.2 * g)), k = hash2(i, g + 5, 625), tall = foot[1] + 1 + 3 * k;
+      b.pole([[foot[0] - 1.4 * g * k, -3, foot[2] + 1.2 * k], [foot[0] + 0.5 * g, tall * 0.45, foot[2]], [foot[0], tall, foot[2] + 0.5 * (k - 0.5)]], (q) => 1.05 - 0.25 * q, MADE.leg, 973, 7);
+    }
   }
-  for (const t of [0.35, 0.95]) for (const g of [-0.92, 0.92]) { const p = add(add(from, mul(d, long * t)), mul(s, g)); b.pole([[p[0], -3, p[2]], [p[0] + 0.3, p[1] + 3, p[2]]], () => 0.85, MADE.post, 973, 6); }
+  // the stair along the boulder's face, its two cheeks and its treads
+  const low: V3 = [-126, 6.2, 156], high: V3 = [-124.6, DOCKS.deck, 145], rise = sub(high, low);
+  for (const g of [-1, 1]) b.pole([add(low, [2.8 * g, -0.6, 0]), add(high, [2.8 * g, -0.6, 0])], () => 0.5, MADE.leg, 977, 5);
+  for (let i = 0; i < 7; i++) b.box(add(low, mul(rise, (i + 0.5) / 7)), [3, 0.2 * (hash2(i, 1, 626) - 0.5), 0], [0, 0.32, 0], [0, 0, 0.7], MADE.walk, 20001);
+  // what the fisherman keeps on the landing: a barrel
+  lathe(b, [-133.6, 6.4, 155.6], [[1.4, 0], [1.75, 1.6], [1.4, 3.2], [0, 3.2]], MADE.leg, 978, 10);
+}
+/** The slip the boats are drawn up on: two rails on crooked sleepers from the shack's gable into the water. */
+function slip(b: Build): void {
+  const at = (t: number, up: number): V3 => { const k = Math.min(SLIP.length - 2, Math.floor(t)), f = t - k, x = SLIP[k]![0] * (1 - f) + SLIP[k + 1]![0] * f, z = SLIP[k]![1] * (1 - f) + SLIP[k + 1]![1] * f; return [x, Math.max(landHeight(x, z), 13 * (1 - t / 3.7)) + up, z]; };
+  const end = SLIP.length - 1.02, side = (t: number): V3 => { const p = at(Math.max(0, t - 0.2), 0), q = at(Math.min(end, t + 0.2), 0); return norm([q[2] - p[2], 0, p[0] - q[0]]); };
+  for (let i = 0; i < 9; i++) { const t = 0.05 + (i / 9) * (end - 0.05), s = side(t), own = 4.8 * (1 + 0.3 * (hash2(i, 1, 627) - 0.5)); b.pole([add(at(t, 0.7), mul(s, -own)), add(at(t, 0.7), mul(s, own))], () => 0.8, MADE.walk, 20200, 5); }
+  for (const g of [-1, 1]) b.pole(Array.from({ length: 13 }, (_, i): V3 => { const t = (i / 12) * end; return add(at(t, 1.7), mul(side(t), 2.7 * g)); }), () => 0.75, MADE.rail, 20220, 5);
 }
 function boat(b: Build, o: V3, yaw: number, k: number): void {
   const f: V3 = [Math.cos(yaw), 0, Math.sin(yaw)], r: V3 = [-f[2], 0, f[0]];
@@ -233,6 +258,6 @@ export function mapTopBuild(): { things: Build; land: Build } {
   HOUSES.forEach((h, k) => house(things, h, k + 1));
   tower(things);
   for (const [k, along, s] of [[0, -9, 1], [0, 10, 0.9], [1, 4, 0.95], [4, 3, 0.8], [5, 5, 1], [5, 16, 0.95]] as const) chimney(things, k, along, s, 800 + k * 10 + Math.round(along + 20) % 7);
-  for (const f of [signpost, well, memorial, docks, pier, statue, firePlace, plaza]) f(things);
+  for (const f of [signpost, well, memorial, docks, pier, statue, firePlace, plaza, slip]) f(things);
   return { things, land: ground };
 }
