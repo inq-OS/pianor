@@ -1,15 +1,13 @@
 /**
  * Moving what is picked (ft_1_02g.AC7, AC8): to the other hand, or earlier and later in time, over what is free there. The
- * slurs, octave lines and wedges wholly over picked notes go with them; every other note stays as it was. Pure, one call is
+ * lines and marks go along as `moveMarks.ts` says; every other note stays as it was. Pure, one call is
  * one undo step.
  */
 import { meterAtBar } from './changes';
-import { lineBetween, lineSpan, onsetsBetween, withOctaves, withWedges, type HandLine } from './handLines';
-import { barStartTick, LENGTH_TICKS, placedRests, refKey, refOf, withRests, withSlurs, type EditorNote, type EditorPiece, type NoteRef, type SlurOnset } from './model';
+import { barStartTick, LENGTH_TICKS, placedRests, refKey, refOf, withRests, type EditorNote, type EditorPiece, type NoteRef, type PlacedRest, type SlurOnset } from './model';
+import { movedLines, putLines, settledChords, settledTies, withoutLines, type Move } from './moveMarks';
 import { placeAt } from './noteClip';
 import { changeNotes, type NotesEdit } from './noteEdits';
-import { slurProblem, slurSpan } from './slurRules';
-import { tieTargetOf } from './ties';
 
 /** One eighth, the small step of a move in time. */
 export const EIGHTH = 240;
@@ -35,66 +33,39 @@ export function shiftNotes(piece: EditorPiece, refs: readonly NoteRef[], ticks: 
   const held = new Set(refs.map(refKey));
   const to = (n: SlurOnset) => placeAt(piece, barStartTick(piece, n.bar) + n.start + ticks);
   const lost = piece.notes.filter((n) => held.has(refKey(n)) && !to(n));
-  if (lost.length > 0) return { ok: false, reason: 'bar', at: lost.map(refOf) };
+  if (lost.length > 0) return { ok: false, reason: ticks < 0 ? 'piece-start' : 'bar', at: lost.map(refOf) };
   return moved(piece, refs, (n) => ({ ...n, ...to(n)! }));
 }
 
-/** The earliest beat of the notes given decides how far a move by a beat goes. */
+/**
+ * A beat later or earlier, by the beat of the bar the first note given stands in; earlier from the start of a bar, by the beat
+ * of the bar before, so a move over a change of time lands on a beat.
+ */
 export function shiftBeat(piece: EditorPiece, refs: readonly NoteRef[], direction: 1 | -1): NotesEdit {
   if (refs.length === 0) return { ok: false, reason: 'no-note', at: [] };
-  return shiftNotes(piece, refs, direction * beatTicks(piece, Math.min(...refs.map((n) => n.bar))));
+  const bar = Math.min(...refs.map((n) => n.bar));
+  const back = direction === -1 && bar > 0 && refs.some((n) => n.bar === bar && n.start === 0) ? 1 : 0;
+  return shiftNotes(piece, refs, direction * beatTicks(piece, bar - back));
 }
 
-function moved(piece: EditorPiece, refs: readonly NoteRef[], change: (note: EditorNote) => EditorNote): NotesEdit {
-  const held = new Set(refs.map(refKey));
-  const picked = piece.notes.filter((n) => held.has(refKey(n)));
-  // a line goes with the notes when all it lies over is picked, and then leaves its old place
-  const [slurs, octaves, wedges] = [piece.slurs ?? [], piece.octaves ?? [], piece.wedges ?? []];
-  const carried = (hand: EditorNote['hand'], [from, to]: [number, number]) => {
-    const under = onsetsBetween(piece, hand, from, to);
-    return under.length > 0 && under.every((o) => piece.notes.every((n) => n.hand !== hand || n.bar !== o.bar || n.start !== o.start || held.has(refKey(n))));
-  };
-  const goes = { slurs: slurs.filter((s) => carried(s.hand, slurSpan(piece, s))), octaves: octaves.filter((o) => carried(o.hand, lineSpan(piece, o))), wedges: wedges.filter((w) => carried(w.hand, lineSpan(piece, w))) };
-  let bare = piece;
-  if (goes.slurs.length > 0) bare = withSlurs(bare, slurs.filter((s) => !goes.slurs.includes(s)));
-  if (goes.octaves.length > 0) bare = withOctaves(bare, octaves.filter((o) => !goes.octaves.includes(o)));
-  if (goes.wedges.length > 0) bare = withWedges(bare, wedges.filter((w) => !goes.wedges.includes(w)));
+/** The placed rests of `before` that a move wrote over: the free time a note now stands in. */
+export function restsGone(before: EditorPiece, after: EditorPiece): PlacedRest[] {
+  return placedRests(before).filter((r) => !placedRests(after).some((o) => o.hand === r.hand && o.bar === r.bar && o.start === r.start));
+}
 
+function moved(piece: EditorPiece, refs: readonly NoteRef[], change: Move['change']): NotesEdit {
+  const move: Move = { held: new Set(refs.map(refKey)), change };
+  const lines = movedLines(piece, move);
   // a placed rest is free time: one a note comes to stand in gives way
-  const places = picked.map(change);
+  const places = piece.notes.filter((n) => move.held.has(refKey(n))).map(change);
   const rests = placedRests(piece).filter((r) => !places.some((n) => n.hand === r.hand && n.bar === r.bar && n.start < r.start + LENGTH_TICKS[r.length] && r.start < n.start + LENGTH_TICKS[n.length]));
+  const bare = withoutLines(piece, lines);
   const made = changeNotes(rests.length < placedRests(piece).length ? withRests(bare, rests) : bare, refs, change);
-  if (!made.ok) return made;
+  if (!made.ok) return { ...made, reason: made.reason === 'bar-line' ? 'bar-cross' : made.reason };
 
-  let next = settledTies(piece, made.piece, held, change);
-  const onset = (hand: EditorNote['hand'], at: SlurOnset) => {
-    const { bar, start, hand: now } = change(picked.find((n) => n.hand === hand && n.bar === at.bar && n.start === at.start)!);
-    return { hand: now, at: { bar, start } };
-  };
-  const place = <T extends { hand: EditorNote['hand']; from: SlurOnset; to: SlurOnset }>(line: T): T =>
-    ({ ...line, hand: onset(line.hand, line.from).hand, from: onset(line.hand, line.from).at, to: onset(line.hand, line.to).at });
-  // each only where it fits, as in a paste
-  for (const slur of goes.slurs.map(place)) if (!slurProblem(next, slur)) next = withSlurs(next, [...(next.slurs ?? []), slur]);
-  const free = (line: HandLine, all: readonly HandLine[]) => !lineBetween(next, all, line.hand, ...lineSpan(next, line));
-  for (const line of goes.octaves.map(place)) if (free(line, next.octaves ?? [])) next = withOctaves(next, [...(next.octaves ?? []), line]);
-  for (const line of goes.wedges.map(place)) if (free(line, next.wedges ?? [])) next = withWedges(next, [...(next.wedges ?? []), line]);
-  return { ...made, piece: next };
-}
-
-/** The ties after a move: one whose two notes still follow each other stays, any other goes, so no note is held on by surprise. */
-function settledTies(before: EditorPiece, after: EditorPiece, held: ReadonlySet<string>, change: (note: EditorNote) => EditorNote): EditorPiece {
-  const now = (n: EditorNote) => refKey(held.has(refKey(n)) ? change(n) : n);
-  const wanted = new Map(before.notes.filter((n) => n.tieNext).map((n) => {
-    const target = tieTargetOf(before, n);
-    return [now(n), target && now(target)];
-  }));
-  return { ...after, notes: after.notes.map((n) => {
-    const target = wanted.get(refKey(n));
-    if (!n.tieNext || !target) return n;
-    const next = tieTargetOf(after, n);
-    if (next && refKey(next) === target) return n;
-    const free = { ...n };
-    delete free.tieNext;
-    return free;
-  }) };
+  const now = new Set(made.notes.map(refKey));
+  const chords = settledChords(piece, made.piece, now, move);
+  if ('ok' in chords) return chords;
+  const next = putLines(piece, settledTies(piece, chords, move), now, lines);
+  return 'ok' in next ? next : { ...made, piece: next };
 }

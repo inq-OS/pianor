@@ -14,7 +14,7 @@ import { planPaste, type PastePlan } from '../core/editor/pastePlan';
 import { copyNotes, pasteNotes, placeAt, type NoteClip } from '../core/editor/noteClip';
 import { pasteHand } from '../core/editor/handBars';
 import { moveNotes, removeNotes, setAlters, type NotesEdit } from '../core/editor/noteEdits';
-import { EIGHTH, shiftBeat, shiftNotes, toOtherHand } from '../core/editor/movePick';
+import { EIGHTH, restsGone, shiftBeat, shiftNotes, toOtherHand } from '../core/editor/movePick';
 import { barsBetween, barsOf, commonAlter, framed, handLayout, nextHands, pickBoxes, pickedNotes, setFingers, setLengths, stepLengths, togglePick, widen, type Part } from '../core/editor/pick';
 import { deleteNotes, eraseBefore, nearestPitch, pitchAbove, snapToNote, stepsTo, VIM_START, vimKey, vimMotion, vimShowCmd, type VimCommand, type VimState } from '../core/editor/vim';
 import { samePitchNotAdjacent, tieAll } from '../core/editor/ties';
@@ -212,6 +212,12 @@ const MOVES = [
   { name: 'later', label: 'editor.move.eighthLater', icon: 'moveLater', edit: (piece, refs) => shiftNotes(piece, refs, EIGHTH) },
   { name: 'beatLater', label: 'editor.move.beatLater', icon: 'beatLater', edit: (piece, refs) => shiftBeat(piece, refs, 1) },
 ] as const satisfies readonly { name: EditorKeyName; label: StringKey; icon: ToolIconId; edit: (piece: EditorPiece, refs: readonly NoteRef[]) => NotesEdit }[];
+
+/** The moves a held key repeats. */
+const HELD_KEYS: ReadonlySet<EditorKeyName> = new Set(['earlier', 'later', 'beatEarlier', 'beatLater']);
+
+/** Where a rest is drawn, as the note on the middle line of its staff. */
+const restMiddle = ({ hand, bar, start }: RestRef): NoteRef => ({ hand, bar, start, step: hand === 'RH' ? 'B' : 'D', octave: hand === 'RH' ? 4 : 3 });
 
 /** The earliest of some notes. */
 const firstOf = (notes: readonly NoteRef[]): NoteRef => notes.reduce((a, n) => (n.bar < a.bar || (n.bar === a.bar && n.start < a.start) ? n : a));
@@ -1239,21 +1245,24 @@ export class EditorScene extends PixelScene {
     const edit = move(this.piece, notes);
     if (!edit.ok) return this.refuse(edit.reason, edit.at);
     this.keyCursor = firstOf(edit.notes);
+    this.follow = this.keyCursor.bar;
     // picked bars become picked notes: the bars where they land may hold others
-    const one = edit.notes.length === 1 && !this.barSel;
+    const one = edit.notes.length === 1;
     this.apply({ ok: true, piece: edit.piece }, one ? edit.notes[0]! : null, undefined, one ? [] : edit.notes);
   }
 
   /** The moves with keys and pictures; while the pointer rests on one, rings show where the notes would stand, red the notes in the way (d286). */
   private moveItems(): MenuItem[] {
-    return MOVES.map(({ name, label, icon, edit }, i): MenuItem => ({
-      label: t(label), icon: TOOL_ICONS[icon], tooltip: `${t(label)} (${EDITOR_KEYS[name].label})`, ...(i === 1 ? { apart: true } : {}),
+    return MOVES.map(({ name, label, icon, edit }): MenuItem => ({
+      label: t(label), icon: TOOL_ICONS[icon], tooltip: `${t(label)} (${this.keyName(EDITOR_KEYS[name].label)})`,
       preview: (on) => {
         const g = this.itemGhostGraphics();
         g.clear();
         if (!on || !this.layout) return;
         const made = edit(this.piece, this.toolNotes());
         this.ringNotes(g, this.layout, made.ok ? made.notes : made.at, made.ok ? DEFAULT_THEME.cursor : DEFAULT_THEME.wrong);
+        // the placed rests that give way
+        if (made.ok) this.ringNotes(g, this.layout, restsGone(this.piece, made.piece).map(restMiddle), DEFAULT_THEME.wrong);
       },
       onPick: () => this.movePick(edit),
     }));
@@ -1838,7 +1847,8 @@ export class EditorScene extends PixelScene {
     if (!act) return false;
     e.preventDefault();
     e.stopPropagation();
-    if (!e.repeat) act();
+    // a held key goes on moving what is picked in time (ft_1_02g.AC8)
+    if (!e.repeat || HELD_KEYS.has(name)) act();
     return true;
   }
 
@@ -2271,7 +2281,7 @@ export class EditorScene extends PixelScene {
     this.resync();
     this.selected = select && findNote(this.piece, select) ? select : null;
     this.picked = picked;
-    if (picked.length > 0) this.barSel = null;
+    if (picked.length > 0 || this.selected) this.barSel = null;
     this.say(this.pickMessage());
     // the A time: a first bar written to its end asks for its time at once
     if (this.askMeter(0)) return;
@@ -4694,7 +4704,7 @@ export class EditorScene extends PixelScene {
   /** What is done to the picked bars as bars: as many empty ones before them, the repeat round them, the other hand, or more of them. */
   private barsOption(sel: BarSelection): ToolbarItem {
     const insert = this.insertOption(sel.from, sel.to - sel.from + 1), repeat = this.repeatOption();
-    const items = (): MenuItem[] => [...[insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) })), ...this.moveItems().map((item, i) => (i === 0 ? { ...item, apart: true } : { ...item, apart: false }))];
+    const items = (): MenuItem[] => [...[insert, repeat, this.handsOption(sel), this.widerOption()].map(({ label, icon, fineIcon, tooltip, preview, disabled, onClick }) => ({ label, onPick: onClick, ...(icon ? { icon } : {}), ...(fineIcon ? { fineIcon } : {}), ...(tooltip ? { tooltip } : {}), ...(preview ? { preview } : {}), ...(disabled ? { disabled } : {}) })), ...this.moveItems()];
     return { label: t('editor.bars'), icon: TOOL_ICONS.insertBars, tooltip: t('editor.bars.tip'), onClick: () => undefined, menu: { items, cell: ITEM_MENU_CELL, columns: 4 + MOVES.length } };
   }
 
@@ -4753,6 +4763,7 @@ export class EditorScene extends PixelScene {
         g.clear();
         if (on && this.layout) this.ringNotes(g, this.layout, alike, DEFAULT_THEME.cursor);
       }, onPick: () => this.widenPick() }] : []),
+      ...this.moveItems(),
     ];
   }
 

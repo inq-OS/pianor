@@ -2276,13 +2276,22 @@ test.describe('slim tool row with menus', () => {
     expect(await signed(page)).toEqual(before);
     expect(await barsPicked(page)).toEqual({ from: 0, to: 0, hands: ['LH'] });
     // a beat later; an eighth more would lay the last quarter over the bar line, so nothing moves
-    await page.keyboard.press('Shift+BracketRight');
-    await page.keyboard.press('BracketRight');
+    await page.keyboard.press('Shift+KeyW');
+    await page.keyboard.press('KeyW');
     expect((await notesPicked(page)).sort()).toEqual(['LH:0:1440:D', 'LH:0:480:B']);
-    await page.keyboard.press('BracketLeft');
+    await page.keyboard.press('KeyQ');
     expect((await notesPicked(page)).sort()).toEqual(['LH:0:1200:D', 'LH:0:240:B']);
     await page.keyboard.press('Control+KeyZ');
     await page.keyboard.press('Control+KeyZ');
+    expect(await signed(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    // one note has the moves in its own bubble, and stays the selected note
+    const g = await point(page, 'RH', 0, 960, 'G', 4);
+    await page.mouse.click(g.x, g.y, { button: 'right' });
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'Beside this note'));
+    await clickButton(page, 'editor', await lastButton(page, 'editor', 'A beat later'));
+    expect(await signed(page)).toContain('RH:0:1440:G4');
+    await page.keyboard.press('Shift+KeyQ');
     expect(await signed(page)).toEqual(before);
     await page.keyboard.press('Escape');
     const e = await point(page, 'RH', 0, 0, 'E', 5), c = await point(page, 'RH', 0, 0, 'C', 5);
