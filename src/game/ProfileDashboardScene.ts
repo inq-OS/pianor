@@ -773,8 +773,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     startOuting();
     void this.readWorld(this.worldVisit);
     void this.readMap(this.worldVisit);
-    // whoever plays near the house is heard through its window (ft_1_82 rule 26)
-    hearMusic(this, { at: 'room', cast: () => this.cast, world: () => this.world, curriculum: () => this.curriculum, day: () => this.day, present: () => (this.talk || this.over ? null : []) });
+    // whoever plays near the house is heard through its window (ft_1_82 rule 26), also while Kiur talks, who only says words
+    hearMusic(this, { at: 'room', cast: () => this.cast, world: () => this.world, curriculum: () => this.curriculum, day: () => this.day, present: () => (this.over ? null : []) });
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
     const errandVisit = this.worldVisit;
     void this.readErrands(errandVisit);

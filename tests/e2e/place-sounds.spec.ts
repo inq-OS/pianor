@@ -1,4 +1,4 @@
-// Covers ft_1_14.AC10, ft_1_14.AC13, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32, ft_1_82.AC33, ft_1_82.AC35 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm, the evenings in a style), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_14.AC10, ft_1_14.AC13, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32, ft_1_82.AC33, ft_1_82.AC35, ft_1_82.AC36, ft_1_82.AC37 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm, the evenings in a style, how much one plays and who is heard nearby), ft_1_42.AC4 (the effects' setting).
 import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -276,6 +276,31 @@ test.describe('place sounds (ft_1_40)', () => {
     await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
     await saysOfTune(page, 'docks-hut-inside', title);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/storm-told.png` });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC36 ft_1_82.AC37 the traveler at the docks is heard through the window of the room and over the map, and plays short tunes for a student who hardly knows them', async ({ page }) => {
+    const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=3');
+    await knowTraveler(page, '1998-11-25');
+    const heard = () => page.evaluate(() => {
+      const { music } = window.__game.registry.get('context').audio;
+      return { who: music.whoIsHere as string[] | null, from: music.source as string | null, level: music.far.level as number, playing: music.options.playingOf('traveller') as { lines: number; pause: number } };
+    });
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await heard()).from, { timeout: 20_000 }).toBe('docks');
+    const room = await heard();
+    expect(room.who).toEqual(['traveller']);
+    expect(room.level).toBeLessThan(1);
+    expect(room.playing.lines).toBe(2);
+    expect(room.playing.pause).toBeGreaterThan(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await expect.poll(async () => (await heard()).who).toEqual(['traveller']);
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'The jetty'));
+    await waitForScene(page, 'docks');
+    await expect.poll(async () => (await heard()).level).toBe(1);
+    expect((await heard()).from).toBe('docks');
     expectNoErrors(errors);
   });
 

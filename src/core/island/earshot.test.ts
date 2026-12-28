@@ -19,7 +19,7 @@ describe('what is heard of a place from another (ft_1_82 rule 26)', () => {
     expect(heardFrom({ ...room, through: 'window' }, knoll)!.toneHz).toBeLessThanOrEqual(EARSHOT_RULES.window.toneHz);
   });
 
-  it('ft_1_82.AC37 the knoll is heard in the warden\'s house and the plaza is not; of two places the nearer is', () => {
+  it('ft_1_82.AC37 the knoll is heard in the room and the plaza is not, and of two places the nearer is', () => {
     const window = { ...room, through: 'window' } as const;
     expect(heardFrom(window, knoll)?.at).toBe('knoll');
     expect(heardFrom(window, plaza)).toBeNull();
