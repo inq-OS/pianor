@@ -1587,6 +1587,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.grace.pick': 'Nüüd mängi või klõpsa eelnoodi klahvi.',
   'editor.copy': 'Kopeeri',
   'editor.meter.auto': 'A',
+  'editor.meter.auto.tip': 'A: esimene kirjutatud takt määrab taktimõõdu',
   'editor.meter.confirm': 'See taktimõõt',
   'editor.copy.none': 'Vali enne noot.',
   'editor.copy.notes': '{count} {count|noot|nooti} kopeeritud.',

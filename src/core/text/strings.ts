@@ -1608,6 +1608,7 @@ export const strings = {
   'editor.grace.pick': 'Now play or click the key of the grace note.',
   'editor.copy': 'Copy',
   'editor.meter.auto': 'A',
+  'editor.meter.auto.tip': 'A: the first bar written sets the time',
   'editor.meter.confirm': 'This time',
   'editor.copy.none': 'Select a note first.',
   'editor.copy.notes': '{count} {count|note|notes} copied.',

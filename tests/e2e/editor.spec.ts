@@ -475,6 +475,22 @@ test.describe('piece editor (preliminary)', () => {
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(async () => (await piece()).bpm).toBe(85);
     expect(await sceneTexts(page, 'editor')).toContain('85 BPM');
+    // a step just made is taken before the undo that follows it, and undone by it; one made before Esc is kept
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { menu: { slide: { step(way: number): void } }; undo(): void };
+      scene.menu.slide.step(1);
+      scene.undo();
+    });
+    expect((await piece()).bpm).toBe(85);
+    expect(await barOpen()).toBe(false);
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { menu: { slide: { step(way: number): void } }; closeMenu(): void };
+      scene.menu.slide.step(1);
+      scene.closeMenu();
+    });
+    expect((await piece()).bpm).toBe(90);
     // the key steps round the circle and the bar stays open over the staff drawn anew
     await clickButton(page, 'editor', await timeButton(page, 'key'));
     await expect.poll(barOpen).toBe(true);
@@ -493,6 +509,47 @@ test.describe('piece editor (preliminary)', () => {
     await expect.poll(async () => (await piece()).beats).toBe(3);
     expectNoErrors(errors);
   });
+
+  for (const lang of ['en', 'et'] as const) {
+    // At 320x180 the editor's staff also had to be as tall as the practice screen's; with one size (d105) the staff
+    // has room to spare, and the test keeps what still matters: it fits, and nothing is off the screen or on the staff.
+    // With the band (ft_1_20.AC8) there are no rows of options: the staff runs from the corners' strip down to the band.
+    test(`the staff fits above the band, and nothing overlaps (${lang}) (ft_1_20.AC8)`, async ({ page }) => {
+      const errors = await openGame(page, EDITOR, lang, 'profiles');
+      await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}); });
+      await waitForScene(page, 'editor');
+      const found = await page.evaluate(() => {
+        type Box = { x: number; y: number; width: number; height: number };
+        const scene = window.__game.scene.getScene('editor') as unknown as {
+          px: { scale: number; width: number }; scale: { height: number }; mainRows: number; staffTop: number; staffHeight: number; mainTop: number;
+          layout: { fits: boolean; staffSpace: number }; buttons: { rect: Box; objects: { text?: string }[]; options: { tooltip?: string } }[];
+          root: { list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number }[] };
+        };
+        const s = scene.px.scale;
+        // the staff's rows in the main area; the band's cells lie under it
+        const screenRows = Math.floor(scene.scale.height / s);
+        const staff = { top: (scene.staffTop - scene.mainTop) / s, bottom: (scene.staffTop - scene.mainTop + scene.staffHeight) / s };
+        const name = (b: { objects: { text?: string }[] }, i: number) => b.objects.find((o) => o.text)?.text ?? `button ${i}`;
+        const boxes: { name: string; box: Box }[] = [
+          ...scene.buttons.map((b, i) => ({ name: name(b, i), box: b.rect })),
+          ...scene.root.list.filter((o) => (o.pixelText === true || o.sharpText === true) && o.visible && o.text !== '').map((o) => ({ name: `"${o.text}"`, box: { x: o.x, y: o.y, width: o.width, height: o.height } })),
+        ].filter((b) => b.box.y >= 0);
+        const problems: string[] = [];
+        const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+        for (const { name: n, box } of boxes) {
+          if (box.x < 0 || box.x + box.width > scene.px.width || box.y + box.height > screenRows) problems.push(`${n} is off the screen`);
+          if (box.y < staff.bottom && staff.top < box.y + box.height) problems.push(`${n} is on the staff`);
+        }
+        // a text on its own button (a label) is part of it; the rest may not touch
+        const buttonsOnly = boxes.filter((b) => !b.name.startsWith('"'));
+        buttonsOnly.forEach((a, i) => buttonsOnly.slice(i + 1).forEach((b) => { if (overlaps(a.box, b.box)) problems.push(`${a.name} overlaps ${b.name}`); }));
+        return { problems, fits: scene.layout.fits, staffSpace: scene.layout.staffSpace, staffHeight: scene.staffHeight };
+      });
+      expect(found.problems).toEqual([]);
+      expect(found.fits).toBe(true);
+      expectNoErrors(errors);
+    });
+  }
 
   test('ft_1_02a.AC18 the bars follow the writing: one free bar after the last written one, no bar buttons, saved without it', async ({ page }) => {
     const errors = await openGame(page, EDITOR);

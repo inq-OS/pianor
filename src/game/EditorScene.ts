@@ -139,6 +139,8 @@ const STEP_WIDTH = 16;
 /** The time panel's choices of a time or a pick-up. */
 const TIME_CELL = { w: 30, h: 18 } as const;
 const TIME_COLUMNS = 5;
+/** As high as the panel's line leaves room for, for a finger. */
+const TIME_BUTTON_HEIGHT = 17;
 /** A meter button of the A time's question. */
 const KEY_WIDTH = 26;
 /** A button with a note or a rest on it. */
@@ -2516,6 +2518,7 @@ export class EditorScene extends PixelScene {
 
   /** The piece in progress, kept for when the editor opens again: after Try it, and after a visit to Settings. */
   private stash(): void {
+    if (this.slideIsOpen) this.closeMenu();
     this.stopTake();
     this.player?.stop();
     this.flushEntry();
@@ -3976,6 +3979,7 @@ export class EditorScene extends PixelScene {
   }
 
   private undo(): void {
+    if (this.slideIsOpen) this.closeMenu();
     this.flushEntry();
     debugLog.log('edit', 'undo');
     if (!canUndo(this.history)) return this.say(t('editor.nothingToUndo'), MESSAGE_MS);
@@ -3991,6 +3995,7 @@ export class EditorScene extends PixelScene {
   }
 
   private redo(): void {
+    if (this.slideIsOpen) this.closeMenu();
     this.flushEntry();
     debugLog.log('edit', 'redo');
     if (!canRedo(this.history)) return this.say(t('editor.nothingToRedo'), MESSAGE_MS);
@@ -5706,8 +5711,14 @@ export class EditorScene extends PixelScene {
       const { min, max } = slide.range, longest = Math.max(...Array.from({ length: name === 'bpm' ? 1 : max - min + 1 }, (_, i) => this.textWidth(slide.format(name === 'bpm' ? BPM_MAX : min + i))));
       const width = longest + SLIDE_TAIL + GROUP_GAP * 3;
       const button = this.buttonOn(layer, {
-        x: x + width / 2, y: lineY(line), width, height: BAR_BUTTON_HEIGHT, label: slide.format(slide.value), tooltip, keepCase: true, tail: SLIDE_TAIL,
-        onClick: () => (menu ? this.openMenu(button, menu(), { cell: TIME_CELL, columns: TIME_COLUMNS, open: 'above' }) : this.openSlide(name)),
+        x: x + width / 2, y: lineY(line), width, height: TIME_BUTTON_HEIGHT, label: slide.format(slide.value), tooltip, keepCase: true, tail: SLIDE_TAIL,
+        onClick: () => {
+          // the panel's keys act on the value pressed last
+          this.timeKeys = { group: name, typed: '' };
+          this.showTimeKeys();
+          if (menu) this.openMenu(button, menu(), { cell: TIME_CELL, columns: TIME_COLUMNS, open: 'above' });
+          else this.openSlide(name);
+        },
       });
       this.mountSlide(button, slide, layer);
       this.timeButtons[name] = button;
@@ -5907,7 +5918,7 @@ export class EditorScene extends PixelScene {
     const four = EDITOR_METERS.findIndex((m) => sameMeter(m, { beats: 4 }));
     const order = this.written() ? EDITOR_METERS : [...EDITOR_METERS.slice(0, four + 1), 'A' as const, ...EDITOR_METERS.slice(four + 1)];
     const meter = meterAtBar(this.meterTry?.piece ?? this.piece, this.timeBar);
-    return { order, now: Math.max(0, order.findIndex((m) => (this.meterAuto ? m === 'A' : m !== 'A' && sameMeter(m, meter)))) };
+    return { order, now: Math.max(0, order.findIndex((m) => (this.meterAuto && this.timeBar === 0 ? m === 'A' : m !== 'A' && sameMeter(m, meter)))) };
   }
 
   private meterName(meter: EditorMeter | 'A' | undefined): string {
@@ -5917,9 +5928,10 @@ export class EditorScene extends PixelScene {
   }
 
   private meterSlide(): StripSlide {
-    const { order } = this.meterOrder(), last = order.length - 1, now = () => this.meterOrder().now;
+    // A comes and goes with the first note, so the row is asked for each time
+    const last = () => this.meterOrder().order.length - 1, now = () => this.meterOrder().now;
     return {
-      name: 'meter', get value() { return now(); }, range: { min: 0, max: last, step: 1 }, next: (i, way) => Math.max(0, Math.min(last, i + way)), format: (i) => this.meterName(this.meterOrder().order[i]),
+      name: 'meter', get value() { return now(); }, range: { min: 0, max: last(), step: 1 }, next: (i, way) => Math.max(0, Math.min(last(), i + way)), format: (i) => this.meterName(this.meterOrder().order[i]),
       ...this.stepNames(), commit: (i) => this.takeMeter(i),
     };
   }
@@ -5927,7 +5939,7 @@ export class EditorScene extends PixelScene {
   /** Every time to choose from, the piece's own lit. */
   private meterItems(): MenuItem[] {
     const { order, now } = this.meterOrder();
-    return order.map((meter, i) => ({ label: this.meterName(meter), keepCase: true, active: i === now, onPick: () => this.takeMeter(i) }));
+    return order.map((meter, i) => ({ label: this.meterName(meter), keepCase: true, active: i === now, ...(meter === 'A' ? { tooltip: t('editor.meter.auto.tip') } : {}), onPick: () => this.takeMeter(i) }));
   }
 
   private pickupSlide(): StripSlide {
