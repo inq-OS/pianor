@@ -16,7 +16,9 @@ const COST = {
   whole: 1, least: 0.5,
   /** A strike in the clef that is not the hand's own (treble for the right, bass for the left). */
   away: 0.3,
-  /** A change where a bar begins, where the hand leaps an octave or more, and after a rest; nowhere else, and never under a note held or tied over it. */
+  /** Beginning in the other clef than the book's: no sign more, so less than a change. */
+  start: 1,
+  /** A change where a bar begins (or began in the rest before the note), where the hand leaps an octave or more, and after a rest; nowhere else, and never under a note held or tied over it. */
   atBar: 2.5, atLeap: 3, afterRest: 4,
 } as const;
 /** AX-3 provisional: a hand none of whose notes needs this many ledger lines stays in the clef its book gives it. */
@@ -32,7 +34,7 @@ const ledgersOf = (note: ChartNote, clef: Clef): number => ledgerLinePositions(s
 function strikesOf(chart: Chart, { id: track, hand }: ChartTrack): Strike[] {
   const home: Clef = hand === 'RH' ? 'treble' : 'bass';
   const notes = chart.notes.filter((n) => n.track === track).sort((a, b) => a.tick - b.tick);
-  const bars = new Set(chart.bars.map((b) => b.startTick)), tied = new Set<number>();
+  const bars = chart.bars.map((b) => b.startTick), tied = new Set<number>();
   for (const n of notes) if (n.tieNext) tied.add(n.tick + n.dur);
   const out: Strike[] = [];
   let sounding = 0, last = NaN;
@@ -43,7 +45,7 @@ function strikesOf(chart: Chart, { id: track, hand }: ChartTrack): Strike[] {
     const lines = (clef: Clef) => Math.max(...here.map((n) => ledgersOf(n, clef)));
     const cost = (clef: Clef) => weight * (COST.ledgers[Math.min(lines(clef), COST.ledgers.length - 1)]! + (clef === home ? 0 : COST.away));
     const free = sounding <= tick && !tied.has(tick), middle = here.reduce((sum, n) => sum + n.midi, 0) / here.length;
-    const place = bars.has(tick) ? COST.atBar : Math.abs(middle - last) >= 12 ? COST.atLeap : sounding < tick ? COST.afterRest : Infinity;
+    const place = bars.some((bar) => bar >= Math.min(sounding, tick) && bar <= tick) ? COST.atBar : Math.abs(middle - last) >= 12 ? COST.atLeap : sounding < tick ? COST.afterRest : Infinity;
     out.push({ tick, cost: { treble: cost('treble'), bass: cost('bass') }, change: free ? place : Infinity });
     last = middle;
     sounding = Math.max(sounding, ...here.map((n) => n.tick + n.dur));
@@ -54,7 +56,7 @@ function strikesOf(chart: Chart, { id: track, hand }: ChartTrack): Strike[] {
 /** The clef of each strike of a hand on the cheapest way through them. */
 function wayThrough(strikes: readonly Strike[], own: Clef): Clef[] {
   const steps: Record<Clef, Clef>[] = [];
-  let sum: Record<Clef, number> = { treble: 0, bass: 0, [other(own)]: COST.atBar };
+  let sum: Record<Clef, number> = { treble: 0, bass: 0, [other(own)]: COST.start };
   strikes.forEach((s, i) => {
     const next = { ...sum }, came: Record<Clef, Clef> = { treble: 'treble', bass: 'bass' };
     for (const clef of CLEFS) {

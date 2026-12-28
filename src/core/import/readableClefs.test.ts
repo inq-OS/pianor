@@ -41,6 +41,15 @@ describe('the clef a passage is read in (ft_1_59.AC7)', () => {
     expect(clefsOfLeft(`${G} | C, G, C G | c e g e | ${HIGH}`)).toEqual(['bass', 'treble lh 8']);
   });
 
+  it('changes at the first note after a rest at the bar line, not a passage earlier (as the left hand of Burgmüller Op. 100 No. 3)', () => {
+    const B = 'G, D D D';
+    expect(clefsOfLeft(`${LOW} | ${B} | z c e c | ${HIGH} | ${LOW}`)).toEqual(['bass', 'treble lh 9', 'bass lh 16']);
+  });
+
+  it('gives no clef of its own to a pick-up of a note (as the left hand of Gurlitt Op. 82 No. 65)', () => {
+    expect(clefsOfLeft(`z3 A, | ${HIGH} | ${HIGH} | ${HIGH}`)).toEqual(['treble']);
+  });
+
   it('keeps the changes a chart holds already, and every note', () => {
     const chart = chartOf(`${LOW} | ${HIGH} | ${HIGH}`), held: Chart = { ...chart, clefChanges: [{ track: 'lh', tick: 3840, clef: 'treble' }] };
     expect(withReadableClefs(held)).toBe(held);
