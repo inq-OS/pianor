@@ -98,7 +98,7 @@ describe('the student\'s own steady offset over every bundled piece (ft_1_67 rul
       // without it many of the Fantaisie-Impromptu's runs miss gold; a share of its own runs, so that easy pieces added to the book do not thin it
       const fantaisie = runs.filter((r) => r.id.startsWith('chopin-fantaisie-impromptu-'));
       expect(fantaisie.filter((r) => r.live !== 'gold').length).toBeGreaterThan(fantaisie.length * 0.25);
-      expect(runs.filter((r) => r.settled !== 'gold').length).toBeLessThanOrEqual(runs.length * 0.005);
+      expect(runs.filter((r) => r.settled !== 'gold').length).toBeLessThanOrEqual(3);
     });
   }
 
