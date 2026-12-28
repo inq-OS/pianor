@@ -41,8 +41,8 @@ function clothes(b: Block): Set<number> {
   cloth(b, ROBE, tops.map((x, k) => { const e = ends[k]!, begins = 506 + 40 * hash2(k, 1, 323) * (k % 2); return { at: [[x, begins], [x + (e - x) * 0.22 + 3 * (hash2(k, 2, 323) - 0.5), 560], [x + (e - x) * 0.55 + 6 * (hash2(k, 3, 323) - 0.5), 624], [e, 706]] as Point[], deep: ROBE_FOLDS[k]! }; }), 0.62, robe, { shade: [[338, 508, 60, 9, -0.3]] });
   return new Set([part, robe]);
 }
-/** The last holds on her gown before the braid; the ones under them are the rock's (`pierCragTry.ts`). */
-const HOLDS: readonly Point[] = [[350, 662], [371, 646]];
+/** The last hold on her gown before the braid; the ones under it are the rock's (`pierCragTry.ts`). */
+const HOLDS: readonly Point[] = [[363, 652]];
 /** Her rings: two on the hand above, one on the hand below. */
 const RINGS: readonly Ring[] = [{ from: [455, 248], to: [454, 256], stone: true }, { from: [454, 258], to: [452, 265] }, { from: [458, 299], to: [457, 306], stone: true }, { from: [458, 289], to: [457, 297] }];
 /** The row at which the raw stone begins under her robe: lowest in front of her. */
@@ -82,7 +82,7 @@ function carved(lit: boolean, raw: RawStone): Carved {
   rings(b, RINGS, [before, far]);
   buckle(b, 336, 506, 24);
   const whole = rooted(b, { ...raw, folds: 13, over: 64 }, RIM, SIZE);
-  for (const [x, y] of HOLDS) for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) { const d = Math.hypot(dx, dy); if (d < 7.6) { const i = (y + dy) * W + x + dx; b.tone[i] = d < 4.4 ? (dy < 0 ? 0.02 : 0.12) : d < 5.4 ? 0.1 : dy < 0 ? 0.62 : 0.95; whole.inks.delete(i); } }
+  for (const [x, y] of HOLDS) for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) { const d = Math.hypot(dx, dy); if (d < (dy < 0 ? 6.2 : 7.2)) { const i = (y + dy) * W + x + dx; b.tone[i] = d < 4.4 ? (dy < 0 ? 0.02 : 0.16) : d < 5.3 ? 0.1 : dy < 0 ? 0.44 : 0.8; whole.inks.delete(i); } }
   return whole;
 }
 

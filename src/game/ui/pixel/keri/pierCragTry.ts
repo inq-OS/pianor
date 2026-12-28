@@ -166,9 +166,9 @@ const HOLDS: readonly (readonly [number, number])[] = [[-122, 2.95], [-100, 2.8]
 /** How a hold shows at a place, if one is there. */
 function holdAt(x: number, y: number): number | undefined {
   for (const [turn, high] of HOLDS) {
-    // the paper is told at the boulder's old width: up here she is much slimmer
-    const d = Math.hypot((x - (turn + 40) * DEGREE) * 0.42, y - (HIGH - high) * PX) / PX, up = y < (HIGH - high) * PX;
-    if (d < 0.17) return d < 0.095 ? (up ? 0.02 : 0.12) : d < 0.115 ? 0.1 : up ? 0.62 : 0.95;
+    // the paper is told at the boulder's old width: up here she is slimmer, less so near the foot
+    const d = Math.hypot((x - (turn + 40) * DEGREE) * (0.42 + 0.14 * Math.max(0, 3.6 - high)), y - (HIGH - high) * PX) / PX, up = y < (HIGH - high) * PX;
+    if (d < (up ? 0.13 : 0.155)) return d < 0.095 ? (up ? 0.02 : 0.16) : d < 0.112 ? 0.1 : up ? 0.44 : 0.8;
   }
   return undefined;
 }

@@ -3,14 +3,14 @@ import { hash2, noise2 } from '../paint/noise.ts';
 import { add, dot, mul, norm, type Build, type V3 } from '../paint/stage.ts';
 import { cragAt, cragInk, type Crag } from './pierCrag.ts';
 import { F, of } from './pierInks.ts';
-import { BLOCK, BOLLARDS, deckAt, END, FREE, HALF, LOW, MADE, onPier, parapetAt, rimAt, STAIR, STATUE, stepAt, SUN, treadAt } from './pierShape.ts';
+import { BLOCK, deckAt, END, FREE, HALF, LOW, MADE, onPier, parapetAt, rimAt, STAIR, STATUE, stepAt, SUN, treadAt } from './pierShape.ts';
 import { rockRing, WAY } from './pierStones.ts';
-import { corner, DEG, lathe, type Flat } from './plazaBuild.ts';
+import { corner, DEG } from './plazaBuild.ts';
 
 /**
  * The masonry as one who stands beside it sees it (`pierRound.ts`): every stone of the stairs, the platform's kerb and the
  * parapet a stone of its own, its edges long since worn round by feet and sea, no two alike, dark gaps between them. They lie over the
- * plain shapes of `pierShape.ts`, which from here on are only the dark in the gaps. Then what people have left standing there.
+ * plain shapes of `pierShape.ts`, which from here on are only the dark in the gaps. What people have left standing there is in `pierGear.ts`.
  */
 
 /** Where a place of a stone, told in metres from its middle, lies in the world; and which way a direction of it points there. */
@@ -87,34 +87,9 @@ function rollers(b: Build): void {
     for (let i = 0; i < 32; i++) for (let j = 0; j < 16; j++) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.worn, part);
   });
 }
-/** The bollards' outline, foot to crown: how wide at which height. */
-const CAST: readonly Flat[] = ((): Flat[] => {
-  const knots: readonly Flat[] = [[0.33, -0.2], [0.33, 0], [0.3, 0.08], [0.235, 0.2], [0.2, 0.42], [0.205, 0.6], [0.26, 0.7], [0.37, 0.76], [0.425, 0.84], [0.42, 0.93], [0.36, 1.02], [0.22, 1.09], [0, 1.12]], q = (i: number): Flat => knots[Math.max(0, Math.min(knots.length - 1, i))]!;
-  return knots.slice(1).flatMap((_, i) => [0, 1, 2].map((k): Flat => { const t = k / 3, m = (n: 0 | 1): number => 0.5 * (2 * q(i)[n] + (q(i + 1)[n] - q(i - 1)[n]) * t + (2 * q(i - 1)[n] - 5 * q(i)[n] + 4 * q(i + 1)[n] - q(i + 2)[n]) * t * t + (3 * q(i)[n] - q(i - 1)[n] - 3 * q(i + 1)[n] + q(i + 2)[n]) * t ** 3); return [Math.max(0, m(0)), m(1)]; })).concat([[0, 1.12]]);
-})();
-function casts(b: Build): void {
-  BOLLARDS.forEach((foot, i) => {
-    const s = foot[1] === LOW ? 0.85 : 1.1, lean: Flat = [0.16 * (hash2(i, 1, 706) - 0.5), 0.16 * (hash2(i, 2, 706) - 0.5)];
-    b.bend = (p) => add(p, [lean[0] * (p[1] - foot[1]), 0, lean[1] * (p[1] - foot[1])]);
-    lathe(b, foot, CAST.map(([r, y]): Flat => [r * s, y * s]), () => MADE.cast, b.part(), 40);
-  });
-  b.bend = (p) => p;
-}
-
-/** What stands on the platform: a tarred barrel, and a heap of net with its corks. Mine to move, not part of the pier. */
-export const BARREL: V3 = [STATUE[0] + 5.35 * Math.cos(83 * DEG), LOW, STATUE[1] + 5.35 * Math.sin(83 * DEG)], HEAP: V3 = [STATUE[0] + 5.75 * Math.cos(68 * DEG), LOW, STATUE[1] + 5.75 * Math.sin(68 * DEG)];
-function left(b: Build): void {
-  lathe(b, BARREL, Array.from({ length: 13 }, (_, i): Flat => { const t = i / 12; return [0.27 + 0.075 * Math.sin(Math.PI * t), 0.86 * t]; }), () => MADE.wood, b.part(), 40);
-  lathe(b, BARREL, [[0.27, 0.86], [0.24, 0.862], [0.235, 0.81], [0, 0.81]], () => MADE.wood, b.part(), 40);
-  const part = b.part(), n = 40, m = 12, place = (i: number, j: number): V3 => { const a = (i / n) * 2 * Math.PI, t = j / m, r = 0.62 * (1 + 0.2 * Math.sin(2 * a + 1) + 0.12 * Math.sin(5 * a)) * Math.cos((t * Math.PI) / 2) ** 0.7, x = r * Math.cos(a), z = 0.8 * r * Math.sin(a); return [HEAP[0] + x, HEAP[1] + 0.34 * Math.sin((t * Math.PI) / 2) * (0.75 + 0.6 * noise2(x * 4 + 3, z * 4, 859)), HEAP[2] + z]; };
-  const c = (i: number, j: number): ReturnType<typeof corner> => { const p = place(i, j), q = place(i + 0.3, j), r = place(i, j + 0.3), u: V3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v: V3 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], k = norm([v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]); return corner(p, (i / n) * 9, j / 3, j > m - 2 ? [0, 1, 0] : k[1] < 0 ? mul(k, -1) : k); };
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.net, part);
-  for (let k = 0; k < 6; k++) { const p = place(3 + k * 6.3 + 3 * hash2(k, 1, 860), 2 + 7 * hash2(k, 2, 860)), r = 0.075; lathe(b, add(p, [0, 0.02, 0]), Array.from({ length: 9 }, (_, i): Flat => [r * Math.sin((i / 8) * Math.PI), r * (1 - Math.cos((i / 8) * Math.PI)) * 0.8 - r]), () => MADE.wood, b.part(), 14); }
-}
-
 /** Lays it all. */
 export function layWorn(b: Build): void {
-  stairStones(b); kerb(b); parapetStones(b); rollers(b); casts(b); left(b);
+  stairStones(b); kerb(b); parapetStones(b); rollers(b);
 }
 
 // ---- how it is painted
@@ -151,27 +126,4 @@ export function wornTone(seed: number, up: number, [x, y, z]: V3, n: V3, dark: b
   if (n[1] < 0.6 && Math.abs(up) > 0.5 && noise2(along * 1.8, over * 1.4, 895) > 0.62 && dab + 0.5 * fleck > 0.8) return crag('rust', lit * 0.9 + 0.05);
   if (cold > 0.64) return dark || lit < 0.5 ? crag('slate', lit * 1.3) : crag('violet', lit * 0.95 + 0.08);
   return crag('crag', lit);
-}
-/** Old iron, smooth and round: bands of light along it, the crown and the neck rubbed bright by ropes, rust where the rain stands. */
-export function castTone(turn: number, y: number, p: V3, n: V3, dark: boolean): number {
-  const c = Math.cos(turn), s = Math.sin(turn), pit = noise2(c * 9 + 20, s * 9 + y * 16, 871), wob = 0.1 * (noise2(c * 4 + 9, s * 4 + y * 5, 872) - 0.5), sun = Math.max(0, dot(n, SUN)), t = (dark ? 0.12 + 0.2 * clamp01(n[1]) : 0.2 + 0.62 * sun) + wob + (y < 0.14 ? -0.1 : 0);
-  const run = noise2(turn * 3.1, 2, 873) + 0.35 * (noise2(c * 5 + p[0], s * 5 + y * 3, 874) - 0.5), rusty = (y < 0.7 && run > 0.74 + 0.12 * y) || (y >= 0.7 && y < 0.79 && run > 0.58) || pit > 0.92;
-  if (rusty) return of(F.rust, clamp01(0.1 + 0.95 * t + 0.2 * (pit - 0.5)));
-  const rubbed = !dark && sun > 0.72 && n[1] > 0.4 && pit > 0.25 ? 0.2 : 0;
-  return of(F.iron, Math.round(clamp01(t + rubbed) * 9) / 9);
-}
-/** The barrel's staves and hoops, and the corks of the net. */
-export function woodTone(turn: number, y: number, n: V3, dark: boolean, barrel: boolean): number {
-  const sun = Math.max(0, dot(n, SUN)), t = (dark ? 0.2 : 0.3 + 0.55 * sun) + 0.08 * clamp01(n[1]);
-  if (!barrel) return of(F.tan, clamp01(t + 0.1));
-  if (n[1] > 0.7) return of(F.boards, y > 0.84 ? t + 0.2 : 0.14 + 0.12 * noise2(turn * 2, 1, 875));
-  if ([0.09, 0.3, 0.57, 0.77].some((h) => Math.abs(y - h) < 0.026)) return noise2(turn * 5, y * 9, 876) > 0.6 ? of(F.rust, t) : of(F.iron, t + 0.05);
-  const stave = (turn / (2 * Math.PI)) * 17, k = Math.floor(stave);
-  if (stave - k < 0.09) return of(F.boards, 0.04);
-  return of(F.boards, t + 0.16 * (hash2(k, 1, 877) - 0.5) + 0.2 * (noise2(stave * 5, y * 2.4, 878) - 0.5) - (y < 0.12 ? 0.1 : 0));
-}
-/** The net: its knotted meshes over the dark of the heap. */
-export function netTone(u: number, v: number, n: V3, dark: boolean, p: V3): number {
-  const a = (u * 2.2 + v * 2.2 + 0.7 * noise2(p[0] * 5, p[2] * 5, 879)) % 1, b = (((u * 2.2 - v * 2.2 + 0.7 * noise2(p[0] * 5 + 9, p[2] * 5, 880)) % 1) + 1) % 1, t = (dark ? 0.16 : 0.24) + 0.45 * Math.max(0, dot(n, SUN)) * (dark ? 0.3 : 1);
-  return a < 0.2 || b < 0.2 ? of(F.tan, t + 0.12) : of(F.crag, 0.04 + 0.3 * t);
 }
