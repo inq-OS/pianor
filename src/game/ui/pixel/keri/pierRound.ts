@@ -15,7 +15,7 @@ import { buildPier, MADE, openArch, rimAt, STATUE, SUN } from './pierShape.ts';
 import { closed, dryOn, lapped, mirrored, outline, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { nearFloorTone, nearWallTone } from './pierStone.ts';
 import { offStones } from './pierStones.ts';
-import { BARREL, castTone, KERB, layWorn, netTone, woodTone, wornTone } from './pierWorn.ts';
+import { BARREL, castTone, FALLEN, fallenTone, KERB, layWorn, netTone, woodTone, wornTone } from './pierWorn.ts';
 import { DEG } from './plazaBuild.ts';
 
 /**
@@ -102,6 +102,7 @@ function stone(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
   const made = stage.made[i]!, [x, y, z] = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], u = stage.uv[i * 2]!;
   if (made === MADE.rock) return cragInk(rockAt(u, y));
   const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], dark = (): boolean => dot(n, SUN) <= 0.02 || shaded(add([x, y, z], mul(n, 0.14)));
+  if (made === MADE.worn && u >= FALLEN) return fallenTone(u, [x, y, z], n, dark());
   if (made === MADE.worn) return wornTone(u, stage.uv[i * 2 + 1]!, [x, y, z], n, dark());
   if (made === MADE.cast) return castTone(u, stage.uv[i * 2 + 1]!, [x, y, z], n, dark());
   if (made === MADE.wood) return woodTone(u, stage.uv[i * 2 + 1]!, n, dark(), Math.hypot(x - BARREL[0], z - BARREL[2]) < 0.4);

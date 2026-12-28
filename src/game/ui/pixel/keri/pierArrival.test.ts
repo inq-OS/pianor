@@ -41,7 +41,9 @@ describe('the look up at the statue from the platform', () => {
   it('holds her foot in the middle: raw rock on the platform, the pan out of sight of the lowest screen', () => {
     expect(share(CRAG_COLOURS, [200, 700, 450, 880])).toBeGreaterThan(0.98);
     expect(share([...CRAG_COLOURS, ...F.bush], [60, 990, 440, 1020])).toBeGreaterThan(0.95);
-    expect(share(F.crag, [200, 700, 450, 880]), 'mostly its own grey').toBeGreaterThan(0.5);
+    expect(share([...F.crag, ...F.iron, ...F.lime.slice(0, 11)], [200, 700, 450, 880]), 'mostly grey, cold and warm').toBeGreaterThan(0.8);
+    expect(share(F.rust, [200, 700, 450, 880]), 'rust only in the recesses').toBeLessThan(0.15);
+    expect(share(F.crag.slice(0, 3), [200, 700, 450, 880]), 'near-black gaps between its blocks').toBeGreaterThan(0.03);
     expect(BELOW.spot([CUP.at[0], 10.2, CUP.at[2]])[1]).toBeLessThan(H - 360);
   });
 

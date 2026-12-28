@@ -1,7 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
-import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { hash2, noise2 } from '../paint/noise.ts';
 import { add, dot, mul, norm, type Build, type V3 } from '../paint/stage.ts';
-import { cragInk, type Crag } from './pierCrag.ts';
+import { cragAt, cragInk, type Crag } from './pierCrag.ts';
 import { F, of } from './pierInks.ts';
 import { BLOCK, BOLLARDS, deckAt, END, FREE, HALF, LOW, MADE, onPier, parapetAt, rimAt, STAIR, STATUE, stepAt, SUN, treadAt } from './pierShape.ts';
 import { rockRing, WAY } from './pierStones.ts';
@@ -75,13 +75,15 @@ function parapetStones(b: Build): void {
   const s = FREE - 0.35, foot = deckAt(s);
   for (const [y, high, half, seed] of [[-0.2, 0.7, 0.46, 420], [0.48, 0.68, 0.45, 421], [1.13, 0.25, 0.6, 422]] as const) wornStone(b, [half, high / 2, half], 0.08, seed, inWall(s, -HALF + 0.2, foot + y + high / 2));
 }
-/** The fallen rocks beside the stairs, rolled round by the sea: where `pierStones.ts` has them, as high and as wide. */
+/** What the fallen rocks' numbers count from, over those of the laid stones. */
+export const FALLEN = 500;
+/** The fallen rocks beside the stairs, leaning wedges with a slanted top, their edges worn by the sea: where `pierStones.ts` has them, as high and as wide. */
 function rollers(b: Build): void {
   WAY.forEach((one, seed) => {
     const { at: [x0, z0], top, r } = one, { sides, ring } = rockRing(one, seed), part = b.part(), reach = Array.from({ length: sides }, (_, k) => { const p = ring(k, 1, 0, 0); return [Math.atan2(p[2] - z0, p[0] - x0), Math.hypot(p[0] - x0, p[2] - z0)] as const; });
-    const wide = (a: number): number => { let sum = 0, all = 0; for (const [b0, q] of reach) { const w = Math.exp(4 * Math.cos(a - b0)); sum += w * q; all += w; } return sum / all; };
-    const place = (i: number, j: number): V3 => { const a = (i / 32) * 2 * Math.PI, t = (j / 16) * 1.5 - 0.5, up = t < 0 ? 0 : Math.sin((t * Math.PI) / 2) ** 0.62, out = t < 0 ? 1 - 0.25 * t : Math.cos((t * Math.PI) / 2) ** 0.62, q = wide(a) * out * (1 + 0.16 * (noise2(3 * Math.cos(a) + seed * 5, 3 * Math.sin(a) + 2 * t, 857) - 0.5)); return [x0 + q * Math.cos(a), t < 0 ? top - 0.6 * r + 3.4 * t : top - 0.6 * r * (1 - up) + 0.05 * (noise2(q * 4 * Math.cos(a) + seed, q * 4 * Math.sin(a), 858) - 0.5), z0 + q * Math.sin(a)]; };
-    const c = (i: number, j: number): ReturnType<typeof corner> => { const p = place(i, j), e = place(i + 0.2, Math.min(j, 15.6)), f = place(i, Math.min(j, 15.4) + 0.3), g = place(i, Math.min(j, 15.4)), u: V3 = [e[0] - g[0], e[1] - g[1], e[2] - g[2]], v: V3 = [f[0] - g[0], f[1] - g[1], f[2] - g[2]], n = norm([v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]), out = n[0] * (g[0] - x0) + n[2] * (g[2] - z0) + n[1] * 0.4 < 0 ? mul(n, -1) : n; return corner(p, 500 + seed, 0.5, j > 15.5 ? [0, 1, 0] : out); };
+    const wide = (a: number): number => { let sum = 0, all = 0; for (const [b0, q] of reach) { const w = Math.exp(11 * Math.cos(a - b0)); sum += w * q; all += w; } return sum / all; };
+    const place = (i: number, j: number): V3 => { const a = (i / 32) * 2 * Math.PI, t = (j / 16) * 1.5 - 0.5, up = t < 0 ? 0 : Math.sin((t * Math.PI) / 2) ** 0.62, out = t < 0 ? 1 - 0.25 * t : Math.cos((t * Math.PI) / 2) ** 0.62, q = wide(a) * out * (1 + 0.16 * (noise2(3 * Math.cos(a) + seed * 5, 3 * Math.sin(a) + 2 * t, 857) - 0.5)); return [x0 + q * Math.cos(a), t < 0 ? top - 0.6 * r + 3.4 * t : top - 0.6 * r * (1 - up) - 0.34 * q * (1 + Math.cos(a - seed * 2.3)) * 0.5 + 0.05 * (noise2(q * 4 * Math.cos(a) + seed, q * 4 * Math.sin(a), 858) - 0.5), z0 + q * Math.sin(a)]; };
+    const c = (i: number, j: number): ReturnType<typeof corner> => { const p = place(i, j), e = place(i + 0.2, Math.min(j, 15.6)), f = place(i, Math.min(j, 15.4) + 0.3), g = place(i, Math.min(j, 15.4)), u: V3 = [e[0] - g[0], e[1] - g[1], e[2] - g[2]], v: V3 = [f[0] - g[0], f[1] - g[1], f[2] - g[2]], n = norm([v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]), out = n[0] * (g[0] - x0) + n[2] * (g[2] - z0) + n[1] * 0.4 < 0 ? mul(n, -1) : n; return corner(p, FALLEN + seed, 0.5, j > 15.5 ? [0, 1, 0] : out); };
     for (let i = 0; i < 32; i++) for (let j = 0; j < 16; j++) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.worn, part);
   });
 }
@@ -123,13 +125,22 @@ function washed(along: number, y: number, dark: boolean, fine: number): number |
   if (y >= 0.13 + 0.24 * noise2(along * 1.4, 3, 865)) return undefined;
   return noise2(along * 7, y * 12, 866) > 0.42 ? of(F.bush, (dark ? 0.1 : 0.24) + 0.24 * fine) : of(F.crag, dark ? 0.1 : 0.2);
 }
+/** Short loaded strokes of the brush side by side, as on the boulder: how much lighter or darker one is. */
+const brushed = (dab: number, fleck: number): number => (dab > 0.62 ? 0.27 : dab < 0.36 ? -0.27 : 0) + (fleck > 0.78 ? 0.22 : fleck < 0.2 ? -0.22 : 0);
+/** How light the top of a stone, the round of its edge and its side are. */
+const turned = (round: number): number => (round > 0.9 ? 0.68 : round > 0.45 ? 0.86 : round > 0.2 ? 0.46 : 0.26);
+/** A fallen rock at a place: cracked and lit as the boulder is, its blocks smaller, its foot wet. */
+export function fallenTone(seed: number, [x, y, z]: V3, n: V3, dark: boolean): number {
+  const along = x * 0.8 + z * 0.9, wet = n[1] < 0.75 || y < 0.05 ? washed(along, y, dark, noise2(along * 17, y * 30, 862)) : undefined, sun = Math.max(0, dot(n, SUN));
+  return wet ?? cragInk(cragAt((x - STATUE[0] + 0.9 * (z - STATUE[1])) * 74 + Math.round(seed) * 90, (0.5 * (x - z - STATUE[0] + STATUE[1]) - 1.2 * y) * 74, () => (dark ? 0.24 + 0.12 * n[1] : 0.36 + 0.3 * sun), { dip: 9 }));
+}
 /** The stone at a place: `seed` which one, `up` how far over (to 1) or under its middle, `n` the way it faces there. The same rock as the boulder's, so of more than one colour. */
 export function wornTone(seed: number, up: number, [x, y, z]: V3, n: V3, dark: boolean): number {
-  const own = hash2(Math.round(seed), 1, 861), along = x * 0.8 + z * 0.9, over = n[1] > 0.55 ? 0.9 * (x - z) : 1.9 * y + 0.12 * (x - z), fine = noise2(along * 17, over * 17, 862), stroke = fbm(along * 2.3 + 7 * own, over * 8, 2, 863) - 0.5, sun = Math.max(0, dot(n, SUN)), wob = 0.1 * (noise2(along * 5, over * 5, 864) - 0.5);
+  const own = hash2(Math.round(seed), 1, 861), ring = Math.atan2(z - STATUE[1], x - STATUE[0]) * 6.5, out = Math.hypot(x - STATUE[0], z - STATUE[1]), along = ring + 0.9 * out, over = n[1] > 0.55 ? 1.1 * out - 0.5 * ring : 1.9 * y + 0.1 * (ring - out), fine = noise2(along * 17, over * 17, 862), dab = noise2(along * 5 + 7 * own, over * 8, 863), fleck = noise2(along * 13, over * 21, 896), stroke = brushed(dab, fleck), sun = Math.max(0, dot(n, SUN)), wob = 0.1 * (noise2(along * 5, over * 5, 864) - 0.5);
   const wet = n[1] < 0.75 || y < 0.05 ? washed(along, y, dark, fine) : undefined;
   if (wet !== undefined) return wet;
   // three flat lights over the round of the edge: the top, the turn, the side
-  const round = clamp01(n[1] + wob), flat = round > 0.9 ? 0.66 : round > 0.5 ? 0.76 : round > 0.2 ? 0.5 : 0.36;
+  const flat = turned(n[1] + wob);
   const lit = (dark ? 0.12 + 0.34 * flat : 0.18 + 0.5 * flat + 0.32 * Math.round((sun + wob) * 4) / 4) + 0.16 * (own - 0.5) + 0.34 * stroke - (fine > 0.86 ? 0.12 : 0) + (fine < 0.1 ? 0.06 : 0) - (n[1] < 0.5 && up < -0.62 + 0.3 * (fine - 0.5) ? 0.2 : 0);
   if (up < -0.9 && n[1] < 0.5) return of(F.crag, 0.06);
   if (noise2(along * 3.1, over * 3.1, 867) > 0.83 && Math.abs(noise2(along * 6 + 2, over * 4, 868) - 0.5) < 0.05) return of(F.crag, lit - 0.34);
@@ -137,7 +148,7 @@ export function wornTone(seed: number, up: number, [x, y, z]: V3, n: V3, dark: b
   const crag = (stone: Crag['stone'], tone: number): number => cragInk({ stone, tone: Math.round(clamp01(tone) * 12) / 12 });
   // lichen in small ragged rosettes, only where the sun comes; rust as the rain leaves it, down the side
   if (!dark && n[1] > 0.2 && spot > 0.7 && noise2(along * 8, over * 8, 894) + 0.5 * (fine - 0.5) > 0.64) return crag(own > 0.5 ? 'ochre' : 'lichen', lit * (own > 0.5 ? 0.9 : 0.66));
-  if (n[1] < 0.6 && noise2(along * 4, over * 3, 895) + 0.5 * stroke + 0.3 * (fine - 0.5) > 0.91) return crag('rust', lit * 0.9 + 0.05);
+  if (n[1] < 0.6 && Math.abs(up) > 0.5 && noise2(along * 1.8, over * 1.4, 895) > 0.62 && dab + 0.5 * fleck > 0.8) return crag('rust', lit * 0.9 + 0.05);
   if (cold > 0.64) return dark || lit < 0.5 ? crag('slate', lit * 1.3) : crag('violet', lit * 0.95 + 0.08);
   return crag('crag', lit);
 }

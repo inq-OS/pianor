@@ -1,7 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { Build, dot, type V3 } from '../paint/stage.ts';
-import { cragAt, type Crag } from './pierCrag.ts';
+import { cragAt, reliefAt, type Crag } from './pierCrag.ts';
 import { LOW, MADE, STATUE, SUN } from './pierShape.ts';
 import { corner, DEG } from './plazaBuild.ts';
 
@@ -32,9 +32,14 @@ function outAt(a: number, y: number): { face: number; r: number } {
   FACES.forEach(({ n, d }, i) => { const toward = n[0] * Math.cos(a) + n[2] * Math.sin(a), at = toward > 0.05 ? (d - n[1] * y) / toward : 9; if (at < r) { r = at; face = i; } });
   return { face, r };
 }
-/** How far out the skin of the rock lies: its faces, roughened, and drawn in a little at its foot. */
+/** Where a turn and a height lie on the paper the rock's recipe is told on, and how far its beds have sunk there. */
+function paper(turn: number, high: number): [x: number, y: number, dip: number] {
+  const a = turn - FRONT * DEG;
+  return [a * ROUGH * FINE, (TOP + 0.4 - high) * FINE, (0.24 * Math.sin(a) + 0.14 * Math.cos(a)) * ROUGH * FINE];
+}
+/** How far out the skin of the rock lies: its faces, each block standing out of them or lying back, and drawn in a little at its foot. */
 function skin(a: number, y: number): number {
-  const c = Math.cos(a), s = Math.sin(a), rough = 0.34 * (fbm(c * 5 + 9, s * 5 + y * 1.3, 2, 824) - 0.5) + 0.16 * (noise2(c * 17, s * 17 + y * 5, 825) - 0.5);
+  const c = Math.cos(a), s = Math.sin(a), rough = 0.16 * (fbm(c * 5 + 9, s * 5 + y * 1.3, 2, 824) - 0.5) + 0.05 * (noise2(c * 17, s * 17 + y * 5, 825) - 0.5) + 0.13 * reliefAt(...paper(a, y));
   return outAt(a, y).r + rough - 0.35 * clamp01(1 - (y - LOW) / 0.7) ** 2;
 }
 /** How light a face lies: the sun's side pale, the other in shade with the light off the sea on it, no two quite alike. */
@@ -42,7 +47,7 @@ const LIGHT: readonly number[] = FACES.map(({ n }, i) => { const sun = dot(n, SU
 
 /** The boulder as triangles; `u` is the turn, `v` the height. */
 export function layRock(b: Build): void {
-  const part = b.part(), around = 300, up = 70, [x0, z0] = STATUE;
+  const part = b.part(), around = 420, up = 100, [x0, z0] = STATUE;
   const c = (i: number, j: number): ReturnType<typeof corner> => { const a = (i / around) * 2 * Math.PI + SEAM * DEG, y = 0.2 + ((TOP - 0.2) * j) / up, r = Math.max(0.2, skin(a, y)); return corner([x0 + r * Math.cos(a), y, z0 + r * Math.sin(a)], a, y, FACES[outAt(a, y).face]!.n); };
   for (let i = 0; i < around; i++) for (let j = 0; j < up; j++) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.rock, part);
 }
@@ -59,7 +64,6 @@ function massAt(x: number, y: number): number {
 }
 /** The rock at a turn (radians, from the seam on) and a height. */
 export function rockAt(turn: number, high: number): Crag {
-  const along = (turn - FRONT * DEG) * ROUGH * FINE, down = (TOP + 0.4 - high) * FINE, side = Math.sin(turn - FRONT * DEG) * ROUGH * FINE, near = Math.cos(turn - FRONT * DEG) * ROUGH * FINE;
-  const crag = cragAt(along, down, massAt, { asOne: 0.3, dip: 0.24 * side + 0.14 * near }), foot = clamp01(1 - (high - LOW) / (0.25 + 0.5 * noise2(turn * 7, 1, 827)));
+  const [x, y, dip] = paper(turn, high), crag = cragAt(x, y, massAt, { asOne: 0.75, dip }), foot = clamp01(1 - (high - LOW) / (0.25 + 0.5 * noise2(turn * 7, 1, 827)));
   return { stone: crag.stone, tone: clamp01(crag.tone - 0.26 * foot) };
 }
