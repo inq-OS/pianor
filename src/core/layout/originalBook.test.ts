@@ -52,5 +52,8 @@ describe('an old teaching book on the screen (ft_1_59)', () => {
       expect(r.h).toBeGreaterThanOrEqual(28);
       rows.slice(i + 1).forEach((other) => expect(apart(r, other)).toBe(true));
     });
+    // a stack that grows keeps every book on a row of its own
+    const more = stackPage(BOOK, 11);
+    more.forEach((r, i) => more.slice(i + 1).forEach((other) => expect(apart(r, other)).toBe(true)));
   });
 });

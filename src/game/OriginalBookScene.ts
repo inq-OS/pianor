@@ -47,6 +47,8 @@ const SCALE = { number: 1.35, learned: 1.6, composer: 1.25, small: 0.85, chapter
 const BARE = { x: 1.5, y: 1.5 } as const;
 /** The prize in front of a number: its height, and the room the figures have after it. */
 const PRIZE = { h: 13, clear: 3.5 } as const;
+/** In the list of books the red mark's room in front of a composer. */
+const BOOK_INDENT = 8;
 /** The pips of a number in parts: their size, from one to the next, under their press's top. */
 const PIP = { radius: 1.2, step: 3.8, under: 5.5 } as const;
 /** A number shows so many bars at its start, or fewer where its notes would be smaller than `least` layout cells a staff space. AX-3 provisional. */
@@ -208,10 +210,11 @@ export class OriginalBookScene extends PixelScene {
       const row = at.chapters[i]!, here = next !== null && next >= chapter.from && next <= chapter.to;
       const some = [...held.keys()].some((n) => n >= chapter.from && n <= chapter.to);
       const y = row.y + Math.floor((row.h - CAP_HEIGHT) / 2), colour = here ? C.gold : some ? C.white : C.umber;
-      const name = this.chapterName(chapter), range = chapter.id === null ? '' : `${chapter.from}-${chapter.to}`;
-      const numbers = this.line(0, y, range, row.w, here ? C.gold : some ? C.umberDark : C.umber, SCALE.chapter);
+      // a chapter without a name is its numbers alone
+      const name = this.chapterName(chapter), range = `${chapter.from}-${chapter.to}`;
+      const numbers = this.line(0, y, chapter.id === null ? '' : range, row.w, here ? C.gold : some ? C.umberDark : C.umber, SCALE.chapter);
       numbers.setX(row.x + row.w - numbers.width * numbers.scaleX - 1);
-      const text = this.line(row.x + 6, y, name, numbers.x - row.x - 9, colour, SCALE.chapter);
+      const text = this.line(row.x + 6, y, chapter.id === null ? range : name, numbers.x - row.x - 9, colour, SCALE.chapter);
       const sign = here ? this.label(row.x, y, MARK.late, C.gold) : null;
       const button = this.button({
         ...rectCentre(row), width: row.w, height: row.h, label: name, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
@@ -235,14 +238,16 @@ export class OriginalBookScene extends PixelScene {
 
   /** The books of the stack to pick from, the easiest first: whose each is, its title and how much of it is learned; the open one in red. */
   private books(book: Rect): void {
-    const rows = stackPage(book, ORIGINAL_BOOKS.length);
+    const rows = stackPage(book, ORIGINAL_BOOKS.length), titles = ORIGINAL_BOOKS.map((b) => t(bookTitleKey(b.id) as StringKey));
+    // the titles in one size, the one the longest needs
+    const size = Math.min(SCALE.chapter, (rows[0]!.w - BOOK_INDENT - 1) / Math.max(...titles.map((title) => this.textWidth(title))));
     ORIGINAL_BOOKS.forEach((other, i) => {
       const row = rows[i]!, open = other === this.book, learned = learnedNumbers(contextOf(this), other.id);
       const done = learned > 0 ? this.label(0, row.y + 5, `${learned} / ${other.numbers}`, C.umberDark) : null;
       done?.setScale(SCALE.chapter).setX(row.x + row.w - done.width * SCALE.chapter - 1);
-      const x = row.x + 8, room = (done?.x ?? row.x + row.w) - x - 4;
+      const x = row.x + BOOK_INDENT, room = (done?.x ?? row.x + row.w) - x - 4;
       const name = this.line(x, row.y + 5, other.composer, room, open ? C.gold : C.white);
-      const title = this.line(x, row.y + 18, t(bookTitleKey(other.id) as StringKey), row.x + row.w - x - 1, C.umberDark, SCALE.chapter);
+      const title = this.line(x, row.y + 18, titles[i]!, row.x + row.w - x - 1, C.umberDark, size);
       const button = this.button({
         ...rectCentre(row), width: row.w, height: row.h, label: `${other.composer}, ${other.opus}`, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
         onClick: () => (open ? this.showStack(false) : startScene(this, 'originalBook', { book: other.id, title: true })),
@@ -319,7 +324,7 @@ export class OriginalBookScene extends PixelScene {
     const { profiles, flags } = contextOf(this), kept = profiles.learnProgressOf(chart.id);
     if (!flags.learn || (kept.lastDay === null && !profiles.recordFor(chart.id))) return;
     const medal = pieceClef(chart, kept, profiles.learnSettings, profiles.practiceFor(chart.id));
-    this.root.add(drawMedalClef(this, medal, at, clefSpaceFor(PRIZE.h)).setName(`prize:${medal ?? 'empty'}`));
+    this.root.add(drawMedalClef(this, medal, at, clefSpaceFor(PRIZE.h), C.umber).setName(`prize:${medal ?? 'empty'}`));
   }
 
   /** Under a number in parts a pip for each, filled once it is learned, the one the row shows ringed in red; a press shows the next part. */

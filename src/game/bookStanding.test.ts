@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../core/learn/progress';
-import { bookOnTop, bookStanding, keepLastBook } from './bookStanding';
+import { bookOnTop, bookStanding, keepLastBook, learnedNumbers } from './bookStanding';
 import { ORIGINAL_BOOKS } from './originalBooks';
 import type { Piece } from './pieceList';
 
@@ -35,6 +35,13 @@ describe('an old book for a player (ft_1_59)', () => {
     expect(two({ learned: ['one', 'two-b'], off: ['two-a'] })).toEqual({ opens: 'two-c', parts: [true, false], learned: false, next: 2 });
     expect(two({ learned: ['one', 'two-c'], off: ['two-a', 'two-b'] })).toMatchObject({ opens: 'two-c', learned: true, next: null });
     expect(two({ learned: ['one'], off: ['two-a', 'two-b', 'two-c'] })).toMatchObject({ opens: 'two-a', learned: false, next: null });
+  });
+
+  it('ft_1_59.AC17 the list of books counts a book\'s learned numbers as its title page does', () => {
+    for (const over of [{}, { learned: ['one', 'two-a'] }, { learned: ['one', 'two-b'], off: ['two-a', 'two-c'] }, { learned: ['two-a', 'two-b', 'two-c'] }]) {
+      expect(learnedNumbers(player(over), book.id), JSON.stringify(over)).toBe(bookStanding(player(over), book).learned.size);
+    }
+    expect(learnedNumbers(player({ learned: ['one', 'two-b'], off: ['two-a', 'two-c'] }), book.id)).toBe(2);
   });
 
   it('ft_1_59.AC14 the stack opens the book this player read last, never the one another player did', () => {

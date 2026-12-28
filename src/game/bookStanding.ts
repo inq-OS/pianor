@@ -19,12 +19,17 @@ type Player = Pick<GameContext, 'pieces' | 'profiles'>;
 
 const learnedBy = ({ profiles }: Player, { chart }: Piece): boolean => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings);
 
+/** The parts of a number that count: one turned off is passed over while another is on. */
+const partsOn = ({ profiles }: Player, parts: readonly Piece[]): readonly Piece[] => {
+  const on = parts.filter(({ chart }) => profiles.isPieceOn(chart.id));
+  return on.length > 0 ? on : parts;
+};
+
 export function bookStanding(player: Player, book: OriginalBook): BookStanding {
   const { pieces, profiles } = player, isOn = ({ chart }: Piece) => profiles.isPieceOn(chart.id);
   const held = new Map<number, Piece>(), parts = new Map<number, { piece: Piece; learned: boolean }[]>(), learned = new Set<number>();
   for (const [number, all] of pieces.bookNumbers(book.id)) {
-    // a part turned off is passed over while another is on
-    const open = (all.some(isOn) ? all.filter(isOn) : all).map((piece) => ({ piece, learned: learnedBy(player, piece), plays: profiles.recordFor(piece.chart.id)?.completions ?? 0 }));
+    const open = partsOn(player, all).map((piece) => ({ piece, learned: learnedBy(player, piece), plays: profiles.recordFor(piece.chart.id)?.completions ?? 0 }));
     held.set(number, open[partToOpen(open)]!.piece);
     if (open.length > 1) parts.set(number, open);
     if (open.every((p) => p.learned)) learned.add(number);
@@ -34,9 +39,9 @@ export function bookStanding(player: Player, book: OriginalBook): BookStanding {
   return { held, parts, learned, next };
 }
 
-/** How many of a book's numbers the player has learned, every part of one in parts. */
+/** How many of a book's numbers the player has learned: `bookStanding`'s `learned`, without the rest of its reading. */
 export function learnedNumbers(player: Player, book: string): number {
-  return [...player.pieces.bookNumbers(book).values()].filter((parts) => parts.every((p) => learnedBy(player, p))).length;
+  return [...player.pieces.bookNumbers(book).values()].filter((parts) => partsOn(player, parts).every((p) => learnedBy(player, p))).length;
 }
 
 /** The book open last in this visit and whose it was: another player on the same device does not get it. */

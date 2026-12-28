@@ -106,14 +106,15 @@ export function drawPrizes(scene: Phaser.Scene, column: PrizeColumn, origin: { x
 
 /**
  * A clef in `medal` (a faint placeholder with none) drawn about its centre at `centre`, for a staff of `staffSpace`, so it
- * can grow or move there: the learned piece's clef on its way to the book (ft_1_32.AC22).
+ * can grow or move there: the learned piece's clef on its way to the book (ft_1_32.AC22). `outline`: the placeholder's
+ * colour, on a page where the faint one is lost.
  */
-export function drawMedalClef(scene: Phaser.Scene, medal: Medal | null, centre: { x: number; y: number }, staffSpace: number): Phaser.GameObjects.Graphics {
+export function drawMedalClef(scene: Phaser.Scene, medal: Medal | null, centre: { x: number; y: number }, staffSpace: number, outline = mixed(STAFF_INK, PARCHMENT, PLACEHOLDER_ALPHA)): Phaser.GameObjects.Graphics {
   const S = staffSpace;
   const g = scene.add.graphics().setPosition(centre.x, centre.y);
   const w = PRIZE.clefBox.w * PRIZE.clefScale * S;
   const h = PRIZE.clefBox.h * PRIZE.clefScale * S;
-  clef(g, { x: -w / 2, y: -h / 2 }, S, medal ? MEDAL_INK[medal] : null, mixed(STAFF_INK, PARCHMENT, PLACEHOLDER_ALPHA));
+  clef(g, { x: -w / 2, y: -h / 2 }, S, medal ? MEDAL_INK[medal] : null, outline);
   return g;
 }
 

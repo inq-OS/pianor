@@ -103,11 +103,11 @@ export function titlePage(book: Rect, chapters: number): TitlePage {
   };
 }
 
-/** The books of the stack over `book`, one row each: down the left page, then the right one. */
+/** The books of the stack over `book`, one row each: down the left page, then the right one, half on each once there are more than eight. */
 export function stackPage(book: Rect, books: number): Rect[] {
-  const pages = bookPages(book);
+  const pages = bookPages(book), aPage = Math.max(BOOKS_A_PAGE, Math.ceil(books / 2));
   return Array.from({ length: books }, (_, i) => {
-    const page = i < BOOKS_A_PAGE ? pages.left : pages.right, top = page.y + HEAD, h = Math.min(BOOK_ROW, Math.floor((page.h - HEAD - FOLIO) / BOOKS_A_PAGE));
-    return { x: page.x + INSET, y: top + (i % BOOKS_A_PAGE) * h, w: page.w - 2 * INSET, h: h - 2 };
+    const page = i < aPage ? pages.left : pages.right, top = page.y + HEAD, h = Math.min(BOOK_ROW, Math.floor((page.h - HEAD - FOLIO) / aPage));
+    return { x: page.x + INSET, y: top + (i % aPage) * h, w: page.w - 2 * INSET, h: h - 2 };
   });
 }

@@ -24,8 +24,8 @@ import { pieceChart } from './labelledSet';
 
 const CHORDS = loadChordContent(JSON.parse(readFileSync('content/trainer/chords.json', 'utf8')));
 
-/** A piece of the trial; `place`: a study's place in an old book that stands on the shelf (ft_1_59 rule 11). */
-export type TrialPiece = OfferedPiece & { readonly chart: Chart; readonly place?: { readonly book: string; readonly number: number } };
+/** A piece of the trial; `place`: its place in an old book that stands on the shelf; `shelved`: found on that page alone, so only as the book's next number (ft_1_59 rule 11). */
+export type TrialPiece = OfferedPiece & { readonly chart: Chart; readonly place?: { readonly book: string; readonly number: number }; readonly shelved?: boolean };
 
 /** The approved numbers of these old books that `content/pieces` does not hold, as the game's build takes them; each at its place, or, not `placed`, as any piece. */
 export function bookNumbers(books: readonly string[], ladders: readonly Ladder[], held: readonly string[], placed = true): TrialPiece[] {
@@ -33,7 +33,7 @@ export function bookNumbers(books: readonly string[], ladders: readonly Ladder[]
   return approvedNumbers('content/corpus').filter((p) => books.includes(p.book) && !taken.has(p.folder)).flatMap((number) => {
     const made = gameNumber(number, { levels, styles: contentStyles });
     const { chart, meta } = made.ok ? made.check.compiled : {}, place = meta && bookPlace(meta);
-    return chart && meta && place ? [{ id: meta.id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart), ...(placed ? { place } : {}) }] : [];
+    return chart && meta && place ? [{ id: meta.id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart), ...(placed ? { place, shelved: true } : {}) }] : [];
   });
 }
 
@@ -41,9 +41,9 @@ export function bookNumbers(books: readonly string[], ladders: readonly Ladder[]
 export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces', shelf: readonly string[] = []): TrialPiece[] {
   return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().flatMap((id) => {
     const meta = JSON.parse(readFileSync(`${dir}/${id}/piece.meta.json`, 'utf8')) as { status: string; tags?: string[]; styles?: string[]; generator: PieceMeta['generator'] };
-    const at = bookPlace(meta), place = at && isStudy(meta) && shelf.includes(at.book) ? at : null;
+    const at = bookPlace(meta), place = at && shelf.includes(at.book) ? at : null;
     const chart = meta.status === 'approved' && suggestable(meta) ? pieceChart(id) : null;
-    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart), ...(place ? { place } : {}) }] : [];
+    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart), ...(place ? { place, shelved: isStudy(meta) } : {}) }] : [];
   });
 }
 
@@ -72,7 +72,7 @@ export function suggestStudents(ladders: readonly Ladder[]): SuggestStudent[] {
 function openOn(offered: readonly TrialPiece[], known: ReadonlySet<string>, levels: Readonly<Record<string, number>>): TrialPiece[] {
   const books = new Set(offered.flatMap((p) => p.place?.book ?? []));
   const next = new Map([...books].map((book) => [book, nextNumber(offered.flatMap((p) => (p.place?.book === book ? [{ number: p.place.number, demand: p.demand, learned: known.has(p.id) }] : [])), levels)]));
-  return offered.filter((p) => !p.place || next.get(p.place.book) === p.place.number);
+  return offered.filter((p) => !p.place || !p.shelved || next.get(p.place.book) === p.place.number);
 }
 
 export interface SuggestRow {
