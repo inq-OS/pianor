@@ -1,0 +1,177 @@
+{
+ "date": "2026-12-28",
+ "commit": "8b46164",
+ "tests": 19036,
+ "areas": [
+  {
+   "area": "autoplay-templates",
+   "score": 0.568,
+   "killed": 4474,
+   "timeout": 334,
+   "survived": 2168,
+   "noCoverage": 1494,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "concepts",
+   "score": 0.759,
+   "killed": 1370,
+   "timeout": 11,
+   "survived": 389,
+   "noCoverage": 50,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "core-rest",
+   "score": 0.745,
+   "killed": 4982,
+   "timeout": 62,
+   "survived": 836,
+   "noCoverage": 890,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "difficulty",
+   "score": 0.889,
+   "killed": 905,
+   "timeout": 36,
+   "survived": 114,
+   "noCoverage": 4,
+   "date": "2026-12-27"
+  },
+  {
+   "area": "editor-text",
+   "score": 0.733,
+   "killed": 6853,
+   "timeout": 98,
+   "survived": 2339,
+   "noCoverage": 192,
+   "date": "2026-12-27"
+  },
+  {
+   "area": "fingering",
+   "score": 0.864,
+   "killed": 602,
+   "timeout": 69,
+   "survived": 93,
+   "noCoverage": 13,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "import-trainer",
+   "score": 0.765,
+   "killed": 8641,
+   "timeout": 106,
+   "survived": 2454,
+   "noCoverage": 231,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "io",
+   "score": 0.66,
+   "killed": 4034,
+   "timeout": 188,
+   "survived": 1505,
+   "noCoverage": 666,
+   "date": "2026-12-27"
+  },
+  {
+   "area": "judge-learn",
+   "score": 0.837,
+   "killed": 5438,
+   "timeout": 59,
+   "survived": 967,
+   "noCoverage": 101,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "layout",
+   "score": 0.722,
+   "killed": 8593,
+   "timeout": 79,
+   "survived": 3104,
+   "noCoverage": 231,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "phrases",
+   "score": 0.797,
+   "killed": 420,
+   "timeout": 5,
+   "survived": 105,
+   "noCoverage": 3
+  },
+  {
+   "area": "piece-abc",
+   "score": 0.881,
+   "killed": 1696,
+   "timeout": 198,
+   "survived": 216,
+   "noCoverage": 40,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "piece-errands",
+   "score": 0.849,
+   "killed": 3812,
+   "timeout": 93,
+   "survived": 581,
+   "noCoverage": 112,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "progression",
+   "score": 0.865,
+   "killed": 2995,
+   "timeout": 18,
+   "survived": 441,
+   "noCoverage": 29,
+   "date": "2026-12-27"
+  },
+  {
+   "area": "tools-analysis",
+   "score": 0.693,
+   "killed": 5546,
+   "timeout": 55,
+   "survived": 1890,
+   "noCoverage": 587,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "tools-import",
+   "score": 0.625,
+   "killed": 2366,
+   "timeout": 57,
+   "survived": 1105,
+   "noCoverage": 351,
+   "date": "2026-12-27"
+  },
+  {
+   "area": "tools-rest",
+   "score": 0.552,
+   "killed": 5256,
+   "timeout": 128,
+   "survived": 2298,
+   "noCoverage": 2074,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "variation",
+   "score": 0.763,
+   "killed": 2896,
+   "timeout": 36,
+   "survived": 860,
+   "noCoverage": 52,
+   "date": "2026-12-22"
+  },
+  {
+   "area": "world",
+   "score": 0.782,
+   "killed": 7605,
+   "timeout": 188,
+   "survived": 1671,
+   "noCoverage": 497,
+   "date": "2026-12-22"
+  }
+ ]
+}

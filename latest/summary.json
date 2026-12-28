@@ -1,7 +1,7 @@
 {
- "date": "2026-12-27",
- "commit": "29b7c4a",
- "tests": 18732,
+ "date": "2026-12-28",
+ "commit": "8b46164",
+ "tests": 19036,
  "areas": [
   {
    "area": "autoplay-templates",
@@ -36,7 +36,8 @@
    "killed": 905,
    "timeout": 36,
    "survived": 114,
-   "noCoverage": 4
+   "noCoverage": 4,
+   "date": "2026-12-27"
   },
   {
    "area": "editor-text",
@@ -44,7 +45,8 @@
    "killed": 6853,
    "timeout": 98,
    "survived": 2339,
-   "noCoverage": 192
+   "noCoverage": 192,
+   "date": "2026-12-27"
   },
   {
    "area": "fingering",
@@ -70,7 +72,8 @@
    "killed": 4034,
    "timeout": 188,
    "survived": 1505,
-   "noCoverage": 666
+   "noCoverage": 666,
+   "date": "2026-12-27"
   },
   {
    "area": "judge-learn",
@@ -92,12 +95,11 @@
   },
   {
    "area": "phrases",
-   "score": 0.794,
-   "killed": 411,
+   "score": 0.797,
+   "killed": 420,
    "timeout": 5,
    "survived": 105,
-   "noCoverage": 3,
-   "date": "2026-12-22"
+   "noCoverage": 3
   },
   {
    "area": "piece-abc",
@@ -123,7 +125,8 @@
    "killed": 2995,
    "timeout": 18,
    "survived": 441,
-   "noCoverage": 29
+   "noCoverage": 29,
+   "date": "2026-12-27"
   },
   {
    "area": "tools-analysis",
@@ -140,7 +143,8 @@
    "killed": 2366,
    "timeout": 57,
    "survived": 1105,
-   "noCoverage": 351
+   "noCoverage": 351,
+   "date": "2026-12-27"
   },
   {
    "area": "tools-rest",
