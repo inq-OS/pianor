@@ -4,7 +4,7 @@ import { OVER } from './pierClose.ts';
 import { CRAG_COLOURS } from './pierCrag.ts';
 import { CUP } from './pierHold.ts';
 import { F, SHARED } from './pierInks.ts';
-import { BESIDE } from './pierSculpt.ts';
+import { BESIDE } from './pierBesideHead.ts';
 
 const picture = paintPierBeside();
 const { w: W, h: H } = BESIDE;

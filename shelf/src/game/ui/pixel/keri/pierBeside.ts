@@ -8,24 +8,23 @@ import { grown, type SkyCloud } from './kit/clouds.ts';
 import { CLOUDS as SHAPES } from './kit/cloudShapes.ts';
 import { band, buckle } from './pierBelt.ts';
 import { FAR_HAND, NEAR_HAND } from './pierBesideHands.ts';
-import { headAside, wreathAside } from './pierBesideHead.ts';
+import { BESIDE, headAside, wreathAside } from './pierBesideHead.ts';
 import { chiselled, type Marks } from './pierChisel.ts';
 import { closeSky, layCarved, OVER, rooted, type Carved, type RawStone } from './pierClose.ts';
 import { cloth } from './pierCloth.ts';
-import { F } from './pierInks.ts';
+import { F, of, R } from './pierInks.ts';
 import { chalice } from './pierPan.ts';
 import { tooth } from './pierCarved.ts';
 import { cuff, rings, type Ring } from './pierCuff.ts';
 import { arm, CUP, FAR_ARM, handShade, NEAR_ARM } from './pierHold.ts';
-import { BESIDE, level } from './pierSculpt.ts';
+import { level } from './pierSculpt.ts';
 import { groundSeen, layLoose, rawRock } from './pierRound.ts';
 import { sleeve } from './pierSleeve.ts';
 import { DEG } from './plazaBuild.ts';
 import { fireRoom, layFireOver, pierFireBurns } from './pierFire.ts';
-import { gull } from './pierStage.ts';
 
 /**
- * The worshipper of the seas from her side (`shelf/docs/keri/scene-port.md`, close-up 2): the ledge on the boulder where the
+ * The worshipper of the seas from her side (`shelf/docs/keri/scene-port.md`): the ledge on the boulder where the
  * player ends up once the cliff is unlocked, and over it all of her up to her head and the pan, for the climb. One picture two
  * and a half screens high, the start screen lowest. The same woman, pan and rock as in the look up from the platform
  * (`pierArrival.ts`): her head, arms, hands and pan come from the same models, seen by another eye.
@@ -149,4 +148,9 @@ export function paintPierBeside(phase: SkyPhase = 'day', moment = 9200): Bitmap 
   grain(pic, WIDE, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i % WIDE, Math.floor(i / WIDE)) || skin(i % WIDE, Math.floor(i / WIDE)) });
   grain(pic, WIDE, [F.iron, F.rust], { seed: 13, strength: 0.14 });
   return { width: WIDE, height: H + OVER, pixels: all };
+}
+
+/** A gull on the wind, each wing `size` pixels long. */
+function gull(put: (x: number, y: number, c: number) => void, x: number, y: number, size: number): void {
+  for (const g of [-1, 1]) for (let k = 0; k <= size; k++) { const up = Math.round(size * 0.42 * Math.sin((k / size) * 2.6)); put(x + g * k, y - up, k > size * 0.75 ? of(F.crag, 0.3) : R.cloud[0]!); if (k < size * 0.6) put(x + g * k, y - up + 1, of(F.cloud, 0.4)); }
 }

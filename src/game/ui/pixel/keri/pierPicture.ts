@@ -24,7 +24,7 @@ import type { Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
 
 /**
- * The southern pier from the sea (`shelf/docs/keri/scene-port.md`): the stone woman in the middle, holding her fire out in a chalice, on
+ * The southern pier from the sea (`docs/keri/scene-pier.md`): the stone woman in the middle, holding her fire out in a chalice, on
  * the boulder she is carved from; the pier that comes in from the right, curls round behind her and runs into that boulder;
  * the stairs down to the round platform at the water and on into it; and beyond her nothing but the open sea. The sky over
  * the pan is left free for the fire. `pierShape.ts` says where things stand, `pierStone.ts` how the masonry is painted,

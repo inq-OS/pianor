@@ -51,11 +51,6 @@ function lies(x: number, y: number, dip: number): Lies {
 }
 /** How wide the gap round a block gapes at a place: a hair here, a dark cleft there. */
 const gapAt = ({ u, v, bed, block }: Lies): number => 0.5 + 5 * Math.max(0, noise2(u / 19, v / 19, 521) - 0.46) + (hash2(block, bed, 522) > 0.8 ? 1 : 0);
-/** How far a block stands out of the rock (below 0: it lies back), from -1 to 1; the gaps are sunk. */
-export function reliefAt(x: number, y: number, dip: number): number {
-  const at = lies(x, y, dip), own = hash2(at.block, at.bed, 523) * 2 - 1;
-  return own * clamp01(at.edge / 7) - 0.5 * clamp01(1 - at.edge / 5);
-}
 
 /**
  * The plane of a block a place lies on: lighter or darker than its face. The mason of this rock was the frost: each block has a face and

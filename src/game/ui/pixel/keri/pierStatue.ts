@@ -16,7 +16,7 @@ import { FROM_SEA, level } from './pierSculpt.ts';
 import { sleeve } from './pierSleeve.ts';
 
 /**
- * The worshipper of the seas at the end of the pier (`shelf/docs/keri/scene-port.md`): a woman carved out of one huge
+ * The worshipper of the seas at the end of the pier (`docs/keri/scene-pier.md`): a woman carved out of one huge
  * boulder, carved ever more roughly the lower one looks, raw at her feet. Her eyes are closed and she holds her fire out before her
  * in a chalice, higher than her head, like an offering (`pierHold.ts`). Drawn as a carver works, part by part, each
  * round thing in a few flat planes (art-direction rule 12). She is seen from about 25 degrees to the left of straight ahead: what

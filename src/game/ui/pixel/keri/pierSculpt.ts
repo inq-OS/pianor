@@ -49,8 +49,6 @@ export const BELOW = lookFrom({ far: 18, high: 2.4, aside: -37, up: 14, k: 842, 
  * as large here as in `BELOW`: as the look goes up from the platform to her, the eye draws back from here to there.
  */
 export const ARRIVAL = lookFrom({ far: 11.5, high: 2.7, aside: -40, up: 0, k: 538, w: 640, h: 1045, horizon: 770 });
-/** From beside her, as high as the ledge the climb begins on: her right side, her face turned to the picture's right. */
-export const BESIDE = lookFrom({ far: 11.5, high: 5.9, aside: -76, up: 20, k: 640, w: 640, h: 920, horizon: 644 });
 
 /** From the sea, as the picture of the whole pier shows her (`pierPicture.ts`). */
 export const FROM_SEA = lookOf(pierView(), 30, { w: 640, h: 360, horizon: HORIZON });
@@ -73,7 +71,6 @@ export function carried(look: Look, sight: Sight, p: V3): V3 {
   return add(eye, mul(way, far));
 }
 
-export const ball = (c: V3, r: number): Shape => (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r;
 /** A bar with round ends, `ra` thick at one and `rb` at the other. */
 export function bar(a: V3, b: V3, ra: number, rb = ra): Shape {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const, l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;

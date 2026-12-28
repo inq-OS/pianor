@@ -5,7 +5,7 @@ import { FLIGHT, onFlight, rockRing, type Stone, WAY } from './pierStones.ts';
 import { corner, DEG, lathe, type Flat } from './plazaBuild.ts';
 
 /**
- * Where everything in the pier's picture stands (`shelf/docs/keri/scene-port.md`), in metres, y up from the sea. The picture has
+ * Where everything in the pier's picture stands (`docs/keri/scene-pier.md`), in metres, y up from the sea. The picture has
  * its own ground, turned a quarter from the map: x runs to its right, z into its depth (both about), and the shore lies
  * beyond its right edge. The pier comes in from there, curls round behind the statue and runs into the boulder she is
  * carved from; from its end the stairs go on down to the round platform. Shapes only: `pierPicture.ts` paints them.

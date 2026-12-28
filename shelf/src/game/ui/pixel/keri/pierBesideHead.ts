@@ -3,7 +3,10 @@ import { noise2 } from '../paint/noise.ts';
 import { hand, type Block } from './carving.ts';
 import { HAIR, posed, THROAT, wreathBelow } from './pierBelowHer.ts';
 import { FACE_ASIDE } from './pierBesideFace.ts';
-import { BESIDE, sculpt } from './pierSculpt.ts';
+import { lookFrom, sculpt } from './pierSculpt.ts';
+
+/** From beside her, as high as the ledge the climb begins on: her right side, her face turned to the picture's right. */
+export const BESIDE = lookFrom({ far: 11.5, high: 5.9, aside: -76, up: 20, k: 640, w: 640, h: 920, horizon: 644 });
 
 /**
  * The worshipper's head from beside her (`pierBeside.ts`): a Greek goddess's profile. She holds her chin up, proud,

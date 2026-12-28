@@ -2,7 +2,7 @@ import { ART_DETAIL } from './frame.ts';
 import { pictureView } from './room.ts';
 
 /**
- * The view down into the water beside the statue on the pier (ft_1_19, shelf/docs/keri/scene-port.md): the way to it is the
+ * The view down into the water beside the statue on the pier (ft_1_19, docs/keri/scene-pier.md): the way to it is the
  * heap of rocks that goes into the water. Pure numbers; the painter is `deepAbove.ts` in `game/ui/pixel/keri/`.
  */
 

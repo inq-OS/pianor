@@ -9,7 +9,7 @@ import { layDeepLife, type DeepStill } from './deepLife.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
 /**
- * Down into the water beside the statue (`shelf/docs/keri/scene-port.md`), seen from the top between the rocks: nothing but sand
+ * Down into the water beside the statue (`docs/keri/scene-pier.md`), seen from the top between the rocks: nothing but sand
  * in a pool of light, and in its middle a carved boulder, rolled over and half sunk (`deepBuried.ts`). Where the boulder goes down it is too dark to see anything.
  */
 

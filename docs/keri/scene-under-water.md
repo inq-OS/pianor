@@ -12,7 +12,7 @@ Everything down here is ours, not the real island's: nobody has told what lies o
 - Its flat carved top bears some of the rings of the hut's floor, worn until they are barely a hint, and in its centre stands another symbol than the docks have. AX-3 provisional: the symbol, an arch over a dot (the music sign for a hold, which may be taken for an eye).
 - Dawn is pale and a little gold, dusk violet; at night the moon barely reaches the bed.
 - **No stair and no rocks to step on show here**: not a trace of the way down. The old stair is seen only from the pier's rocks, through the first few feet of water, and in the cavern's picture.
-- Only a player with the level (the diving gear) gets here; the others see a few feet of water from the rocks and then the dark ([scene-port.md](../../shelf/docs/keri/scene-port.md)).
+- Only a player with the level (the diving gear) gets here; the others see a few feet of water from the rocks and then the dark ([scene-pier.md](scene-pier.md)).
 - What moves: the net of light on the sand, breaths of bubbles, a school that swims round the boulder, one curious fish before the carved stone, sparks of plankton at dusk and night. The fish are gone by night.
 
 ## How it is made
@@ -26,11 +26,7 @@ Everything down here is ours, not the real island's: nobody has told what lies o
 | What moves, laid over the still picture as the game runs | `deepLife.ts` |
 | Built at build time, unpacked in the game | `deepPack.ts`, `src/core/layout/underWater.ts` |
 
-The scene is `content/scenes/under-water.json`, `within` the pier, `closed` in `content/world/keri.json` until the pier is in the game: a release leaves its picture out.
-
-## What the pier's scene must do when it comes
-
-TODO(painter, R2): join the two: a press on the rocks beside the pier's stairs leads to the look down from them (`pierDown.ts`), and from there on to `under-water` for a player who has the diving gear; the exit `to-surface` leads to `pier` instead of `map`; `closed` goes from `content/world/keri.json`; the release test in `tools/vite-keri.test.ts` expects no closed picture again; an end-to-end test walks pier, down and up again; the ergonomics review (d293) covers both ways.
+The scene is `content/scenes/under-water.json`, `within` the pier; its way up leads to the look down from the pier's rocks (`pier-down`), and the way down starts there. It is `closed` in `content/world/keri.json` until there is diving gear to come here with ([scene-pier.md](scene-pier.md)): a release leaves its picture out, and only a power user finds the way.
 
 ## For later play: the cavern's mouth
 
