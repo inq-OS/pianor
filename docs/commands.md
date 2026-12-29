@@ -45,6 +45,7 @@ The everyday `npm run` scripts, what each does and when to use it; the tools tha
 - `npm run weather:climate`: read Keri's weather patterns out of the open records again (needs the internet) and write `src/core/sky/keriClimate.ts` (ft_1_14.AC11)
 - `npm run docs:index`: regenerate the index tables and the `<!-- docs:... -->` blocks from front matter and code; never edit text between those markers by hand
 - `npm run story:check`: the adventure's parts in `content/story/`: what is wrong in them, where a student could get stuck, and the chart of the puzzles (`test-logs/story.svg`): `docs/authoring/au12-story.md`
+- `npm run story:chart`: the story as a DepDoodle chart to sketch on (`test-logs/pianor-puzzles.depdoodle`); `npm run story:chart -- <saved file>` says what was changed in it. The `.story` files stay the master copy
 - `npm run features`: how far the game is (d048): each iteration, and each area of the barrel with the lowest first; `-- --list` one line a feature with its percent, effort and status, `-- --in <text>` only those whose line has it. Printed only: `FEATURES.md` holds what rarely changes, so open branches do not collide on it
 - `npm run docs:check`: docs checks (front matter, generated blocks, links, paths, ids, `npm run` commands, criteria tags; `docs/decisions/workflow.md#d041`), also in CI
 - `npm run docs:criteria`: which acceptance criteria have a test that names them. `npm run docs:touched -- <base>`: CI check that a pull request changing core, tools or the curriculum touches the docs (or says `docs: n/a`)

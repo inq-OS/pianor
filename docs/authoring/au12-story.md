@@ -52,3 +52,7 @@ Keep the names of puzzles students have already solved: the save remembers them 
 A part still closed is played by a power user: start the game, open the scene, and press the place with the two joined notes.
 
 `npm run story:check` names every mistake with its file and line and says where a student could get stuck. When all is well it prints what comes after what and draws it in `test-logs/story.svg`. A note that nothing else is open beside a puzzle is advice: two or three puzzles open side by side leave a stuck student somewhere else to go.
+
+## Sketching it as a chart
+
+`npm run story:chart` writes the puzzles as a chart for [DepDoodle](https://github.com/Fulviuus/depdoodle) (0.4.0 or later), a free program of its own that is no part of the game. A box is a puzzle, a gate is a wait, an arrow is an `after`, and a box's memo holds its other lines. Move things about, add boxes and try it with "Simulate playthrough", then save. `npm run story:chart -- <that file>` tells what differs from the `.story` files. It changes nothing: what is wanted is written into them by hand and checked with `npm run story:check`.

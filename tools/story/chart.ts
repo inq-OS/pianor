@@ -12,7 +12,7 @@ const BOX = { w: 170, h: 40, right: 60, down: 20, edge: 20 } as const;
 const escaped = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /** Each thing's column, one after the last of those before it; what the check refuses (a circle, a name not there) stands in the first. */
-function columns(things: readonly Thing[]): ReadonlyMap<string, number> {
+export function columns(things: readonly Thing[]): ReadonlyMap<string, number> {
   const column = new Map<string, number>();
   for (let placed = -1; placed < column.size;) {
     placed = column.size;
