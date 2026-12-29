@@ -29,4 +29,5 @@ AX-0: whoever writes a piece (the teacher, a parent, an older child) finds how t
 
 ## TODO
 
+- IDEA: a card for the bubble (a right click on a note and on an empty place).
 - IDEA(painter, Later): look at the drawn mouse and staff sketches beside Kenney's CC0 input prompts (`input-prompts-pixel-16`) and take theirs if it reads better; the pack site was refused from the cloud session.

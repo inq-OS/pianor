@@ -510,6 +510,48 @@ test.describe('piece editor (preliminary)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_20.AC33 the arrows and Enter pick in an open list of the time panel, a typed tempo closes its bar, and a touchpad swipe is a few steps', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await openTime(page);
+    const piece = () => page.evaluate(() => { const { beats, bpm, pickup } = window.__game.scene.getScene('editor').history.present as { beats: number; bpm?: number; pickup?: number }; return { beats, bpm, pickup }; });
+    const open = () => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { menuOpen: boolean }).menuOpen);
+    // the list of pick-ups: right goes from none to one beat, and the panel's own value stays where it is
+    await clickButton(page, 'editor', await timeButton(page, 'pickup'));
+    await expect.poll(open).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    expect((await piece()).pickup).toBeUndefined();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await piece()).pickup).toBe(1);
+    expect(await open()).toBe(false);
+    expect(await panelOf(page)).toBe('time');
+    // a digit is the panel's: it sets the pick-up and closes the list
+    await clickButton(page, 'editor', await timeButton(page, 'pickup'));
+    await expect.poll(open).toBe(true);
+    await page.keyboard.press('Digit2');
+    await expect.poll(async () => (await piece()).pickup).toBe(2);
+    expect(await open()).toBe(false);
+    // a tempo typed over its open bar closes the bar, and Enter takes it at once
+    await clickButton(page, 'editor', await timeButton(page, 'bpm'));
+    await expect.poll(open).toBe(true);
+    await page.keyboard.press('Digit7');
+    expect(await open()).toBe(false);
+    await page.keyboard.press('Digit5');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await piece()).bpm).toBe(75);
+    // twelve small moves of a touchpad (72 in all) are one step up, not twelve; sent in one go, since a pause starts the count anew
+    await openTime(page);
+    const tempo = await timeButton(page, 'bpm');
+    await page.evaluate((name) => {
+      const scene = window.__game.scene.getScene('editor') as unknown as { timeButtons: { bpm: { rect: { x: number; y: number; width: number; height: number } } }; root: { x: number; y: number }; px: { scale: number }; wheelOverControls(p: { x: number; y: number }, dy: number): boolean };
+      const r = scene.timeButtons.bpm.rect;
+      const at = { x: scene.root.x + (r.x + r.width / 2) * scene.px.scale, y: scene.root.y + (r.y + r.height / 2) * scene.px.scale };
+      for (let i = 0; i < 12; i++) if (!scene.wheelOverControls(at, -6)) throw new Error(`the wheel missed ${name}`);
+    }, tempo);
+    await expect.poll(async () => (await piece()).bpm).toBe(80);
+    expectNoErrors(errors);
+  });
+
   for (const lang of ['en', 'et'] as const) {
     // At 320x180 the editor's staff also had to be as tall as the practice screen's; with one size (d105) the staff
     // has room to spare, and the test keeps what still matters: it fits, and nothing is off the screen or on the staff.
