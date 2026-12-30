@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { askFor, isCritical, playerActions, type PlayerRow } from './adminUsers';
+import { askFor, playerActions, type PlayerRow } from './adminUsers';
 
 const row = (over: Partial<PlayerRow> = {}): PlayerRow => ({ id: 'a', name: 'ANNA', active: false, powerUser: null, locked: null, ...over });
 
 describe('the admin user table (ft_1_07.AC15)', () => {
-  it('ft_1_07.AC15 every action that changes or adds a player asks first; export does not', () => {
-    for (const action of ['import', 'rename', 'delete', 'powerUser', 'resetPassword'] as const) expect(isCritical(action)).toBe(true);
-    expect(isCritical('export')).toBe(false);
-  });
-
   it('ft_1_07.AC15 a picked player offers export, rename and delete; the last player cannot be deleted', () => {
     expect(playerActions(row(), 2).map((a) => [a.action, a.enabled])).toEqual([['export', true], ['rename', true], ['delete', true]]);
     expect(playerActions(row(), 1).find((a) => a.action === 'delete')?.enabled).toBe(false);

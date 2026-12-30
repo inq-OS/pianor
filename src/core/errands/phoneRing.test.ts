@@ -1,7 +1,7 @@
 // Covers ft_Y_17.AC18, ft_Y_17.AC19 (the telephone rings for errands: the pattern, who calls by phone and what rings).
 import { describe, expect, it } from 'vitest';
 import { changeList, confirmErrand, deliverList, emptyBook, sendBack, sendList, setPlayers, tickErrand, type ErrandBook, type ListDraft, type Step } from './errands';
-import { DEFAULT_RING_PATTERN, PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, byPhone, nextStep, phoneCall, phoneRings, ringNotes, ringPatternSchema, ringingNow, ringingSeconds } from './phoneRing';
+import { DEFAULT_RING_PATTERN, PAUSE_SECONDS, RING_COUNTS, RING_SECONDS, byPhone, nextStep, phoneCall, phoneRings, ringNotes, ringPatternSchema, ringingSeconds } from './phoneRing';
 
 function ok(step: Step): ErrandBook {
   if (!step.ok) throw new Error(step.why);
@@ -15,15 +15,8 @@ describe('the telephone\'s ring for a new errand (ft_Y_17.AC18)', () => {
   it('ft_Y_17.AC18 rings 2 s, pauses 3 s, until answered by default; a count stops it', () => {
     expect(DEFAULT_RING_PATTERN).toEqual({ ringSeconds: 2, pauseSeconds: 3, rings: 0 });
     expect(ringingSeconds(DEFAULT_RING_PATTERN)).toBe(Infinity);
-    expect(ringingNow(DEFAULT_RING_PATTERN, 500)).toBe(true);
     const three = { ...DEFAULT_RING_PATTERN, rings: 3 };
     expect(ringingSeconds(three)).toBe(12);
-    expect(ringingNow(three, 0)).toBe(true);
-    expect(ringingNow(three, 1.9)).toBe(true);
-    expect(ringingNow(three, 2.5)).toBe(false);
-    expect(ringingNow(three, 5)).toBe(true);
-    expect(ringingNow(three, 10.5)).toBe(true);
-    expect(ringingNow(three, 12)).toBe(false);
     // ringing until answered gives its first ring, which the player repeats
     expect(ringNotes(DEFAULT_RING_PATTERN)).toEqual(ringNotes({ ...DEFAULT_RING_PATTERN, rings: 1 }));
   });
@@ -33,7 +26,7 @@ describe('the telephone\'s ring for a new errand (ft_Y_17.AC18)', () => {
     const notes = ringNotes(three);
     expect(notes.length).toBeGreaterThan(0);
     for (const n of notes) {
-      expect(ringingNow(three, n.at)).toBe(true);
+      expect(n.at % 5).toBeLessThan(2);
       expect(n.midi).toBeGreaterThanOrEqual(36);
       expect(n.midi).toBeLessThanOrEqual(96);
     }

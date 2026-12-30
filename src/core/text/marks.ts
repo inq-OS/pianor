@@ -168,10 +168,3 @@ export type TaughtMark = 'octave' | 'half' | 'shift';
 
 /** The tip that names each taught mark the first time a player sees it: a tooltip's words, said once. */
 export const MARK_TIP_KEYS = { octave: 'marks.octaveTip', half: 'marks.halfTip', shift: 'marks.shiftTip' } as const;
-
-/** The taught marks a judgement shows: a wrong octave's 8, a neighbour key's ½ (a wrong letter has only its arrow). */
-export function taughtMarkOf(reason: WrongReason): TaughtMark | null {
-  if (reason === 'wrong-octave') return 'octave';
-  if (reason === 'neighbour-key') return 'half';
-  return null;
-}

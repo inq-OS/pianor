@@ -1,6 +1,6 @@
 import { keyboardContract, type KeyboardHarness } from './keyboard.contract';
 import { WebMidiKeyboard } from '../../src/io/midi/WebMidiKeyboard';
-import { CompositeKeyboard } from '../../src/io/mock/CompositeKeyboard';
+import { CompositeKeyboard } from '../../src/io/CompositeKeyboard';
 import { OnScreenKeyboard } from '../../src/io/mock/OnScreenKeyboard';
 import { QwertyKeyboard, type KeyLike, type KeyTarget } from '../../src/io/mock/QwertyKeyboard';
 import { ScriptedKeyboard } from '../../src/io/mock/ScriptedKeyboard';

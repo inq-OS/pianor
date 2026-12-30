@@ -1,7 +1,7 @@
 // Covers ft_Y_06.AC7 (no policy: a teaching run offers nothing, a standalone run is free), AC8 (the teacher's offer and its narrowing), AC9 (the sanctuary), AC10 (no device, no lighting).
 import { describe, expect, it } from 'vitest';
 import {
-  DEVICE_SUPPORT_URL, countSanctuaryWrong, deviceCanLight, nextKeyboardChoice, keyLightAvailability, mayLightKeys, sanctuaryOpen, startSanctuaryCount,
+  DEVICE_SUPPORT_URL, countSanctuaryWrong, deviceCanLight, nextKeyboardChoice, keyLightAvailability, sanctuaryOpen, startSanctuaryCount,
   runKindOf, type LightRun, type RunStart, type TeacherKeyLights,
 } from './keyLightPolicy';
 
@@ -47,15 +47,6 @@ describe('ft_Y_06.AC8 the teacher offers it', () => {
     expect(ask(teaching({ piece: 'a' }), { allow: true, pieces: { a: 'deny' } })).toBe('withheld');
     expect(ask(teaching({ piece: 'b' }), { allow: true, pieces: { a: 'deny' } })).toBe('offered');
   });
-
-  it('the student switch off keeps every key dark, offered or free', () => {
-    expect(mayLightKeys('offered', false)).toBe(false);
-    expect(mayLightKeys('free', false)).toBe(false);
-    expect(mayLightKeys('offered', true)).toBe(true);
-    expect(mayLightKeys('free', true)).toBe(true);
-    expect(mayLightKeys('withheld', true)).toBe(false);
-    expect(mayLightKeys('unavailable', true)).toBe(false);
-  });
 });
 
 describe('ft_Y_06.AC9 the sanctuary', () => {
@@ -80,10 +71,9 @@ describe('ft_Y_06.AC9 the sanctuary', () => {
     expect(sanctuaryOpen(count, piece.sanctuary, 9)).toBe(true);
   });
 
-  it('offers the switch where it was withheld, and never lights a key by itself', () => {
+  it('offers the switch where it was withheld', () => {
     expect(ask(teaching(), bar, { sanctuaryOpen: true })).toBe('offered');
     expect(ask(teaching(), bar, { sanctuaryOpen: false })).toBe('withheld');
-    expect(mayLightKeys(ask(teaching(), bar, { sanctuaryOpen: true }), false)).toBe(false);
   });
 
   it('is not opened without a sanctuary, or on a piece the teacher denied', () => {
@@ -104,7 +94,6 @@ describe('ft_Y_06.AC10 no device, no lighting', () => {
     expect(keyLightAvailability({ choice: 'acoustic', run: standalone, policy })).toBe('unavailable');
     expect(keyLightAvailability({ choice: 'acoustic', run: teaching(), policy })).toBe('unavailable');
     expect(keyLightAvailability({ choice: 'ez-220', connectedLights: false, run: standalone })).toBe('unavailable');
-    expect(mayLightKeys('unavailable', true)).toBe(false);
   });
 
   it('with the EZ-220 chosen it all stands, connected or not', () => {

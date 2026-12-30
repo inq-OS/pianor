@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, missesMark, rightMark, lapMark, missMark, nextTempoMark, notInMark, pitchMark, sectionLogChips, tempoMark, rightToMark, timeToMark, metronomeMarkText } from './marks';
+import { MARK_TIP_KEYS, beatTempo, tempoNote, barsMark, countMark, missesMark, rightMark, lapMark, missMark, nextTempoMark, notInMark, pitchMark, sectionLogChips, tempoMark, rightToMark, timeToMark, metronomeMarkText } from './marks';
 
 describe('the marks said in play instead of words (d312)', () => {
   it('core_22.AC28 a number stands beside the one to reach: a time in seconds, and the right ones of all', () => {
@@ -63,10 +63,7 @@ describe('the marks said in play instead of words (d312)', () => {
     expect(tempoMark(77, false, 1)).toBe('♩77');
   });
 
-  it('d312 the 8 and the ½ are taught once by a tip in words, a wrong letter needs none', () => {
-    expect(taughtMarkOf('wrong-octave')).toBe('octave');
-    expect(taughtMarkOf('neighbour-key')).toBe('half');
-    expect(taughtMarkOf('wrong-letter')).toBeNull();
+  it('d312 the 8 and the ½ are taught by a tip in words', () => {
     expect(MARK_TIP_KEYS).toEqual({ octave: 'marks.octaveTip', half: 'marks.halfTip', shift: 'marks.shiftTip' });
   });
 

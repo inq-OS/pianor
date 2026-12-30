@@ -451,9 +451,21 @@ function Get-Field($object, [string]$name) {
   return ,$property.Value
 }
 
+# Who set it (ft_Y_17.AC28, setBySchema): no stamp, or exactly an owner and a name, both short.
+function Test-Stamp($stamped) {
+  $property = $stamped.PSObject.Properties['by']
+  if ($null -eq $property) { return $true }
+  $by = $property.Value
+  if (-not ($by -is [System.Management.Automation.PSCustomObject])) { return $false }
+  $names = @($by.PSObject.Properties | ForEach-Object { $_.Name })
+  if ($names.Count -ne 2 -or $names -cnotcontains 'owner' -or $names -cnotcontains 'name') { return $false }
+  return ((Test-Text $by.owner 64 $false) -and (Test-Text $by.name 40 $false))
+}
+
 function Test-Words($errand) {
   if (-not ($errand -is [System.Management.Automation.PSCustomObject])) { return $false }
   if (-not ((Test-Text (Get-Field $errand 'words') 60 $false) -and (Test-Text (Get-Field $errand 'line') 120 $true))) { return $false }
+  if (-not (Test-Stamp $errand)) { return $false }
   # an errand's steps (ft_Y_17.AC23): at most 6, each a few words
   $steps = Get-Field $errand 'steps'
   if ($null -eq $steps) { return $true }
@@ -512,11 +524,18 @@ function Test-Book($book) {
   if ($null -ne $board) {
     if (-not ($board -is [array]) -or $board.Count -gt 16) { return $false }
     foreach ($task in $board) {
-      if (-not ($task -is [System.Management.Automation.PSCustomObject])) { return $false }
+      if (-not ($task -is [System.Management.Automation.PSCustomObject]) -or -not (Test-Stamp $task)) { return $false }
       $errands = Get-Field $task 'errands'
       if (-not ($errands -is [array]) -or $errands.Count -lt 1 -or $errands.Count -gt 8) { return $false }
       foreach ($errand in $errands) { if (-not (Test-Words $errand)) { return $false } }
     }
+  }
+  # the stamps of what couriers offer and of the lists that repeat; the page checks the rest
+  foreach ($name in @('offers', 'schedules')) {
+    $sent = Get-Field $book $name
+    if ($null -eq $sent) { continue }
+    if (-not ($sent -is [array])) { return $false }
+    foreach ($entry in $sent) { if (-not ($entry -is [System.Management.Automation.PSCustomObject]) -or -not (Test-Stamp $entry)) { return $false } }
   }
   foreach ($list in (Get-Field $book 'lists')) {
     if (-not ($list -is [System.Management.Automation.PSCustomObject])) { return $false }

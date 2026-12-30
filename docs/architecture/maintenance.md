@@ -27,7 +27,6 @@ Not planned; listed so they are not lost.
 - IDEA: a section is known by its id (`isSection` looks for `#bars-` in the chart id), and that decides whether XP is paid. A field on the chart, or `sliceChart` returning `{ chart, section }`, would be sturdier; it touches the chart schema.
 - IDEA: a canonical chart fixture for each of rests, eighths, dotted half notes and chords (there are two charts), so the golden and replay tests reach further.
 - IDEA: a small table test of the rooms above the staff (`staffRooms` in `src/core/layout/staff.ts`) for each clef and range; swapping the treble and bass room failed no unit test, only a screenshot would tell.
-- IDEA: `CompositeKeyboard` out of `src/io/mock/`: it merges the real MIDI input, so it is production code.
 - IDEA: the complexity limit of `eslint.config.js` from 30 to 20, the usual threshold in C metrics tools, now that no function is above 30.
 - IDEA: the clef and brace boxes in `src/core/layout/staff.ts` (bare numbers in staff spaces) in one named table. Otherwise numbers stay as they are: a value that means something and stands in more than one place is named; pixel layouts, palettes and theory tables are data.
 - IDEA: the switches of [url-switches.md](../url-switches.md) as a generated table; `keys` (`src/main.ts`), `lesson` and `step` (`src/studio/preview.ts`) are still read outside `createConfig`.

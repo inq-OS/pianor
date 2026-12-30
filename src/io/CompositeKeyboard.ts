@@ -1,6 +1,6 @@
-import type { NoteEvent } from '../../core/judge/types';
-import { Emitter } from '../emitter';
-import type { KeyboardInput, KeyboardStatus, Unsubscribe } from '../keyboard';
+import type { NoteEvent } from '../core/judge/types';
+import { Emitter } from './emitter';
+import type { KeyboardInput, KeyboardStatus, Unsubscribe } from './keyboard';
 
 /** Merges several keyboards (real MIDI, on-screen, computer keyboard) into one `KeyboardInput`. */
 export class CompositeKeyboard implements KeyboardInput {
