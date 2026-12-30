@@ -101,6 +101,7 @@ A held mark is put on a note by clicking it (a tie: the first note, then the one
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
+- TODO(R2): the tip that names the ½ never shows: the staff draws ½ by a key next door, but the screens ask `markTipFor` only for the 8 and the shifted piano (`src/game/practice/PlaySession.ts`, the note trainer and the shape trainer), so a beginner meets the sign unexplained. The line is written (`marks.halfTip`).
 - TODO(R2): the wheel over the time panel's key and tempo gives one undo step for each step of the value; take a row of steps as one change once it rests, as AC33 says (`stepSlide`), with the waiting value settled first by undo, redo, closing the panel, saving and playing.
 - AX-3 provisional (d312): the one-time tips that name the 8 and the ½ the first time a player sees them (`marks.octaveTip`, `marks.halfTip`) are words; and two lines in practice stay words, the one-time tip that the music has more tools (`practice.bubbleHint`) and the section-picking prompts (`practice.pickStart`, `pickEnd`, `sectionEmpty`, `badBar`), since picking a section is a tool, not play; listed in `IN_PLAY_WORDS` (`src/core/text/inPlay.ts`).
 - AX-3 provisional: a name longer than the shield's band goes on a ribbon over the shield's point; its look is the painter's to settle.

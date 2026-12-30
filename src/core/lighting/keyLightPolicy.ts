@@ -93,10 +93,6 @@ export function keyLightAvailability(input: AvailabilityInput): KeyLightAvailabi
   return 'withheld';
 }
 
-/** True when a key may be lit now: the run allows it and the player's one switch is on. */
-export const mayLightKeys = (availability: KeyLightAvailability, playerSwitchOn: boolean): boolean =>
-  (availability === 'free' || availability === 'offered') && playerSwitchOn;
-
 /** The sanctuary's count: wrong presses in one unit (a bar, or the whole piece). */
 export interface SanctuaryCount {
   /** The bar the count belongs to (always 0 for the unit `piece`). */

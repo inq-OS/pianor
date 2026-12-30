@@ -1,8 +1,8 @@
 // Covers ft_0_06.AC3.
 import { describe, expect, it } from 'vitest';
-import type { NoteEvent } from '../../core/judge/types';
-import { Emitter } from '../emitter';
-import type { KeyboardInput, KeyboardStatus } from '../keyboard';
+import type { NoteEvent } from '../core/judge/types';
+import { Emitter } from './emitter';
+import type { KeyboardInput, KeyboardStatus } from './keyboard';
 import { CompositeKeyboard } from './CompositeKeyboard';
 
 class Fake implements KeyboardInput {

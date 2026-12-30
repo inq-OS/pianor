@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dustAt, dustIn, firefliesAt, mothsAt, sparksAt, sprayAt } from './motes';
+import { dustIn, firefliesAt, mothsAt, sparksAt, sprayAt } from './motes';
 import { STILL_AIR, airOf } from './windField';
 
 const FIRE = { x: 200, y: 150 };
@@ -198,8 +198,6 @@ describe('ft_1_19.AC12 motes that glow (motes.ts: modern-looking sparks and fire
     };
     expect(travel(true)).toBeGreaterThan(1.3 * travel(false));
     expect(dustIn(4321, at, 24, 2)).toEqual(dustIn(4321, at, 24, 2));
-    // a box is a beam square to the screen
-    for (const d of dustAt(4321, { x: 10, y: 20, w: 30, h: 40 }, 24)) expect(d.x).toBeLessThan(42);
   });
 
   it('spray flies only in a wind, more in a storm, and falls back to the rock it left', () => {

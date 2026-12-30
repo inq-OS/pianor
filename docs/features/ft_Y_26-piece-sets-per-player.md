@@ -24,4 +24,4 @@ Planned: two students start at the same level 1 but not at the same place. One w
 
 ## Parts
 
-- TODO(R3): build it when the maintainer asks: the sets on the dashboard, a piece per level in the cast's settings, the player's choice, the layer in `layeredCast`.
+- TODO(R3): waits on the maintainer's word: the sets on the dashboard, a piece per level in the cast's settings, the player's choice, the layer in `layeredCast`.

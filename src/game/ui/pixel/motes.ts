@@ -197,14 +197,6 @@ function smooth(a: number, b: number, v: number): number {
 }
 
 /**
- * Dust in a room's window light at `t` ms, `n` specks in `box` (the shaft of light, square to the screen): `dustIn` over a
- * box.
- */
-export function dustAt(t: number, box: { x: number; y: number; w: number; h: number }, n: number, seed = 0): Mote[] {
-  return dustIn(t, (u, _v, w) => ({ x: box.x + box.w * u, y: box.y + box.h * w }), n, seed);
-}
-
-/**
  * Dust in a beam of light at `t` ms, the beam given as `at(u, v, w)`: the point `u` across the light's opening, `v` up it
  * and `w` along the beam, each 0 to 1 (`sunBeam`). Each speck keeps its own height in the opening, floats on slow eddies
  * of its own and sinks a little down the beam, and lights only inside it, brightest in its heart and fading over its

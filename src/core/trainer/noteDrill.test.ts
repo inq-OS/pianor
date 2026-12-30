@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import type { JudgeEvent } from '../judge/types';
 import {
-  addToDrill, createDrillQueue, PieceNoteTally, drillDue, emptyDrill, emptyRecord, keepNoteAnswers, nextInDrill, NOTE_RULES, NoteTally, practiceRecordSchema,
-  noteTrouble, worstNotes, type DrillQueue, type NoteAnswer, type PracticeRecord,
+  addToDrill, createDrillQueue, PieceNoteTally, drillDue, emptyRecord, keepNoteAnswers, nextInDrill, NOTE_RULES, NoteTally, practiceRecordSchema,
+  noteTrouble, type DrillQueue, type NoteAnswer, type PracticeRecord,
 } from './noteDrill';
-import { keepAnswers, RECORD_RULES } from './practiceRecord';
+import { emptyKind, keepAnswers, RECORD_RULES, worstItems } from './practiceRecord';
 
 const dayOf = (iso: string) => iso.slice(0, 10);
 const T0 = '2000-01-10T10:00:00.000Z';
@@ -117,7 +117,7 @@ describe('trouble (ft_1_51.AC2)', () => {
     expect(noteTrouble(now).map((r) => r.midi)).toEqual([60, 62]);
     const since = dayOf(later(14));
     expect(noteTrouble(now, since).map((r) => [r.midi, r.asked, r.missed])).toEqual([[62, 5, 2], [60, 5, 0]]);
-    expect(worstNotes(now, 8, since)).toEqual([62]);
+    expect(worstItems(now, 'note', 8, since)).toEqual(['note:62']);
   });
 
   it('ft_1_51.AC2: a note asked fewer than minAsked times is listed but not ranked', () => {
@@ -125,9 +125,9 @@ describe('trouble (ft_1_51.AC2)', () => {
   });
 
   it('ft_1_51.AC3: the worst notes not in the drill, and none read without trouble', () => {
-    expect(worstNotes(book, 2)).toEqual([65, 62]);
+    expect(worstItems(book, 'note', 2)).toEqual(['note:65', 'note:62']);
     const drilled = addToDrill(book, [65], T0);
-    expect(worstNotes(drilled, 10)).toEqual([62, 64]);
+    expect(worstItems(drilled, 'note', 10)).toEqual(['note:62', 'note:64']);
   });
 });
 
@@ -138,7 +138,7 @@ describe('the drill deck (ft_1_51.AC3, AC5)', () => {
     expect(one.drill.map((c) => [c.item, c.fsrs.due, c.fsrs.reps])).toEqual([['note:60', T0, 0], ['note:62', T0, 0]]);
     const reviewed = keepNoteAnswers(one, [{ midi: 60, firstTry: true, latencyMs: 900 }], T0, dayOf, { drill: true });
     expect(addToDrill(reviewed, [60], later(1)).drill.find((c) => c.item === 'note:60')).toEqual(reviewed.drill.find((c) => c.item === 'note:60'));
-    const emptied = emptyDrill(reviewed);
+    const emptied = emptyKind(reviewed, 'note');
     expect(emptied.drill).toEqual([]);
     expect(emptied.items).toEqual(reviewed.items);
   });

@@ -7,12 +7,8 @@ import { climateDay, climateNow, DAY_MS, observedDay } from './climate.ts';
 export type Wind = 0 | 1 | 2 | 3;
 
 /** The sea's state at each wind: a calm sea, an occasional wave or two, a restless sea, a stormy sea. */
-export const SEA_STATES = ['calm', 'waves', 'restless', 'stormy'] as const;
-export type SeaState = (typeof SEA_STATES)[number];
-
-export function seaState(wind: Wind): SeaState {
-  return SEA_STATES[wind];
-}
+const SEA_STATES = ['calm', 'waves', 'restless', 'stormy'] as const;
+type SeaState = (typeof SEA_STATES)[number];
 
 /**
  * Where the wind of the whole island blows to, as a compass bearing in degrees: due east, for Keri's wind comes mostly

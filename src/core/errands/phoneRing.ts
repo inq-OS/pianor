@@ -82,12 +82,6 @@ export function ringingSeconds(pattern: RingPattern): number {
   return pattern.rings * pattern.ringSeconds + (pattern.rings - 1) * pattern.pauseSeconds;
 }
 
-/** Whether ringing `pattern` is in a ring (not a pause) `seconds` after it began. */
-export function ringingNow(pattern: RingPattern, seconds: number): boolean {
-  if (seconds < 0 || seconds >= ringingSeconds(pattern)) return false;
-  return seconds % (pattern.ringSeconds + pattern.pauseSeconds) < pattern.ringSeconds;
-}
-
 const callKey = (call: CarrierCall | null) => (call === null ? '' : `${call.kind}:${call.list}:${call.kind === 'line' ? call.errand : ''}`);
 
 /**
