@@ -27,6 +27,7 @@ describe('the telephone\'s ring for a new errand (ft_Y_17.AC18)', () => {
     expect(notes.length).toBeGreaterThan(0);
     for (const n of notes) {
       expect(n.at % 5).toBeLessThan(2);
+      expect(n.at).toBeLessThan(ringingSeconds(three));
       expect(n.midi).toBeGreaterThanOrEqual(36);
       expect(n.midi).toBeLessThanOrEqual(96);
     }

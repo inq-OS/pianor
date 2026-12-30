@@ -451,7 +451,7 @@ function Get-Field($object, [string]$name) {
   return ,$property.Value
 }
 
-# Who set it (ft_Y_17.AC28, setBySchema): no stamp, or exactly an owner and a name, both short.
+# Who set it (ft_Y_17.AC28, setBySchema): no stamp, or exactly an owner and a name, both short (an owner is a profile id, so no control characters).
 function Test-Stamp($stamped) {
   $property = $stamped.PSObject.Properties['by']
   if ($null -eq $property) { return $true }
