@@ -42,9 +42,11 @@
   ],
   "tags": [
     "beyer-op101",
-    "open-file"
+    "open-file",
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 87; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (087.musicxml), the student's part of a duet, read by the game's reader and not checked against a print",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 87; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (087.musicxml), the student's part of a duet, read by the game's reader; compared with the Peters edition on IMSLP (#81208) bar by bar and corrected to it",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -54,7 +56,8 @@
       "part": 1,
       "format": "musicxml",
       "file": "087.musicxml",
-      "repeats": "9-16"
+      "repeats": "9-16",
+      "tempoWord": "Allegro moderato"
     }
   }
 }

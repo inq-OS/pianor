@@ -16,8 +16,8 @@ interface PrintedBar { number: number; part?: number; bar: number; hand: 'RH' | 
 
 /** The books compared with their print, each with how many numbers it has (of Türk's sixty in each part, the first section), which of them the corpus does not hold yet and which are in minor. */
 const BOOKS: { book: string; title: string; numbers: number; missing?: number[]; minor: number[] }[] = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100, minor: [] }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100, minor: [33, 35, 37, 43, 52, 54, 57, 59, 65, 67, 74, 80, 85, 99, 100] }, {
-  book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 91],
-  missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 60, 62, 65, 69, 70, 71, 74, 78, 80, 81, 83, 86, 87, 88, 89, 90, 92, 93, 94, 98, 100, 105, 107, 108, 109],
+  book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 60, 91, 92, 93],
+  missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 }, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] },
 { book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] },
 { book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [12, 14, 17, 20, 21, 22, 23, 24, 25], minor: [18] },
@@ -114,6 +114,12 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
     [5, 6, 'C6 D6 A5 Bb5'], [5, 7, 'F5 G5 D5 E5 C5'], [13, 5, 'F5 Bb5'],
   ])('core_08.AC44 has the grace notes of Czerny Op. 821 No. %i bar %i as printed', (number, bar, printed) => {
     expect(gracesOf('czerny-op821', number, bar)).toBe(printed);
+  });
+
+  it.each([
+    [80, 9, 'C#5 F#5'], [80, 11, 'D#5 G#5'], [100, 1, 'B4'], [100, 9, 'F#5'], [100, 13, 'D#3'], [100, 25, 'B2'], [105, 10, 'D#5'], [105, 14, 'D#5'], [105, 22, 'D#5'], [108, 16, 'B3'], [109, 48, 'C4'],
+  ])('core_08.AC44 has the grace notes of Beyer Op. 101 No. %i bar %i as printed', (number, bar, printed) => {
+    expect(gracesOf('beyer-op101', number, bar)).toBe(printed);
   });
 
   it.each([

@@ -58,17 +58,10 @@
       ]
     },
     {
-      "name": "Bars 29-32",
+      "name": "Bars 29-33",
       "bars": [
         29,
-        32
-      ]
-    },
-    {
-      "name": "Bars 33-34",
-      "bars": [
-        33,
-        34
+        33
       ]
     }
   ],
@@ -77,9 +70,11 @@
   ],
   "tags": [
     "beyer-op101",
-    "open-file"
+    "open-file",
+    "hand-corrected",
+    "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 98; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (098.musicxml), read by the game's reader and not checked against a print",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 98; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (098.musicxml), read by the game's reader; compared with the Peters edition on IMSLP (#81208) bar by bar and corrected to it",
   "license": "public-domain",
   "generator": {
     "kind": "import",
@@ -89,7 +84,8 @@
       "part": 1,
       "format": "musicxml",
       "file": "098.musicxml",
-      "repeats": "18-33"
+      "repeats": "17-32|33",
+      "tempoWord": "Allegro"
     }
   }
 }
