@@ -22,7 +22,7 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 15, minor: [2, 9, 14] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] },
 { book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [12, 14, 17, 20, 21, 22, 23, 24, 25], minor: [18] },
 { book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43], minor: [6, 8, 11, 12, 16, 19] },
-{ book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [3, 8, 9, 10, 11, 13, 20, 23, 24, 31, 37, 41, 46, 47, 48], minor: [18, 22, 34, 38, 43] },
+{ book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [], minor: [10, 18, 22, 31, 34, 38, 43] },
 { book: 'czerny-op821', title: 'Czerny Op. 821', numbers: 160, missing: Array.from({ length: 141 }, (_, i) => i + 20), minor: [] },
 { book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 40 }, (_, i) => i + 11), minor: [3, 4, 6, 10] },
 { book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] },

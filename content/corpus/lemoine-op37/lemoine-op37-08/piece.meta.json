@@ -1,0 +1,61 @@
+{
+  "id": "lemoine-op37-08",
+  "title": "Lemoine, Op. 37 No. 8",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-14",
+      "bars": [
+        13,
+        14
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "lemoine-op37",
+    "print-checked"
+  ],
+  "source": "Henry Lemoine, Études enfantines Op. 37, No. 8; Schirmer, New York 1893, plate 10880 (IMSLP 16929); typed bar by bar from the print and compared with a machine reading of it",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "lemoine-op37",
+      "number": 8,
+      "part": 1,
+      "format": "lilypond",
+      "file": "8.ly",
+      "tempoWord": "Allegro moderato",
+      "repeats": "1-12"
+    }
+  }
+}
