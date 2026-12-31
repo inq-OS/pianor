@@ -71,6 +71,14 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
     expect(chunks.find((c) => c.numbers.includes(108))).toEqual({ first: 75, last: 76, numbers: [108, 109], items: ['chromatic scale VIII', 108, 109] });
   });
 
+  it('core_08.AC27 pages before the first number that hold none, and a chunk without any, are not read (Bartók, For Children: the title page of the second volume, the words of the songs)', () => {
+    const bartok = JSON.parse(readFileSync(join('tools', 'corpus', 'books', 'bartok-for-children-1.index.json'), 'utf-8')) as NumberIndex;
+    const chunks = bookChunks(bartok, 46);
+    expect(chunks.find((c) => c.numbers.includes(22))).toMatchObject({ first: 24, last: 27, items: [22, 23, 24, 25, 26] });
+    expect(chunks.at(-1)).toMatchObject({ first: 40, last: 44, numbers: [41, 42] });
+    expect(chunks.flatMap((c) => c.numbers)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1));
+  });
+
   it('core_08.AC27 a larger chunk takes the furthest clean page in reach', () => {
     expect(bookChunks(index, 10, 5).map((c) => [c.first, c.last])).toEqual([[1, 4], [5, 8], [9, 10]]);
   });

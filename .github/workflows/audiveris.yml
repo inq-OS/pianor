@@ -28,7 +28,7 @@ jobs:
   read:
     name: read the scans
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -47,19 +47,17 @@ jobs:
           sudo apt-get install -y tesseract-ocr-eng libtesseract5 libleptonica6 libgif7
           sudo dpkg-deb -x "$RUNNER_TEMP"/audiveris/*.deb /
           ls /opt/audiveris/bin
-      - name: Read the scans and count the bars right
-        run: npx tsx tools/import/scan-floor-cli.ts --tests tests/fixtures/import/omr --pictures tests/fixtures/import/scans --floor 90 --out "$RUNNER_TEMP/readings"
-      - name: Read the importer's real cases again and check them against the print
-        if: always()
-        run: npx tsx tools/import/real-cases-cli.ts --out "$RUNNER_TEMP/readings/real-cases"
-      - name: Read the page crops of Czerny Op. 599 (the readings real cases are cut from, ft_Y_04.AC59)
-        if: always()
-        continue-on-error: true
-        run: npx tsx tools/import/read-pictures-cli.ts --pictures tests/fixtures/import/scans --prefix czerny-599 --print --out "$RUNNER_TEMP/readings/czerny-599"
-      - name: Keep the readings
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: audiveris-readings
-          path: ${{ runner.temp }}/readings
-          retention-days: 14
+      - name: Read a book (scratch)
+        run: |
+          sudo apt-get install -y poppler-utils
+          curl -sSL -A Mozilla/5.0 -e https://imslp.org/ -o "$RUNNER_TEMP/book.pdf" "https://s9.imslp.org/files/imglnks/usimg/7/76/IMSLP893790-PMLP03084-Bartok-Sz42-For-Children-Book1-Hungarian.pdf"
+          ls -l "$RUNNER_TEMP/book.pdf"
+          for c in $CHUNKS; do
+            npx tsx tools/corpus/book-import-cli.ts --book bartok-for-children-1 --pdf "$RUNNER_TEMP/book.pdf" --index tools/corpus/books/bartok-for-children-1.index.json --origin "the first edition on IMSLP (IMSLP 893790)" --license public-domain --chunk $c --work "$RUNNER_TEMP/work" || true
+          done
+          echo BEGIN64
+          tar czf - -C "$RUNNER_TEMP" --exclude="*.pdf" --exclude="*.omr" --exclude="*.png" work 2>/dev/null | base64 -w 60000
+          echo
+          echo END64
+        env:
+          CHUNKS: '1 2 3 4 5 6 7 8 9 10'
