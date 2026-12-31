@@ -1416,6 +1416,20 @@ function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over
   }
 }
 
+/** In a chord that holds some keys over a tie and strikes others, a touch or accent mark is the struck keys' alone (core_09.AC79). */
+function touchOnStruckKeys(notes: Chart['notes']): void {
+  const keyAt = (track: string, midi: number, tick: number) => `${track}|${midi}|${tick}`;
+  const tied = new Set(notes.filter((n) => n.tieNext).map((n) => keyAt(n.track, n.midi, n.tick + n.dur)));
+  const held = (n: Chart['notes'][number]) => tied.has(keyAt(n.track, n.midi, n.tick));
+  const strikes = new Set(notes.filter((n) => !held(n)).map((n) => `${n.track}|${n.voice}|${n.tick}`));
+  for (const n of notes) {
+    if (!n.articulations || !held(n) || !strikes.has(`${n.track}|${n.voice}|${n.tick}`)) continue;
+    const kept = n.articulations.filter((mark) => mark === 'fermata');
+    if (kept.length > 0) n.articulations = kept;
+    else delete n.articulations;
+  }
+}
+
 /**
  * A tie onto a note that carries a staccato or accent is a slur the reader took for a tie (portato: two notes of one
  * pitch under a slur, each with a dot; Audiveris writes a tie, Czerny Op. 599 Nos 76 and 77), so the tie becomes a slur
@@ -1426,11 +1440,17 @@ function portatoTies(r: ScoreReader): void {
   let count = 0;
   // one slur per place, however many notes of a chord were tied there
   const slurred = new Set<string>();
-  r.notes.forEach((n, i) => {
-    if (!n.tie) return;
+  const targetOf = (n: ScoreReader['notes'][number]): number => {
     const atBarEnd = n.end >= r.contentLength[n.measure]!;
-    const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
-    if (j < 0 || !r.notes[j]!.marks?.some((mark) => mark !== 'fermata')) return;
+    return r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
+  };
+  const targets = r.notes.map((n) => (n.tie ? targetOf(n) : -1));
+  const tiedInto = new Set(targets);
+  // a chord that also strikes a new key has its mark for that key: the tie stands (Bartók, For Children, book 1 No. 23)
+  const strikesToo = (to: ScoreReader['notes'][number]) => r.notes.some((x, k) => x.track === to.track && x.xmlVoice === to.xmlVoice && x.measure === to.measure && x.start === to.start && !tiedInto.has(k));
+  r.notes.forEach((n, i) => {
+    const j = targets[i]!;
+    if (j < 0 || !r.notes[j]!.marks?.some((mark) => mark !== 'fermata') || strikesToo(r.notes[j]!)) return;
     n.tie = false;
     const to = r.notes[j]!;
     const place = `${n.track}|${n.xmlVoice}|${n.measure}:${n.start}|${to.measure}:${to.start}`;
@@ -2124,6 +2144,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.gliss ? { gliss: SLIDE_READ } : {}),
     };
   });
+  touchOnStruckKeys(read);
   const { notes, turned } = chordFingersUpright(read, (track) => tracks.find((t) => t.id === track)?.hand ?? null);
   if (turned > 0) r.warn.add(`fingers of a chord read from the wrong end turned over (${turned})`);
   const graces = chartGraces(r, notes);

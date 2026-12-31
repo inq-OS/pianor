@@ -137,6 +137,16 @@ describe('the boards (core_25 rule 7)', () => {
     expect(marked).toMatchObject({ unmarked: 0, caught: marked.spoiled, refused: marked.spoiled });
   });
 
+  it('core_25.AC14 the page writes a whole-bar rest out in the meter of its own bar (Bartók, For Children, book 1 No. 19)', () => {
+    const piece = passages.find((p) => p.from.startsWith('bartok-for-children-1-19 '))!;
+    const [{ parts }] = judgeBoards(passages, { book: 13 }, SPOIL_KINDS, 'ear');
+    const page = judgePage([{ ...parts[0]![0]!, chart: piece.chart, abc: boardAbc(piece.chart)! }], 'x');
+    const [{ abc }] = (JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)![1]!) as { pairs: [{ abc: string }] }).pairs;
+    expect(abc).toMatch(/^M:2\/8$/m);
+    expect(abc).toMatch(/V:LH\nz2 \|\nM:4\/8/);
+    expect(abc).not.toMatch(/\bZ\b/);
+  });
+
   it('core_25.AC5 calls out only what lies in the bars asked for', () => {
     const { chart } = looseAbc('X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nV:RH clef=treble\nV:RH\nc e g e | f d B d | c e g e | d f a2 |]');
     expect(factsText(chart!)).toContain('open-end');

@@ -45,6 +45,22 @@ describe('articulations in ABC (core_09.AC79)', () => {
     expect(chartOf('.{B}c d e f |]').notes[0]!.articulations).toEqual(['staccato']);
   });
 
+  it('core_09.AC79 a mark on a chord that holds one key over a tie and strikes another goes on the struck key alone (Bartók, For Children, book 1 No. 23)', () => {
+    const chart = chartOf('C2- .[CE]2 | D4 |]');
+    expect(chart.notes.map((n) => [n.spelling.step, n.tieNext ?? false, n.articulations ?? []])).toEqual([['C', true, []], ['C', false, []], ['E', false, ['staccato']], ['D', false, []]]);
+    expect(errorsOf('[CE]2- .[CE]2 | D4 |]')).toEqual([expect.stringContaining('second note of a tie')]);
+  });
+
+  it.each([['e4- | .[ce]2 z2 |]', 76], ['C4- | .[CE]2 z2 |]', 60]])('core_09.AC79 draws the mark of a partly held chord as if every key were struck: %s', (body, held) => {
+    const chart = chartOf(body);
+    const struck = { ...chart, notes: chart.notes.map((n) => (n.tick === 1920 ? { ...n, articulations: ['staccato' as const] } : n)) };
+    expect(chart.notes.find((n) => n.tick === 1920 && n.midi === held)!.articulations).toBeUndefined();
+    const options = { viewport: { width: 1366, height: 600 } };
+    const drawn = layoutStaff(chart, options).articulations;
+    expect(drawn).toHaveLength(1);
+    expect(drawn).toEqual(layoutStaff(struck, options).articulations);
+  });
+
   it('core_09.AC113 a fermata alone may stand on the second note of a tie, and the beat stops at the end of that note (Bartók, For Children, book 1 No. 8)', () => {
     const chart = chartOf('C2 D2- | !fermata!D4 |]');
     expect(chart.notes.map((n) => [n.tieNext ?? false, n.articulations ?? []])).toEqual([[false, []], [true, []], [false, ['fermata']]]);

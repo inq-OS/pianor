@@ -86,7 +86,7 @@ export function barFacts(chart: Chart): ReadonlySet<PieceFact>[] {
     const meter = atTick(chart.meterMap, bar.startTick);
     const name = `${meter.num}/${meter.den}`;
     if (SIMPLE.has(name)) f.add('simpleMeter');
-    else if (name === '2/2') f.add('cutTime');
+    else if (name === '2/2' || name === '3/2') f.add('cutTime');
     else if (COMPOUND.has(name)) f.add('compoundMeter');
     if (i === 0 && pickup) f.add('pickup');
     if (!f.has('notes')) return;

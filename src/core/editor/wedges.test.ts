@@ -135,6 +135,14 @@ describe('the marks of how a note is played (core_09.AC112)', () => {
     expect(marksWritten(ok(toggleTie(tied, ref(tied, 3))), ref(piece, 4))).toEqual(['staccato']);
   });
 
+  it('core_09.AC112 a chord that holds one key over a tie and strikes another takes a mark, and keeps it when the piece is opened and written again', () => {
+    const chart = chartFromAbc('C2 D2- | .[DF]4 | E4 |'), back = fromChart(chart);
+    if (!back.ok) throw new Error('not opened');
+    expect(toChart(back.piece, { id: 't' }).notes.map((n) => n.articulations ?? [])).toEqual([[], [], [], ['staccato'], []]);
+    const held = back.piece.notes.find((n) => n.marks)!;
+    expect(marksWritten(ok(toggleMark(back.piece, held, 'accent')), held)).toEqual(['staccato', 'accent']);
+  });
+
   it('core_09.AC113 a fermata on the second note of a tie stays when a piece is opened and written again, and can be taken away', () => {
     const chart = chartFromAbc('C2 D2- | !fermata!D4 | E4 |'), back = fromChart(chart);
     if (!back.ok) throw new Error('not opened');

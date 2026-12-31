@@ -6,6 +6,7 @@
 import { PPQ } from '../chart/time.ts';
 import { chartSchema, type Chart } from '../chart/schema.ts';
 import type { Direction } from '../chart/directions.ts';
+import type { Articulation } from '../chart/articulations.ts';
 import { tempoMapWith } from '../chart/words.ts';
 import { withClefs } from '../chart/clefs.ts';
 import { barLength, barStartTick, bpmOf, gracesOf, handsOf, meterOf, LENGTH_TICKS, restsFor, soundingMidi, tickOf, type EditorNote, type EditorPiece } from './model.ts';
@@ -20,12 +21,18 @@ import { clefsWritten } from './clefs.ts';
 import { HAND_CLEF } from './handClefs.ts';
 import { slursOf } from './slurRules.ts';
 import { tieWritten } from './ties.ts';
-import { graceWritten } from './graces.ts';
+import { graceWritten, tieEnters } from './graces.ts';
 import { keyChanges, meterChanges, wholeBarAt } from './changes.ts';
 import { ornamentNeighbours, ornamentWritten } from './ornaments.ts';
 
 /** A pitch as the chart keeps it. */
 const pitchOf = (p: Pick<EditorNote, 'step' | 'octave' | 'alter'>) => ({ midi: soundingMidi(p), spelling: { step: p.step, alter: p.alter, octave: p.octave } });
+
+/** A key held over a tie carries the fermata of its chord alone. */
+function touchOf(piece: EditorPiece, note: EditorNote): { articulations?: Articulation[] } {
+  const marks = marksWritten(piece, note), carried = tieEnters(piece, note) ? marks.filter((m) => m === 'fermata') : marks;
+  return carried.length > 0 ? { articulations: carried } : {};
+}
 
 export function toChart(piece: EditorPiece, options: { id: string; level?: number; contentVersion?: number }): Chart {
   const hands = handsOf(piece);
@@ -40,8 +47,8 @@ export function toChart(piece: EditorPiece, options: { id: string; level?: numbe
       // the author's finger, drawn below the note (ft_1_02d.AC4)
       ...(n.finger === undefined ? {} : { finger: n.finger }),
       ...(n.dynamic === undefined ? {} : { dynamic: n.dynamic }),
-      // the marks of its chord, on every head (core_09.AC112)
-      ...(marksWritten(piece, n).length > 0 ? { articulations: marksWritten(piece, n) } : {}),
+      // the marks of its chord, on every head it strikes (core_09.AC112)
+      ...touchOf(piece, n),
     }))
     .sort((a, b) => a.tick - b.tick || order(a.track) - order(b.track) || a.midi - b.midi);
   const rests = hands

@@ -8,17 +8,17 @@ const inside = (outline: { x: number; y: number }[], x: number, y: number) => ou
   return (a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !is : is;
 }, false);
 
-const METERS = [[2, 4], [2, 2], [3, 4], [4, 4], [5, 4], [3, 8], [5, 8], [6, 8], [7, 8], [9, 8], [12, 8]] as const;
+const METERS = [[2, 4], [2, 2], [3, 4], [4, 4], [5, 4], [3, 8], [5, 8], [6, 8], [7, 8], [9, 8], [12, 8], [3, 2]] as const;
 
 describe('the sign of a time signature', () => {
   it('ft_1_64.AC5 is the C, a full circle for a bar of three and cut through for two halves', () => {
     const looks = Object.fromEntries(METERS.map(([num, den]) => [`${num}/${den}`, `${meterSign(num, den).shape}${meterSign(num, den).cut ? ' cut' : ''}`]));
-    expect(looks).toMatchObject({ '4/4': 'half', '2/4': 'half', '2/2': 'half cut', '6/8': 'half', '3/4': 'circle', '3/8': 'circle', '9/8': 'circle' });
+    expect(looks).toMatchObject({ '4/4': 'half', '2/4': 'half', '2/2': 'half cut', '6/8': 'half', '3/4': 'circle', '3/8': 'circle', '9/8': 'circle', '3/2': 'circle cut' });
   });
 
   it('ft_1_64.AC5 has a gem for each beat the click counts, the ones that start a group larger', () => {
     const strong = (sign: MeterSign) => sign.gems.flatMap((gem, i) => (gem.strong ? [i] : []));
-    expect(METERS.map(([num, den]) => meterSign(num, den).gems.length)).toEqual([2, 2, 3, 4, 5, 3, 5, 2, 7, 3, 4]);
+    expect(METERS.map(([num, den]) => meterSign(num, den).gems.length)).toEqual([2, 2, 3, 4, 5, 3, 5, 2, 7, 3, 4, 3]);
     expect(strong(meterSign(4, 4))).toEqual([0]);
     expect(strong(meterSign(5, 4))).toEqual([0, 3]);
     expect(strong(meterSign(7, 8))).toEqual([0, 2, 4]);

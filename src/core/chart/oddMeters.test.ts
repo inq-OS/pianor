@@ -1,4 +1,4 @@
-// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; and core_09.AC120: 2/8 and 4/8.
+// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; core_09.AC120: 2/8 and 4/8; and core_09.AC121: 3/2.
 import { describe, expect, it } from 'vitest';
 import { timingTruthRun } from '../autoplay/timingTruth';
 import { hasBacking } from '../backing/songBacking';
@@ -123,6 +123,17 @@ describe('odd meters (core_09.AC99)', () => {
     expect(timingTruthRun('eighths', chart).findings).toEqual([]);
     expect(helpBeatTicks({ num: 4, den: 8 })).toBe(480);
     expect(helpBeatTicks({ num: 6, den: 8 })).toBe(240);
+    expect(pieceFeatures(chart)).not.toContain('oddMeter');
+  });
+
+  it('core_09.AC121 3/2 is read with three half-note beats, and is no odd meter (Bartók, For Children, book 1 No. 30)', () => {
+    const chart = chartOf('3/2', 'c2 c2 c2 B2 A2 A2 | c8- c4 |\nM:4/4\nG4 G2 G2 |]');
+    expect(chart.meterMap.map((m) => pulsesPerBar(m))).toEqual([3, 4]);
+    expect(staffOf(chart).timeSignatures.map((t) => [t.num, t.den])).toEqual([[3, 2], [4, 4]]);
+    const written = chartToAbc(chart);
+    if (!written.ok) throw new Error(written.reason);
+    expect(compilePiece({ abc: written.abc, meta }).chart?.notes.map((n) => n.dur)).toEqual(chart.notes.map((n) => n.dur));
+    expect(timingTruthRun('three-two', chart).findings).toEqual([]);
     expect(pieceFeatures(chart)).not.toContain('oddMeter');
   });
 
