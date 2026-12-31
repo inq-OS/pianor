@@ -27,14 +27,14 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 40 }, (_, i) => i + 11), minor: [3, 4, 6, 10] },
 { book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] },
 // Nos. 33 and 34 are Emma Kodály's, protected in the EU until the end of 2028; No. 41 is printed as one piece with No. 40
-{ book: 'bartok-for-children-2', title: 'Bartók, For Children, book 2', numbers: 43, missing: Array.from({ length: 21 }, (_, i) => i + 23), minor: [7, 8, 10, 11, 12, 13, 16, 17, 19, 22] }];
+{ book: 'bartok-for-children-2', title: 'Bartók, For Children, book 2', numbers: 43, missing: [33, 34, 41], minor: [7, 8, 10, 11, 12, 13, 16, 17, 19, 22, 23, 24, 25, 27, 28, 30, 31, 36, 37, 38, 39, 42, 43] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Largo: 50, Lento: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120,
   'Mouvement de Valse': 126, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
-  'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184,
+  'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184, 'Molto rubato, non troppo lento': 60, 'Poco largo': 56,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -114,8 +114,8 @@ describe('the hands of a number (core_08.AC44)', () => {
   });
 });
 
-/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38, a phrase whose moving notes are in the other voice. */
-const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880'];
+/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice. */
+const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280'];
 
 describe('curves that could be read as ties (core_08.AC44)', () => {
   it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {
