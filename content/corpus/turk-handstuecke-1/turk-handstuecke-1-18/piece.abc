@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 18
+M:3/4
+L:1/4
+Q:1/4=88
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!A A A3/4c/4 | c B z | G G G3/4c/4 | B A z | F/f/e/d/!uppermordent!c/=B/ | d/c/ g z/!2!G/ | A3/4F/4 !3!E !trill!D | C2 z | C2 z | !1!G2 _B/4A/4G/4A/4 | B G z | A2 c/4B/4A/4B/4 | c A z | B/A/B/!1!c/d/e/ | f/c/a/g/f/z/4!2!c/4 | d/e/4f/4 A !trill!G | F2 z |]
+V:LH
+F, F F, | z !3!G, G, | E, C E, | z F, F, | !1!A, !2!F, D, | E,3/2 C,/D,/E,/ | F, G, G,, | C, !1!C/_B,/A,/G,/ | C, !2!G,, C,, | !3!E C F | G E C | F C G | E !1!F F, | D2 !2!B, | A, F, A, | B, C C, | F, C, F,, |]

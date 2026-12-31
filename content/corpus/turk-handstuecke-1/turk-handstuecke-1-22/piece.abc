@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 22
+M:2/4
+L:1/4
+Q:1/4=160
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!A A | G G | B B | A2 | c c | B A | A/G/d/F/ | !4!F/E/D/C/ | !5!A !3!A | G G | B B | A2 | c c | B A | !4!A/G/F/E/ | F z | !5!g/e/!uppermordent!d/c/ | f/c/a/c/ | ^c/d/A/=c/ | _B z | !5!G/E/!uppermordent!D/C/ | F/C/A/A,/ | !turn!C E/D/ | C z |]
+V:LH
+!2!F/C/F/C/ | E/C/E/C/ | G/C/G/C/ | F/C/F/C/ | A/C/A/C/ | G/C/!1!F/F,/ | B, =B, | C z | !2!F,/C,/F,/C,/ | E,/C,/E,/C,/ | G,/C,/G,/C,/ | F,/C,/F,/C,/ | A,/C,/A,/C,/ | G,/C,/!1!F,/F,,/ | B,, C, | F,, z | z !2!B | !1!A F | z ^F | G G, | z !2!B, | !1!A, F, | !1!G, G,, | C, z |]

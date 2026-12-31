@@ -1,0 +1,60 @@
+{
+  "id": "turk-handstuecke-1-37",
+  "title": "Türk, Handstücke I No. 37",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-17",
+      "bars": [
+        13,
+        17
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-1",
+    "print-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, first part, No. 37; the second edition of the first print (IMSLP 299257); typed from the scan and compared with it bar by bar by a second reader. Small notes before a chord, which the game cannot write, are written out at the length they are played: bar 12",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-1",
+      "number": 37,
+      "part": 1,
+      "tempoWord": "Andante glissicato",
+      "fine": 8,
+      "segno": 2
+    }
+  }
+}

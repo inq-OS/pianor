@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 37
+M:6/8
+L:1/8
+Q:3/8=48
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+e2 e !4!ded & G3 !1!F3 | !5!c3 !2!G2 G & !1!E3- E2 E | !3!AGA !4!BAB & !1!F3 !1!D3 | c2 [ce] [eg]2 z & E2 z z3 | e2 e ded & G3 F3 | c3 G2 G & E3- E2 E | AGA BAB & F3 D3 | c3- c2 z & E3- E2 z | [!2!B!4!d]2 [Bd] [Bd][Ac][!1!G!2!B] | [ce]3 [Ec]3 | !3!A2 A Adc & !2!^F3 F2 A | [Ac]2 [GB]- [GB]2 z | [Bd]2 [Bd] [Bd][Ac][GB] | [ce]3 [Ec]3 | A2 A Adc & ^F3 F2 A | B3- Bcd & G3- G2 z | e2 e ded & G3 =F3 |]
+V:LH
+C3 C3 & C,6 | C3 C3 & C,6 | C3 C3 & C,6 | C3 C3 & C,6 | C3 C3 & C,6 | C3 C3 & C,6 | C3 C3 & C,6 | C3 C3 & C,6 | G,3 G,3 & G,,6 | G,3 G,3 & G,,6 | G,3 G,3 & G,,6 | G,3 G,3 & G,,6 | G,3 G,3 & G,,6 | G,3 G,3 & G,,6 | G,3 G,3 & G,,6 | G,3 G,3 & G,,6 | C3 C3 & C,6 |]

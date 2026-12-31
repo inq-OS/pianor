@@ -1,0 +1,53 @@
+{
+  "id": "turk-handstuecke-1-52",
+  "title": "Türk, Handstücke I No. 52",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-10",
+      "bars": [
+        9,
+        10
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-1",
+    "print-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, first part, No. 52; the second edition of the first print (IMSLP 299257); typed from the scan and compared with it bar by bar by a second reader. Headed Trio, for ladies. The second part is repeated too, each time from the sign to the end of the first. The small notes before the chord of bar 4, which the game cannot write there, are written out as played, and the left hand's shorthand in bar 7 is written out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-1",
+      "number": 52,
+      "part": 1,
+      "repeats": "1-4",
+      "fine": 4,
+      "segno": 3
+    }
+  }
+}
