@@ -1,0 +1,48 @@
+{
+  "id": "beyer-op101-71",
+  "title": "Beyer, Op. 101 No. 71",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "beyer-op101",
+    "open-file",
+    "hand-corrected",
+    "print-checked"
+  ],
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 71; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (071.musicxml), read by the game's reader; compared with the Peters edition on IMSLP (#81208) bar by bar and corrected to it",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "beyer-op101",
+      "number": 71,
+      "part": 1,
+      "format": "musicxml",
+      "file": "071.musicxml",
+      "tempoWord": "Moderato"
+    }
+  }
+}

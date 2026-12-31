@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readMusicXmlFile } from '../analysis/scoreFile.ts';
-import { OPEN_SCORE_FILE, openPiece, type OpenPick } from './openImport.ts';
+import { OPEN_SCORE_FILE, openPiece, withoutPart, type OpenPick } from './openImport.ts';
 
 const { values } = parseArgs({ options: { picks: { type: 'string' }, from: { type: 'string' }, out: { type: 'string' }, force: { type: 'boolean' } } });
 if (!values.picks || !values.from) {
@@ -21,7 +21,7 @@ let written = 0;
 const left: string[] = [];
 for (const pick of picks) {
   const name = `${pick.book} No. ${pick.number} (${pick.file})`;
-  const piece = openPiece(pick, readMusicXmlFile(join(values.from, pick.file)));
+  const piece = openPiece(pick, readMusicXmlFile(join(values.from, pick.file), (xml) => (pick.without ? withoutPart(xml, pick.without) : xml)));
   if (!piece.ok) {
     left.push(`${name}: ${piece.reason}`);
     continue;

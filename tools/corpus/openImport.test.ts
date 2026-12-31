@@ -5,7 +5,7 @@ import { pieceMetaSchema } from '../../src/core/chart/schema';
 import type { Chart } from '../../src/core/chart/schema';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { withPrintedRepeats } from '../../src/core/import/printedRepeats';
-import { openPiece, openPieceId, type OpenPick } from './openImport';
+import { openPiece, openPieceId, withoutPart, type OpenPick } from './openImport';
 
 /** synthetic: a score of two staves in 4/4, each measure given as the XML inside it. */
 function score(measures: string[], parts = 1): string {
@@ -38,6 +38,18 @@ describe('an open score file as a corpus piece (core_08.AC24)', () => {
     expect(piece.ok && (JSON.parse(piece.meta) as { generator: { params: { repeats?: string } } }).generator.params.repeats).toBe('5-8');
     const plain = openPiece(pick, musicXmlToChart(score([bar(attrs), bar()]), 'abc123'));
     expect(plain.ok && 'repeats' in (JSON.parse(plain.meta) as { generator: { params: object } }).generator.params).toBe(false);
+  });
+
+  it('core_08.AC24 keeps the student\'s part of a duet and says so in the source', () => {
+    const names = '<part-list><score-part id="P1"><part-name>Student</part-name></score-part><score-part id="P2"><part-name>Teacher</part-name></score-part></part-list>';
+    const duet = score([bar(attrs), bar()], 2).replace('<part-list/>', names);
+    const alone = withoutPart(duet, 'Teacher');
+    expect(alone).not.toContain('P2');
+    const piece = openPiece({ ...pick, without: 'Teacher' }, musicXmlToChart(alone, 'duet'));
+    if (!piece.ok) throw new Error(piece.reason);
+    expect((JSON.parse(piece.chart) as Chart).notes).toHaveLength(4);
+    expect((JSON.parse(piece.meta) as { source: string }).source).toContain('the student\'s part of a duet');
+    expect(withoutPart(duet, 'Nobody')).toBe(duet);
   });
 
   it('core_09.AC116 names bars and repeats by the printed numbers where a repeat sign cuts a bar in two', () => {

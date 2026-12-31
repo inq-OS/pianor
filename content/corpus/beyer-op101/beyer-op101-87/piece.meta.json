@@ -1,0 +1,63 @@
+{
+  "id": "beyer-op101-87",
+  "title": "Beyer, Op. 101 No. 87",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "beyer-op101",
+    "open-file",
+    "hand-corrected",
+    "print-checked"
+  ],
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 87; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (087.musicxml), the student's part of a duet, read by the game's reader; compared with the Peters edition on IMSLP (#81208) bar by bar and corrected to it",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "beyer-op101",
+      "number": 87,
+      "part": 1,
+      "format": "musicxml",
+      "file": "087.musicxml",
+      "repeats": "9-16",
+      "tempoWord": "Allegro moderato"
+    }
+  }
+}

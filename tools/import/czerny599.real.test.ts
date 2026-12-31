@@ -80,3 +80,13 @@ describe('what a book import holds back in the same readings (core_08.AC27, rule
     }
   });
 });
+
+describe('an open score file with a fault of its own', () => {
+  it('ft_Y_04.AC3 one slur number open in both staves at once: each end belongs to the start in its own voice', () => {
+    // real: the open file of Beyer Op. 101 No. 60 numbers every slur 1; the print has one curve in each hand here
+    const { chart, warnings } = read('beyer-101-60-one-slur-number');
+    const at = (tick: number) => `${chart.bars.findIndex((b) => tick < b.endTick) + 1}+${(tick - chart.bars.find((b) => tick < b.endTick)!.startTick) / 480}`;
+    expect(chart.slurs?.map((s) => [chart.tracks.find((t) => t.id === s.track)!.hand, at(s.startTick), at(s.endTick)])).toEqual([['RH', '1+0', '4+2'], ['LH', '2+0', '4+1']]);
+    expect(warnings.filter((w) => w.includes('slur'))).toEqual([]);
+  });
+});

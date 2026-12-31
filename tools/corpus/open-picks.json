@@ -600,5 +600,182 @@
   "file": "schumann-op68/QmSzc2FtVV7AhDBxGRELK58b5FtWmc3m9h3H2cnPoquB8K.mxl",
   "license": "CC0-1.0",
   "origin": "the PDMX dataset"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 60,
+  "file": "beyer-op101/060.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 62,
+  "file": "beyer-op101/062.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 65,
+  "file": "beyer-op101/065.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 69,
+  "file": "beyer-op101/069.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 70,
+  "file": "beyer-op101/070.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 71,
+  "file": "beyer-op101/071.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 74,
+  "file": "beyer-op101/074.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 78,
+  "file": "beyer-op101/078.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 80,
+  "file": "beyer-op101/080.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 81,
+  "file": "beyer-op101/081.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 83,
+  "file": "beyer-op101/083.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 86,
+  "file": "beyer-op101/086.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)",
+  "without": "Teacher"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 87,
+  "file": "beyer-op101/087.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)",
+  "without": "Teacher"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 88,
+  "file": "beyer-op101/088.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 89,
+  "file": "beyer-op101/089.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 90,
+  "file": "beyer-op101/090.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 92,
+  "file": "beyer-op101/092.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 93,
+  "file": "beyer-op101/093.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 94,
+  "file": "beyer-op101/094.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 98,
+  "file": "beyer-op101/098.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 100,
+  "file": "beyer-op101/100.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 105,
+  "file": "beyer-op101/105.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 107,
+  "file": "beyer-op101/107.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 108,
+  "file": "beyer-op101/108.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
+ },
+ {
+  "book": "beyer-op101",
+  "number": 109,
+  "file": "beyer-op101/109.musicxml",
+  "license": "public-domain",
+  "origin": "the piano-practice project (github.com/nimrc/piano-practice)"
  }
 ]

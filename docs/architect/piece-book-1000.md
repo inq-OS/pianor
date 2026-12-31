@@ -51,7 +51,7 @@ Easy pieces are not few today; what is few is easy pieces that people know. The 
 |---|---|---|---|
 | Gurlitt Op. 82 | 98 | 55 | 43 |
 | Czerny Op. 599 | 89 | 70 | 19 |
-| Beyer Op. 101 | 73 | 48 | 25 |
+| Beyer Op. 101 (before its last 25 numbers came in) | 73 | 48 | 25 |
 | Lemoine Op. 37 | 35 | 24 | 11 |
 | Türk, both parts | 22 | 17 | 5 |
 | Czerny Op. 821 and 840 | 27 | 19 | 8 |

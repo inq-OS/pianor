@@ -55,6 +55,8 @@ export interface OpenPick {
   license: OpenLicense;
   /** The collection the file is from, as the source line says it ("the PDMX dataset"). */
   origin: string;
+  /** The name of a part that is not the student's and is left out: a duet's teacher part. */
+  without?: string;
   /**
    * Set when the file is what a machine reader made of a print (core_08 rule 22): the reader and the pages it read, so the
    * source says the piece was read by machine and the piece is tagged `machine-read` instead of `open-file`.
@@ -63,6 +65,12 @@ export interface OpenPick {
 }
 
 export type OpenPiece = { ok: true; id: string; chart: string; meta: string; warnings: string[] } | { ok: false; reason: string };
+
+/** A MusicXML text without the parts of that name (a duet's teacher part), their music and their line in the part list. */
+export function withoutPart(xml: string, name: string): string {
+  const ids = [...xml.matchAll(/<score-part\s+id="([^"]+)"[^>]*>([\s\S]*?)<\/score-part>/g)].filter(([, , inside]) => inside!.includes(`<part-name>${name}</part-name>`)).map(([, id]) => id!);
+  return ids.reduce((text, id) => text.replace(new RegExp(`<(score-part|part)\\s+id="${id}"[^>]*>[\\s\\S]*?</\\1>`, 'g'), ''), xml);
+}
 
 /** The id of a book's piece: the book and the number in two digits or more. */
 export function openPieceId(book: string, number: number): string {
@@ -125,7 +133,7 @@ export function openPiece(pick: OpenPick, read: MusicXmlResult): OpenPiece {
     id, title, level: CORPUS_LEVEL, status: 'draft', hands, phrases: phrasesOf(numbers.at(-1)!), styles: [book.style], tags: [pick.book, pick.machine ? MACHINE_TAG : 'open-file'],
     source: pick.machine
       ? `${book.work}, No. ${pick.number}; read by machine (${pick.machine.reader}) from ${pick.origin}, ${pick.machine.pages}, and not checked against a print`
-      : `${book.work}, No. ${pick.number}; an open score file from ${pick.origin} (${basename(pick.file)}), read by the game's reader and not checked against a print`,
+      : `${book.work}, No. ${pick.number}; an open score file from ${pick.origin} (${basename(pick.file)})${pick.without ? ', the student\'s part of a duet' : ''}, read by the game's reader and not checked against a print`,
     license: pick.license,
     generator: { kind: 'import', params: { book: pick.book, number: pick.number, part: 1, format: 'musicxml', file: basename(pick.file), ...(pick.machine ? { reader: pick.machine.reader } : {}), ...(repeats ? { repeats } : {}) } },
   };
