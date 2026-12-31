@@ -146,11 +146,13 @@
   "source": "Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945), No. 8; Rozsnyai, plates R.K. 376 to 378 (IMSLP 893790); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print; the C in brackets on top of the left hand's chord in bar 36 is left out",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "bartok-for-children-1",
       "number": 8,
       "part": 1,
+      "format": "lilypond",
+      "file": "8.ly",
       "tempoWord": "Allegretto"
     }
   }

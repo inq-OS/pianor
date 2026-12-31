@@ -62,11 +62,13 @@
   "source": "Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945), No. 1; Rozsnyai, plates R.K. 376 to 378 (IMSLP 893790); typed from the scan and compared note for note with an open score file of the same print (github.com/TimoWintz/piano-practice, CC0) and with a machine reading (Audiveris), every difference settled in the print",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "bartok-for-children-1",
       "number": 1,
       "part": 1,
+      "format": "lilypond",
+      "file": "1.ly",
       "tempoWord": "Allegro"
     }
   }
