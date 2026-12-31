@@ -13,7 +13,7 @@ interface Pt {
  */
 export interface MeterSign {
   shape: 'half' | 'circle';
-  /** A line down through it (2/2, the cut C). */
+  /** A line down through it: the half note is the beat (2/2, the cut C; 3/2). */
   cut: boolean;
   gems: { x: number; y: number; r: number; strong: boolean }[];
 }
@@ -43,7 +43,7 @@ export function meterSign(num: number, den: number): MeterSign {
     const strong = leads.includes(beat);
     return { x: (out.x + hole.x) / 2, y: (out.y + hole.y) / 2, r: strong ? r.strong : r.weak, strong };
   });
-  return { shape, cut: num === 2 && den === 2, gems };
+  return { shape, cut: den === 2, gems };
 }
 
 /** The sign's body as solid outlines, `grow` wider all round (its rim): the half circle's one stroke, or the circle in two halves that meet. */

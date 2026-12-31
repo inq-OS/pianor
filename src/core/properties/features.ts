@@ -23,7 +23,7 @@ export type FeatureId =
 
 
 /** Meters a beginner meets everywhere. Any other (5/4, 7/8) counts as unconventional. */
-const COMMON_METERS = new Set(['2/4', '3/4', '4/4', '2/2', '3/8', '6/8', '9/8', '12/8', '2/8', '4/8']);
+const COMMON_METERS = new Set(['2/4', '3/4', '4/4', '2/2', '3/8', '6/8', '9/8', '12/8', '2/8', '4/8', '3/2']);
 
 /** How many entries of a map differ from the one before: 0 means the value never changes. */
 function changes<T>(map: readonly T[], same: (a: T, b: T) => boolean): number {

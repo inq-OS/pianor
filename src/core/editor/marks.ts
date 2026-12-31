@@ -9,7 +9,8 @@ import { chordOf, findNote, withMarks, type Edit, type EditorHand, type EditorNo
 
 type Chord = Pick<NoteRef, 'hand' | 'bar' | 'start'>;
 
-const struck = (piece: EditorPiece, at: Chord): boolean => !chordOf(piece, at).some((n) => tieEnters(piece, n));
+/** Whether the chord strikes a key; a mark on one that also holds keys over a tie is the struck keys' (core_09.AC79). */
+const struck = (piece: EditorPiece, at: Chord): boolean => chordOf(piece, at).some((n) => !tieEnters(piece, n));
 
 /** The marks the ABC and the chart write on the chord: on a tie's second note the fermata alone, its other marks kept and back with the tie gone. */
 export function marksWritten(piece: EditorPiece, at: Chord): Articulation[] {

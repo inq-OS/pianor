@@ -686,6 +686,14 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(fermataHolds(held.chart)).toEqual([{ tick: 3840, ms: 2000 }]);
   });
 
+  it('ft_Y_04.AC45 an accent on a chord that holds one key over a tie from the other voice is the struck key\'s alone (Bartók, For Children, book 1 No. 23, bars 28 and 29)', () => {
+    const accent = '<articulations><accent/></articulations>';
+    const bar = `${n('D', 5, 4, '<voice>1</voice>')}<backup><duration>${4}</duration></backup>${n('B', 4, 4, '<voice>2</voice><tie type="start"/><notations><tied type="start"/></notations>')}`;
+    const next = `${n('B', 4, 4, `<voice>1</voice><tie type="stop"/><notations><tied type="stop"/>${accent}</notations>`)}${n('C', 5, 4, `<chord/><voice>1</voice><notations>${accent}</notations>`)}`;
+    const { chart } = read(score([`${attrs()}${bar}`, next]));
+    expect(chart.notes.map((x) => [x.midi, x.tieNext ?? false, x.articulations ?? []])).toEqual([[71, true, []], [74, false, []], [71, false, []], [72, false, ['accent']]]);
+  });
+
   it('ft_Y_04.AC47 divisions of 0 take their unit from the note types, so whole and half notes keep their lengths', () => {
     // Audiveris on Czerny Op. 599 No. 1: a quarter is half a division, written as 0; a whole note lasts 2, a half 1
     const typed = (step: string, octave: number, staff: number, duration: number, type: string) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${duration}</duration><type>${type}</type><staff>${staff}</staff></note>`;

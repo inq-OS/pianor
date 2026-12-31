@@ -45,6 +45,12 @@ describe('articulations in ABC (core_09.AC79)', () => {
     expect(chartOf('.{B}c d e f |]').notes[0]!.articulations).toEqual(['staccato']);
   });
 
+  it('core_09.AC79 a mark on a chord that holds one key over a tie and strikes another goes on the struck key alone (Bartók, For Children, book 1 No. 23)', () => {
+    const chart = chartOf('C2- .[CE]2 | D4 |]');
+    expect(chart.notes.map((n) => [n.spelling.step, n.tieNext ?? false, n.articulations ?? []])).toEqual([['C', true, []], ['C', false, []], ['E', false, ['staccato']], ['D', false, []]]);
+    expect(errorsOf('[CE]2- .[CE]2 | D4 |]')).toEqual([expect.stringContaining('second note of a tie')]);
+  });
+
   it('core_09.AC113 a fermata alone may stand on the second note of a tie, and the beat stops at the end of that note (Bartók, For Children, book 1 No. 8)', () => {
     const chart = chartOf('C2 D2- | !fermata!D4 |]');
     expect(chart.notes.map((n) => [n.tieNext ?? false, n.articulations ?? []])).toEqual([[false, []], [true, []], [false, ['fermata']]]);
