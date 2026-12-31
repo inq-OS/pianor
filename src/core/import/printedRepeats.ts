@@ -25,6 +25,7 @@ function readSpans(text: string): Span[] | string {
   for (const part of text.split(',').map((s) => s.trim())) {
     const both = ENDINGS.exec(part), first = both ? Number(both[3]) : undefined;
     if (both && first !== Number(both[2]) + 1) return `the first ending of "${part}" must stand right after the bars it ends`;
+    if (both && (Number(both[2]) < Number(both[1]) || Number(both[4] ?? both[3]) < first!)) return `the repeat "${part}" ends before it starts`;
     const m = SPAN.exec(both ? `${both[1]}-${both[4] ?? both[3]}${both[5]}` : part);
     if (!m) return `"${part}" is not a repeat ("1-8", or "1-8|9" with a second ending)`;
     const from = Number(m[1]), to = Number(m[2]);
