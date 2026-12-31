@@ -8,6 +8,7 @@ import { misfitBars, partedBars, printedNumbers, unrollRepeats, type Chart, type
 import { loadLevelsFile } from '../piece/levels';
 import { contentStyles } from '../piece/styles';
 import { piecesPlugin } from '../vite-pieces';
+import { readPiecesModule } from '../piecesModule.ts';
 import { listCorpus } from './corpus';
 import { bookPlace } from '../../src/core/books/place';
 import { approvedNumbers, gameNumber, placedMeta } from './gameNumber';
@@ -40,9 +41,9 @@ function build(corpus: string, pieces = 'no-pieces'): { pieces: Shipped[]; books
   (plugin.configResolved as Hook)({ command: 'build', mode: 'production' });
   const context = { error: (text: string) => { throw new Error(text); }, warn: () => {}, addWatchFile: () => {} };
   const code = (plugin.load as Hook).call(context, (plugin.resolveId as Hook)('virtual:pieces')) as string;
-  const match = /^export default (.*);\nexport const omittedIds = .*;\nexport const bookNumbers = (.*);$/s.exec(code)!;
+  const made = readPiecesModule(code);
   return { // the parts of the band's tunes come with every build
-    pieces: (JSON.parse(match[1]!) as Shipped[]).filter((p) => !isBandPart(p.meta)), books: JSON.parse(match[2]!) as Shipped[] };
+    pieces: (made.pieces as Shipped[]).filter((p) => !isBandPart(p.meta)), books: made.bookNumbers as Shipped[] };
 }
 
 describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
