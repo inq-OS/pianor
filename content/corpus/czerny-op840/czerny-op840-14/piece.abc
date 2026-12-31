@@ -1,0 +1,16 @@
+X:1
+T:Czerny, Op. 840 No. 14
+M:6/8
+L:1/8
+Q:3/8=67
+K:Am
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+e2 !1!e !3!a2 a | {ab}!5!c'3 a2 e | !2!f2 f !4!a g f | e3- e !4!f !3!e | d2 d !2!d !4!e !3!d | c3 B d f | A2 A c2 B | A2 z z2 z | [!2!^G!4!B]2 [!1!A!3!c] [Bd]2 [Ac] | [!1!A!3!c]3 [!2!^G!4!B]3 | [!1!A!3!c]2 [Ac] [ce]2 [Ac] | [!2!^G!4!B]6 | e e e e e e | e e e e e e | e a a a ^d d | e2 z z2 z | e2 e a2 a | {ab}c'3 a3 | f2 f a g f | e3- e f e | d2 d b ^g d | c2 a B d f | e2 A c2 B | A2 z z2 z | 
+K:A
+[!1!A!5!c]2 [Ac] [Ac]2 [Ac] | !5!c2 B A2 [Ac] & !2!G3 z3 | !5!e !4!d !3!c e d c & !2!B2 !1!A B2 A | [GB]3- [GB] !1!B !4!e | ^d c B d c B | B e g b2 !4!g | !3!f a f {e}!3!^d c d | e3 z2 z | !4!g f e g f e | e2 a !2!c !5!f e | d B e c A e | B e f !3!g !1!a b | !3!c'2 c' c' b !1!a | [!3!f!5!a]3 [!2!d!4!f]2 [Bd] | !2!c f e B f e | A2 z z2 z |]
+V:LH
+!5!A, !3!C !1!E A, C E | A, C E A, C E | A, D F A, D F | A, C E A, C E | ^G, B, E G, B, E | A, C E D, F, B, | E, A, C E, ^G, D | A, C E A, z z | E, E E E E E | E E E E E E | z E E z E E & A,3 A,3 | E, E E E E E | [!4!^G!2!B]2 [!3!A!1!c] [!2!B!1!d]2 [!3!A!1!c] | [!3!A!1!c]3 [!4!^G!2!B]3 | [Ac]3 [FA]3 | [E^G] !1!B !2!G !1!E !2!D !4!B, | A, C E A, C E | A, C E A, C E | A, D F A, D F | A, C E A, C E | ^G, B, E G, B, E | A, C E D, F, B, | E, A, C E, ^G, D | [A,C] E, C, A,, z z | 
+K:A
+[!3!A,!1!E]2 [A,E] [A,E]2 [A,E] | [E,D]3 [A,C]2 [A,E] | [G,E]2 [A,E] [G,E]2 [A,E] | E, G, B, E z z | [B,FA]2 [B,FA] [B,FA]2 [B,FA] | [EG]2 [EG] [G,B,E]2 [G,B,E] | [A,CF]2 [A,CF] [B,FA]2 [B,FA] | [EG] B G E2 z | E, B, D E, B, D | E, A, C E, A, C | E, G, B, E, A, C | [E,G,B,]2 z z2 z | A,, C, E, A,, C, E, | D, F, A, D, F, B, | E, A, C E, G, D | [A,C] E C A, z z |]
