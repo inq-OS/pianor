@@ -1,0 +1,74 @@
+{
+  "id": "schumann-op68-40",
+  "title": "Schumann, Op. 68 No. 40",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "print-checked"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 40; first edition (Schuberth, IMSLP 300406); typed bar by bar from the print and compared with a machine reading of it",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 40,
+      "part": 1,
+      "format": "lilypond",
+      "file": "40.ly",
+      "repeats": "1-8|9,10-23|24"
+    }
+  }
+}
