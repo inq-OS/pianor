@@ -219,7 +219,7 @@
   {"tick":42240,"dur":240,"midi":83,"spelling":{"step":"B","alter":0,"octave":5},"track":"rh","voice":1,"bar":29},
   {"tick":42480,"dur":240,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":29},
   {"tick":42720,"dur":240,"midi":86,"spelling":{"step":"D","alter":0,"octave":6},"track":"rh","voice":1,"bar":29,"articulations":["staccato"]},
-  {"tick":43200,"dur":1440,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":30,"finger":5},
+  {"tick":43200,"dur":1440,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":30,"finger":5,"tieNext":true},
   {"tick":43200,"dur":240,"midi":72,"spelling":{"step":"C","alter":0,"octave":5},"track":"rh","voice":1,"bar":30},
   {"tick":43440,"dur":240,"midi":74,"spelling":{"step":"D","alter":0,"octave":5},"track":"rh","voice":1,"bar":30},
   {"tick":43680,"dur":240,"midi":76,"spelling":{"step":"E","alter":0,"octave":5},"track":"rh","voice":1,"bar":30},
@@ -357,8 +357,7 @@
   {"track":"lh","voice":1,"startTick":40320,"endTick":41760},
   {"track":"rh","voice":1,"startTick":40320,"endTick":41280},
   {"track":"rh","voice":1,"startTick":41760,"endTick":42720},
-  {"track":"rh","voice":1,"startTick":43200,"endTick":44640},
-  {"track":"lh","voice":1,"startTick":43200,"endTick":44640}
+  {"track":"rh","voice":1,"startTick":43200,"endTick":44640}
 ],
 "directions": [
   {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro moderato"},

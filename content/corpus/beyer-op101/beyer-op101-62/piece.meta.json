@@ -2,7 +2,7 @@
   "id": "beyer-op101-62",
   "title": "Beyer, Op. 101 No. 62",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -71,9 +71,10 @@
   "tags": [
     "beyer-op101",
     "open-file",
+    "hand-corrected",
     "print-checked"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 62; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (062.musicxml), read by the game's reader; compared with the Peters edition on IMSLP (#81208) bar by bar",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 62; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (062.musicxml), read by the game's reader; compared with the Peters edition on IMSLP (#81208) bar by bar and corrected to it",
   "license": "public-domain",
   "generator": {
     "kind": "import",
