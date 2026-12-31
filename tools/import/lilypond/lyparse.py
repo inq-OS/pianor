@@ -128,11 +128,14 @@ class N:
     def __repr__(s): return f'N({s.kind})'
 
 class Pitch:
-    __slots__ = ('step', 'alter', 'oct', 'check', 'force', 'caut', 'tie')
+    __slots__ = ('step', 'alter', 'oct', 'check', 'force', 'caut', 'tie', 'finger')
     def __init__(s, step, alter, oct, check=None, force=False, caut=False):
         s.step, s.alter, s.oct, s.check, s.force, s.caut = step, alter, oct, check, force, caut
-        s.tie = False
-    def copy(s): return Pitch(s.step, s.alter, s.oct, s.check, s.force, s.caut)
+        s.tie = False; s.finger = None  # the finger written on this key inside a chord, <c-5 g-1>
+    def copy(s):
+        p = Pitch(s.step, s.alter, s.oct, s.check, s.force, s.caut); p.finger = s.finger
+        return p
+    def key(s): return Pitch(s.step, s.alter, s.oct, s.check, s.force, s.caut)  # without its finger, for a chord repeated by q
     def dia(s): return s.oct * 7 + s.step
     def midi(s): return 48 + 12 * s.oct + [0, 2, 4, 5, 7, 9, 11][s.step] + s.alter
 
@@ -392,7 +395,7 @@ class Parser:
             s.parse_postfix(n); return n
         if w == 'q':
             d = s.take_duration()
-            n = N('note', pitches=[p.copy() for p in (s.last_chord or [])], dur=d, tie=False, rest=None, chord=True, q=True)
+            n = N('note', pitches=[p.key() for p in (s.last_chord or [])], dur=d, tie=False, rest=None, chord=True, q=True)
             s.parse_postfix(n); return n
         p = s.parse_pitch_word(w)
         if p is None:
@@ -414,6 +417,8 @@ class Parser:
             elif x.t == 'P' and x.v in '-^_' and s.at('P', '~'):
                 s.next()
                 if ps: ps[-1].tie = True
+            elif x.t == 'P' and x.v in '-^_' and ps and s.at('NUM') and str(s.peek().v) in ('1', '2', '3', '4', '5'):
+                ps[-1].finger = str(s.next().v)
             elif x.t == 'P' and x.v in '-^_':
                 s.parse_artic_after_dir()
             elif x.t == 'P' and x.v == '~':
@@ -441,6 +446,7 @@ class Parser:
         if x.t == 'P' and x.v in '.->^+!_|':
             s.next()
             if n is not None and x.v in SHORT_MARKS: n.__dict__.setdefault('marks', []).append(SHORT_MARKS[x.v])
+            if n is not None and x.v == '_': n.__dict__.setdefault('marks', []).extend(PORTATO)
             return
         if x.t == 'CMD' and n is not None and x.v in NAMED_MARKS:
             s.next(); n.__dict__.setdefault('marks', []).append(NAMED_MARKS[x.v]); return
@@ -692,8 +698,11 @@ NAMED_MARKS = {'staccato': 'staccato', 'accent': 'accent', 'marcato': 'strong-ac
                'tenuto': 'tenuto', 'fermata': 'fermata', 'trill': 'trill-mark', 'prall': 'inverted-mordent',
                'mordent': 'mordent', 'turn': 'turn'}
 
-# The loudness marks the game draws; the others (sfz, fp) and the hairpins are left out.
-DYNAMICS = ('pp', 'p', 'mp', 'mf', 'f', 'ff')
+# LilyPond's -_, portato: a dot and a line on one note.
+PORTATO = ('staccato', 'tenuto')
+
+# The loudness marks the game draws, the sudden accents with them; the others (ppp, sff) and the hairpins are left out.
+DYNAMICS = ('pp', 'p', 'mp', 'mf', 'f', 'ff', 'sf', 'sfz', 'fp')
 
 POSTFIX_CMDS = set('''p pp ppp pppp f ff fff ffff mp mf fp sf sff sfz fz rfz sfp
  accent marcato staccato staccatissimo tenuto portato fermata shortfermata longfermata trill prall mordent turn

@@ -1,0 +1,73 @@
+{
+  "id": "bartok-for-children-1-03",
+  "title": "Bartók, For Children 1 No. 3",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-25",
+      "bars": [
+        21,
+        25
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "bartok-for-children-1",
+    "print-checked"
+  ],
+  "source": "Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945), No. 3; Rozsnyai, plates R.K. 376 to 378 (IMSLP 893790); typed from the scan and compared note for note with an open score file of the same print (github.com/TimoWintz/piano-practice, CC0), every difference settled in the print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "bartok-for-children-1",
+      "number": 3,
+      "part": 1,
+      "tempoWord": "Andante"
+    }
+  }
+}

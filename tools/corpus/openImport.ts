@@ -32,9 +32,12 @@ export interface OpenBook {
 
 /**
  * The books open files are taken for: each is numbered alike in every edition, so a number names one piece. Beyer's
- * numbers differ between editions, so its work names the edition the typed pieces and its number index follow.
+ * numbers differ between editions, so its work names the edition the typed pieces and its number index follow. Bartók's
+ * For Children is numbered here as in its first edition, whose two books count from 1 each; the revision of 1945 is
+ * another text with other numbers.
  */
 export const OPEN_BOOKS: Readonly<Record<string, OpenBook>> = {
+  'bartok-for-children-1': { short: 'Bartók, For Children 1', work: 'Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945)', style: 'classical' },
   'beyer-op101': { short: 'Beyer, Op. 101', work: 'Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt)', style: 'exercise' },
   'burgmuller-op100': { short: 'Burgmüller, Op. 100', work: 'Friedrich Burgmüller, 25 Études faciles et progressives Op. 100', style: 'classical' },
   'czerny-op599': { short: 'Czerny, Op. 599', work: 'Carl Czerny, Op. 599', style: 'exercise' },

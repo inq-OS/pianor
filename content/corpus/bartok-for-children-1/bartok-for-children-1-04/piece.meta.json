@@ -1,0 +1,122 @@
+{
+  "id": "bartok-for-children-1-04",
+  "title": "Bartók, For Children 1 No. 4",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-51",
+      "bars": [
+        49,
+        51
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "bartok-for-children-1",
+    "print-checked"
+  ],
+  "source": "Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945), No. 4; Rozsnyai, plates R.K. 376 to 378 (IMSLP 893790); typed from the scan and compared note for note with an open score file of the same print (github.com/TimoWintz/piano-practice, CC0), every difference settled in the print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "bartok-for-children-1",
+      "number": 4,
+      "part": 1,
+      "tempoWord": "Allegro"
+    }
+  }
+}
