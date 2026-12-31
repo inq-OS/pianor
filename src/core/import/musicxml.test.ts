@@ -692,6 +692,9 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     const next = `${n('B', 4, 4, `<voice>1</voice><tie type="stop"/><notations><tied type="stop"/>${accent}</notations>`)}${n('C', 5, 4, `<chord/><voice>1</voice><notations>${accent}</notations>`)}`;
     const { chart } = read(score([`${attrs()}${bar}`, next]));
     expect(chart.notes.map((x) => [x.midi, x.tieNext ?? false, x.articulations ?? []])).toEqual([[71, true, []], [74, false, []], [71, false, []], [72, false, ['accent']]]);
+    // the same in one voice
+    const one = read(score([`${attrs()}${n('B', 4, 4, '<voice>1</voice><tie type="start"/><notations><tied type="start"/></notations>')}`, next])).chart;
+    expect(one.notes.map((x) => [x.midi, x.tieNext ?? false, x.articulations ?? []])).toEqual([[71, true, []], [71, false, []], [72, false, ['accent']]]);
   });
 
   it('ft_Y_04.AC47 divisions of 0 take their unit from the note types, so whole and half notes keep their lengths', () => {

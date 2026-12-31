@@ -1440,11 +1440,17 @@ function portatoTies(r: ScoreReader): void {
   let count = 0;
   // one slur per place, however many notes of a chord were tied there
   const slurred = new Set<string>();
-  r.notes.forEach((n, i) => {
-    if (!n.tie) return;
+  const targetOf = (n: ScoreReader['notes'][number]): number => {
     const atBarEnd = n.end >= r.contentLength[n.measure]!;
-    const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
-    if (j < 0 || !r.notes[j]!.marks?.some((mark) => mark !== 'fermata')) return;
+    return r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
+  };
+  const targets = r.notes.map((n) => (n.tie ? targetOf(n) : -1));
+  const tiedInto = new Set(targets);
+  // a chord that also strikes a new key has its mark for that key: the tie stands (Bartók, For Children, book 1 No. 23)
+  const strikesToo = (to: ScoreReader['notes'][number]) => r.notes.some((x, k) => x.track === to.track && x.xmlVoice === to.xmlVoice && x.measure === to.measure && x.start === to.start && !tiedInto.has(k));
+  r.notes.forEach((n, i) => {
+    const j = targets[i]!;
+    if (j < 0 || !r.notes[j]!.marks?.some((mark) => mark !== 'fermata') || strikesToo(r.notes[j]!)) return;
     n.tie = false;
     const to = r.notes[j]!;
     const place = `${n.track}|${n.xmlVoice}|${n.measure}:${n.start}|${to.measure}:${to.start}`;

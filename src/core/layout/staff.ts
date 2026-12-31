@@ -2215,18 +2215,18 @@ function intoSpace(y: number, staff: { topLineY: number; bottomLineY: number }, 
 function articulationsOf(
   chart: Chart, notes: readonly NoteGlyph[], beams: readonly BeamGlyph[], ornaments: readonly OrnamentGlyph[], systems: readonly SystemLayout[], S: number,
 ): ArticulationGlyph[] {
-  const groups = new Map<string, NoteGlyph[]>();
-  for (const glyph of notes) {
+  const keyOf = (glyph: NoteGlyph): string => {
     const n = chart.notes[glyph.index]!;
-    if (!n.articulations) continue;
-    const key = `${n.track}/${n.voice}/${n.tick}/${glyph.system}`;
-    groups.set(key, [...(groups.get(key) ?? []), glyph]);
-  }
+    return `${n.track}/${n.voice}/${n.tick}/${glyph.system}`;
+  };
+  // a key held over a tie has no mark of its own, but its head and stem are part of the marked chord
+  const groups = new Map<string, NoteGlyph[]>(notes.filter((g) => chart.notes[g.index]!.articulations).map((g) => [keyOf(g), []]));
+  for (const glyph of notes) groups.get(keyOf(glyph))?.push(glyph);
   const out: ArticulationGlyph[] = [];
   for (const heads of groups.values()) {
     const stemmed = heads.find((h) => h.stem) ?? heads[0]!;
     const up = stemmed.stem?.up ?? false;
-    const marks = chart.notes[stemmed.index]!.articulations!;
+    const marks = heads.map((h) => chart.notes[h.index]!.articulations).find((m) => m)!;
     const lowest = heads.reduce((a, b) => (b.y > a.y ? b : a));
     const highest = heads.reduce((a, b) => (b.y < a.y ? b : a));
     // up stem: marks go under the lowest head; down stem or none: over the highest head
