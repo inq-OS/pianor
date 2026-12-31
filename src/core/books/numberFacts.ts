@@ -170,7 +170,7 @@ function restFacts({ chart, notes, struck, plays, mark }: Reading): void {
 
 function meterFact(meter: Meter): NumberFact | null {
   const name = meterName(meter);
-  if (name === '4/4') return null;
+  if (name === '4/4' || name === '1/4') return null; // a lone bar of one beat teaches no meter
   if (['3/4', '2/4', '2/8', '4/8'].includes(name)) return 'twoOrThree';
   if (name === '3/8') return 'threeEight';
   if (name === '2/2' || name === '3/2') return 'cutTime'; // the half note is the beat

@@ -50,10 +50,12 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
   });
 
   it('core_08.AC27 the committed book indexes plan every number once, in order', () => {
-    for (const [book, count] of [['beyer-op101', 109], ['czerny-op599', 100], ['gurlitt-op82', 100], ['bartok-for-children-1', 42]] as const) {
+    for (const [book, count] of [['beyer-op101', 109], ['czerny-op599', 100], ['gurlitt-op82', 100], ['bartok-for-children-1', 42], ['bartok-for-children-2', 43]] as const) {
       const index = JSON.parse(readFileSync(join(__dirname, 'books', `${book}.index.json`), 'utf-8')) as NumberIndex & { pages?: number };
       const numbers = bookChunks(index, index.pages ?? 76).flatMap((c) => c.numbers);
-      expect(numbers, book).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+      // No. 41 of Bartók's second book is printed as one piece with No. 40 and stands there
+      const joined = book === 'bartok-for-children-2' ? [41] : [];
+      expect(numbers, book).toEqual(Array.from({ length: count }, (_, i) => i + 1).filter((n) => !joined.includes(n)));
     }
   });
 

@@ -9,6 +9,7 @@
 import { clefsOf, type Chart, type LevelDefinition } from '../chart';
 import { spelledToMidi, type Ladder } from '../concepts';
 import { profileOf } from '../difficulty';
+import { generatorMeters } from '../generate/model';
 import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext } from '../templates';
 import { Random } from '../random';
 import { focusId } from './focus';
@@ -220,7 +221,7 @@ function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Rando
     levels: Object.fromEntries(ladders.filter(isMade).map((l) => [l.id, topLevel(l, row)])),
     ask: { kind: 'any' },
     // only quarter-beat meters of two to four beats are written for now (d332, core_09.AC99)
-    meters: new Set(row.meters.filter((m) => m.den === 4 && m.num <= 4).map(meterId)),
+    meters: new Set(generatorMeters(row).map(meterId)),
     chromatic: false,
     few: CELLS.any,
   };

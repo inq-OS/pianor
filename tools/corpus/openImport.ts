@@ -38,6 +38,7 @@ export interface OpenBook {
  */
 export const OPEN_BOOKS: Readonly<Record<string, OpenBook>> = {
   'bartok-for-children-1': { short: 'Bartók, For Children 1', work: 'Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945)', style: 'classical' },
+  'bartok-for-children-2': { short: 'Bartók, For Children 2', work: 'Béla Bartók, For Children, book 2, the first edition of 1911 (not the revision of 1945)', style: 'classical' },
   'beyer-op101': { short: 'Beyer, Op. 101', work: 'Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt)', style: 'exercise' },
   'burgmuller-op100': { short: 'Burgmüller, Op. 100', work: 'Friedrich Burgmüller, 25 Études faciles et progressives Op. 100', style: 'classical' },
   'czerny-op599': { short: 'Czerny, Op. 599', work: 'Carl Czerny, Op. 599', style: 'exercise' },

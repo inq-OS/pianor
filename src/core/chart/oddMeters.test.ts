@@ -1,4 +1,4 @@
-// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; core_09.AC120: 2/8 and 4/8; and core_09.AC121: 3/2.
+// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; core_09.AC120: 2/8 and 4/8; core_09.AC121: 3/2; and core_09.AC122: 1/4.
 import { describe, expect, it } from 'vitest';
 import { timingTruthRun } from '../autoplay/timingTruth';
 import { hasBacking } from '../backing/songBacking';
@@ -135,6 +135,20 @@ describe('odd meters (core_09.AC99)', () => {
     expect(compilePiece({ abc: written.abc, meta }).chart?.notes.map((n) => n.dur)).toEqual(chart.notes.map((n) => n.dur));
     expect(timingTruthRun('three-two', chart).findings).toEqual([]);
     expect(pieceFeatures(chart)).not.toContain('oddMeter');
+  });
+
+  it('core_09.AC122 a lone bar of 1/4 is read, counted as one quarter beat and judged like any other (Bartók, For Children, book 2 No. 11)', () => {
+    const chart = chartOf('3/4', 'c2 c2 c2 |\nM:1/4\nz2 |\nM:3/4\nd/d/e/d/ A2 c2 |\nM:1/4\ncd |\nM:2/4\nc2 c2 |]');
+    expect(chart.meterMap.map((m) => pulsesPerBar(m))).toEqual([3, 1, 3, 1, 2]);
+    expect(staffOf(chart).timeSignatures.map((t) => [t.num, t.den])).toEqual([[3, 4], [1, 4], [3, 4], [1, 4], [2, 4]]);
+    const written = chartToAbc(chart);
+    if (!written.ok) throw new Error(written.reason);
+    expect(compilePiece({ abc: written.abc, meta }).chart?.meterMap).toEqual(chart.meterMap);
+    expect(timingTruthRun('one-four', chart).findings).toEqual([]);
+    expect(pieceFeatures(chart)).not.toContain('oddMeter');
+    const opens = new Transport(chartOf('1/4', 'cd |\nM:2/4\nc2 c2 |]'), { countInBars: 1 });
+    opens.start(0);
+    expect(opens.countIn(0)?.beats).toBe(2);
   });
 
   it('core_09.AC120 a piece that opens with a bar of one beat counts in with two clicks, never one', () => {

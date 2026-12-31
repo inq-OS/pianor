@@ -34,6 +34,10 @@ const SEEDS_PER_CASE = 3;
 const seedsFor = (index: number): number[] => Array.from({ length: SEEDS_PER_CASE }, (_, k) => 1 + ((index + 4 * k) % 12));
 
 describe('every generator, at every level the table has', () => {
+  it('core_09.AC122 no generator writes 1/4, which level 7 allows for imported scores', () => {
+    expect(generatorMeters(levels.find((l) => l.level === 7)!).map((m) => `${m.num}/${m.den}`)).toEqual(['4/4', '3/4', '2/4']);
+  });
+
   it('has a case for each kind, level, hand and meter', () => {
     expect(new Set(cases.map((c) => c.kind))).toEqual(new Set(GENERATOR_KINDS));
     expect(cases.length).toBeGreaterThan(60);
