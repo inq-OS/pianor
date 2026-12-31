@@ -50,8 +50,8 @@ const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curri
 const corpus = listCorpus(join(import.meta.dirname, '../../content/corpus'));
 const readBook = (book: string) => corpus.filter((p) => p.book === book).map((p) => {
   const { chart, meta } = readCorpusPiece(p, corpusLevels(levels));
-  const { number, part = 1, tempoWord, metronome } = meta!.generator.params as { number: number; part?: number; tempoWord?: string; metronome?: number };
-  return { folder: p.folder, number, part, chart: chart!, tags: meta!.tags, word: tempoWord, metronome };
+  const { number, part = 1, tempoWord, tempoFrom, metronome } = meta!.generator.params as { number: number; part?: number; tempoWord?: string; tempoFrom?: number; metronome?: number };
+  return { folder: p.folder, number, part, chart: chart!, tags: meta!.tags, word: tempoWord, from: tempoFrom, metronome };
 });
 
 const ALTER = new Map([[-2, 'bb'], [-1, 'b'], [0, ''], [1, '#'], [2, 'x']]);
@@ -83,7 +83,9 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
     expect(pieces.filter((p) => !p.tags.includes('print-checked')).map((p) => p.folder)).toEqual([]);
     const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? word.split(/[ ,]+/).map((w) => WORD_TEMPOS[w]).find((bpm) => bpm !== undefined)));
     // a word the table lacks gives no number, which is off too
-    const off = pieces.filter((p) => !(Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(p.word)!, fastestTempo(p.chart))) <= 1));
+    // a number with no word that follows another without a break keeps its word's tempo
+    const wordOf = (p: (typeof pieces)[number]) => (p.from === undefined ? p.word : pieces.find((q) => q.number === p.from)!.word);
+    const off = pieces.filter((p) => !(Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(wordOf(p))!, fastestTempo(p.chart))) <= 1));
     expect(off.map((p) => [p.folder, p.word, p.chart.tempoMap[0]!.bpm])).toEqual([]);
   });
 });

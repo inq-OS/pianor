@@ -421,6 +421,5 @@
   {"track":"rh","voice":1,"tick":15360,"pitch":{"midi":76,"spelling":{"step":"E","alter":0,"octave":5}},"slash":true},
   {"track":"rh","voice":1,"tick":15360,"pitch":{"midi":78,"spelling":{"step":"F","alter":1,"octave":5}},"slash":true}
 ],
-"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Poco vivace"}],
 "range": {"low":31,"high":91}
 }

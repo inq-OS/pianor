@@ -97,7 +97,7 @@
       "part": 1,
       "format": "lilypond",
       "file": "38.ly",
-      "tempoWord": "Poco vivace"
+      "tempoFrom": 37
     }
   }
 }
