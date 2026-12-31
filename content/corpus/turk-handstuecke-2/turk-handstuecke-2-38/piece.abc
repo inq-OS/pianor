@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 38
 M:3/4
 L:1/4
-Q:1/4=80
+Q:1/4=88
 K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[E,G,C]3/4B,/4 C/!2!G,/!1!A,/B,/ | !turn!C3/4G,/4 !3!!turn!E3/4C/4 G | !1!c c/4g/4f/4e/4 !uppermordent!d/4c/4B/4c/4 | A/4f/4z/4B/4 [DB] [Ec] & z/ D/ z2 | [GBd]3/4B/4 G/e/8d3/8 ^c/8d3/8c/8d3/8 | [Acd]3/4c/4 A/e/8d3/8 {^c}d/{^c}d/ | [GBd]3/4g/4 ^f/4e/4^d/4e/4 =d/4c/4B/4A/4 | B/4G/4!5!c/4[!2!^F!4!A]/4 {A}G2 | g3/4g/4 f d | e3/4c/4 c' g | [cfa]3/4g/4 !uppermordent!f/e/ d/c/ | B/4d/4c/4e/4 [Bd]/[!3!D!5!F]/ [CE]/[B,D]/ |]
+[E,G,C]3/4B,/4 C/!2!G,/!1!A,/B,/ | !turn!C3/4G,/4 !3!!turn!E3/4C/4 G | !1!c- c/4g/4f/4e/4 !uppermordent!d/4c/4B/4c/4 | A/4f/4z/4B/4 [DB] [Ec] & z/ D/ z2 | [GBd]3/4B/4 G/e/8d3/8 ^c/8d3/8c/8d3/8 | [Acd]3/4c/4 A/e/8d3/8 {^c}d/{^c}d/ | [GBd]3/4g/4 ^f/4e/4^d/4e/4 =d/4c/4B/4A/4 | B/4G/4!5!c/4[!2!^F!4!A]/4 {A}G2 | g3/4g/4 f d | e3/4c/4 c' g | [cfa]3/4g/4 !uppermordent!f/e/ d/c/ | B/4d/4c/4e/4 [Bd]/[!3!D!5!F]/ [CE]/[B,D]/ |]
 V:LH
 [C,,C,]3/4B,,/4 C,/G,,/A,,/B,,/ | C,3/4G,,/4 E,3/4!4!C,/4 G, | [E,G,]/[E,G,]/ [E,G,] z/[E,G,]/ | F,/G,/ C,/C/ C, | [!3!G,!1!B,]/[G,B,]/ [G,B,]/[G,B,]/ [G,B,]/[G,B,]/ | [^F,A,]/[F,A,]/ [F,A,]/[F,A,]/ [F,A,]/[F,A,]/ | G,/G,/ C, z/!3!C,/ | D,/D,/ G,,/G,/ G,, | [B,DG]/[B,DG]/ z/[B,DG]/ [B,DG]/[B,DG]/ | [CG]/[CEG]/ z/[!5!C!3!E]/ [CE]/[CE]/ | F/[FA]/ [FA] z/[^FA]/ | G G, z |]
