@@ -80,6 +80,12 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
     expect(chunks.flatMap((c) => c.numbers)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1));
   });
 
+  it('core_08.AC27 a page before the first number is read when what stands on it runs on into the number\'s page', () => {
+    // synthetic: a scale from the top of page 2 to the middle of page 3, where No. 2 begins
+    const runsOn: NumberIndex = { ...index, numbers: { '1': { page: 1, y: 82 }, '2': { page: 3, y: 300 } }, others: [{ page: 2, y: 82, what: 'a scale' }] };
+    expect(bookChunks(runsOn, 4, 1)).toMatchObject([{ first: 1, last: 1, items: [1] }, { first: 2, last: 4, items: ['a scale', 2] }]);
+  });
+
   it('core_08.AC27 a larger chunk takes the furthest clean page in reach', () => {
     expect(bookChunks(index, 10, 5).map((c) => [c.first, c.last])).toEqual([[1, 4], [5, 8], [9, 10]]);
   });

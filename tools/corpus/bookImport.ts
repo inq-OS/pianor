@@ -69,7 +69,7 @@ export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_P
     // chunk without a number at all (the words of the songs at a volume's end)
     if (!heads.some((h) => h.page >= first && h.page <= last)) continue;
     while (last > first && onlyOthers(last)) last--;
-    while (first < last && onlyOthers(first)) first++;
+    while (first < last && onlyOthers(first) && clean.has(first + 1)) first++;
     const inside = <T extends { page: number }>(h: T) => h.page >= first && h.page <= last;
     const items = [...heads.filter(inside).map((h) => ({ ...h, item: h.number })), ...others.filter(inside).map((o) => ({ ...o, item: o.what }))]
       .sort((a, b) => a.page - b.page || a.y - b.y)

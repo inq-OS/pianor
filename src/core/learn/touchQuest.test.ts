@@ -52,6 +52,8 @@ describe('what the Touch quest asks (ft_1_68 rule 3)', () => {
 
   it('a fermata is held as long as the student likes, so its note is asked no touch', () => {
     expect(questTouches(chartFromAbc('C !fermata!D E F | G4 |'), 'portato')[1]).toBeNull();
+    // the fermata on the bar the note is tied into
+    expect(questTouches(chartFromAbc('C2 D2- | !fermata!D4 | E4 |'), 'staccato')).toEqual(['staccato', null, null, null]);
   });
 
   it('ft_1_68.AC1 it appears with a marked note a bar on average, or once a touch was chosen for the piece', () => {
