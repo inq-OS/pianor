@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 51
+M:3/4
+L:1/4
+Q:1/4=160
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+[GBdg] z [GBd] | [Gce] [GBd] z | z3/4 D/4 [Ac] [DGB] | [DFA] [DG] z | !2!A/!1!A/!2!A/!1!A/ A/A/ | A/A/ z/A/ a/A/ | (3z/F/A/ (3z/G/A/ (3z/F/A/ | (3z/E/A/ (3z/!2!^c/A/ (3a/g/e/ | d [de] [df] | [dg] [db] z | z [FAd] [EA^c] | [FAd] D z | z z [!2!^D!4!F] | [EG] [^DF] [GB]- | [GB] [FA] [^DF] | [EG] [^DF] z | [B,EG] !2!G G | e3 & [EG]/ z/ z2 | z [G,_B,] [G,B,] | [G,A,] [^F,D] z | [GBdg] z [GBd] | [Gce] [GBd] z | z3/4 D/4 [Ac] [DGB] | [DFA] [DG] z | !2!d/!1!d/ d/d/ d/d/ & [FA] [GB] [Ac] | d/d/ z/d/ d'/d/ & [GB] [DFA] z | (3F/A/d/ (3G/B/d/ (3A/c/d/ | (3G/B/d/ (3[DFA]/!2!^c/!1!d/ (3d'/=c'/a/ | g [ga] [gb] | [gc'] [ga] z | z [dgbd'] [Adf] | [Bdg] G z | [!3!A!5!c]/D/ D/D/ D/D/ | [GB]/D/ D/D/ D/D/ | z [Ac]/D/ [Ac]/D/ | [GB]/D/ D/D/ D/D/ | z [dfa] [dfa] | [dgd']3/2 [dfc']/ [dgb] | [cea] [Bdg] [Adf] | [Bdg] G z |]
+V:LH
+G,,/!1!G,/ !2!G,/!1!G,/ !2!G,/!1!G,/ | G,,/G,/ G,/G,/ G,/G,/ | F, z G, | [D,C] [G,B,] z | [!4!D!2!F] [EG] [DF] | [!3!^C!1!E] [A,CE] z | (3D/z/z/ (3E/z/z/ (3D/z/z/ | (3^C/z/z/ (3[A,CE]/z/z/ z | F,3/4D/4 G,3/4D/4 A,3/4D/4 | B,3/4D/4 G, z | z A, A,, | D, D,, z | B,3- | B,2 z3/4 B,,/4 | B,2 z3/4 B,,/4 | B,3/4B,,/4 B, z | E, z z | C, C, C, | ^C,3 | D, z z | G,,/G,/ G,/G,/ G,/G,/ | G,,/G,/ G,/G,/ G,/G,/ | F, z G, | [D,C] [G,B,] z | Z | Z | Z | Z | B,3/4G/4 C3/4G/4 D3/4G/4 | E3/4G/4 C z | z D D, | G, G,, z | F, z z | G, z z | z F, F, | G, z z | z !2!C C | B,3/2 A,/ G, | !trill!C/B,/4C/4 D D, | G, G,, z |]

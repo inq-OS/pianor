@@ -1,0 +1,58 @@
+{
+  "id": "turk-handstuecke-2-58",
+  "title": "Türk, Handstücke II No. 58",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 0-4",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2",
+    "print-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 58; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar by a second reader. The free runs of bars 7 and 15 are fitted into one beat; the run of 64th notes on the last beat of bar 4, which follows a held eighth on the same key, is typed as eight 32nd notes; the small notes of bar 8 before the second beat of the cadence and of bar 15 are left out; the slower tempo (Più Adagio) of bars 11 and 12 is not marked",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 58,
+      "part": 1,
+      "tempoWord": "Poco Adagio e con discrezione"
+    }
+  }
+}
