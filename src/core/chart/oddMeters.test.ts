@@ -1,4 +1,4 @@
-// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; core_09.AC120: 2/8 and 4/8; and core_09.AC121: 3/2.
+// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; core_09.AC120: 2/8 and 4/8; core_09.AC121: 3/2; and core_09.AC122: 1/4.
 import { describe, expect, it } from 'vitest';
 import { timingTruthRun } from '../autoplay/timingTruth';
 import { hasBacking } from '../backing/songBacking';
