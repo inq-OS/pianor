@@ -1,0 +1,61 @@
+{
+  "id": "bartok-for-children-2-12",
+  "title": "Bartók, For Children 2 No. 12",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-17",
+      "bars": [
+        13,
+        17
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "bartok-for-children-2",
+    "print-checked"
+  ],
+  "source": "Béla Bartók, For Children, book 2, the first edition of 1911 (not the revision of 1945), No. 12; Rozsnyai, plates R.K. 634 and 728 (IMSLP 893791); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print; the ritardando at the end is not held; No. 13 follows without a break",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "bartok-for-children-2",
+      "number": 12,
+      "part": 1,
+      "format": "lilypond",
+      "file": "12.ly",
+      "tempoWord": "Poco andante"
+    }
+  }
+}

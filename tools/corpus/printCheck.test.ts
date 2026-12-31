@@ -25,13 +25,16 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [3, 8, 9, 10, 11, 13, 20, 23, 24, 31, 37, 41, 46, 47, 48], minor: [18, 22, 34, 38, 43] },
 { book: 'czerny-op821', title: 'Czerny Op. 821', numbers: 160, missing: Array.from({ length: 141 }, (_, i) => i + 20), minor: [] },
 { book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 40 }, (_, i) => i + 11), minor: [3, 4, 6, 10] },
-{ book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] }];
+{ book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] },
+// Nos. 33 and 34 are Emma Kodály's, protected in the EU until the end of 2028; No. 41 is printed as one piece with No. 40
+{ book: 'bartok-for-children-2', title: 'Bartók, For Children, book 2', numbers: 43, missing: Array.from({ length: 21 }, (_, i) => i + 23), minor: [7, 8, 10, 11, 12, 13, 16, 17, 19, 22] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Largo: 50, Lento: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120,
   'Mouvement de Valse': 126, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
+  'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */

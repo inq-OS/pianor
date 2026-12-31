@@ -79,7 +79,7 @@ export const METERS: readonly Meter[] = [
   { num: 4, den: 4 }, { num: 3, den: 4 }, { num: 2, den: 4 }, { num: 2, den: 2 },
   { num: 3, den: 8 }, { num: 6, den: 8 }, { num: 9, den: 8 }, { num: 12, den: 8 },
   { num: 5, den: 4 }, { num: 5, den: 8 }, { num: 7, den: 8 }, { num: 2, den: 8 }, { num: 4, den: 8 },
-  { num: 3, den: 2 },
+  { num: 3, den: 2 }, { num: 1, den: 4 },
 ];
 
 /** The two meters printed as a sign (core_09.AC102), and how ABC writes each. */

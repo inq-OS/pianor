@@ -41,7 +41,7 @@ function withE2E<T>(value: string | undefined, run: () => T): T {
 }
 
 describe('virtual:pieces', () => {
-  it('ft_0_11.AC5 carries every list as one string, so the number of pieces never outgrows what the build tool can read', () => {
+  it('ft_0_11.AC5 carries every list as one string, so the build tool need not read it as millions of tokens', () => {
     const lists = { pieces: [{ title: 'Für "Elise" \\ é\u2028' }, { notes: [1, 2] }], omittedIds: ['a'], bookNumbers: [{ meta: { id: 'b' } }] };
     const code = writePiecesModule(lists);
     expect(readPiecesModule(code)).toEqual(lists);

@@ -1,0 +1,96 @@
+{
+  "id": "bartok-for-children-2-17",
+  "title": "Bartók, For Children 2 No. 17",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-35",
+      "bars": [
+        33,
+        35
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "bartok-for-children-2",
+    "print-checked"
+  ],
+  "source": "Béla Bartók, For Children, book 2, the first edition of 1911 (not the revision of 1945), No. 17; Rozsnyai, plates R.K. 634 and 728 (IMSLP 893791); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "bartok-for-children-2",
+      "number": 17,
+      "part": 1,
+      "format": "lilypond",
+      "file": "17.ly",
+      "tempoWord": "Andante"
+    }
+  }
+}
