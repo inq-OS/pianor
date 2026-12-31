@@ -13,7 +13,6 @@ What is open in the structure of the code, and the ideas for it that wait. The l
 | 17 | The teacher's pages are copies: Snippet and Helper share about 80 lines, and Key lights, Young, Learn help and Start levels one "rows, Save, back" page | small |
 
 - TODO(R3): an app folder under `src/` with its own lint boundary (no Phaser, no DOM; `core` and `io` interfaces only) and the coverage gate, holding `ProfileService` with `PlayerKeeper`, `OwnPieces` and the practice session classes that import no Phaser: the layer between the scenes and the core.
-- TODO(R3): no `index.ts` barrels under `src/core/`: a core module's interface is its file's exports, kept small by knip's unused-export check and the lint boundaries; remove the barrels and let their importers import the file.
 - TODO(R2): item 14: named number types for a whole percent, a share and a pace, each made by one function that rounds or checks, taken first by the save format and the judge's settings; then a fraction of a percent handed to the save does not compile.
 - TODO(R3): item 16: one function gives a play's gaps (moments, chords, ties, swing, fermata, time away), and the five read it.
 - TODO(R3): item 17: one base page for the teacher's settings (the draft, Save that says when it failed, back), taken by a page when it is next changed.

@@ -58,7 +58,7 @@ The agent does not invent places on Keri or what lives there. Still to come from
 - NEEDS-HUMAN: the look on the laptop, with the student (AC7); the screenshot baselines have no picture of the knoll yet.
 - NEEDS-HUMAN: whether the live motion (AC11, AC12) runs smoothly on the target laptop; shaders (Phaser 4 filters) stay out until it is known.
 - TODO(painter, R3): the docks' sea swell and the map's surf still go through painted looks; light them live as the water is (AC11).
-- TODO(painter, R3): from art review 1 of the live motion, things that were there before it: the knoll's smoke passes over the tree's crown; the map at 1280 x 720 cuts the lighthouse's lit glass off the top, so the beam seems to start in the sky.
+- TODO(painter, R3): from art review 1 of the live motion, there before it: the knoll's smoke passes over the tree's crown.
 - TODO(painter, R3): what `sceneLiving.ts` says stands still: the knoll's and the crossroads' grass and roses, the crossroads' window light. The candidates of `projects/painter/artists-notes/living-things.md` wait for the maintainer's look.
 - TODO(R3): the lighthouse's foot has no places to stand and no `ground` yet (ft_1_24.AC10): measured on the picture, they come with the first character there; the plants in its lower corners then stand before who walks.
 - TODO(R2): the diving gear that opens `under-water` to a student; what it is waits on the maintainer ([scene-pier.md](../keri/scene-pier.md)).

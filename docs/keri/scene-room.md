@@ -121,7 +121,7 @@ Art review 2 of the repaint (on pass 3, advisory): needs a pass; the calm and th
 
 The measure is a scratch script of the pass, not yet in the gauge:
 
-- TODO(painter, R2): give the atlas gauge (`refcat.py gauge`) a `vivid` trait (the share of pixels with CIELAB chroma over 55 at L* over 45) and a mean-chroma trait; its `saturation` read the room "in range" while the room was too saturated (review notes).
+- TODO(painter, R2): give the atlas gauge (`refcat.py gauge`) a `vivid` trait (the share of pixels with CIELAB chroma over 55 at L* over 45) and a mean-chroma trait; its `saturation` read the room "in range" while the room was too saturated (review notes); waits on the maintainer's computer, where the atlas's pictures lie, to measure every room again (`refcat.py baseline`).
 
 Pass 4 put stacks of music notation where the logs lay in the foreground, the pages showing notes handwritten, crossed out and rewritten, after the map maker's office of Woodtick and a library: Monkey Island draws papers fat, not as thin strips, and its books are more than plain boxes. The tops of the stacks follow an outline drawn on the picture:
 

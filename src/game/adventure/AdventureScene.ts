@@ -1194,13 +1194,15 @@ export class AdventureScene extends PixelScene {
   private turnedFrom(own: ScenePicture): ScenePicture | 'loading' | null {
     const { round } = this.life, { stand } = this;
     if (!round) return null;
-    const last = round.stands.length - 1, beside = stand < last ? stand + 1 : stand - 1;
+    const last = round.stands.length - 1;
     // the legs to both sides are fetched while one stands here, so that the way on starts at once
     for (const to of [stand - 1, stand + 1]) if (to >= 0 && to <= last) round.legs.load(this.legKey(round, stand, to)).catch((error: unknown) => console.warn('the way round did not load', error));
     if (stand === round.front) return null;
-    const leg = this.loaded(round.legs, this.legKey(round, stand, beside));
+    // both legs that meet here end in this same picture: the one just walked is there already, the other may still be on its way
+    const back = stand > 0 && (stand === last || round.legs.ready(this.legKey(round, stand - 1, stand)) !== null);
+    const leg = this.loaded(round.legs, this.legKey(round, stand, back ? stand - 1 : stand + 1));
     if (!leg) return 'loading';
-    return { palette: own.palette, frames: [round.seen(leg[stand < last ? 0 : leg.length - 1]!, this.look!.phase)], clouds: [], fore: { x: 0, y: 0, frames: [] } };
+    return { palette: own.palette, frames: [round.seen(leg[back ? leg.length - 1 : 0]!, this.look!.phase)], clouds: [], fore: { x: 0, y: 0, frames: [] } };
   }
 
   protected override redraw(): void {
