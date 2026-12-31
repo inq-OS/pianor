@@ -4,5 +4,10 @@
 {"number":4,"bar":29,"hand":"LH","printed":"A3/240 G3/240 F3/240 C3/240~"},
 {"number":5,"bar":50,"hand":"LH","printed":"G2/960+F3/960"},
 {"number":7,"bar":5,"hand":"LH","printed":"C4/480~+F4/480+A4/480"},
-{"number":7,"bar":6,"hand":"LH","printed":"C4/480+G4/480+B4/480 C4/480~+E4/480+G4/480"}
+{"number":7,"bar":6,"hand":"LH","printed":"C4/480+G4/480+B4/480 C4/480~+E4/480+G4/480"},
+{"number":16,"bar":5,"hand":"LH","printed":"C4/720+G4/720 C4/240+C4/720 D4/240 E4/240"},
+{"number":17,"bar":16,"hand":"LH","printed":"C4/480+E4/720~ B3/240"},
+{"number":17,"bar":18,"hand":"LH","printed":"B2/240+C3/240~+E3/240 A2/240+C3/240+F3/240 B2/240+D#3/240+A3/240"},
+{"number":19,"bar":8,"hand":"RH","printed":"F#4/120 D4/360 D4/480 G3/240+B3/240"},
+{"number":19,"bar":13,"hand":"LH","printed":"G2/240 F3/480+G3/480+B3/480 E3/240+G3/240+C4/240"}
 ]

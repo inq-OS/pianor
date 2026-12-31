@@ -48,14 +48,14 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   character: [
     'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'leggiero', 'leggero', 'legg', 'grazioso',
     'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'staccato',
-    'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim',
+    'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato',
   ],
   hand: ['m d', 'm s', 'm g', 'r h', 'l h'],
   pedal: ['una corda', 'u c', 'tre corde', 't c', 'tutte le corde'],
 };
 
 /** Words that go with a term and say how much of it. */
-const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi'];
+const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'non molto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi'];
 
 const BY_TERM = new Map<string, WordKind | null>([
   ...DEGREES.map((d): [string, null] => [d, null]),

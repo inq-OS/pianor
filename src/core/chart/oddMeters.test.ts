@@ -1,4 +1,4 @@
-// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into.
+// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; and core_09.AC120: 2/8 and 4/8.
 import { describe, expect, it } from 'vitest';
 import { timingTruthRun } from '../autoplay/timingTruth';
 import { hasBacking } from '../backing/songBacking';
@@ -8,12 +8,13 @@ import { chartToAbc } from '../import/toAbc';
 import { laneDots } from '../layout/beatLane';
 import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
+import { pieceFeatures } from '../properties/features';
 import { Random } from '../random';
 import { hasRhythms, pieceQuestions } from '../rhythm/piece';
 import { songChart } from '../song/songChart';
 import { Transport } from '../transport';
 import { chartSchema, type Chart } from './schema';
-import { beamStarts, groupedMeter, groupPulses, isCompound, meterText, pulsesPerBar } from './time';
+import { beamStarts, groupedMeter, groupPulses, helpBeatTicks, isCompound, meterText, pulsesPerBar } from './time';
 
 const meta = JSON.stringify({ id: 'x', title: 'X', level: 7, status: 'draft', hands: ['RH'], phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const compile = (meter: string, body: string) => compilePiece({ abc: `X:1\nM:${meter}\nL:1/8\nQ:1/4=100\nK:C\n${body}\n`, meta });
@@ -109,6 +110,31 @@ describe('odd meters (core_09.AC99)', () => {
     const asked = pieceQuestions(mixed, { hands: 'RH', bpm: 60, bars: 2, places: { RH: [[60, 62, 64, 65, 67]], LH: [[48, 50, 52, 53, 55]] } }, new Random(1));
     // the fifth bar stands beside a grouped one, so only the first two pairs are asked
     expect(new Set(asked.map((q) => q.bar.id)).size).toBe(2);
+  });
+
+  it('core_09.AC120 2/8 and 4/8 keep the quarter beat of the 2/4 around them, eighths beamed in pairs (Bartók, For Children, book 1 No. 19)', () => {
+    const chart = chartOf('2/8', 'c/d/e/f/ |\nM:4/8\ncdef |\nM:2/4\ncd e2 |]');
+    expect(chart.meterMap.map((m) => pulsesPerBar(m))).toEqual([1, 2, 2]);
+    expect(beamed(chart)).toEqual([4, 2, 2, 2]);
+    expect(staffOf(chart).timeSignatures.map((t) => [t.num, t.den])).toEqual([[2, 8], [4, 8], [2, 4]]);
+    const written = chartToAbc(chart);
+    if (!written.ok) throw new Error(written.reason);
+    expect(compilePiece({ abc: written.abc, meta }).chart?.meterMap).toEqual(chart.meterMap);
+    expect(timingTruthRun('eighths', chart).findings).toEqual([]);
+    expect(helpBeatTicks({ num: 4, den: 8 })).toBe(480);
+    expect(helpBeatTicks({ num: 6, den: 8 })).toBe(240);
+    expect(pieceFeatures(chart)).not.toContain('oddMeter');
+  });
+
+  it('core_09.AC120 a piece that opens with a bar of one beat counts in with two clicks, never one', () => {
+    const beats = (chart: Chart) => {
+      const transport = new Transport(chart, { countInBars: 1 });
+      transport.start(0);
+      return transport.countIn(0)?.beats;
+    };
+    expect(beats(chartOf('2/8', 'cd |\nM:4/8\ncdef |]'))).toBe(2);
+    expect(beats(chartOf('4/8', 'cdef |]'))).toBe(2);
+    expect(beats(chartOf('6/8', 'cdefga |]'))).toBe(2);
   });
 
   it('are judged right when played in time', () => {

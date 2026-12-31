@@ -683,6 +683,7 @@ def note_xml(e, vn, chord, D, accs, ms, me, tsig):
             if arts: nots.append('<articulations>' + ''.join(f'<{m}/>' for m in dict.fromkeys(arts)) + '</articulations>')
             if orns: nots.append('<ornaments>' + ''.join(f'<{m}/>' for m in dict.fromkeys(orns)) + '</ornaments>')
             if 'fermata' in e['marks']: nots.append('<fermata/>')
+            if 'arpeggiate' in e['marks']: nots.append('<arpeggiate/>')
             said = [m.split(':') for m in e['marks'] if ':' in m]
             # a slur that ends on a note before the next one starts there
             for ty in ('stop', 'start'):

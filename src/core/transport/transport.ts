@@ -158,7 +158,8 @@ export class Transport {
     const percent = options.tempoPercent ?? 100;
     if (!(percent > 0) || !Number.isFinite(percent)) throw new Error('tempoPercent must be a positive number');
     this.tempoPercent = percent;
-    this.countInBars = Math.max(0, Math.floor(options.countInBars ?? 1));
+    // a bar of one beat (2/8) counts in twice: one click gives no tempo
+    this.countInBars = Math.max(0, Math.floor(options.countInBars ?? 1)) * (pulsesPerBar(chart.meterMap[0]!, chart.ppq) === 1 ? 2 : 1);
     this.countInMore = options.countInMore ?? 0;
   }
 

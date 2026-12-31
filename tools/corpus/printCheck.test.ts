@@ -25,11 +25,11 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [3, 8, 9, 10, 11, 13, 20, 23, 24, 31, 37, 41, 46, 47, 48], minor: [18, 22, 34, 38, 43] },
 { book: 'czerny-op821', title: 'Czerny Op. 821', numbers: 160, missing: Array.from({ length: 141 }, (_, i) => i + 20), minor: [] },
 { book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 40 }, (_, i) => i + 11), minor: [3, 4, 6, 10] },
-{ book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, missing: Array.from({ length: 32 }, (_, i) => i + 11), minor: [3, 6, 8, 10] }];
+{ book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, missing: Array.from({ length: 22 }, (_, i) => i + 21), minor: [3, 6, 8, 10, 13, 14, 16, 17] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
-  Largo: 50, Lento: 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
+  Largo: 50, Lento: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120,
   'Mouvement de Valse': 126,
 };
@@ -88,6 +88,9 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
   });
 });
 
+/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie. */
+const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680'];
+
 describe('curves that could be read as ties (core_08.AC44)', () => {
   it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {
     const ties = readBook(book).flatMap(({ folder, chart }) => (chart.slurs ?? []).filter((s) => {
@@ -95,7 +98,7 @@ describe('curves that could be read as ties (core_08.AC44)', () => {
       const chords = [...new Set(under.map((n) => n.tick))].map((tick) => under.filter((n) => n.tick === tick).map((n) => n.midi).sort((a, b) => a - b).join());
       return new Set(chords).size === 1 && !under.every((n) => n.tieNext || n.tick === s.endTick) && !under.every((n) => n.articulations);
     }).map((s) => `${folder} ${s.track} ${s.startTick}`));
-    expect(ties).toEqual([]);
+    expect(ties.filter((tie) => !AS_PRINTED.includes(tie))).toEqual([]);
   });
 
   it.each([

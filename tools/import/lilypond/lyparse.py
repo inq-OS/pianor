@@ -696,7 +696,7 @@ class Parser:
 SHORT_MARKS = {'.': 'staccato', '>': 'accent', '^': 'strong-accent', '!': 'staccatissimo', '|': 'staccatissimo', '-': 'tenuto'}
 NAMED_MARKS = {'staccato': 'staccato', 'accent': 'accent', 'marcato': 'strong-accent', 'staccatissimo': 'staccatissimo',
                'tenuto': 'tenuto', 'fermata': 'fermata', 'trill': 'trill-mark', 'prall': 'inverted-mordent',
-               'mordent': 'mordent', 'turn': 'turn'}
+               'mordent': 'mordent', 'turn': 'turn', 'arpeggio': 'arpeggiate'}
 
 # LilyPond's -_, portato: a dot and a line on one note.
 PORTATO = ('staccato', 'tenuto')

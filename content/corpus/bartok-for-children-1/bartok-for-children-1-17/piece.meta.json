@@ -1,0 +1,68 @@
+{
+  "id": "bartok-for-children-1-17",
+  "title": "Bartók, For Children 1 No. 17",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-19",
+      "bars": [
+        17,
+        19
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "bartok-for-children-1",
+    "print-checked"
+  ],
+  "source": "Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945), No. 17; Rozsnyai, plates R.K. 376 to 378 (IMSLP 893790); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print; the dot on the C in the left hand's chord in bar 16 is left out, as it leaves no room for the B",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "bartok-for-children-1",
+      "number": 17,
+      "part": 1,
+      "format": "lilypond",
+      "file": "17.ly",
+      "tempoWord": "Adagio"
+    }
+  }
+}
