@@ -69,7 +69,7 @@ A piece learns its place in a book from its meta (`bookPlace`), the approved num
 | Piece book: the teacher's bookmark | listed while the teacher has set it, so homework is found where it always was |
 | A pinned one | keeps its pin and stands at the top of All until the player lets it go: the pin was the player's own word |
 | The piece in hand, on the room's map | stays in hand and opens as before; learned from there, it goes back there and not to its book |
-| Play next ([core_26](core_26-next-suggestion.md)) | of each book only its next number (rule 1) may be suggested; every number known still counts for where the student stands. So ninety new numbers cannot crowd the tunes out, and a book is met in its order. `AX-3 provisional:`, tried on the simulated students (`suggest-trial-cli.ts`): eight books leave every day with something to play and lead them as six did |
+| Play next ([core_26](core_26-next-suggestion.md)) | of each book only its next number (rule 1) may be suggested; every number known still counts for where the student stands. So ninety new numbers cannot crowd the tunes out, and a book is met in its order. `AX-3 provisional:`, tried on the simulated students (`suggest-trial-cli.ts`): nine books leave every day with something to play |
 | Tune trainers, colour row, wishes | as today (rule 5): one with a tune serves them, once learned where they ask that |
 | Drawers of all pieces, the teacher's and the cast's pickers | after the pieces, a book's numbers together in print order; the drawers have some of each book's own |
 | Turned off in the drawers of all pieces | its place on the page stays, pale, with the sign of a piece turned off |
