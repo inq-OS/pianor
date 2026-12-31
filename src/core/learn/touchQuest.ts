@@ -98,8 +98,10 @@ function playedTouches(chart: Chart, every?: Touch): (Touch | null)[] {
   const marked = every ? null : writtenTouches(chart);
   return chart.notes.map((n, i) => {
     const touch = every ?? marked![i]!;
-    if (touch === null || !played.has(n.track) || links.continuations.has(i) || n.articulations?.includes('fermata')) return null;
-    const end = chart.notes[tieChain(links, i).at(-1) ?? i]!;
+    if (touch === null || !played.has(n.track) || links.continuations.has(i)) return null;
+    const held = [i, ...tieChain(links, i)].map((k) => chart.notes[k]!);
+    if (held.some((note) => note.articulations?.includes('fermata'))) return null;
+    const end = held.at(-1)!;
     const endTick = end.tick + end.dur;
     if (endTick > lastOnset || unisons.has(i) || strikes.get(n.midi)!.some((t) => t > n.tick && t < endTick)) return null;
     const next = keysAt.get(endTick);

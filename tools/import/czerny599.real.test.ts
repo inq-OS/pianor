@@ -50,7 +50,7 @@ describe('Czerny Op. 599 as Audiveris read it (ft_Y_04.AC35, AC40, AC43, AC45, A
   });
 
   it('ft_Y_04.AC45 ft_Y_04.AC48 No. 76: ties onto marked notes are slurs, and a system read as two one-staff parts is one piano part', () => {
-    expect(warned('czerny-599-76-tie-or-slur', 'ties onto a note with a staccato, accent or fermata read as slurs')).toBe(true);
+    expect(warned('czerny-599-76-tie-or-slur', 'ties onto a note with a staccato or accent read as slurs')).toBe(true);
     expect(warned('czerny-599-76-tie-or-slur', 'a system read as two one-staff parts joined into the piano part')).toBe(true);
   });
 });

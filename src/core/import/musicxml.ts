@@ -1417,9 +1417,10 @@ function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over
 }
 
 /**
- * A tie onto a note that carries a staccato, accent or fermata is a slur the reader took for a tie (portato: two notes
- * of one pitch under a slur, each with a dot; Audiveris writes a tie, Czerny Op. 599 Nos 76 and 77). The game never
- * marks a tie's second note, so the tie becomes a slur and both notes are played (ft_Y_04.AC45).
+ * A tie onto a note that carries a staccato or accent is a slur the reader took for a tie (portato: two notes of one
+ * pitch under a slur, each with a dot; Audiveris writes a tie, Czerny Op. 599 Nos 76 and 77), so the tie becomes a slur
+ * and both notes are played. A fermata alone says nothing of a new stroke: a chord tied into a held bar stays tied
+ * (Bartók, For Children, book 1 No. 8) (ft_Y_04.AC45).
  */
 function portatoTies(r: ScoreReader): void {
   let count = 0;
@@ -1429,7 +1430,7 @@ function portatoTies(r: ScoreReader): void {
     if (!n.tie) return;
     const atBarEnd = n.end >= r.contentLength[n.measure]!;
     const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
-    if (j < 0 || !r.notes[j]!.marks?.length) return;
+    if (j < 0 || !r.notes[j]!.marks?.some((mark) => mark !== 'fermata')) return;
     n.tie = false;
     const to = r.notes[j]!;
     const place = `${n.track}|${n.xmlVoice}|${n.measure}:${n.start}|${to.measure}:${to.start}`;
@@ -1437,7 +1438,7 @@ function portatoTies(r: ScoreReader): void {
     slurred.add(place);
     count++;
   });
-  if (count > 0) r.warn.add(`ties onto a note with a staccato, accent or fermata read as slurs (${count})`);
+  if (count > 0) r.warn.add(`ties onto a note with a staccato or accent read as slurs (${count})`);
 }
 
 /**

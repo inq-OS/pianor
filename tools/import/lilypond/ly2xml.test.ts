@@ -27,7 +27,7 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml).toContain('<sign>F</sign>');
   });
 
-  it('keeps the loudness, a finger and the slurs of a note, and leaves out a sfz and the fingers after a chord', () => {
+  it('keeps the loudness, a finger and the slurs of a note, a sudden accent, and leaves out the fingers after a chord', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     const marked = SYNTHETIC.replace('c4 d e f |', 'c4-3\\p( d^\\ff e)\\sfz( <f a>-2-4) |');
     writeFileSync(join(dir, 'in.ly'), marked);
@@ -37,9 +37,27 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(first).toContain('<dynamics><p/></dynamics>');
     expect(first).toContain('<fingering>3</fingering>');
     expect(second).toContain('<dynamics><ff/></dynamics>');
-    expect(third).not.toContain('<dynamics>');
+    expect(third).toContain('<dynamics><sfz/></dynamics>');
     expect(chord).not.toContain('<fingering>');
     expect([first, second, third, chord].map((note) => slurs(note!))).toEqual([['start'], [], ['stop', 'start'], ['stop']]);
+  });
+
+  it('reads the portato -_ (Bartók, For Children No. 5) as a dot and a line, before a loudness and after a finger too', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace('c4 d e f |', "c4-3-_\\mf d-_ e f |"));
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const [first, second, third] = readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note>.*?<\/note>/g)!;
+    for (const note of [first, second]) expect(note).toContain('<articulations><staccato/><tenuto/></articulations>');
+    expect(first).toContain('<dynamics><mf/></dynamics>');
+    expect(third).not.toContain('<articulations>');
+  });
+
+  it('reads the fingers written on the keys of a chord (Bartók, For Children No. 5), each on its key, a chord repeated by q without them', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace('c4 d e f |', '<c-5 e g-1>4 q e f |'));
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const notes = readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note>.*?<\/note>/g)!;
+    expect(notes.slice(0, 6).map((note) => /<fingering>(\d)/.exec(note)?.[1])).toEqual(['5', undefined, '1', undefined, undefined, undefined]);
   });
 
   it('reads a repeat whose kind stands in quotes and a number apart from its #, as older files write them', () => {

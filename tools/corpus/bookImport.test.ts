@@ -38,7 +38,8 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
     const chunks = bookChunks(withOthers, 10, 2);
     // the other part ends the chunk of pages 4-5 and holds no number there, so it is not read (Beyer's page 74 below)
     expect(chunks.flatMap((c) => c.items).slice(7, 10)).toEqual([8, 'a scale', 9]);
-    expect(bookChunks(withOthers, 10, 1).map((c) => c.first)).toContain(5);
+    // page 5 alone holds the other part only: no number begins there, so it is not read
+    expect(bookChunks(withOthers, 10, 1).map((c) => c.first)).not.toContain(5);
     const read = numbersOf([movement(2), movement(3), movement(1), movement(4)], ['No. 8, the other part', 8, 'a scale', 9]);
     if (!read.ok) throw new Error(read.reason);
     expect(read.numbers.map((n) => [n.number, n.movement, n.chart.bars.length])).toEqual([[8, 1, 3], [9, 3, 4]]);
@@ -49,7 +50,7 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
   });
 
   it('core_08.AC27 the committed book indexes plan every number once, in order', () => {
-    for (const [book, count] of [['beyer-op101', 109], ['czerny-op599', 100], ['gurlitt-op82', 100]] as const) {
+    for (const [book, count] of [['beyer-op101', 109], ['czerny-op599', 100], ['gurlitt-op82', 100], ['bartok-for-children-1', 42]] as const) {
       const index = JSON.parse(readFileSync(join(__dirname, 'books', `${book}.index.json`), 'utf-8')) as NumberIndex & { pages?: number };
       const numbers = bookChunks(index, index.pages ?? 76).flatMap((c) => c.numbers);
       expect(numbers, book).toEqual(Array.from({ length: count }, (_, i) => i + 1));
@@ -69,6 +70,20 @@ describe('a book read by machine in chunks of whole numbers (core_08.AC27)', () 
     const chunks = bookChunks(beyer, 88);
     expect(chunks.find((c) => c.numbers.includes(101))).toEqual({ first: 70, last: 73, numbers: [101, 102, 103, 104, 105, 106, 107], items: [101, 102, 103, 104, 105, 106, 107] });
     expect(chunks.find((c) => c.numbers.includes(108))).toEqual({ first: 75, last: 76, numbers: [108, 109], items: ['chromatic scale VIII', 108, 109] });
+  });
+
+  it('core_08.AC27 pages before the first number that hold none, and a chunk without any, are not read (Bartók, For Children: the title page of the second volume, the words of the songs)', () => {
+    const bartok = JSON.parse(readFileSync(join('tools', 'corpus', 'books', 'bartok-for-children-1.index.json'), 'utf-8')) as NumberIndex;
+    const chunks = bookChunks(bartok, 46);
+    expect(chunks.find((c) => c.numbers.includes(22))).toMatchObject({ first: 24, last: 27, items: [22, 23, 24, 25, 26] });
+    expect(chunks.at(-1)).toMatchObject({ first: 40, last: 44, numbers: [41, 42] });
+    expect(chunks.flatMap((c) => c.numbers)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1));
+  });
+
+  it('core_08.AC27 a page before the first number is read when what stands on it runs on into the number\'s page', () => {
+    // synthetic: a scale from the top of page 2 to the middle of page 3, where No. 2 begins
+    const runsOn: NumberIndex = { ...index, numbers: { '1': { page: 1, y: 82 }, '2': { page: 3, y: 300 } }, others: [{ page: 2, y: 82, what: 'a scale' }] };
+    expect(bookChunks(runsOn, 4, 1)).toMatchObject([{ first: 1, last: 1, items: [1] }, { first: 2, last: 4, items: ['a scale', 2] }]);
   });
 
   it('core_08.AC27 a larger chunk takes the furthest clean page in reach', () => {

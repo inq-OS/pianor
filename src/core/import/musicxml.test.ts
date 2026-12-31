@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
 import { DEFAULT_BPM, musicXmlToChart, mxlRootPath } from './musicxml';
+import { fermataHolds } from '../chart/fermata';
 import { playedRanges } from '../chart/roadMap';
 import { tempoFromWords } from '../chart/words';
 
@@ -675,6 +676,14 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(across.warnings.some((w) => w.includes('overlapping slurs'))).toBe(false);
     // a plain tie, or one whose first note only is marked, stays a tie
     expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
+  });
+
+  it('ft_Y_04.AC45 a chord tied into a held bar stays tied, the fermata on its second note (Bartók, For Children, book 1 No. 8, bars 22 and 23)', () => {
+    const half = (step: string, chord: boolean, type: 'start' | 'stop', marks = '') => n(step, 5, 4, `${chord ? '<chord/>' : ''}<voice>1</voice><tie type="${type}"/><notations><tied type="${type}"/>${marks}</notations>`);
+    const held = read(score([`${attrs()}${half('D', false, 'start')}${half('F', true, 'start')}`, `${half('D', false, 'stop', '<fermata/>')}${half('F', true, 'stop')}`]));
+    expect(held.chart.notes.map((x) => [x.tick, x.tieNext ?? false, x.articulations ?? []])).toEqual([[0, true, []], [0, true, []], [1920, false, ['fermata']], [1920, false, ['fermata']]]);
+    expect(held.chart.slurs ?? []).toEqual([]);
+    expect(fermataHolds(held.chart)).toEqual([{ tick: 3840, ms: 2000 }]);
   });
 
   it('ft_Y_04.AC47 divisions of 0 take their unit from the note types, so whole and half notes keep their lengths', () => {

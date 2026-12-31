@@ -215,7 +215,10 @@ const shifted = (chart: Chart, from: number, by: number): Chart => replaced(chor
 function dull(chart: Chart): Chart | null {
   const last = chart.bars.length - 1;
   if (barOf(tuneOf(chart), 0).length < 2) return null;
-  return reordered(chart, 'RH', chart.bars.map((b) => (b.index === last ? last : 0)));
+  const made = reordered(chart, 'RH', chart.bars.map((b) => (b.index === last ? last : 0)));
+  // a tune that says its first bar in every bar anyway is not spoiled by it
+  const said = (c: Chart) => tuneOf(c).map((n) => `${n.tick}:${n.midi}:${n.dur}`).join();
+  return made && said(made) !== said(chart) ? made : null;
 }
 
 /** `style` says which notes are at home over written chords. */

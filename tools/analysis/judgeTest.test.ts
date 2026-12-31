@@ -2,6 +2,7 @@
 // the old books' own passages seldom hold what the facts call out; and written chords in all of it (rule 10).
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { chartFromAbc } from '../../tests/helpers/charts.ts';
 import { chartSchema } from '../../src/core/chart/index.ts';
 import { parseRates, RARE, ratesOf, readMusic } from '../../src/core/musicality/index.ts';
 import { Random } from '../../src/core/random.ts';
@@ -29,6 +30,11 @@ describe('spoiled and harmless copies (core_25 rule 7)', () => {
       expect(to.bars).toEqual(from.bars);
       expect(chartSchema.safeParse(to).error?.issues ?? []).toEqual([]);
     }
+  });
+
+  it('core_25.AC7 a tune that says its first bar in every bar is not called spoiled by saying it again', () => {
+    expect(spoil('dull', chartFromAbc('C E D E | C E D E | C E D E | C4 |'), new Random('same'))).toBeNull();
+    expect(spoil('dull', chartFromAbc('C E D E | C E D E | F E D E | C4 |'), new Random('other'))).not.toBeNull();
   });
 
   it.each(HARMLESS_KINDS)('core_25.AC7 a harmless "%s" copy keeps the tune it was made from', (kind) => {
