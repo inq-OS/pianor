@@ -162,5 +162,6 @@
   {"track":"lh","voice":1,"startTick":14400,"endTick":15360},
   {"track":"rh","voice":1,"startTick":14880,"endTick":15840}
 ],
+"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Parlando"}],
 "range": {"low":43,"high":73}
 }

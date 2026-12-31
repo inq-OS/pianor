@@ -25,13 +25,13 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [3, 8, 9, 10, 11, 13, 20, 23, 24, 31, 37, 41, 46, 47, 48], minor: [18, 22, 34, 38, 43] },
 { book: 'czerny-op821', title: 'Czerny Op. 821', numbers: 160, missing: Array.from({ length: 141 }, (_, i) => i + 20), minor: [] },
 { book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 40 }, (_, i) => i + 11), minor: [3, 4, 6, 10] },
-{ book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, missing: Array.from({ length: 12 }, (_, i) => i + 31), minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30] }];
+{ book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Largo: 50, Lento: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120,
-  'Mouvement de Valse': 126, Parlando: 72, Allegramente: 120,
+  'Mouvement de Valse': 126, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -50,8 +50,8 @@ const { levels } = loadLevelsFile(join(import.meta.dirname, '../../content/curri
 const corpus = listCorpus(join(import.meta.dirname, '../../content/corpus'));
 const readBook = (book: string) => corpus.filter((p) => p.book === book).map((p) => {
   const { chart, meta } = readCorpusPiece(p, corpusLevels(levels));
-  const { number, part = 1, tempoWord, metronome } = meta!.generator.params as { number: number; part?: number; tempoWord?: string; metronome?: number };
-  return { folder: p.folder, number, part, chart: chart!, tags: meta!.tags, word: tempoWord, metronome };
+  const { number, part = 1, tempoWord, tempoFrom, metronome } = meta!.generator.params as { number: number; part?: number; tempoWord?: string; tempoFrom?: number; metronome?: number };
+  return { folder: p.folder, number, part, chart: chart!, tags: meta!.tags, word: tempoWord, from: tempoFrom, metronome };
 });
 
 const ALTER = new Map([[-2, 'bb'], [-1, 'b'], [0, ''], [1, '#'], [2, 'x']]);
@@ -83,7 +83,9 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
     expect(pieces.filter((p) => !p.tags.includes('print-checked')).map((p) => p.folder)).toEqual([]);
     const tempo = (word: string | undefined) => (word === undefined ? NO_WORD : (WORD_TEMPOS[word] ?? word.split(/[ ,]+/).map((w) => WORD_TEMPOS[w]).find((bpm) => bpm !== undefined)));
     // a word the table lacks gives no number, which is off too
-    const off = pieces.filter((p) => !(Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(p.word)!, fastestTempo(p.chart))) <= 1));
+    // a number with no word that follows another without a break keeps its word's tempo
+    const wordOf = (p: (typeof pieces)[number]) => (p.from === undefined ? p.word : pieces.find((q) => q.number === p.from)!.word);
+    const off = pieces.filter((p) => !(Math.abs(p.chart.tempoMap[0]!.bpm - Math.min(p.metronome ?? tempo(wordOf(p))!, fastestTempo(p.chart))) <= 1));
     expect(off.map((p) => [p.folder, p.word, p.chart.tempoMap[0]!.bpm])).toEqual([]);
   });
 });

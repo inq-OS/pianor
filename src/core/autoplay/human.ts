@@ -1,4 +1,4 @@
-import { type Chart, heardMs } from '../chart';
+import { type Chart, fermataHolds, heardMs, heldBefore } from '../chart';
 import { PRESS_RULES } from '../judge/pressRules';
 import { buildSteps, DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type PlayMode } from '../judge';
 import { mulberry32 } from '../random';
@@ -32,14 +32,16 @@ export const HUMAN_WAYS: Readonly<Record<'wait' | 'tempo', Readonly<Record<strin
 };
 
 /**
- * The key events of one right performance of `chart` by a person playing `way` (the written tempo, times from 0). No press
+ * The key events of one right performance of `chart` by a person playing `way` (the written tempo, times from the start of the clock). No press
  * strays, all told, more than a third of the gap to its neighbouring steps: a person who plays the notes right plays them in order,
  * so at speed the hands come closer together and the jitter shrinks.
  */
 export function humanKeys(chart: Chart, way: HumanWay, random: () => number): NoteEvent[] {
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
   const steps = buildSteps(chart);
-  const ms = (tick: number) => heardMs(chart, tick);
+  // a fermata before the first note is the game's own to hold: the player comes in after it (later ones the clock takes from the player)
+  const comesIn = steps.length === 0 ? 0 : heldBefore(fermataHolds(chart), steps[0]!.tick);
+  const ms = (tick: number) => heardMs(chart, tick) + comesIn;
   const presses: { midi: number; on: number; off: number; next?: number }[] = [];
   steps.forEach((step, s) => {
     const at = ms(step.tick);
