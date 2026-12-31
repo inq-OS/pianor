@@ -59,7 +59,7 @@
   {"tick":7680,"dur":480,"midi":65,"spelling":{"step":"F","alter":0,"octave":4},"track":"rh","voice":2,"bar":5},
   {"tick":7680,"dur":960,"midi":69,"spelling":{"step":"A","alter":0,"octave":4},"track":"rh","voice":1,"bar":5},
   {"tick":8160,"dur":480,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"rh","voice":2,"bar":5},
-  {"tick":8640,"dur":120,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":6,"finger":4,"articulations":["tenuto"]},
+  {"tick":8640,"dur":120,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":6,"finger":4,"dynamic":"mf","articulations":["tenuto"]},
   {"tick":8760,"dur":120,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":6,"finger":3},
   {"tick":8880,"dur":120,"midi":55,"spelling":{"step":"G","alter":0,"octave":3},"track":"lh","voice":1,"bar":6},
   {"tick":9000,"dur":120,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":6},

@@ -54,9 +54,9 @@
   {"tick":6480,"dur":240,"midi":48,"spelling":{"step":"C","alter":0,"octave":3},"track":"lh","voice":1,"bar":6},
   {"tick":6720,"dur":960,"midi":72,"spelling":{"step":"C","alter":0,"octave":5},"track":"rh","voice":1,"bar":7},
   {"tick":6960,"dur":720,"midi":51,"spelling":{"step":"E","alter":-1,"octave":3},"track":"lh","voice":2,"bar":7,"finger":4,"tieNext":true},
-  {"tick":7200,"dur":240,"midi":53,"spelling":{"step":"F","alter":0,"octave":3},"track":"lh","voice":1,"bar":7,"tieNext":true},
+  {"tick":7200,"dur":240,"midi":53,"spelling":{"step":"F","alter":0,"octave":3},"track":"lh","voice":1,"bar":7,"finger":3,"tieNext":true},
   {"tick":7440,"dur":240,"midi":53,"spelling":{"step":"F","alter":0,"octave":3},"track":"lh","voice":1,"bar":7,"tieNext":true},
-  {"tick":7440,"dur":240,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":7,"tieNext":true},
+  {"tick":7440,"dur":240,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":7,"finger":1,"tieNext":true},
   {"tick":7680,"dur":1440,"midi":51,"spelling":{"step":"E","alter":-1,"octave":3},"track":"lh","voice":1,"bar":8},
   {"tick":7680,"dur":1440,"midi":53,"spelling":{"step":"F","alter":0,"octave":3},"track":"lh","voice":1,"bar":8},
   {"tick":7680,"dur":1440,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":8},
@@ -133,8 +133,7 @@
   {"track":"lh","voice":2,"startTick":10080,"endTick":10800},
   {"track":"rh","voice":1,"startTick":11040,"endTick":13920},
   {"track":"lh","voice":1,"startTick":12000,"endTick":12720},
-  {"track":"lh","voice":1,"startTick":12960,"endTick":13680},
-  {"track":"lh","voice":1,"startTick":13920,"endTick":14640}
+  {"track":"lh","voice":1,"startTick":12960,"endTick":14640}
 ],
 "directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andante"}],
 "range": {"low":48,"high":72}

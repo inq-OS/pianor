@@ -208,7 +208,7 @@
   {"tick":33600,"dur":240,"midi":38,"spelling":{"step":"D","alter":0,"octave":2},"track":"lh","voice":1,"bar":35,"finger":5},
   {"tick":33840,"dur":240,"midi":45,"spelling":{"step":"A","alter":0,"octave":2},"track":"lh","voice":1,"bar":35,"finger":1},
   {"tick":34080,"dur":240,"midi":43,"spelling":{"step":"G","alter":0,"octave":2},"track":"lh","voice":1,"bar":35,"finger":2},
-  {"tick":34320,"dur":240,"midi":36,"spelling":{"step":"C","alter":0,"octave":2},"track":"lh","voice":1,"bar":35,"finger":5},
+  {"tick":34320,"dur":240,"midi":36,"spelling":{"step":"C","alter":0,"octave":2},"track":"lh","voice":1,"bar":35,"finger":5,"dynamic":"mf"},
   {"tick":34560,"dur":240,"midi":38,"spelling":{"step":"D","alter":0,"octave":2},"track":"lh","voice":1,"bar":36,"finger":4},
   {"tick":34560,"dur":240,"midi":65,"spelling":{"step":"F","alter":0,"octave":4},"track":"rh","voice":1,"bar":36,"dynamic":"p","articulations":["tenuto"]},
   {"tick":34800,"dur":240,"midi":45,"spelling":{"step":"A","alter":0,"octave":2},"track":"lh","voice":1,"bar":36,"finger":1},

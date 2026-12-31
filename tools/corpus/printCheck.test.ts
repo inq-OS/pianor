@@ -93,6 +93,9 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
   });
 });
 
+// a key of a triplet held into the chord after the figure, with another key struck between: the print ties it so
+const TIED_OVER_A_FIGURE = ['lemoine-op37-44 bar 8 rh 60'];
+
 describe('the hands of a number (core_08.AC44)', () => {
   it.each(BOOKS)('core_08.AC44 $title: both hands reach the last bar, so a bar too many in one hand cannot pass (Bartók, For Children, book 1 No. 27)', ({ book }) => {
     const short = readBook(book).flatMap(({ folder, chart }) => chart.tracks.filter((track) => {
@@ -100,6 +103,14 @@ describe('the hands of a number (core_08.AC44)', () => {
       return Math.max(0, ...ends) <= chart.bars.at(-1)!.startTick;
     }).map((track) => `${folder} ${track.id}`));
     expect(short).toEqual([]);
+  });
+
+  it.each(BOOKS)('core_08.AC44 $title: every tie leads to the same key in the same hand, so a tie on a whole chord of which one key goes on cannot pass (Bartók, For Children, book 2 No. 15)', ({ book }) => {
+    const loose = readBook(book).flatMap(({ folder, chart }) => {
+      const starts = new Set(chart.notes.map((n) => `${n.track} ${n.midi} ${n.tick}`));
+      return chart.notes.filter((n) => n.tieNext && !starts.has(`${n.track} ${n.midi} ${n.tick + n.dur}`)).map((n) => `${folder} bar ${n.bar + 1} ${n.track} ${n.midi}`);
+    });
+    expect(loose.filter((place) => !TIED_OVER_A_FIGURE.includes(place))).toEqual([]);
   });
 });
 

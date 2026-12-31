@@ -2,7 +2,7 @@
   "id": "bartok-for-children-2-01",
   "title": "Bartók, For Children 2 No. 1",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -73,7 +73,7 @@
     "bartok-for-children-2",
     "print-checked"
   ],
-  "source": "Béla Bartók, For Children, book 2, the first edition of 1911 (not the revision of 1945), No. 1; Rozsnyai, plates R.K. 634 and 728 (IMSLP 893791); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print; the slower bars near the end are not held; No. 2 follows without a break",
+  "source": "Béla Bartók, For Children, book 2, the first edition of 1911 (not the revision of 1945), No. 1; Rozsnyai, plates R.K. 634 and 728 (IMSLP 893791); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print; the slower bars near the end are not held; No. 2 follows without a break; the E in the left hand of bar 23 has no flat in the print, where bar 22 has one: kept as printed; swells and the words for them are left out",
   "license": "public-domain",
   "generator": {
     "kind": "import",

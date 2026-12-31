@@ -3,5 +3,6 @@
 {"number":2,"bar":19,"hand":"RH","printed":"F4/480"},
 {"number":2,"bar":19,"hand":"LH","printed":"F3/480+Bb3/480 F3/480+A3/480"},
 {"number":5,"bar":80,"hand":"LH","printed":"B3/480+F#4/480 D4/480+F#4/480"},
-{"number":9,"bar":10,"hand":"LH","printed":"G3/480~+C4/480+F#4/480 G3/960+D4/960"}
+{"number":9,"bar":10,"hand":"LH","printed":"G3/480~+C4/480+F#4/480 G3/960+D4/960"},
+{"number":15,"bar":14,"hand":"RH","printed":"G4/240 G3/240+D4/240 G4/240 G3/240+D4/240 G4/360 G3/120+D4/120~"}
 ]
