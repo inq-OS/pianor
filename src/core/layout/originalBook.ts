@@ -126,11 +126,14 @@ export function titlePage(book: Rect, chapters: number): TitlePage {
   };
 }
 
-/** The books of the stack over `book`, one row each: down the left page, then the right one, half on each once there are more than eight. */
+/** How many books of the stack stand on two open pages. */
+export const BOOKS_A_SPREAD = 2 * BOOKS_A_PAGE;
+
+/** The rows of the stack's books on two open pages over `book`, for `books` of them, at most a spread: down the left page, then the right one. */
 export function stackPage(book: Rect, books: number): Rect[] {
-  const pages = bookPages(book), aPage = Math.max(BOOKS_A_PAGE, Math.ceil(books / 2));
-  return Array.from({ length: books }, (_, i) => {
-    const page = i < aPage ? pages.left : pages.right, top = page.y + HEAD, h = Math.min(BOOK_ROW, Math.floor((page.h - HEAD - FOLIO) / aPage));
-    return { x: page.x + INSET, y: top + (i % aPage) * h, w: page.w - 2 * INSET, h: h - 2 };
+  const pages = bookPages(book);
+  return Array.from({ length: Math.min(books, BOOKS_A_SPREAD) }, (_, i) => {
+    const page = i < BOOKS_A_PAGE ? pages.left : pages.right, h = Math.min(BOOK_ROW, Math.floor((page.h - HEAD - FOLIO) / BOOKS_A_PAGE));
+    return { x: page.x + INSET, y: page.y + HEAD + (i % BOOKS_A_PAGE) * h, w: page.w - 2 * INSET, h: h - 2 };
   });
 }
