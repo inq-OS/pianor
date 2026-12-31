@@ -50,10 +50,10 @@ jobs:
       - name: Read a book (scratch)
         run: |
           sudo apt-get install -y poppler-utils
-          curl -sSL -A Mozilla/5.0 -e https://imslp.org/ -o "$RUNNER_TEMP/book.pdf" "https://s9.imslp.org/files/imglnks/usimg/7/76/IMSLP893790-PMLP03084-Bartok-Sz42-For-Children-Book1-Hungarian.pdf"
+          curl -sSL -A Mozilla/5.0 -e https://imslp.org/ -o "$RUNNER_TEMP/book.pdf" "https://s9.imslp.org/files/imglnks/usimg/3/3c/IMSLP893791-PMLP03084-Bartok-Sz42-For-Children-Book2-Slovakian.pdf"
           ls -l "$RUNNER_TEMP/book.pdf"
           for c in $CHUNKS; do
-            npx tsx tools/corpus/book-import-cli.ts --book bartok-for-children-1 --pdf "$RUNNER_TEMP/book.pdf" --index tools/corpus/books/bartok-for-children-1.index.json --origin "the first edition on IMSLP (IMSLP 893790)" --license public-domain --chunk $c --work "$RUNNER_TEMP/work" || true
+            npx tsx tools/corpus/book-import-cli.ts --book bartok-for-children-2 --pdf "$RUNNER_TEMP/book.pdf" --index tools/corpus/books/bartok-for-children-2.index.json --origin "the first edition on IMSLP (IMSLP 893791)" --license public-domain --chunk $c --work "$RUNNER_TEMP/work" || true
           done
           echo BEGIN64
           tar czf - -C "$RUNNER_TEMP" --exclude="*.pdf" --exclude="*.omr" --exclude="*.png" work 2>/dev/null | base64 -w 60000
