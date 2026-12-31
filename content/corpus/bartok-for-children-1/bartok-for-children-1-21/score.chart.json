@@ -385,6 +385,7 @@
   {"track":"rh","voice":1,"startTick":17760,"endTick":18000},
   {"track":"rh","voice":1,"startTick":19680,"endTick":19920}
 ],
+"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro robusto"}],
 "clefChanges": [
   {"track":"lh","tick":1920,"clef":"bass"},
   {"track":"lh","tick":3840,"clef":"treble"},

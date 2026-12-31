@@ -507,6 +507,7 @@
   {"track":"rh","voice":1,"tick":49440,"pitch":{"midi":44,"spelling":{"step":"G","alter":1,"octave":2}},"slash":true},
   {"track":"rh","voice":1,"tick":49920,"pitch":{"midi":44,"spelling":{"step":"G","alter":1,"octave":2}},"slash":true}
 ],
+"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegramente"}],
 "clefChanges": [
   {"track":"lh","tick":10560,"clef":"treble"},
   {"track":"lh","tick":15360,"clef":"bass"},

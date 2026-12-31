@@ -18,6 +18,13 @@ describe('the likely ways of playing right, over any piece (d349, ft_1_57 testin
     expect(humanRuns('thirty-second', chartWith(chords, { tempoMap: [{ tick: 0, bpm: 120 }] }), 20)).toEqual([]);
   });
 
+  it('ft_1_57.AC8 comes in after a fermata the game holds in the other hand before the first note (Bartók, For Children, book 1 No. 41, right hand alone)', () => {
+    const base = chartWith([{ tick: 1920, dur: 240, midi: 74 }, { tick: 2160, dur: 240, midi: 77 }, { tick: 2400, dur: 240, midi: 76 }, { tick: 2640, dur: 240, midi: 74 }], { tempoMap: [{ tick: 0, bpm: 108 }] });
+    const held = { ...base.notes[0]!, tick: 1680, bar: 0, midi: 33, spelling: { step: 'A' as const, alter: 0, octave: 1 }, track: 'other', articulations: ['fermata' as const] };
+    const chart = { ...base, notes: [held, ...base.notes], tracks: [...base.tracks, { ...base.tracks[0]!, id: 'other', hand: 'LH' as const, role: 'accompaniment' as const }] };
+    expect(humanRuns('after the fermata', chart, 1)).toEqual([]);
+  });
+
   it('ft_1_57.AC8 finds a judge that takes a fast repeated note for a key sent twice', () => {
     // D5 repeated as sixteenth triplets at 144 bpm (69 ms apart): a judge with the old fixed 80 ms filter stalls on it
     const fast = chartWith([...[0, 80, 160, 240, 320, 400].map((tick) => ({ tick, dur: 80, midi: 74 })), { tick: 480, dur: 480, midi: 72 }], { tempoMap: [{ tick: 0, bpm: 144 }] });
