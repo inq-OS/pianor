@@ -1,0 +1,62 @@
+{
+  "id": "bartok-for-children-1-19",
+  "title": "Bartók, For Children 1 No. 19",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-15",
+      "bars": [
+        13,
+        15
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "bartok-for-children-1",
+    "print-checked"
+  ],
+  "source": "Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945), No. 19; Rozsnyai, plates R.K. 376 to 378 (IMSLP 893790); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "bartok-for-children-1",
+      "number": 19,
+      "part": 1,
+      "format": "lilypond",
+      "file": "19.ly",
+      "tempoWord": "Allegretto",
+      "repeats": "9-15"
+    }
+  }
+}

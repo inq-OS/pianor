@@ -52,6 +52,15 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(third).not.toContain('<articulations>');
   });
 
+  it('reads the rolled chord of \\arpeggio (Bartók, For Children No. 16), beside an accent and a slur', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace('c4 d e f |', '<c e g>4-^\\arpeggio( d) e f |'));
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const [first, , , second] = readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note>.*?<\/note>/g)!;
+    expect(first).toContain('<articulations><strong-accent/></articulations><arpeggiate/><slur type="start"');
+    expect(second).not.toContain('<arpeggiate/>');
+  });
+
   it('reads the fingers written on the keys of a chord (Bartók, For Children No. 5), each on its key, a chord repeated by q without them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     writeFileSync(join(dir, 'in.ly'), SYNTHETIC.replace('c4 d e f |', '<c-5 e g-1>4 q e f |'));

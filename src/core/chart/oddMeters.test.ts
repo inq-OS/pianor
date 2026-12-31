@@ -1,4 +1,4 @@
-// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into.
+// Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into; and core_09.AC120: 2/8 and 4/8.
 import { describe, expect, it } from 'vitest';
 import { timingTruthRun } from '../autoplay/timingTruth';
 import { hasBacking } from '../backing/songBacking';
@@ -109,6 +109,17 @@ describe('odd meters (core_09.AC99)', () => {
     const asked = pieceQuestions(mixed, { hands: 'RH', bpm: 60, bars: 2, places: { RH: [[60, 62, 64, 65, 67]], LH: [[48, 50, 52, 53, 55]] } }, new Random(1));
     // the fifth bar stands beside a grouped one, so only the first two pairs are asked
     expect(new Set(asked.map((q) => q.bar.id)).size).toBe(2);
+  });
+
+  it('core_09.AC120 2/8 and 4/8 keep the quarter beat of the 2/4 around them, eighths beamed in pairs (Bartók, For Children, book 1 No. 19)', () => {
+    const chart = chartOf('2/8', 'c/d/e/f/ |\nM:4/8\ncdef |\nM:2/4\ncd e2 |]');
+    expect(chart.meterMap.map((m) => pulsesPerBar(m))).toEqual([1, 2, 2]);
+    expect(beamed(chart)).toEqual([4, 2, 2, 2]);
+    expect(staffOf(chart).timeSignatures.map((t) => [t.num, t.den])).toEqual([[2, 8], [4, 8], [2, 4]]);
+    const written = chartToAbc(chart);
+    if (!written.ok) throw new Error(written.reason);
+    expect(compilePiece({ abc: written.abc, meta }).chart?.meterMap).toEqual(chart.meterMap);
+    expect(timingTruthRun('eighths', chart).findings).toEqual([]);
   });
 
   it('are judged right when played in time', () => {

@@ -29,7 +29,7 @@ const staffOf = (chart: Chart, options: Partial<StaffLayoutOptions> = {}) => lay
 
 describe('words along the staff (core_09.AC88)', () => {
   it.each([
-    ['Allegro ma non troppo', 'tempo'], ['Andante cantabile', 'tempo'], ['poco rit.', 'slower'], ['poco a poco accel.', 'faster'], ['ritenuto', 'held'],
+    ['Allegro ma non troppo', 'tempo'], ['Andante cantabile', 'tempo'], ['Andante rubato', 'tempo'], ['Andante non molto', 'tempo'], ['poco rit.', 'slower'], ['poco a poco accel.', 'faster'], ['ritenuto', 'held'],
     ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
     ['molto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
   ])('core_09.AC88 %s is %s', (text, kind) => {

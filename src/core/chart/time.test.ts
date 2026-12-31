@@ -35,7 +35,7 @@ describe('pulse and beam group (d332)', () => {
   });
 
   it('core_09.AC68 every supported meter holds a whole number of pulses and beam groups in a bar', () => {
-    expect(METERS.map(meterName)).toEqual(['4/4', '3/4', '2/4', '2/2', '3/8', '6/8', '9/8', '12/8', '5/4', '5/8', '7/8']);
+    expect(METERS.map(meterName)).toEqual(['4/4', '3/4', '2/4', '2/2', '3/8', '6/8', '9/8', '12/8', '5/4', '5/8', '7/8', '2/8', '4/8']);
     for (const meter of METERS) {
       expect(Number.isInteger(ticksPerBar(meter) / pulseTicks(meter))).toBe(true);
       expect(beamStarts(meter)?.every((at) => at < ticksPerBar(meter)) ?? Number.isInteger(ticksPerBar(meter) / beamTicks(meter))).toBe(true);
