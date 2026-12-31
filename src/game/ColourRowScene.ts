@@ -498,6 +498,10 @@ export class ColourRowScene extends PixelScene {
     this.redraw();
   }
 
+  protected override goesOnNow(): (() => void) | null {
+    return this.overAtMs === null || this.turns ? null : () => this.nextIfOver();
+  }
+
   /** After a tune: a clean one (every dot right at first try, every bubble full) moves on; otherwise the same again. */
   private nextIfOver(): void {
     const play = this.play;

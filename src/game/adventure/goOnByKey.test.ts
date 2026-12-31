@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { goOnByKey, KEY_GOES_ON_MS, type PlayedOver } from './goOnByKey';
+import { goesOnBy, goOnByKey, KEY_GOES_ON_MS, type PlayedOver } from './goOnByKey';
 
 /** A scene on a clock of its own; `key` a key pressed after `ms` more. */
 function scene(view: () => PlayedOver | null) {
@@ -51,5 +51,18 @@ describe('any key of the piano goes on', () => {
     s.pass(KEY_GOES_ON_MS);
     s.key();
     expect(press).toHaveBeenCalledOnce();
+  });
+
+  it('ft_Y_13.AC7 Space and Enter go on at the end alone, once however long they are held', () => {
+    const press = vi.fn(), byKey = vi.fn(), key = (k: string, repeat = false) => ({ key: k, repeat }) as KeyboardEvent;
+    expect(goesOnBy(key(' '), null)).toBe(false);
+    expect(goesOnBy(key(' '), { atEnd: false, press })).toBe(false);
+    expect(goesOnBy(key('a'), { atEnd: true, press })).toBe(false);
+    expect(goesOnBy(key(' '), { atEnd: true, press })).toBe(true);
+    expect(goesOnBy(key(' ', true), { atEnd: true, press })).toBe(true);
+    expect(press).toHaveBeenCalledOnce();
+    // a lost exchange begins again by a key
+    expect(goesOnBy(key('Enter'), { atEnd: true, press, byKey })).toBe(true);
+    expect([press.mock.calls.length, byKey.mock.calls.length]).toEqual([1, 1]);
   });
 });

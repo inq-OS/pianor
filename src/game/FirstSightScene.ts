@@ -680,7 +680,7 @@ export class FirstSightScene extends PixelScene {
     const again: ToolbarItem = { label: displayText(t('sight.againTip')), icon: TOOL_ICONS.repeat, iconOnly: true, disabled: this.result === null, tooltip: t('sight.againTip'), onClick: () => this.samePassage() };
     // once the musician has heard enough it leads back to them
     const onward = this.askedAll ? { label: displayText(t('ui.back')), icon: TOOL_ICONS.tick, tooltip: t('ui.back') } : { label: displayText(t('sight.newTip')), icon: SIGHT_ICONS.newPassage, tooltip: t('sight.newTip') };
-    const fresh: ToolbarItem = { ...onward, iconOnly: true, main: true, onClick: () => this.next() };
+    const fresh: ToolbarItem = { ...onward, iconOnly: true, main: true, goesOn: this.overAtMs !== null, onClick: () => this.next() };
     return { focus, chromatic, cover, level, bars: barsItem, tempo, click, baseline, again, fresh };
   }
 

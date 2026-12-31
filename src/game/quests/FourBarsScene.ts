@@ -458,7 +458,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
       label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label,
       disabled: !this.canListen, main: this.phase === 'find', onClick: () => (listening ? this.stopListening() : this.listen()),
     };
-    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: this.phase !== 'over', main: this.phase !== 'find', onClick: () => this.next() };
+    const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: this.phase !== 'over', main: this.phase !== 'find', goesOn: true, onClick: () => this.next() };
     return this.phase === 'find' ? [next, listen] : [listen, next];
   }
 

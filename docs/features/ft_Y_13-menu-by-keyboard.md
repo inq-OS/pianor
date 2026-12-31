@@ -18,6 +18,7 @@ The PC keyboard moves through the menus, so the player need not reach for the mo
 3. **Not during play:** on the practice and editor screens the keys have their own meaning, so navigation is off there (practice has its own hotkeys, core_03).
 4. **The book:** on the piece list the mouse wheel moves the focus ring along the pieces in reading order (down the left page, then the right), turning the page past its last or first piece; Ctrl + wheel, Page Down and Page Up turn the page and keep the ring's place on it. The first notch only shows the ring. The list stops at its ends and never wraps (`stepItem` in `src/core/layout/paging.ts`).
 5. **The piano's own keys** go round the same buttons by another way, a note on each thing and no focus to move: [ft_1_90](ft_1_90-piano-navigation.md).
+6. **On to what comes next:** wherever something is over and waits (a round of a trainer or a quest, a lesson's step, a line at the end of an exchange), Space and Enter go on, as the strip's button for it does (`goesOn` of its item), on the screens without a focus too. With a focus outline shown they press what it stands on. While the student plays they do nothing.
 
 ## Acceptance criteria
 
@@ -26,3 +27,4 @@ The PC keyboard moves through the menus, so the player need not reach for the mo
 - **ft_Y_13.AC3** The focused button is visible in a screenshot (baseline per platform).
 - **ft_Y_13.AC5** In the book the wheel moves the focus one piece a notch across the pages, Ctrl + wheel and Page Down / Page Up turn the page keeping the place, and the browser does not zoom (unit tested in `paging.test.ts`, end to end in `keyboard-navigation.spec.ts`).
 - **ft_Y_13.AC6** In the book the arrows reach the page corners, Enter on one turns the page and back with the ring kept on the corner, and the screen keeps drawing with no error (end to end in `keyboard-navigation.spec.ts`).
+- **ft_Y_13.AC7** At the end of a round Space brings the next one, on a quest and in a trainer, and never while the student still plays (`endings.spec.ts`, `note-trainer.spec.ts`, `goOnByKey.test.ts`).
