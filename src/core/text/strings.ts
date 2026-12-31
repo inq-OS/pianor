@@ -3266,6 +3266,9 @@ export const strings = {
   'book.duvernoy-op176.title': 'Elementary Studies',
   'book.lemoine-op37.title': 'Studies for Children',
   'book.burgmuller-op100.title': 'Easy and Progressive Studies',
+  'book.schumann-op68.title': 'Album for the Young',
+  'book.schumann-op68.chapter.younger': 'For the younger',
+  'book.schumann-op68.chapter.older': 'For the older',
   // the chapters' names are ours: what is new in the notes there
   'book.gurlitt-op82.title': 'The First Steps of the Young Pianist',
   'book.gurlitt-op82.chapter.treble': 'Two treble clefs',

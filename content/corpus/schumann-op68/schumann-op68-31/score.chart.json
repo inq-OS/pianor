@@ -652,6 +652,7 @@
   {"tick":53040,"dur":240,"midi":62,"spelling":{"step":"D","alter":0,"octave":4},"track":"rh","voice":1,"bar":36},
   {"tick":53040,"dur":240,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"rh","voice":1,"bar":36},
   {"tick":53040,"dur":240,"midi":68,"spelling":{"step":"G","alter":1,"octave":4},"track":"rh","voice":1,"bar":36},
+  {"tick":53280,"dur":240,"midi":45,"spelling":{"step":"A","alter":0,"octave":2},"track":"lh","voice":1,"bar":37},
   {"tick":53280,"dur":240,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":37},
   {"tick":53280,"dur":240,"midi":62,"spelling":{"step":"D","alter":0,"octave":4},"track":"rh","voice":1,"bar":37},
   {"tick":53280,"dur":240,"midi":66,"spelling":{"step":"F","alter":1,"octave":4},"track":"rh","voice":1,"bar":37},

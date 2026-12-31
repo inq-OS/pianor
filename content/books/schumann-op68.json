@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "schumann-op68",
+  "composer": "Robert Schumann",
+  "opus": "Op. 68",
+  "numbers": 43,
+  "chapters": [
+    { "id": "younger", "from": 1 },
+    { "id": "older", "from": 19 }
+  ],
+  "remarks": []
+}

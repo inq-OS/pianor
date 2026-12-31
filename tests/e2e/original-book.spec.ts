@@ -314,6 +314,33 @@ test('ft_1_59.AC18 ft_1_59.AC13 Beyer\'s studies left the piece book for his own
   expectNoErrors(errors);
 });
 
+test('ft_1_59.AC18 the list of the old books goes on over the page: turned by its corner and by the keys, open at the pages of the open book', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  const at = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { stackAt: number }).stackAt);
+  await press(page, 'Other old books');
+  expect(await at()).toBe(0);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(at).toBe(1);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(at).toBe(0);
+  await press(page, 'Next');
+  await expect.poll(at).toBe(1);
+  await press(page, 'Robert Schumann, Op. 68');
+  await expect.poll(async () => { const now = await book(page); return [now.shownBook, now.stack, now.open]; }).toEqual(['schumann-op68', false, 0]);
+  await press(page, 'Other old books');
+  expect(await at()).toBe(1);
+  await page.keyboard.press('Escape');
+  await press(page, 'For the older');
+  await expect.poll(async () => (await book(page)).numbers).toContain(19);
+  await press(page, 'Number 20');
+  await waitForScene(page, 'practice');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'schumann-op68-20', learn: true });
+  expectNoErrors(errors);
+});
+
 /** The prizes in front of the numbers on the page the old book is open at. */
 const prizes = (page: Page) => page.evaluate(() => {
   const { root } = window.__game.scene.getScene('originalBook') as unknown as { root: { list: { name: string }[] } };
