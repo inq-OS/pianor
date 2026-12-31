@@ -88,10 +88,10 @@ jobs:
           AREA: ${{ matrix.area }}
         run: |
           mkdir -p test-logs/test-audit/mutants/progress
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=progress-$AREA&per_page=100" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+          # only from this repository and this branch: a pull request from a copy could leave a download of the same name
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=progress-$AREA&per_page=100" --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id and .workflow_run.head_branch == env.GITHUB_REF_NAME)] | sort_by(.created_at) | last | .id // empty') || id=
           if [ -n "$id" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/progress.zip
-            unzip -o /tmp/progress.zip -d test-logs/test-audit/mutants/progress
+            { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/progress.zip && unzip -o /tmp/progress.zip -d test-logs/test-audit/mutants/progress; } || echo "::warning::$AREA starts afresh: its last progress could not be fetched"
           fi
       - run: npm run test:audit:mutants -- ${{ matrix.area }}
         env:

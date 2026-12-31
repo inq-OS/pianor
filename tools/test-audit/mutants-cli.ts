@@ -8,10 +8,10 @@
  * `<area>.finished` in its place.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';
 import { AUDIT_AREAS, mutateGlobs } from './areas.ts';
-import { mutantProcesses, PROCESS_MEMORY_MB } from './mutants.ts';
+import { areaEnd, mutantProcesses, PROCESS_MEMORY_MB, usableProgress } from './mutants.ts';
 import { MUTANTS_DIR, PROGRESS_DIR } from './paths.ts';
 
 const [first, second] = process.argv.slice(2);
@@ -27,6 +27,7 @@ if (first === undefined || first === '--list') {
 mkdirSync(PROGRESS_DIR, { recursive: true });
 const progress = `${PROGRESS_DIR}/${first}.json`;
 rmSync(`${PROGRESS_DIR}/${first}.finished`, { force: true });
+if (existsSync(progress) && !usableProgress(readFileSync(progress, 'utf8'))) rmSync(progress);
 const minutes = Number(process.env['PIANOR_AUDIT_MINUTES'] ?? 0);
 const config = {
   testRunner: 'vitest',
@@ -54,14 +55,10 @@ const configFile = `${MUTANTS_DIR}/${first}.config.json`;
 writeFileSync(configFile, JSON.stringify(config, null, 1));
 // StrykerJS itself, not through npx, so that the signal at the end of the time reaches it
 const run = spawnSync(process.execPath, ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run', configFile], { stdio: 'inherit', ...(minutes > 0 ? { timeout: minutes * 60_000, killSignal: 'SIGINT' as const } : {}) });
-if (run.error && (run.error as NodeJS.ErrnoException).code === 'ETIMEDOUT') {
-  if (!existsSync(progress)) { console.error(`${first}: ${minutes} minutes were up before a single change was tried`); process.exit(1); }
-  console.log(`::warning::${first}: ${minutes} minutes were up; its next run goes on from ${progress}`);
-  process.exit(0);
-}
-// finished: the next run starts afresh, so no result grows older than the runs it took
-if (run.status === 0) {
+const end = areaEnd(first, { status: run.status, timeUp: (run.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT', hasProgress: existsSync(progress) });
+if (end.progress === 'finished') {
   rmSync(progress, { force: true });
   writeFileSync(`${PROGRESS_DIR}/${first}.finished`, '');
 }
-process.exit(run.status ?? 1);
+if (end.say) console.log(end.say);
+process.exit(end.exitCode);
