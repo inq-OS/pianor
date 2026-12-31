@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 49
+M:12/8
+L:1/8
+Q:3/8=80
+K:D
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!5!a | f e d c B A d2 z !2!e2 z | f e d c B A d2 z e2 z | f d !2!c !5!d A =c B A G !3!F E D | ^C D !1!E F ^G A A,2 z z2 !2!c | B e ^d e B =d c2 z z2 c | B e ^d e B =d c2 z z2 !2!e | f a ^g f e d c d c B A ^G | A2 z z2 z z2 z z2 A | a e =g f e d c2 z !1!d2 z | e a g f e d c2 z !3!d2 z | B c !1!d e f g A B c !1!d e f | e f ^g a b c' a2 z z2 !5!a | f e d c B A d2 z e2 z | f e d c B A d2 z e2 z | f d' c' b a g f g f e d c | d2 z z2 z z2 z z2 |]
+V:LH
+z | z2 z z2 !1!A, !1!F, E, D, C, B,, A,, | D,2 z z2 A, F, E, D, C, B,, A,, | D,2 z z2 F, G,2 z z2 ^G, | A,2 z z2 z z C, E, A,,2 z | ^G,2 z z2 z !5!A, E ^D E C !5!A, | !4!^G,2 z z2 z A, E ^D E C A, | =D2 z D,2 z E,2 z E,2 z | A,, C, D, E, !3!F, ^G, A,2 z z2 z | C2 z D2 z !4!E A G !1!F !4!E !5!D | !4!C2 z D2 z E A G F E D | G2 z z2 E F2 z z2 D | A2 z z2 z z !1!E C A,2 z | !2!D,2 z z2 A, F, E, D, C, B,, A,, | D,2 z z2 A, F, E, D, C, B,, A,, | !3!D,2 z !2!G,2 z A,2 z !5!A,,2 z | !5!D, F, G, A, B, C D2 z z2 |]

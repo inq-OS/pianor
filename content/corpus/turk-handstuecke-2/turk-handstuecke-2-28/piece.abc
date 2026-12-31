@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 28
+M:2/4
+L:1/8
+Q:1/4=120
+K:D
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!A | !2!d z z f | a z z A | d d d f | a z z !4!f | e e z !1!A | ^G G z !4!d | c e B B | A2 z !2!a | !1!e z z e' | c' z z a | e e e e' | c' z z !2!a | d' d' z !2!f | g g z !1!e | f d' e c' | d' d z !4!D | B, z z D | A, z z D | B, B, B, D | A, z z !1!d | e e z f | g g z a | f d e e | d d' z |]
+V:LH
+z | z !2!F D z | z F D z | z4 | z F D z | z2 !2!C2 | !1!B,2 E,2 | !1!A, !4!C, D, E, | A,, A, z z | z !1!A =G z | z A G z | z4 | z A G z | F2 D2 | !1!E2 C2 | !1!D B, G, A, | D2 z z | z !2!G, D, z | z F, D, z | z G, D, z | z F, D, z | !2!G,2 A,2 | !3!B,2 z C | D F, G, A, | D,2 z |]
