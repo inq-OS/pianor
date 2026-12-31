@@ -73,6 +73,8 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(reason(withPrintedRepeats(four, '1-8'))).toMatch(/"1-8".*4 bars/);
     expect(reason(withPrintedRepeats(four, '3-2'))).toMatch(/"3-2"/);
     expect(reason(withPrintedRepeats(four, '1-3,2-4'))).toMatch(/overlap/);
+    expect(reason(withPrintedRepeats(chart('C4 | D4 | E4 | F4 | G4 |'), '1-3|4-2|5'))).toMatch(/ends before it starts/);
+    expect(reason(withPrintedRepeats(four, '3-1|2|3'))).toMatch(/ends before it starts/);
     expect(reason(withPrintedRepeats(four, 'twice'))).toMatch(/"twice"/);
     expect(reason(withPrintedRepeats(four, '1-2|4'))).toMatch(/right after/);
     expect(reason(withPrintedRepeats(four, '1-1|2'))).toMatch(/first ending/);
