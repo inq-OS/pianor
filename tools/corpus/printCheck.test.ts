@@ -87,6 +87,24 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
   });
 });
 
+describe('curves that could be read as ties (core_08.AC44)', () => {
+  it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {
+    const ties = readBook(book).flatMap(({ folder, chart }) => (chart.slurs ?? []).filter((s) => {
+      const under = chart.notes.filter((n) => n.track === s.track && n.voice === s.voice && n.tick >= s.startTick && n.tick <= s.endTick);
+      const chords = [...new Set(under.map((n) => n.tick))].map((tick) => under.filter((n) => n.tick === tick).map((n) => n.midi).sort((a, b) => a - b).join());
+      return new Set(chords).size === 1 && !under.every((n) => n.tieNext || n.tick === s.endTick) && !under.every((n) => n.articulations);
+    }).map((s) => `${folder} ${s.track} ${s.startTick}`));
+    expect(ties).toEqual([]);
+  });
+
+  it.each([
+    [76, 'rh', 17280, 19680], [77, 'rh', 0, 2160], [77, 'lh', 10080, 10560], [78, 'lh', 0, 1920], [78, 'rh', 0, 3360], [78, 'lh', 23040, 24960], [78, 'rh', 23040, 25800], [86, 'rh', 13440, 14400], [86, 'lh', 28800, 29760],
+  ])('core_08.AC44 has the curve of Czerny Op. 599 No. %i in %s from tick %i to %i as printed', (number, track, startTick, endTick) => {
+    const slurs = readBook('czerny-op599').find((p) => p.number === number)!.chart.slurs!;
+    expect(slurs.filter((s) => s.track === track && s.startTick <= endTick && s.endTick >= startTick)).toEqual([{ track, voice: 1, startTick, endTick }]);
+  });
+});
+
 describe('the grace notes beside the print (core_08.AC44)', () => {
   const nameOf = ({ step, alter, octave }: { step: string; alter: number; octave: number }) => `${step}${alter > 0 ? '#' : alter < 0 ? 'b' : ''}${octave}`;
   const gracesOf = (book: string, number: number, bar: number) => {

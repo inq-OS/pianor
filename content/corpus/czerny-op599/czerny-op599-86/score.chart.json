@@ -293,8 +293,9 @@
   {"track":"rh","voice":1,"startTick":4320,"endTick":5760},
   {"track":"rh","voice":1,"startTick":6240,"endTick":7680},
   {"track":"rh","voice":1,"startTick":8160,"endTick":9600},
-  {"track":"rh","voice":1,"startTick":10080,"endTick":13440},
-  {"track":"rh","voice":1,"startTick":13920,"endTick":14400},
+  {"track":"rh","voice":1,"startTick":10080,"endTick":12000},
+  {"track":"rh","voice":1,"startTick":12480,"endTick":12960},
+  {"track":"rh","voice":1,"startTick":13440,"endTick":14400},
   {"track":"rh","voice":1,"startTick":15360,"endTick":29760},
   {"track":"lh","voice":1,"startTick":15840,"endTick":17280},
   {"track":"lh","voice":1,"startTick":17760,"endTick":19200},
@@ -302,8 +303,8 @@
   {"track":"lh","voice":1,"startTick":21600,"endTick":23040},
   {"track":"lh","voice":1,"startTick":23520,"endTick":24480},
   {"track":"lh","voice":1,"startTick":25440,"endTick":26400},
-  {"track":"lh","voice":1,"startTick":26880,"endTick":28800},
-  {"track":"lh","voice":1,"startTick":29280,"endTick":29760}
+  {"track":"lh","voice":1,"startTick":26880,"endTick":27840},
+  {"track":"lh","voice":1,"startTick":28800,"endTick":29760}
 ],
 "graces": [
   {"track":"rh","voice":1,"tick":2880,"pitch":{"midi":81,"spelling":{"step":"A","alter":0,"octave":5}},"slash":false},

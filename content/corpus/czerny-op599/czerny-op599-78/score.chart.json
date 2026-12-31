@@ -224,9 +224,8 @@
 ],
 "phrases": [],
 "slurs": [
-  {"track":"lh","voice":1,"startTick":960,"endTick":1440},
-  {"track":"rh","voice":1,"startTick":960,"endTick":1440},
-  {"track":"rh","voice":1,"startTick":1920,"endTick":3840},
+  {"track":"lh","voice":1,"startTick":0,"endTick":1920},
+  {"track":"rh","voice":1,"startTick":0,"endTick":3360},
   {"track":"rh","voice":1,"startTick":4320,"endTick":4680},
   {"track":"rh","voice":1,"startTick":4800,"endTick":5280},
   {"track":"lh","voice":1,"startTick":5760,"endTick":6720},
@@ -247,8 +246,8 @@
   {"track":"rh","voice":1,"startTick":18240,"endTick":18720},
   {"track":"rh","voice":1,"startTick":19200,"endTick":19920},
   {"track":"rh","voice":1,"startTick":20160,"endTick":20640},
-  {"track":"lh","voice":1,"startTick":24000,"endTick":24480},
-  {"track":"rh","voice":1,"startTick":24000,"endTick":24480},
+  {"track":"lh","voice":1,"startTick":23040,"endTick":24960},
+  {"track":"rh","voice":1,"startTick":23040,"endTick":25800},
   {"track":"lh","voice":1,"startTick":25920,"endTick":26880},
   {"track":"lh","voice":1,"startTick":28800,"endTick":29760}
 ],
