@@ -29,7 +29,8 @@ it('ft_1_59.AC14 each chapter of Gurlitt Op. 82 starts where its name first hold
 it('ft_1_59.AC18 a book in the stack has as many numbers as its print, and at least half of them are held', () => {
   for (const { id, numbers } of ORIGINAL_BOOKS) {
     const index = `tools/corpus/books/${id}.index.json`;
-    if (existsSync(index)) expect(numbers, id).toBe(Object.keys((JSON.parse(readFileSync(index, 'utf8')) as { numbers: object }).numbers).length);
+    // the last number of the print: Bartók's second book prints Nos. 40 and 41 as one piece
+    if (existsSync(index)) expect(numbers, id).toBe(Math.max(...Object.keys((JSON.parse(readFileSync(index, 'utf8')) as { numbers: object }).numbers).map(Number)));
     const held = new Set([...listCorpus('content/corpus').map((p) => `${p.dir}/${p.folder}`), ...listPieceFolders('content/pieces').map((folder) => `content/pieces/${folder}`)]
       .flatMap((folder) => {
         const meta = JSON.parse(readFileSync(`${folder}/piece.meta.json`, 'utf8')) as PieceMeta, place = bookPlace(meta);

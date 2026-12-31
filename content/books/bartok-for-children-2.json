@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "bartok-for-children-2",
+  "composer": "Béla Bartók",
+  "opus": "Sz. 42 II",
+  "numbers": 43,
+  "remarks": [
+    {
+      "number": 40,
+      "id": "joined"
+    }
+  ]
+}

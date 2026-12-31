@@ -3,7 +3,7 @@
 // back to the page it stands on; its three dots; its remark behind the asterisk; the next number once some are learned.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, codeForMidi, expectNoErrors, openGame, pressButton, toScoreScreen, waitForScene } from './helpers';
+import { activeScenes, clickButton, codeForMidi, expectNoErrors, openGame, pressButton, sceneTexts, toScoreScreen, waitForScene } from './helpers';
 
 const NUMBER_1 = 'czerny-op599-01';
 
@@ -318,6 +318,20 @@ test('ft_1_59.AC18 ft_1_59.AC13 Beyer\'s studies left the piece book for his own
 const prizes = (page: Page) => page.evaluate(() => {
   const { root } = window.__game.scene.getScene('originalBook') as unknown as { root: { list: { name: string }[] } };
   return root.list.map((o) => o.name).filter((n) => n.startsWith('prize:'));
+});
+
+test('ft_1_59.AC18 ft_1_59.AC19 Bartók\'s two books are in the stack, and the second says which two numbers are one piece', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  await toBook(page, 'Béla Bartók, Sz. 42 I', 'bartok-for-children-1');
+  await toBook(page, 'Béla Bartók, Sz. 42 II', 'bartok-for-children-2');
+  await press(page, 'Numbers 31 to 40');
+  await expect.poll(async () => (await book(page)).numbers).toEqual([31, 32, 35, 36, 37, 38, 39, 40]);
+  await pressAt(page, 'remarkButtons', 40);
+  await expect.poll(async () => sceneTexts(page, 'originalBook')).toContain('Numbers 40 and 41 are one piece in the book');
+  expectNoErrors(errors);
 });
 
 test('ft_1_59.AC15 a number played from the old book has one prize in front of it, one never played none', async ({ page }) => {
