@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 26
+M:2/4
+L:1/8
+Q:1/4=60
+K:Eb
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!!turn!B2 gf/e/ | e3/2d/ f z/!2!A/ | A/G/!5!e/B/ =B/c/A/F/ | E2 D z | !1!F3/2B/ B _A | G3/2g/ f/e/!uppermordent!d/c/ | f3/2g/ !2!Bd/4c/4B/4c/4 | B2 z2 | !3!_a2 {ba}g/f/e/d/ | f3/2e/ g z/B/ | !1!c/d/f/e/ d/c/!4!B/A/ | G2 F z | !2!!turn!E2 c/B/A/G/ | B3/2A/ A z/G/ | G/F/A/c/ !2!EG/4F/4E/4F/4 | E2 z2 |]
+V:LH
+z !2!G E G | z !1!F !2!D B, | E z A, z | z B,3/4=A,/4 B,/!1!G,/F,/E,/ | !1!D, D, z/B,,/C,/D,/ | E, E, z E, | D, E, F, F,, | !4!B,,!2!D,/F,/ B,,2 | !1!F B, z2 | z !1!G !2!E G, | !3!A,3 F, | B, B, z/!5!B,,/!1!B,/A,/ | G, G, z E, | z C C B, | A, F, !1!B, B,, | !1!E,!4!G,,/!2!B,,/ !5!E,,2 |]

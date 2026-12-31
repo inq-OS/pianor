@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 55
+M:2/4
+L:1/8
+Q:1/4=50
+K:Bm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!F | d3/2d/cB & F3/2F/E[DF] | B2^AB & [CE]3D | !turn!G3/2B/ =A/G/F/E/ & E2z2 | {E}!4!!turn!D2C!2!^A | B3/2c/d^d & zG=A[A=c] | [Be]3/2!turn!g/b[!3!G!5!B] | A3/2d/dc & GF[EG]2 | c2d!3!f & [EG]2[DF]z | e!turn!eac | !5!e/^d/=d2c | f3/2B/ !4!B!3!c/d/ & z3/2A/ !3!A/!2!^G/!1!A/B/ | {ce}dcz!2!c & BAz2 | d3/2^d/ef & z3/2=c/BB | g- (5:4:5g/4f/4g/4^d/4e/4 g[!2!E!4!G] & B3z | F3/2B/B^A & E=D[CE]2 | ^A2B & [CE]2[B,D] |]
+V:LH
+z | B,,4 | z!4!F,F,[G,B,] | [E,B,]2z2 | z[!5!^E,!1!B,][F,^A,]C | DEFF, | G,E,z!5!E, | CDA,,2 & A,2z2 | D,D,,2D | C3A, | z[FA][FA][EA] | A3/2z/z2 & D^D!1!EE, | zA,A,,E | FF,G,[^D,,^D,] | [E,,E,]E,z!5!E, | ^A,B,F,,2 & F,2z2 | B,,B,,,2 |]

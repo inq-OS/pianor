@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 44
+M:3/4
+L:1/4
+Q:1/4=80
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+[!1!A,!4!F]3/4[!3!F!5!A]/4 [FA] [EG]3/4[!1!F!3!A]/4 | [GB]/4[FA]/4[Ac]/4[GB]/4 [GB] [FA] | z/4!2!c/4e/4g/4 g f/e/ & !1!G z2 | !5!e/4d/4!5!c/4=B/4 B c/z/ & A/D/ D E/z/ | !3!e3/4f/8g/8 _B B/4!turn!B/4c/4B/4 | z/4c/4c/4f/4 f e & A/A/ A G | f/4!3!c/4!uppermordent!B/4A/4 !2!A G3/4[Bd]/4 & F z2 | [!2!A!4!c]/4[!1!F!3!A]/4[GB]/4[B,G]/4 [B,G] [A,F] |]
+V:LH
+F, z/C/C/C/ | C, z/F,3/8E,/8 F,/F,/ | E, z/[E,C]/[D,=B,]/[C,C]/ | F,/G,/ C,/C/ C, | C z/G/G/E/ | F/F,/ z/C3/8=B,/8 C/_B,/ | A,/F,/ z/[B,D]/[B,D]/B,/ | C/C,/ F,/F,,/ F, |]

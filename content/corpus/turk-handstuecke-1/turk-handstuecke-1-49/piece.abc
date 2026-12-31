@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 49
+M:2/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!d/!3!g/f/g/ a/g/f/g/ | !wedge!b GGG | {G}edcB | c/4d/4[Ac]/ !wedge![GB] z2 | !1!A/!4!f/!2!d/a/ g/a/e/a/ | f/a/g/f/ e/d/d'/a/ | {^c'}b a/g/ !3!f/a/^c/e/ | d2 z2 | !2!f/a/!1!g/b/ a/^c'/b/d'/ | !wedge!c' fff | g/d/b/a/ !wedge!g !2!B | {Bc}!wedge!B !wedge!A z2 | G/d/B/d/ c/d/A/d/ | B/d/c/B/ A/G/g/d/ | {f}e d/c/ !3!B/d/F/A/ | G2 z2 |]
+V:LH
+[G,B,]2 z2 | z B,B,B, | CB,!1!A,G, | !wedge!F, !wedge!G, z2 | !4!DF!1!E^C | D2 z !3!F, | G,E,A,A, | D,/F,/A,/D/ D,2 | d2 z2 | z [Ac][Ac][Ac] | B2 z !1!G | !wedge!G!wedge!F z2 & D2 z2 | !1!B,G,A,F, | G,2 z !3!B,, | C,A,,D,D, | G,,/B,,/D,/G,/ G,,2 |]
