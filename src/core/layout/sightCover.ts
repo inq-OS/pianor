@@ -4,7 +4,7 @@
  * the notes ahead are never covered. Pure: spans in layout pixels, one per line, for the view to lay a card over.
  */
 import type { Chart } from '../chart';
-import { barIndexAtTick } from '../chart';
+import { barIndexAtTick, helpBeatTicks } from '../chart';
 import type { StaffLayout } from './staffTypes';
 
 export type CoverMode = 'none' | 'beat' | 'bar';
@@ -15,10 +15,10 @@ export interface CoverSpan {
   right: number;
 }
 
-/** The ticks of one beat of the bar's meter: a quarter, or an eighth in x/8. */
+/** The ticks of one beat of the bar's meter: a quarter, or an eighth in x/8 (`helpBeatTicks`). */
 function beatTicks(chart: Chart, tick: number): number {
   const meter = [...chart.meterMap].reverse().find((m) => m.tick <= tick) ?? chart.meterMap[0]!;
-  return (chart.ppq * 4) / meter.den;
+  return helpBeatTicks(meter, chart.ppq);
 }
 
 /** Where the cover ends at `tick`: the end of the beat or the bar being played; null with no cover or before the first bar. */

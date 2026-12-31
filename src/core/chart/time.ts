@@ -137,6 +137,9 @@ export function pulseTicks(meter: Meter, ppq = PPQ): number {
   return isCompound(meter) ? 3 * note : inEighthPairs(meter) ? 2 * note : note;
 }
 
+/** The note a meter counts for a beginner's help on the staff: its own note, an eighth in 6/8 too, but the quarter in 2/8 and 4/8 (core_09.AC120). */
+export const helpBeatTicks = (meter: Meter, ppq = PPQ): number => (inEighthPairs(meter) ? ppq : (ppq * 4) / meter.den);
+
 /** The pulses of a whole bar: 4 in 4/4, 2 in 2/2 and 6/8, 3 in 3/8 and 9/8. */
 export function pulsesPerBar(meter: Meter, ppq = PPQ): number {
   return Math.max(1, Math.round(ticksPerBar(meter, ppq) / pulseTicks(meter, ppq)));

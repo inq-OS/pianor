@@ -88,15 +88,17 @@ describe.each(BOOKS)('$title beside its print (core_08.AC44)', ({ book, numbers,
   });
 });
 
+/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie. */
+const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680'];
+
 describe('curves that could be read as ties (core_08.AC44)', () => {
-  it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on all but the last: the print has a dot there, or the curve goes on', ({ book }) => {
+  it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {
     const ties = readBook(book).flatMap(({ folder, chart }) => (chart.slurs ?? []).filter((s) => {
       const under = chart.notes.filter((n) => n.track === s.track && n.voice === s.voice && n.tick >= s.startTick && n.tick <= s.endTick);
-      const last = Math.max(...under.map((n) => n.tick));
       const chords = [...new Set(under.map((n) => n.tick))].map((tick) => under.filter((n) => n.tick === tick).map((n) => n.midi).sort((a, b) => a - b).join());
-      return new Set(chords).size === 1 && !under.every((n) => n.tieNext || n.tick === s.endTick) && !under.every((n) => n.articulations || n.tick === last);
+      return new Set(chords).size === 1 && !under.every((n) => n.tieNext || n.tick === s.endTick) && !under.every((n) => n.articulations);
     }).map((s) => `${folder} ${s.track} ${s.startTick}`));
-    expect(ties).toEqual([]);
+    expect(ties.filter((tie) => !AS_PRINTED.includes(tie))).toEqual([]);
   });
 
   it.each([

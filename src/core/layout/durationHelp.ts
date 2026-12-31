@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import type { Chart } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
-import { meterAt } from '../chart/time.ts';
+import { helpBeatTicks, meterAt } from '../chart/time.ts';
 import { accidentalRoomAt, barInner, type StaffLayout } from './staff.ts';
 
 /** Which marks one hand gets: none, A the ghost heads, B the band, or both. */
@@ -71,7 +71,7 @@ export function durationMarks(layout: StaffLayout, chart: Chart, help: DurationH
   const handOf = new Map(chart.tracks.map((t): [string, Hand] => [t.id, t.hand ?? (t.clef === 'bass' ? 'LH' : 'RH')]));
   const S = layout.staffSpace;
   // one beat is the unit of the time signature's bottom number: a quarter in 3/4 and 4/4, an eighth in 6/8; in each bar its own meter's (core_09.AC78)
-  const beatIn = (tick: number) => (chart.ppq * 4) / meterAt(chart.meterMap, tick).den;
+  const beatIn = (tick: number) => helpBeatTicks(meterAt(chart.meterMap, tick), chart.ppq);
   const xAt = (barIndex: number, tick: number) => {
     const bar = layout.bars[barIndex]!;
     const span = chart.bars[barIndex]!;

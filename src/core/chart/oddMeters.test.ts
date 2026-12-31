@@ -8,12 +8,13 @@ import { chartToAbc } from '../import/toAbc';
 import { laneDots } from '../layout/beatLane';
 import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
+import { pieceFeatures } from '../properties/features';
 import { Random } from '../random';
 import { hasRhythms, pieceQuestions } from '../rhythm/piece';
 import { songChart } from '../song/songChart';
 import { Transport } from '../transport';
 import { chartSchema, type Chart } from './schema';
-import { beamStarts, groupedMeter, groupPulses, isCompound, meterText, pulsesPerBar } from './time';
+import { beamStarts, groupedMeter, groupPulses, helpBeatTicks, isCompound, meterText, pulsesPerBar } from './time';
 
 const meta = JSON.stringify({ id: 'x', title: 'X', level: 7, status: 'draft', hands: ['RH'], phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const compile = (meter: string, body: string) => compilePiece({ abc: `X:1\nM:${meter}\nL:1/8\nQ:1/4=100\nK:C\n${body}\n`, meta });
@@ -120,6 +121,20 @@ describe('odd meters (core_09.AC99)', () => {
     if (!written.ok) throw new Error(written.reason);
     expect(compilePiece({ abc: written.abc, meta }).chart?.meterMap).toEqual(chart.meterMap);
     expect(timingTruthRun('eighths', chart).findings).toEqual([]);
+    expect(helpBeatTicks({ num: 4, den: 8 })).toBe(480);
+    expect(helpBeatTicks({ num: 6, den: 8 })).toBe(240);
+    expect(pieceFeatures(chart)).not.toContain('oddMeter');
+  });
+
+  it('core_09.AC120 a piece that opens with a bar of one beat counts in with two clicks, never one', () => {
+    const beats = (chart: Chart) => {
+      const transport = new Transport(chart, { countInBars: 1 });
+      transport.start(0);
+      return transport.countIn(0)?.beats;
+    };
+    expect(beats(chartOf('2/8', 'cd |\nM:4/8\ncdef |]'))).toBe(2);
+    expect(beats(chartOf('4/8', 'cdef |]'))).toBe(2);
+    expect(beats(chartOf('6/8', 'cdefga |]'))).toBe(2);
   });
 
   it('are judged right when played in time', () => {
