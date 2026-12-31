@@ -70,6 +70,7 @@ import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wand
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
 import { keptAlone, placeAlone } from '../../core/island/stormEvening';
+import { COMPANY_RULES, type PlayedNotes } from '../../core/island/company';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
@@ -2146,6 +2147,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
+        if (context.profiles.profile.id === player) this.countPlayed(id, { of: rounds.reduce((all, r) => all + r.of, 0), right: rounds.reduce((all, r) => all + r.right, 0) });
         // left before the end, what was asked still stands and nobody has anything to say about it
         if (what === 'rehearse' || rounds.length < laps.length || !this.world || context.profiles.profile.id !== player) return;
         const day = this.todayString();
@@ -2157,6 +2159,12 @@ export class AdventureScene extends PixelScene {
       },
     });
     return true;
+  }
+
+  /** Notes the student played with a character over the scene, for how often it is out and with whom (ft_1_25.AC12). */
+  private countPlayed(id: CharacterId, notes: PlayedNotes): void {
+    const { profiles } = contextOf(this);
+    void this.watchSave(`profile:${profiles.profile.id}`, profiles.playedWithCharacter(id, notes));
   }
 
   /** The active player's world as it is from now on, saved; the same one is not written again. */
@@ -2719,12 +2727,14 @@ export class AdventureScene extends PixelScene {
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
-      ended: (state) => {
+      ended: (state, tried) => {
         this.teach = null;
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (state.outcome === undefined || !this.world || !this.worldSaves || context.profiles.profile.id !== player) return;
+        if (context.profiles.profile.id !== player) return;
+        this.countPlayed(def.id, tried);
+        if (state.outcome === undefined || !this.world || !this.worldSaves) return;
         const next = teachAfter(this.world, def.id, state, this.todayString());
         if (next === this.world) return;
         this.world = next;
@@ -3187,6 +3197,8 @@ export class AdventureScene extends PixelScene {
         this.talkLayer?.destroy();
         this.talkLayer = null;
         if (held === null || !this.world || profiles.profile.id !== player) return;
+        // a trade has no right notes to count: the form kept is one good phrase of the least notes that count
+        if (held) this.countPlayed(def.id, { of: COMPANY_RULES.notes, right: COMPANY_RULES.notes });
         this.tellAsked(def.id, held ? askedRound(this.world, def.id, this.todayString()) : this.world);
       },
     });

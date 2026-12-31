@@ -354,6 +354,7 @@ export class FirstSightScene extends PixelScene {
     if (!ask || this.askedAll || !pageRead(measures)) return;
     this.ask = { ...ask, helped: ask.helped + 1 };
     const { profiles } = contextOf(this), player = profiles.profile.id;
+    void this.watchSave(`profile:${player}`, profiles.playedWithCharacter(ask.character, { of: measures.notes, right: measures.rightOnTime }));
     this.keeping = this.keeping.then(async () => {
       const world = await profiles.worldOf(player);
       // a save that cannot be read is never written over

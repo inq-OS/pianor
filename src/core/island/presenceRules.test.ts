@@ -11,7 +11,8 @@ import {
 } from './presenceRules';
 import type { WorldState } from './worldState';
 
-const rules = DEFAULT_PRESENCE_RULES;
+// characters who come every other day, as a teacher may set them
+const rules = { ...DEFAULT_PRESENCE_RULES, appearChance: 0.5, maxDaysAway: 3 };
 const puuvaim = characterDefSchema.parse(puuvaimJson);
 const teacher: CharacterDef = { ...puuvaim, id: 'teacher', kind: 'teacher' };
 const twoScenes: CharacterDef = { ...puuvaim, id: 'wanderer', scenes: ['knoll', 'docks'] };

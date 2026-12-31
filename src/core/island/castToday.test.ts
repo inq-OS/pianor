@@ -90,13 +90,14 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
   });
 
   it('ft_1_82.AC33 on an evening in a style the partner is called to its scene, a guest who asks for nothing, and comes no more once kept away', () => {
+    const seldom = setCast(plain, 'accordionist', { chance: 0.5 });
     const partner = { ...puuvaim, id: 'accordionist', scenes: ['knoll', 'plaza'] }, open = haunts(['knoll', 'docks', 'plaza']);
-    const at = (day: string, over: Partial<CastTodayInput> = {}) => castToday(input({ day, characters: [partner, fisherman], openScenes: open, styles: ['traveler-rumba', 'plaza-musette'], log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 0, weather: 'clear' }, minutes: 60, minute: 17 * 60 }, ...over }), rules);
+    const at = (day: string, over: Partial<CastTodayInput> = {}) => castToday(input({ day, curriculum: seldom, characters: [partner, fisherman], openScenes: open, styles: ['traveler-rumba', 'plaza-musette'], log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 0, weather: 'clear' }, minutes: 60, minute: 17 * 60 }, ...over }), rules);
     const days = daysBetween('1998-11-18', '1999-11-17').filter((d) => at(d).lone?.partner !== undefined);
     for (const day of days) expect(at(day)).toMatchObject({ characters: { accordionist: 'plaza', traveller: 'plaza' } });
     const called = days.find((d) => at(d).lone!.partnerGuest)!, came = days.find((d) => !at(d).lone!.partnerGuest)!;
     expect([comesToday(at(called), 'accordionist'), comesToday(at(came), 'accordionist')]).toEqual([false, true]);
-    expect(at(called, { curriculum: setCast(plain, 'accordionist', { on: false }) }).lone?.tune).toBe('traveler-rumba');
+    expect(at(called, { curriculum: setCast(seldom, 'accordionist', { on: false }) }).lone?.tune).toBe('traveler-rumba');
     // alone in the docks' hut the traveler has it to themselves; on the plaza others may stand by
     const alone = daysBetween('1998-11-18', '1999-11-17').filter((d) => at(d).lone?.tune === 'traveler-rumba');
     for (const day of alone) expect(Object.entries(at(day).characters).filter(([, scene]) => scene === 'docks')).toEqual([['traveller', 'docks']]);
@@ -119,8 +120,9 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
 
   it('ft_1_82.AC28 who plays by the fire is settled as the student sets out, and changes nothing of who comes today or is unwell', () => {
     const ids = ['puuvaim', 'fisherman', 'b', 'c', 'd'], fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes: [{ id: 'haul', kind: 'sea' }] as const };
+    const seldom = ids.reduce((all, id) => setCast(all, id, { chance: 0.5 }), plain);
     const characters = [puuvaim, fisherman, ...['b', 'c'].map((id) => ({ ...puuvaim, id })), { ...puuvaim, id: 'd', meet: { ...puuvaim.meet, practiceMinutes: 90 } }];
-    const at = (day: string, phase: 'day' | 'dusk', world = empty, log = practised) => castToday(input({ day, characters, fireBook, world, log, openScenes: haunts(['knoll', 'docks', 'plaza']), outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind: 0, weather: 'clear' }, minutes: 60 } }), rules);
+    const at = (day: string, phase: 'day' | 'dusk', world = empty, log = practised) => castToday(input({ day, characters, fireBook, world, log, curriculum: seldom, openScenes: haunts(['knoll', 'docks', 'plaza']), outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind: 0, weather: 'clear' }, minutes: 60 } }), rules);
     const long: PracticeLog = { bars: Array.from({ length: 300 }, (_, i) => bar(i % 3, new Date(Date.UTC(1998, 9, 17, 9, 0, i * 30)).toISOString())) };
     let evenings = 0, brought = 0;
     for (const day of daysBetween('1998-11-02', '1998-12-31')) {
@@ -133,6 +135,88 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     }
     expect(evenings).toBeGreaterThan(5);
     expect(brought).toBeGreaterThan(0);
+  });
+
+  describe('who is out by the playing with them (ft_1_25.AC13)', () => {
+    const ids = ['puuvaim', 'fisherman', 'b', 'c', 'traveller'], open = haunts(['knoll', 'crossroads', 'docks', 'plaza']);
+    const characters = [puuvaim, fisherman, ...['b', 'c', 'traveller'].map((id) => ({ ...fisherman, id }))];
+    const met = Object.fromEntries(ids.map((id) => [id, { firstDay: '1998-11-01', lastDay: '1998-11-01', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 as const } }]));
+    const at = (levels: Record<string, number>, day: string, over: Partial<CastTodayInput> = {}, phase: 'day' | 'dusk' = 'day', wind: 0 | 3 = 0) => {
+      const played = Object.fromEntries(Object.entries(levels).map(([id, level]) => [id, { points: level - 1, on: '1998-11-01', of: 10, right: 10, worth: 1 }]));
+      return castToday(input({ day, characters, openScenes: open, world: { ...empty, met }, outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind, weather: 'clear' }, world: { met }, minutes: 60, played }, ...over }), rules);
+    };
+    const days = daysBetween('1998-11-02', '1999-01-31'), high = Object.fromEntries(ids.map((id) => [id, 5]));
+    const crowds = (cast: Record<string, string>) => Object.values(cast).filter((scene, i, all) => all.indexOf(scene) !== i).length;
+
+    it('ft_1_25.AC13 two are out, each in a place of its own', () => {
+      for (const day of days) {
+        const { picked } = at({ fisherman: 5 }, day);
+        expect(Object.keys(picked)).toHaveLength(2);
+        expect(crowds(picked)).toBe(0);
+      }
+    });
+
+    it('ft_1_25.AC13 three are out once two have the level to stand together, and only those ever share a place', () => {
+      const mixed = days.map((day) => at({ fisherman: 6, b: 5 }, day).picked), all = days.map((day) => at(high, day).picked);
+      for (const picked of [...mixed, ...all]) expect(Object.keys(picked)).toHaveLength(3);
+      for (const picked of mixed) {
+        const shared = Object.keys(picked).filter((id) => Object.entries(picked).some(([other, scene]) => other !== id && scene === picked[id]));
+        expect(shared.every((id) => id === 'fisherman' || id === 'b')).toBe(true);
+      }
+      expect(all.some((picked) => crowds(picked) > 0)).toBe(true);
+    });
+
+    it('ft_1_25.AC13 one place alone holds one of them', () => {
+      expect(Object.keys(at({}, days[0]!, { openScenes: haunts(['docks']) }).picked)).toHaveLength(1);
+    });
+
+    it('ft_1_25.AC14 the evening by the fire has its three players whatever their level, and nobody else is out then', () => {
+      const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes: [{ id: 'haul', kind: 'sea' }] as const };
+      const evenings = days.map((day) => at({}, day, { fireBook }, 'dusk')).filter((cast) => cast.fire !== undefined);
+      expect(evenings.length).toBeGreaterThan(5);
+      for (const { picked, fire } of evenings) expect(new Set(Object.keys(picked))).toEqual(new Set(fire!.who));
+    });
+
+    it('ft_1_25.AC14 the one who plays alone in a storm is one of as many as are out, and an evening for two has both', () => {
+      for (const day of days) {
+        const { picked, lone } = at({}, day, { ballads: ['air'] }, 'dusk', 3);
+        expect(lone).toBeDefined();
+        expect([Object.keys(picked).length, picked.traveller]).toEqual([2, 'docks']);
+        // one the student does not know yet takes a place too
+        const { traveller, ...known } = met, unknown = { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 3, weather: 'clear' }, world: { met: known }, minutes: 60, played: {} } as const;
+        expect(traveller).toBeDefined();
+        const brought = at({}, day, { ballads: ['air'], outing: unknown });
+        expect(Object.keys(brought.picked)).toHaveLength(2);
+        expect([brought.lone?.guest, comesToday(brought, 'traveller')]).toEqual([true, false]);
+      }
+      const duos = days.map((day) => at({}, day, { styles: ['knoll-labajalg'] }, 'dusk')).filter(({ lone }) => lone?.partner !== undefined);
+      expect(duos.length).toBeGreaterThan(5);
+      for (const { picked } of duos) expect(picked).toEqual({ fisherman: 'knoll', traveller: 'knoll' });
+      // a third may be out with them, never beside one of a low level
+      for (const day of days) {
+        const { picked, lone } = at({ fisherman: 5, b: 5, c: 5 }, day, { styles: ['knoll-labajalg'] }, 'dusk');
+        if (lone?.partner) expect(Object.values(picked).filter((scene) => scene === 'knoll')).toHaveLength(2);
+      }
+    });
+
+    it('ft_1_25.AC13 a wanderer who comes by itself takes the place of the last of them, one the teacher sends comes besides', () => {
+      const answers = new Set(['home', 'pulse'] as const), alone = days.map((day) => at({}, day, { answers, player: 'p' })).filter((cast) => cast.wanderers.sailor);
+      expect(alone.length).toBeGreaterThan(3);
+      for (const cast of alone) {
+        expect([Object.keys(cast.picked).length, Object.keys(cast.characters).length]).toEqual([1, 1]);
+        expect(Object.values(cast.picked)).not.toContain(cast.wanderers.sailor!.scene);
+      }
+      const sent = at({}, days[0]!, { curriculum: sendWanderer(plain, 'sailor', days[0]!) });
+      expect([Object.keys(sent.picked).length, sent.wanderers.sailor !== undefined]).toEqual([2, true]);
+    });
+
+    it('ft_1_25.AC13 one whose hours are over as the student sets out leaves its place to the next', () => {
+      const early = ['puuvaim', 'fisherman', 'b'].reduce((all, id) => setCast(all, id, { hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[9, 10]] as const])) }), plain);
+      for (const day of days.slice(0, 20)) {
+        const cast = at({}, day, { curriculum: early, minute: 17 * 60, outing: { ...PLAIN_OUTING, world: { met }, minutes: 60, minute: 17 * 60, played: {} } });
+        expect(new Set(Object.keys(cast.characters))).toEqual(new Set(['c', 'traveller']));
+      }
+    });
   });
 
   it('ft_1_73.AC2 its hours decide when a character stands in its scene, never whether it is the one unwell today; just made well, it stays while the student is with it', () => {

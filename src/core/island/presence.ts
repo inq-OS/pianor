@@ -29,6 +29,8 @@ export interface PresenceInput {
   readonly fireBook?: FireBook | undefined;
   /** Who an evening in a style calls to its scene to play with the traveler (ft_1_82 rule 24); absent, nobody. */
   readonly partner?: { readonly id: CharacterId; readonly scene: SceneId } | undefined;
+  /** Who plays that evening, or alone in a storm: one of those out, wherever its own draw would have it; absent, nobody. */
+  readonly alone?: CharacterId | undefined;
 }
 
 export type Whereabouts =
@@ -46,6 +48,8 @@ export interface Presence {
   readonly fire: FireHere | null;
   /** Whether only that evening in a style brings its partner. */
   readonly partnerGuest: boolean;
+  /** Whether only the music brings the one who plays alone, or with the partner: it is not out by itself. */
+  readonly aloneGuest: boolean;
   /** Kiur's hints. */
   readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey; readonly scene?: SceneId }[];
 }

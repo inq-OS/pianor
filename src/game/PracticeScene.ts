@@ -2514,8 +2514,13 @@ export class PracticeScene extends PixelScene {
     else this.saveBars(plays);
   }
 
+  /** The character this is played with: the one who teaches it, or asked to hear it (ft_1_25.AC12). */
+  private get playedFor(): string | undefined {
+    return this.startData.teacher?.character ?? this.startData.checkup?.wanderer?.id ?? this.startData.checkup?.musician?.id;
+  }
+
   private saveBars(plays: readonly BarPlay[]): void {
-    if (plays.length > 0) this.barsSaved = contextOf(this).profiles.recordBarPlays(plays).catch((error: unknown) => console.error('recordBarPlays failed', error));
+    if (plays.length > 0) this.barsSaved = contextOf(this).profiles.recordBarPlays(plays, this.playedFor).catch((error: unknown) => console.error('recordBarPlays failed', error));
   }
 
   /**

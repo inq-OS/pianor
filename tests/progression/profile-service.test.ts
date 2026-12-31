@@ -47,6 +47,23 @@ describe('ProfileService', () => {
     expect(service.studentLook).toEqual(DEFAULT_STUDENT_LOOK);
   });
 
+  it('ft_1_25.AC12 the bars, exchanges, rounds and other notes played with a character count for it over a restart, the auto-player\'s and those of nobody do not', async () => {
+    const store = new MemoryStore();
+    const { service } = await setup(store);
+    const bar = { pieceId: 'a', contentVersion: 1, bar: 0, hand: 'right', at: '1998-10-05T12:00:00.000Z', notes: 5, firstTry: 5, wrong: 0, mode: 'wait', tempoPercent: 100 } as unknown as BarPlay;
+    await service.recordBarPlays([bar]);
+    expect(service.playedWith).toEqual({});
+    await service.recordBarPlays([bar, { ...bar, bar: 1, auto: true }], 'fisherman');
+    await service.logRound({ kind: 'ember', step: 'one', of: 4, right: 4, wrong: 0, counted: true, by: 'puuvaim' });
+    await service.completeExchange({ at: '1998-10-05T10:00:00Z', visitor: 'puuvaim', outcome: 'lost', turns: [{ pair: 'q', wrong: 6, firstTry: 0, notes: 6, worth: 0, token: 'visitor', cracked: false }], xp: 0 });
+    await service.playedWithCharacter('scholar', { of: 3, right: 3 });
+    service.autoPlayedWithin = () => true;
+    await service.playedWithCharacter('scholar', { of: 30, right: 30 });
+    await service.logRound({ kind: 'ember', step: 'one', of: 4, right: 4, wrong: 0, counted: true, by: 'scholar' });
+    const { playedWith } = (await setup(store)).service;
+    expect(playedWith).toMatchObject({ fisherman: { points: 1, of: 5 }, puuvaim: { points: 1, of: 10, right: 4 }, scholar: { points: 0, of: 3 } });
+  });
+
   it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages, the ear trainer\'s sessions and the rhythm trainer\'s whole rounds, for the player in play and any other', async () => {
     const { service } = await setup();
     const id = service.profile.id;

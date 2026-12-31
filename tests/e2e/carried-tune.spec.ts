@@ -30,6 +30,9 @@ async function seed(page: Page, today: string, heardAt?: string): Promise<void> 
     const bars = pieces.find('little-steps').chart.bars.length as number;
     const played = (bar: number, at: Date) => ({ at: at.toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] });
     // hours of practice some days ago, so that the cast is out, and the tune whole with no wrong key two days ago
+    // both of the level to stand together (ft_1_25.AC13), so that the day's draw alone says where each is
+    const level5 = { points: 4, on: '1998-11-18', of: 8, right: 8, worth: 1 };
+    profiles.profile.playedWith = { puuvaim: level5, fisherman: level5 };
     profiles.profile.practice = { bars: [...Array.from({ length: 400 }, (_, i) => played(0, new Date(1998, 10, 15, 9, 0, i * 30))), ...Array.from({ length: bars }, (_, bar) => played(bar, new Date(1998, 10, 18, 11, 0, bar * 3)))] };
   }, { others, today, heardAt });
 }

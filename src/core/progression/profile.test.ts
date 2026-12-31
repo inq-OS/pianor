@@ -10,7 +10,7 @@ import { parseProfile } from './migrate';
 import { DEFAULT_PLAY_SETTINGS } from '../judge/playSettings';
 import { DEFAULT_STAFF_SETTINGS } from '../layout/staffSettings';
 import { DEFAULT_PIECES_SETTINGS } from './pieceSwitch';
-import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addExchangeRecord, type ProfileData } from './profile';
+import { PROFILE_SCHEMA_VERSION, deriveProgress, emptyProfile, profileSchema, recordAttempt, addExchangeRecord, addPlayedWith, playedWithCharacters, type ProfileData } from './profile';
 import { computePassXp, computeXp, type PieceHistory } from './xp';
 import modifiersJson from '../../../content/curriculum/modifiers.json';
 import { loadModifierTable } from './modifiers';
@@ -240,6 +240,17 @@ describe('addExchangeRecord', () => {
     const dayOf = (iso: string) => new Date(Date.parse(iso) + 2 * 3_600_000).toISOString().slice(0, 10);
     for (const iso of ['2000-01-10T08:00:00Z', '2000-01-10T09:00:00Z', '2000-01-10T10:00:00Z', '2000-01-10T11:00:00Z', '2000-01-10T22:30:00Z']) p = addExchangeRecord(p, at(iso), config, dayOf).profile;
     expect(p.exchanges!.map((e) => e.xp)).toEqual([16, 16, 8, 4, 16]);
+  });
+
+  it('ft_1_25.AC12 what is played with a character is counted by day; an older save has it in its exchanges and in the rounds a character asked for, never the auto-player\'s', () => {
+    const dayOf = (iso: string) => iso.slice(0, 10), round = { kind: 'ember', step: 'one', of: 4, right: 4, wrong: 0, counted: true };
+    const old = { ...addExchangeRecord(fresh(), won, config).profile, rounds: [{ ...round, at: '2000-01-02T10:00:00Z', by: 'puuvaim' }, { ...round, at: '2000-01-02T11:00:00Z', by: 'fisherman', auto: true as const }, { ...round, at: '2000-01-02T12:00:00Z' }] };
+    expect(Object.keys(playedWithCharacters(old, dayOf))).toEqual(['puuvaim']);
+    expect(playedWithCharacters(old, dayOf).puuvaim).toMatchObject({ points: 2 });
+    const more = addPlayedWith(old, 'puuvaim', { of: 10, right: 8 }, '2000-01-03T10:00:00Z', dayOf);
+    expect(more.playedWith?.puuvaim).toEqual({ points: 2.5, on: '2000-01-03', of: 10, right: 8, worth: 0.5 });
+    // once kept, the record alone counts: the lists it was read from drop their oldest
+    expect(playedWithCharacters({ ...more, exchanges: [], rounds: [] }, dayOf)).toEqual(more.playedWith);
   });
 
   it('ft_1_21.AC9 an old save\'s tugs keep their XP, and an exchange adds to it', () => {

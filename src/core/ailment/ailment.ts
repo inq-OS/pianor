@@ -50,12 +50,12 @@ export interface Ailing {
 }
 
 /** The counted rounds played for `id` since it was last well. */
-export function helpedWith(world: WorldState, id: CharacterId): number {
+export function helpedWith(world: Pick<WorldState, 'helped'>, id: CharacterId): number {
   return world.helped?.[id]?.rounds ?? 0;
 }
 
 /** Whether `id` was helped in part within the last `AILMENT_RULES.waitDays` days, `day` counted: it is the one who asks. Help from before its day was kept (`on`) is long ago. */
-export function helpGoesOn(world: WorldState, id: CharacterId, day: DayString): boolean {
+export function helpGoesOn(world: Pick<WorldState, 'helped'>, id: CharacterId, day: DayString): boolean {
   const on = world.helped?.[id]?.on;
   if (on === undefined || helpedWith(world, id) === 0) return false;
   const days = dayNumber(day) - dayNumber(on);

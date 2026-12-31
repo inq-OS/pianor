@@ -92,7 +92,7 @@ export function comingTo(scene: string): Map<string, string> {
 function outingNow(scene: Phaser.Scene, { day, log, world, minute }: CastHereInput, learned: number): Outing {
   const { phase, wind, weather } = lookNow(scene);
   const played = practiceMinutes(log, day, (iso) => dayString(new Date(iso)));
-  return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind, weather }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }) };
+  return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind, weather }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }), played: contextOf(scene).profiles.playedWith };
 }
 
 /** The needs the player can answer (ft_1_73): with a tune learned, and the teacher's switch for its rounds on. */

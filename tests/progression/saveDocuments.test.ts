@@ -18,6 +18,7 @@ import practiceLogV1 from '../fixtures/saves/documents/practiceLog.v1.json';
 import practiceLogV1Reasons from '../fixtures/saves/documents/practiceLog.v1.reasons.json';
 import profileV1 from '../fixtures/saves/documents/profile.v1.json';
 import profileV2 from '../fixtures/saves/documents/profile.v2.json';
+import profileV2PlayedWith from '../fixtures/saves/documents/profile.v2.playedWith.json';
 import profileV2Rounds from '../fixtures/saves/documents/profile.v2.rounds.json';
 import record from '../fixtures/saves/documents/record.v17.json';
 import worldV1 from '../fixtures/saves/documents/world.v1.json';
@@ -158,6 +159,14 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(practiceLogDocument.parse(JSON.stringify(practiceLogV1)).bars.some((b) => 'reasons' in b)).toBe(false);
     expect(practiceLogDocument.parse(JSON.stringify(practiceLogV1Reasons)).bars.map((b) => b.reasons)).toEqual([undefined, { 'neighbour-key': 1 }, undefined, { 'wrong-octave': 1, 'wrong-letter': 2 }]);
     expect(readDocument(practiceLogDocument, JSON.stringify({ ...practiceLogV1Reasons, bars: [{ ...practiceLogV1Reasons.bars[1], reasons: { 'neighbour-key': 0 } }] }))).toMatchObject({ ok: false });
+  });
+
+  it('ft_1_25.AC12 what was played with each character is an optional table of the profile version 2 (d069.3): a character that is gone reads, a broken entry costs only itself', () => {
+    expect(profileDocument().parse(JSON.stringify(profileV2Rounds)).playedWith).toBeUndefined();
+    const dropped: DroppedEntry[] = [], { fisherman, ...others } = profileV2PlayedWith.playedWith;
+    expect(profileDocument().parse(JSON.stringify(profileV2PlayedWith)).playedWith).toEqual(profileV2PlayedWith.playedWith);
+    const read = profileDocument().parse(JSON.stringify({ ...profileV2PlayedWith, playedWith: { fisherman: { ...fisherman, points: -1 }, ...others } }), dropped);
+    expect([read.playedWith, dropped.map((d) => d.where)]).toEqual([others, ['playedWith.fisherman']]);
   });
 
   it('core_24.AC6 the rounds of quests and trainers are an optional list of the profile version 2 (d069.3): one of a quest that is gone reads, a broken one costs only itself', () => {

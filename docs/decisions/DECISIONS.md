@@ -253,4 +253,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d384](play.md#d384) | A note's colour means one thing on every play screen: green is right (on the beat, where a clock runs), pale green right only after a wrong key, yellow to orange early or late, red wrong or missed; a note still waited for stays black | core_01, core_13, ft_0_08, ft_1_12, ft_1_29, ft_1_39, ft_1_64 |
 | [d385](art.md#d385) | The student has one book: every list the student opens in it is the piece book turned to other pages, with the same place on the screen, bookmarks, cards, rules between rows and page turning | ft_1_12, ft_1_36, ft_1_39 |
 | [d386](notation.md#d386) | EU law is the baseline for which music the game may use: a work is free once every writer of it is dead over 70 years. The README says so in a disclaimer and lists what players in the US must know | ft_0_04, ft_1_59, ft_1_58, ft_Y_04 |
+| [d387](game.md#d387) | Few characters are out on the island at once, and how many, who and together comes from how well and how often the student plays with them | ft_1_25, ft_1_37, ft_1_82, ft_1_73 |
 <!-- /docs:index -->

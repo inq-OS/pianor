@@ -21,7 +21,7 @@ describe("the admin's character dashboard (ft_1_50)", () => {
     const def = { phrases: { 2: ['second'], 1: ['first'] } };
     expect(ownPieces(def)).toEqual([{ level: 1, piece: 'first' }, { level: 2, piece: 'second' }]);
     expect(castRow(empty, 'puuvaim', 'character', rules, def)).toEqual({
-      on: true, days: [1, 2, 3, 4, 5, 6, 0], often: 50, hours: [[0, 24]], jitter: 0, pieces: ['first', 'second'], picked: false, needy: 3, needs: '✗2',
+      on: true, days: [1, 2, 3, 4, 5, 6, 0], often: 100, hours: [[0, 24]], jitter: 0, pieces: ['first', 'second'], picked: false, needy: 3, needs: '✗2',
     });
     const set = { schemaVersion: 1 as const, cast: { characters: { puuvaim: { on: false, weekdays: [0, 6], chance: 0.2, piece: 'p', neediness: 5 } } } };
     expect(castRow(set, 'puuvaim', 'character', rules, def)).toEqual({

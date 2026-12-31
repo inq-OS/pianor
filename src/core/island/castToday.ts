@@ -19,7 +19,7 @@ import { keptAlone, stormEvening, type LoneEvening } from './stormEvening';
 import { rainyEvening, styleEvening } from './styleEvening';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
-import { mayPlayIn, presence, type PresenceRules } from './presenceRules';
+import { companyOf, mayPlayIn, presence, type PresenceRules } from './presenceRules';
 import { playedFor, wandererPiece, wanderersAlone, wanderersToday, type WandererRules } from './wanderer';
 import type { WorldState } from './worldState';
 
@@ -93,32 +93,47 @@ export function comesToday({ picked, fire, lone }: Pick<CastToday, 'picked' | 'f
   return picked[id] !== undefined && !fire?.guests.includes(id) && !(lone?.guest && lone.who === id) && !(lone?.partnerGuest && lone.partner === id);
 }
 
-export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
-  const minutes = practiceMinutes(input.log, input.day, input.dayOf);
+/** The evening of music that calls the traveler today (ft_1_82 rules 23, 24), and who plays at the band's fair: settled as the student sets out. */
+function eveningOf(input: CastTodayInput, rules: PresenceRules): { readonly evening: Omit<LoneEvening, 'guest'> | null; readonly fair: readonly CharacterId[] } {
   const outing = input.outing ?? PLAIN_OUTING, island = { curriculum: input.curriculum, open: input.openScenes };
-  const mayJoin = (id: CharacterId, scene: SceneId) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules.presence));
+  const mayJoin = (id: CharacterId, scene: SceneId) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules));
   const styles = input.styles ?? [], ballad = stormEvening(input.day, outing.moment, input.ballads ?? [], island);
   const music = ballad ? rainyEvening(input.day, ballad, outing.moment, styles) : styleEvening(input.day, outing.moment, styles, { ...island, mayJoin });
   // nor one who plays on the plaza with the band that day, or whose hours are over as the student sets out: settled then, so nobody moves while they are out
-  const evening = music && !fairGoers(input, rules.presence).includes(music.who) && (outing.minute === undefined || presentAt(castSettingOf(input.curriculum, music.who, rules.presence), music.who, input.day, outing.minute)) ? music : null;
+  const fair = fairGoers(input, rules);
+  const evening = music && !fair.includes(music.who) && (outing.minute === undefined || presentAt(castSettingOf(input.curriculum, music.who, rules), music.who, input.day, outing.minute)) ? music : null;
+  return { evening, fair };
+}
+
+export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
+  const minutes = practiceMinutes(input.log, input.day, input.dayOf);
+  const company = companyOf(input, input.outing ?? PLAIN_OUTING, rules.presence), { evening, fair } = eveningOf(input, rules.presence);
   // nobody else is where one wants to be alone
   const openScenes = input.openScenes.filter(({ id }) => id !== keptAlone(evening));
   const today = presence({
     day: input.day, practiceMinutes: minutes.total, practiceMinutesToday: minutes.today, characters: input.characters, openScenes,
     world: input.world, curriculum: input.curriculum, statuses: [],
-    outing: input.outing, fireBook: input.fireBook, ...(evening?.partner === undefined ? {} : { partner: { id: evening.partner, scene: evening.scene } }),
+    outing: input.outing, fireBook: input.fireBook, ...(evening ? { alone: evening.who } : {}), ...(evening?.partner === undefined ? {} : { partner: { id: evening.partner, scene: evening.scene } }),
   }, rules.presence);
   const picked: Record<CharacterId, string> = {};
   for (const [id, c] of Object.entries(today.characters)) {
     if (c.where.at === 'scene') picked[id] = c.where.scene;
   }
-  const lone = evening && { ...evening, guest: picked[evening.who] === undefined, ...(evening.partner === undefined ? {} : { partnerGuest: today.partnerGuest }) };
+  const lone = evening && { ...evening, guest: today.aloneGuest, ...(evening.partner === undefined ? {} : { partnerGuest: today.partnerGuest }) };
   if (lone) picked[lone.who] = lone.scene;
   const characters = input.minute === undefined ? picked : inHours(picked, input.curriculum, input.day, input.minute, rules.presence);
   const wanderers: Record<string, { scene: string; piece?: PieceId }> = {};
-  const alone = input.player === undefined || !input.answers ? undefined
-    : wanderersAlone(input.curriculum, input.day, input.characters.filter((c) => comesToday({ picked, ...(today.fire ? { fire: today.fire } : {}), ...(lone ? { lone } : {}) }, c.id)), input.world, input.answers, input.player, rules.wanderers);
-  for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, openScenes, rules.wanderers, alone, input.outing))) {
+  const { player, answers } = input;
+  const visitors = (standing: CastToday['picked']) => (player === undefined || !answers ? undefined
+    : wanderersAlone(input.curriculum, input.day, input.characters.filter((c) => comesToday({ picked: standing, ...(today.fire ? { fire: today.fire } : {}), ...(lone ? { lone } : {}) }, c.id)), input.world, answers, player, rules.wanderers));
+  // one who comes by itself is one of as many as are out: the last of them stays away for it (ft_1_25.AC13)
+  const playing = new Set([...fair, ...(today.fire?.who ?? []), ...(evening ? [evening.who, evening.partner] : [])]);
+  const spare = company && Object.keys(picked).length >= company.most ? company.order.slice(1).reverse().find((id) => picked[id] !== undefined && !playing.has(id)) : undefined;
+  const without = Object.fromEntries(Object.entries(picked).filter(([id]) => id !== spare));
+  const full = company !== null && Object.keys(without).length >= company.most, alone = full ? undefined : visitors(without);
+  if (spare !== undefined && alone && alone.size > 0) for (const cast of [picked, characters]) delete cast[spare];
+  const roomy = openScenes.filter(({ id }) => !company || !Object.values(picked).includes(id));
+  for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, roomy.length > 0 ? roomy : openScenes, rules.wanderers, alone, input.outing))) {
     const piece = wandererPiece(input.curriculum, id, input.day, input.learned, alone, playedFor(input.world, id, input.day));
     if (piece !== undefined) wanderers[id] = { scene, piece };
   }

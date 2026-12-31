@@ -14,10 +14,10 @@ describe("the teacher's cast page (ft_1_37)", () => {
     expect(castLines('wanderer')).toEqual(['on', 'piece', 'needy', 'send']);
   });
 
-  it('ft_1_37.AC5 shows the defaults for a player the teacher never set: on, every day, 50 per cent, its own piece, 3', () => {
+  it('ft_1_37.AC5 shows the defaults for a player the teacher never set: on, every day it is its turn, its own piece, 3', () => {
     expect(castValues(plain, 'puuvaim', 'character', today, rules)).toEqual({
       on: true, days: [1, 2, 3, 4, 5, 6, 0], hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[0, 24]]])), jitter: 0,
-      often: 50, piece: undefined, needy: 3, needs: '✗2', sent: false,
+      often: 100, piece: undefined, needy: 3, needs: '✗2', sent: false,
     });
     expect(castValues(plain, 'sailor', 'wanderer', today, rules).needs).toBe('80%');
   });
@@ -30,7 +30,7 @@ describe("the teacher's cast page (ft_1_37)", () => {
     expect([plain, placed, toggleOn(placed, 'border-guard', rules)].map((c) => castValues(c, 'border-guard', 'character', today, rules).on)).toEqual([false, true, false]);
     expect(castValues(toggleCastDay(plain, 'puuvaim', 0), 'puuvaim', 'character', today, rules).days).toEqual([1, 2, 3, 4, 5, 6]);
     expect(castValues(toggleCastDay(toggleCastDay(plain, 'puuvaim', 0), 'puuvaim', 0), 'puuvaim', 'character', today, rules).days).toEqual([1, 2, 3, 4, 5, 6, 0]);
-    expect(castValues(stepChance(plain, 'puuvaim', 10, rules.presence), 'puuvaim', 'character', today, rules).often).toBe(60);
+    expect(castValues(stepChance(plain, 'puuvaim', -10, rules.presence), 'puuvaim', 'character', today, rules).often).toBe(90);
     let low = plain;
     for (let i = 0; i < 9; i++) low = stepChance(low, 'puuvaim', -10, rules.presence);
     expect(castValues(low, 'puuvaim', 'character', today, rules).often).toBe(10);

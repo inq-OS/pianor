@@ -28,7 +28,7 @@ const where = (curriculum: Curriculum, day: string) => presence(input(curriculum
 
 describe('the teacher sets each character per player (ft_1_37)', () => {
   it('ft_1_37.AC5 a curriculum without a cast reads as every character on, every day, the default chance and its own piece', () => {
-    expect(castSettingOf(plain, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0, 1, 2, 3, 4, 5, 6], chance: 0.5, neediness: DEFAULT_NEEDINESS, hours: {}, jitter: 0 });
+    expect(castSettingOf(plain, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0, 1, 2, 3, 4, 5, 6], chance: 1, neediness: DEFAULT_NEEDINESS, hours: {}, jitter: 0 });
     expect(castCharacter(puuvaim, plain)).toEqual(puuvaim);
     const old = curriculumDocument.parse(JSON.stringify({ schemaVersion: 1, base: 85, pieces: [], calendar: [] }));
     expect(old.cast).toBeUndefined();
@@ -77,10 +77,10 @@ describe('the teacher sets each character per player (ft_1_37)', () => {
     const rare = setCast(plain, 'puuvaim', { chance: 0.1 });
     const often = setCast(plain, 'puuvaim', { chance: 0.9 });
     const count = (c: Curriculum) => year.filter((d) => where(c, d) === 'scene').length;
-    expect(count(rare)).toBeLessThan(count(plain));
-    expect(count(plain)).toBeLessThan(count(often));
+    expect(count(rare)).toBeLessThan(count(often));
+    expect(count(often)).toBeLessThan(count(plain));
     expect(dayNumber(year[0]!)).toBeLessThan(dayNumber(year[1]!));
-    expect([0.1, 0.3, 0.5, 1].map((c) => longestWait(c, rules))).toEqual([15, 5, 3, 2]);
+    expect([0.1, 0.3, 0.5, 1].map((c) => longestWait(c, rules))).toEqual([20, 7, 4, 2]);
   });
 
   it('ft_1_37.AC4 a piece the teacher picks replaces the character\'s own at every level it teaches', () => {
