@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyseMutants, mutantProcesses, type StrykerReport } from './mutants.ts';
+import { analyseMutants, areaEnd, mutantProcesses, usableProgress, type StrykerReport } from './mutants.ts';
 
 const at = (line: number) => ({ start: { line, column: 1 }, end: { line, column: 9 } });
 const report: StrykerReport = {
@@ -69,5 +69,26 @@ describe('how many test processes StrykerJS runs at once', () => {
     expect(mutantProcesses(4, 15.6 * GB)).toBe(3); // GitHub's runner
     expect(mutantProcesses(4, 8 * GB)).toBe(2);
     expect(mutantProcesses(4, 2 * GB)).toBe(1);
+  });
+});
+
+describe('an area whose time is up goes on in its next run (docs/testing.md section 12)', () => {
+  it('keeps its progress and passes, saying so, when something was tried', () => {
+    expect(areaEnd('band', { status: 130, timeUp: true, hasProgress: true })).toEqual({ exitCode: 0, progress: 'keep', say: expect.stringContaining('band') });
+  });
+
+  it('fails when the time was up before anything was tried', () => {
+    expect(areaEnd('band', { status: null, timeUp: true, hasProgress: false }).exitCode).toBe(1);
+  });
+
+  it('starts afresh after a run that finished, and keeps its progress through one that failed', () => {
+    expect(areaEnd('band', { status: 0, timeUp: false, hasProgress: true })).toEqual({ exitCode: 0, progress: 'finished' });
+    expect(areaEnd('band', { status: 2, timeUp: false, hasProgress: true })).toEqual({ exitCode: 2, progress: 'keep' });
+    expect(areaEnd('band', { status: null, timeUp: false, hasProgress: false }).exitCode).toBe(1);
+  });
+
+  it('goes on only from a progress file that can be read', () => {
+    expect(usableProgress('{"files":{}}')).toBe(true);
+    for (const broken of ['', '{"files":{', '{}', 'null', '{"files":null}']) expect(usableProgress(broken), broken).toBe(false);
   });
 });

@@ -554,3 +554,20 @@ describe('the machine reader on real scans in the cloud (ft_Y_04.AC51)', () => {
     expect(text).toContain("'tests/fixtures/musicxml/real/**'");
   });
 });
+
+describe('the weekly test audit goes on where an area ran out of time (docs/testing.md section 12)', () => {
+  const text = file('test-audit.yml');
+
+  it('stops an area well before GitHub cuts its job, so that what it tried can still be kept', () => {
+    const job = text.slice(text.indexOf('  mutants:'));
+    const limit = Number(/timeout-minutes: (\d+)/.exec(job)?.[1]), stop = Number(/PIANOR_AUDIT_MINUTES: (\d+)/.exec(job)?.[1]);
+    expect(stop).toBeGreaterThan(0);
+    expect(stop).toBeLessThanOrEqual(limit - 20);
+  });
+
+  it('goes on only from progress of this repository and this branch, never from a copy\'s pull request', () => {
+    const fetch = text.split('\n').find((line) => line.includes('actions/artifacts?name=progress-')) ?? '';
+    expect(fetch).toContain('.workflow_run.head_repository_id == .workflow_run.repository_id');
+    expect(fetch).toContain('.workflow_run.head_branch == env.GITHUB_REF_NAME');
+  });
+});
