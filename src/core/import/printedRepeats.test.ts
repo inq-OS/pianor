@@ -31,6 +31,18 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     expect(heard(withPrintedRepeats(chart('C4 | D4 | E4 | F4 | G4 |'), '1-3|4-5'))).toBe('CDECFG');
   });
 
+  it('ft_1_59.AC7 reads endings that are not as long as each other when both are written out', () => {
+    const r = done(withPrintedRepeats(chart('G | C4 | D4 | E4 | F4 | A4 | B3 |'), '1-2|3-4|5'));
+    expect(r.chart.repeats).toEqual([{ startBar: 1, endBar: 4, endings: { first: { startBar: 3, endBar: 4 }, second: { startBar: 5, endBar: 5 } } }]);
+    expect(heard(r)).toBe('GCDEFCDAB');
+    expect(reason(withPrintedRepeats(chart('C4 | D4 | E4 | F4 |'), '1-1|3|4'))).toContain('right after');
+  });
+
+  it('ft_1_59.AC7 starts the only repeat inside its bar where the last bar lacks the pick-up', () => {
+    expect(heard(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 |'), '2-4'))).toBe('GCDAEFAEF');
+    expect(heard(withPrintedRepeats(chart('C4 | D4 | E4 | F4 |'), '3-4'))).toBe('CDEFEF');
+  });
+
   it('ft_1_59.AC7 cuts a bar in two where the repeat signs stand inside it, and plays both parts twice', () => {
     // a beat before the first bar, and before the second half: the signs stand after the third beat of bars 2 and 4
     const r = done(withPrintedRepeats(chart('G | C4 | D3 A | E4 | F3 |'), '0-2,2-4'));

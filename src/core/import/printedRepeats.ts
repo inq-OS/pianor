@@ -13,23 +13,27 @@ export type PrintedRepeats =
   | { ok: true; chart: Chart }
   | { ok: false; reason: string };
 
-/** One repeat as the meta writes it: printed bars, and the last bar of its second ending. */
-interface Span { text: string; from: number; to: number; second?: { from: number; to: number } }
+/** One repeat as the meta writes it: printed bars, its second ending, and the bar its first ending starts at. */
+interface Span { text: string; from: number; to: number; second?: { from: number; to: number }; first?: number }
 
 const SPAN = /^(\d+)-(\d+)(?:\|(\d+)(?:-(\d+))?)?$/;
+/** Both endings written out ("2-7|8-9|10"), as they must be when they are not as long as each other. */
+const ENDINGS = /^(\d+)-(\d+)\|(\d+)(?:-(\d+))?(\|\d+(?:-\d+)?)$/;
 
 function readSpans(text: string): Span[] | string {
   const spans: Span[] = [];
   for (const part of text.split(',').map((s) => s.trim())) {
-    const m = SPAN.exec(part);
+    const both = ENDINGS.exec(part), first = both ? Number(both[3]) : undefined;
+    if (both && first !== Number(both[2]) + 1) return `the first ending of "${part}" must stand right after the bars it ends`;
+    const m = SPAN.exec(both ? `${both[1]}-${both[4] ?? both[3]}${both[5]}` : part);
     if (!m) return `"${part}" is not a repeat ("1-8", or "1-8|9" with a second ending)`;
     const from = Number(m[1]), to = Number(m[2]);
     if (to < from) return `the repeat "${part}" ends before it starts`;
     const second = m[3] === undefined ? undefined : { from: Number(m[3]), to: Number(m[4] ?? m[3]) };
     if (second && (second.from !== to + 1 || second.to < second.from)) return `the second ending of "${part}" must stand right after the repeat`;
     // the first ending is as long as the second, and something stands before it
-    if (second && second.to - second.from + 1 > to - from) return `the first ending of "${part}" leaves no bar before it`;
-    spans.push({ text: part, from, to, ...(second ? { second } : {}) });
+    if (second && first === undefined && second.to - second.from + 1 > to - from) return `the first ending of "${part}" leaves no bar before it`;
+    spans.push({ text: part, from, to, ...(second ? { second } : {}), ...(first === undefined ? {} : { first }) });
   }
   return spans;
 }
@@ -49,7 +53,10 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
     if (before && (s.from < before.to || (before.second && s.from <= before.second.to))) return no(`the repeats "${before.text}" and "${s.text}" overlap`);
   }
   // a repeat from the pick-up ends as long before a bar line, and so does one that starts in the bar another ends in; the first may follow a part played once
-  const insideBar = (s: Span, i: number) => s.from === 0 || spans[i - 1]?.to === s.from || (i === 0 && spans[1]?.from === s.to);
+  // the only repeat of a number whose last bar lacks the pick-up starts with that pick-up, inside its bar
+  const end = chart.bars.at(-1)!, lacks = pickup > 0 && end.endTick - end.startTick + pickup === ticksPerBar(meterAt(chart.meterMap, end.startTick), chart.ppq);
+  const alone = (s: Span) => spans.length === 1 && lacks && s.from > 1 && s.to === last && !s.second;
+  const insideBar = (s: Span, i: number) => s.from === 0 || alone(s) || spans[i - 1]?.to === s.from || (i === 0 && spans[1]?.from === s.to);
   if (spans.some(insideBar)) {
     if (pickup === 0) return no(`"${text}" repeats from inside a bar, but there is no pick-up to say where in it`);
     if (!spans.every(insideBar) || spans.some((s) => s.second)) return no(`"${text}" mixes repeats inside a bar with others`);
@@ -57,9 +64,9 @@ export function withPrintedRepeats(chart: Chart, text: string, fine?: number): P
     return cutAtSigns(chart, spans, pickup, fine);
   }
   const index = (bar: number) => bar - 1 + first;
-  const repeats = spans.map(({ from, to, second }) => ({
+  const repeats = spans.map(({ from, to, second, first: opens }) => ({
     startBar: index(from), endBar: index(to),
-    ...(second ? { endings: { first: { startBar: index(to - (second.to - second.from)), endBar: index(to) }, second: { startBar: index(second.from), endBar: index(second.to) } } } : {}),
+    ...(second ? { endings: { first: { startBar: index(opens ?? to - (second.to - second.from)), endBar: index(to) }, second: { startBar: index(second.from), endBar: index(second.to) } } } : {}),
   }));
   return { ok: true, chart: { ...chart, repeats } };
 }
@@ -91,7 +98,7 @@ function signsAtCuts(chart: Chart, spans: readonly Span[], numbers: readonly num
     const span = range(s), second = s.second && { startBar: numbers.indexOf(s.second.from), endBar: numbers.indexOf(s.second.to) }, before = repeats.at(-1);
     if (span.startBar < 0 || span.endBar < span.startBar || (second && second.endBar < 0)) return { ok: false, reason: `the repeat "${s.text}" does not fit bars ${numbers[0]!} to ${numbers.at(-1)!}` };
     if (before && span.startBar <= (before.endings?.second.endBar ?? before.endBar)) return { ok: false, reason: `the repeat "${s.text}" overlaps the one before it` };
-    repeats.push({ ...span, ...(second ? { endings: { first: { startBar: span.endBar - (second.endBar - second.startBar), endBar: span.endBar }, second } } : {}) });
+    repeats.push({ ...span, ...(second ? { endings: { first: { startBar: s.first === undefined ? span.endBar - (second.endBar - second.startBar) : numbers.indexOf(s.first), endBar: span.endBar }, second } } : {}) });
   }
   return { ok: true, chart: { ...chart, repeats } };
 }
