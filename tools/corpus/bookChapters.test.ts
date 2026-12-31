@@ -26,11 +26,13 @@ it('ft_1_59.AC14 each chapter of Gurlitt Op. 82 starts where its name first hold
   }).toEqual(Object.fromEntries(gurlitt.chapters.filter((c) => !['treble', 'last'].includes(c.id)).map((c) => [c.id, c.from])));
 });
 
+/** Numbers printed as one piece with the one before, which the index of the print does not list: Bartók's second book, No. 41. */
+const JOINED: Readonly<Record<string, number>> = { 'bartok-for-children-2': 1 };
+
 it('ft_1_59.AC18 a book in the stack has as many numbers as its print, and at least half of them are held', () => {
   for (const { id, numbers } of ORIGINAL_BOOKS) {
     const index = `tools/corpus/books/${id}.index.json`;
-    // the last number of the print: Bartók's second book prints Nos. 40 and 41 as one piece
-    if (existsSync(index)) expect(numbers, id).toBe(Math.max(...Object.keys((JSON.parse(readFileSync(index, 'utf8')) as { numbers: object }).numbers).map(Number)));
+    if (existsSync(index)) expect(numbers, id).toBe(Object.keys((JSON.parse(readFileSync(index, 'utf8')) as { numbers: object }).numbers).length + (JOINED[id] ?? 0));
     const held = new Set([...listCorpus('content/corpus').map((p) => `${p.dir}/${p.folder}`), ...listPieceFolders('content/pieces').map((folder) => `content/pieces/${folder}`)]
       .flatMap((folder) => {
         const meta = JSON.parse(readFileSync(`${folder}/piece.meta.json`, 'utf8')) as PieceMeta, place = bookPlace(meta);

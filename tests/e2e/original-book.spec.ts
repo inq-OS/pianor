@@ -320,7 +320,7 @@ const prizes = (page: Page) => page.evaluate(() => {
   return root.list.map((o) => o.name).filter((n) => n.startsWith('prize:'));
 });
 
-test('ft_1_59.AC18 ft_1_59.AC19 Bartók\'s two books are in the stack, and the second says which two numbers are one piece', async ({ page }) => {
+test('ft_1_59.AC18 ft_1_59.AC12 Bartók\'s two books are in the stack, and the second says which two numbers are one piece', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   await toRoom(page);
   await press(page, 'Old piano books', 'profile');
@@ -331,6 +331,11 @@ test('ft_1_59.AC18 ft_1_59.AC19 Bartók\'s two books are in the stack, and the s
   await expect.poll(async () => (await book(page)).numbers).toEqual([31, 32, 35, 36, 37, 38, 39, 40]);
   await pressAt(page, 'remarkButtons', 40);
   await expect.poll(async () => sceneTexts(page, 'originalBook')).toContain('Numbers 40 and 41 are one piece in the book');
+  // a number joined to the one before says so too, not that the game lacks it
+  await page.keyboard.press('ArrowRight');
+  await press(page, 'Number 41');
+  await expect.poll(async () => sceneTexts(page, 'originalBook')).toContain('Numbers 40 and 41 are one piece in the book');
+  expect(await sceneTexts(page, 'originalBook')).not.toContain('Not in the game yet');
   expectNoErrors(errors);
 });
 
