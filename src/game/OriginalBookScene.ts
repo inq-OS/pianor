@@ -316,7 +316,9 @@ export class OriginalBookScene extends PixelScene {
     });
     button.attach(figures);
     if (!piece) {
-      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t(off ? 'book.off' : 'book.notHere'), row.staff.w - 4, C.umberDark);
+      // a number the print joins to another one has its remark to say, not that it is missing
+      const missing = remark ? remarkKey(this.book.id, remark.id) as StringKey : 'book.notHere';
+      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t(off ? 'book.off' : missing), row.staff.w - 4, C.umberDark);
       return;
     }
     this.numberButtons.set(number, button);
