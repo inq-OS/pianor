@@ -5,7 +5,7 @@
 "title": "Lemoine, Op. 37 No. 44",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 13440, "bpm": 77},{"tick": 13920, "bpm": 74},{"tick": 14400, "bpm": 71},{"tick": 14880, "bpm": 68},{"tick": 15360, "bpm": 65},{"tick": 15840, "bpm": 62},{"tick": 16320, "bpm": 59},{"tick": 16800, "bpm": 56},{"tick": 17280, "bpm": 80},{"tick": 36480, "bpm": 74},{"tick": 36960, "bpm": 68},{"tick": 37440, "bpm": 62},{"tick": 37920, "bpm": 56},{"tick": 38400, "bpm": 80},{"tick": 52160, "bpm": 74},{"tick": 52640, "bpm": 68},{"tick": 53120, "bpm": 62},{"tick": 53600, "bpm": 56}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 13440, "bpm": 74},{"tick": 13920, "bpm": 68},{"tick": 14400, "bpm": 62},{"tick": 14880, "bpm": 56},{"tick": 15360, "bpm": 80},{"tick": 36480, "bpm": 74},{"tick": 36960, "bpm": 68},{"tick": 37440, "bpm": 62},{"tick": 37920, "bpm": 56},{"tick": 38400, "bpm": 80},{"tick": 52160, "bpm": 74},{"tick": 52640, "bpm": 68},{"tick": 53120, "bpm": 62},{"tick": 53600, "bpm": 56}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-4,"mode":"major"}],
 "tracks": [
