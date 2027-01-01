@@ -709,7 +709,7 @@ function crossesRepeat(frame: Frame, from: number, to: number): boolean {
 }
 
 /** Ties, grace notes, ornament signs and slurs where the subset can hold them; the rest left out, each with a warning. */
-function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[], place: Place, warnings: string[]): void {
+function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[], place: Place, warnings: string[], leans: ReturnType<typeof foldLeaning>['leans']): void {
   const track = frame.tracks.get(hand)!.id;
   const leftOut = (o: Onset, what: string) => warnings.push(problemLabel(place(hand, o.bar, o.tick, what)));
   const indexAt = new Map(onsets.map((o, i) => [o.tick, i]));
@@ -753,6 +753,8 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     const o = onsets[from]!;
     const chords = new Set(onsets.slice(from, to + 1).map((x) => x.notes.map((n) => n.midi).join(',')));
     if (kept.some(([a, b]) => from < b && a < to)) leftOut(o, 'a slur over another slur is left out');
+    // the "(" would stand before the small note, where the first slur has not ended yet
+    else if (kept.some(([a, b]) => [b === from && o.tick, a === to && s.endTick].some((t) => leans.some((l) => l.track === track && l.voice === s.voice && l.tick === t)))) leftOut(o, 'a slur that meets another on a note with a long appoggiatura is left out');
     else if (crossesRepeat(frame, o.bar, onsets[to]!.bar)) leftOut(o, 'a slur across a repeat sign is left out');
     else if (chords.size < 2) leftOut(o, 'a slur over one pitch is left out (it reads as a tie)');
     else {
@@ -1176,7 +1178,7 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
   const words: Direction[] = [];
   for (const hand of hands) {
     const lines = written.get(hand)!;
-    placeMarks(chart, frame, hand, lines.one, place, warnings);
+    placeMarks(chart, frame, hand, lines.one, place, warnings, leans);
     placeLeans(leans.filter((l) => l.track === frame.tracks.get(hand)!.id), [...lines.one, ...lines.two], warnings);
     placeSlides(lines, warnings);
     placeSpans(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
@@ -1184,7 +1186,7 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
     placePedal(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     placeClefs(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     words.push(...placeWords(chart, frame, frame.tracks.get(hand)!.id, lines, warnings));
-    placeMarks(chart, frame, hand, lines.two, place, warnings);
+    placeMarks(chart, frame, hand, lines.two, place, warnings, leans);
     slursAcross(chart, frame, hand, lines, place, warnings);
   }
   placeRoadSigns(chart, written.get(hands[0]!)!);

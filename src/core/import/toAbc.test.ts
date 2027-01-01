@@ -349,6 +349,13 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     expect(out.abc).toContain('(C2 D2 (E2) F2)');
   });
 
+  it('core_09.AC128 a slur that meets another on a note with a long appoggiatura is left out, as the file would not open', () => {
+    const chart = compile(head() + 'C2 {d1}c2 F2 G2 | c8 |]'), slur = (startTick: number, endTick: number) => ({ track: 'rh', voice: 1, startTick, endTick });
+    const out = write({ ...chart, slurs: [slur(0, 720), slur(720, 960)] });
+    expect(out.warnings).toEqual([expect.stringContaining('long appoggiatura is left out')]);
+    expect(() => compile(out.abc, out.hands)).not.toThrow();
+  });
+
   it('ft_Y_04.AC11 leaves out a slur over another, or over one pitch', () => {
     const chart = compile(head() + 'C2 D2 E2 F2 | G2 G2 G2 G2 |]');
     const slur = (startTick: number, endTick: number) => ({ track: 'rh', voice: 1, startTick, endTick });

@@ -67,7 +67,7 @@ const LONGEST = 4;
 
 /**
  * What a text over a staff is, or undefined when a part of it is no term the game knows: "Allegro ma non troppo" is a tempo,
- * "poco rit." slower, "Andante cantabile" a tempo. The first term that is not a degree decides.
+ * "poco rit." slower, "Andante cantabile" a tempo. The first term that is not a degree decides, but a change of tempo goes before one of loudness.
  */
 export function wordKind(text: string): WordKind | undefined {
   const tokens = text.toLowerCase().split(/[\s.,]+/).filter((t) => t !== '');
@@ -76,7 +76,9 @@ export function wordKind(text: string): WordKind | undefined {
     let taken = Math.min(LONGEST, tokens.length - i);
     while (taken > 0 && !BY_TERM.has(tokens.slice(i, i + taken).join(' '))) taken--;
     if (taken === 0) return undefined;
-    kind ??= BY_TERM.get(tokens.slice(i, i + taken).join(' ')) ?? undefined;
+    const next = BY_TERM.get(tokens.slice(i, i + taken).join(' ')) ?? undefined;
+    // "dim. e rit.": the tempo follows the word that changes it, wherever that stands
+    if (kind === undefined || (kind === 'loudness' && changesTempo(next))) kind = next;
     i += taken;
   }
   return kind;
