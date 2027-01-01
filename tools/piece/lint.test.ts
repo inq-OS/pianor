@@ -68,7 +68,7 @@ describe('levels.json', () => {
     expect(level(2)).toMatchObject({ hands: ['LH'], clefs: ['bass'], range: { low: 48, high: 55 } });
     expect(level(3)).toMatchObject({ rests: true, maxLeapSteps: 2, meters: [{ num: 4, den: 4 }, { num: 3, den: 4 }] });
     expect(level(4)).toMatchObject({ hands: ['RH', 'LH'], handsTogether: true });
-    expect(level(5)).toMatchObject({ handsTogether: true, noteValues: ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'] });
+    expect(level(5)).toMatchObject({ handsTogether: true, noteValues: ['dottedWhole', 'whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'] });
   });
 
   const base = () => JSON.parse(readFileSync(LEVELS_PATH, 'utf-8'));
