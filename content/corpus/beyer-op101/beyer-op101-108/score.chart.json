@@ -227,8 +227,8 @@
   {"tick":28800,"dur":480,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":15,"finger":2},
   {"tick":28800,"dur":480,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":15,"finger":1},
   {"tick":28800,"dur":1440,"midi":84,"spelling":{"step":"C","alter":0,"octave":6},"track":"rh","voice":1,"bar":15,"finger":4},
-  {"tick":29280,"dur":480,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":15,"finger":1,"articulations":["staccato"]},
-  {"tick":29760,"dur":480,"midi":48,"spelling":{"step":"C","alter":0,"octave":3},"track":"lh","voice":1,"bar":15,"finger":5}
+  {"tick":29280,"dur":480,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":15,"finger":1,"articulations":["staccatissimo"]},
+  {"tick":29760,"dur":480,"midi":48,"spelling":{"step":"C","alter":0,"octave":3},"track":"lh","voice":1,"bar":15,"finger":5,"articulations":["staccatissimo"]}
 ],
 "rests": [
   {"tick":720,"dur":240,"track":"rh","voice":1,"bar":0},
@@ -309,8 +309,8 @@
   {"track":"rh","voice":1,"startTick":21120,"endTick":22080},
   {"track":"rh","voice":1,"startTick":23040,"endTick":23520},
   {"track":"rh","voice":1,"startTick":24000,"endTick":24480},
-  {"track":"lh","voice":1,"startTick":24960,"endTick":25920},
   {"track":"rh","voice":1,"startTick":24960,"endTick":25440},
+  {"track":"lh","voice":1,"startTick":24960,"endTick":25920},
   {"track":"rh","voice":1,"startTick":25920,"endTick":26400},
   {"track":"rh","voice":1,"startTick":26880,"endTick":28800},
   {"track":"lh","voice":1,"startTick":26880,"endTick":28800}
@@ -318,6 +318,11 @@
 "graces": [{"track":"lh","voice":1,"tick":29280,"pitch":{"midi":59,"spelling":{"step":"B","alter":0,"octave":3}},"slash":true}],
 "directions": [
   {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro moderato"},
+  {"track":"rh","kind":"crescendo","startTick":4800,"endTick":5520},
+  {"track":"rh","kind":"diminuendo","startTick":5760,"endTick":6720},
+  {"track":"rh","kind":"crescendo","startTick":12480,"endTick":13200},
+  {"track":"rh","kind":"diminuendo","startTick":13440,"endTick":14400},
+  {"track":"rh","kind":"diminuendo","startTick":21120,"endTick":22080},
   {"track":"rh","kind":"8va","startTick":25920,"endTick":26880}
 ],
 "range": {"low":48,"high":93}

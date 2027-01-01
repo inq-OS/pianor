@@ -273,9 +273,10 @@
   {"track":"rh","voice":2,"startTick":22080,"endTick":22560},
   {"track":"rh","voice":1,"startTick":23520,"endTick":24000},
   {"track":"rh","voice":1,"startTick":29280,"endTick":29760},
-  {"track":"lh","voice":1,"startTick":32160,"endTick":32640}
+  {"track":"lh","voice":1,"startTick":32160,"endTick":32640},
+  {"track":"lh","voice":1,"startTick":33120,"endTick":33600}
 ],
-"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"}],
+"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},{"track":"rh","kind":"crescendo","startTick":480,"endTick":1440},{"track":"rh","kind":"diminuendo","startTick":3360,"endTick":4320},{"track":"lh","kind":"crescendo","startTick":12000,"endTick":12960},{"track":"rh","kind":"crescendo","startTick":23520,"endTick":24480},{"track":"rh","kind":"diminuendo","startTick":26400,"endTick":27360},{"track":"rh","kind":"crescendo","startTick":30720,"endTick":31680},{"track":"rh","kind":"diminuendo","startTick":32160,"endTick":33120}],
 "clefChanges": [
   {"track":"lh","tick":12000,"clef":"treble"},
   {"track":"lh","tick":17280,"clef":"bass"}
