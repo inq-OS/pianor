@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 56
+M:3/4
+L:1/16
+Q:1/4=120
+K:Am
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z [!1!A,!2!C!3!E] [A,CA] z z [Ac!3!e] [Aca] z z [A,CE] [A,CA] z | z [B,E!4!^G] [B,EB] z z [Be!4!^g] [Beb] z z [B,EG] [B,EB] z | z [CE!4!A] [CEc] z z [cea] [cec'] z z [Ac] [Aca] z | z [^GB] [GB^g] z z [B,E!4!G] [B,GB] z z [EG!3!B] [EGe] z | z [A!3!e] [Aea] z z [EA!4!c] z [EAe] z [E^G!5!d] z [EA!4!c] | z [F!3!_B] [FBd] z z [FB!4!d] z [FBf] z [FB!5!e] z [FB!4!d] | z [EA!4!c] [EAe] z z [Ac!5!f] [Ac!4!e] z z [^G=B!4!e] [GB^g] z | z [Ac!3!e] [Aca] z z !4!E z !2!C A,2 z2 |]
+V:LH
+[A,,,A,,]2 z [B,,,B,,] [C,,C,]2 z [B,,,B,,] [C,,C,]2 z [A,,,A,,] | [E,,E,]2 z [^F,,^F,] [^G,,^G,]2 z [F,,F,] [G,,G,]2 z [E,,E,] | [A,,A,]2 z [^G,,^G,] [A,,A,]2 z [F,,F,] [E,,E,]2 z [^D,,^D,] | [E,,E,]2 z [F,,F,] [E,,E,]2 z [B,,,B,,] [E,,E,]2 z [D,,D,] | [C,,C,]2 z [E,,E,] [A,,A,] z [C,C] z [B,,B,] z [A,,A,] z | [D,,D,]2 z [F,,F,] [!4!_B,,_B,] z [D,D] z [B,,B,] z [F,,F,] z | [E,,E,]2 z [A,,A,] [C,C]2 z [E,E] [D,D]2 z [=B,,=B,] | [C,C]2 z [A,,A,] [E,,E,] z [C,,C,] z [A,,,A,,]2 z2 |]
