@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 32
 M:4/8
 L:1/8
-Q:1/4=120
+Q:"Allegro non troppo, ma leggiere" 1/4=120
 K:G
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!3!g/f/ | g d d d | a d d d | b d g g | f a d !4!e/d/ | ^c a a a | d a a a | B g [E^c] [Ec] | [Fd]2 z !4!A/G/ | F !1!G A B | [A=c] [Ac] [Ac] d/c/ | B G g [ce] | [Bd] [Bd] [Bd] b/g/ | f d' d' d' | g d' d' d' | e c' [Af] [Af] | [Bg]2 z |]
+!3!g/f/ | g d d d | a d d d | b d g g | (f a) !breath!d !4!e/d/ | ^c a a a | d a a a | (B g) !wedge![E^c] !wedge![Ec] | [Fd]2 z !p!!4!A/G/ | F !1!G A B | !wedge![A=c] !wedge![Ac] !wedge![Ac] d/c/ | B G g [ce] | !wedge![Bd] !wedge![Bd] !wedge![Bd] !f!b/g/ | f d' d' d' | g d' d' d' | (e c') !wedge![Af] !wedge![Af] | [Bg]2 z |]
 V:LH
-z | [!3!G!1!B] z z2 | [FA] z z2 | G z [GB] z | [DA]2 z2 | [!4!E,!2!G,] z z2 | [F,A,] z z2 | G, z A, z | D,2 z z | D z z2 | D D D z | G, z z2 | G G G z | [!4!A,!2!C] z z2 | [B,D] z z2 | C z D z | G,2 z |]
+z | [!3!G!1!B] z z2 | [FA] z z2 | G z [GB] z | [DA]2 z2 | [!4!E,!2!G,] z z2 | [F,A,] z z2 | G, z A, z | D,2 z z | D z z2 | !wedge!D !wedge!D !wedge!D z | G, z z2 | G G G z | [!4!A,!2!C] z z2 | [B,D] z z2 | C z D z | G,2 z |]

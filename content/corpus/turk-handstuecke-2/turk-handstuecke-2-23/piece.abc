@@ -7,6 +7,6 @@ K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!G G | {d}!4!c B !1!c e | g f e e | !uppermordent!d c f e | d2 !4!d d | e E !4!c c | d D !4!B B | !uppermordent!A G !5!B/A/G/^F/ | G2 !4!g g | !uppermordent!=f e !3!d c | B c !1!d e | f/g/e/g/ f/g/e/g/ | d2 !1!G G | {d}c B !1!c e | g f e e | !uppermordent!d c e/d/c/B/ | c2 |]
+!1!G G | {d}!4!c B !1!c e | (g f) e e | !uppermordent!d c f e | !breath!d2 !wedge!!4!d !wedge!d | (e E) !wedge!!4!c !wedge!c | (d D) !4!B B | !uppermordent!A G !5!B/A/G/^F/ | G2 !4!g g | !uppermordent!=f e !3!d c | B c !1!d e | f/g/e/g/ f/g/e/g/ | !breath!d2 !1!G G | {d}c B !1!c e | (g f) e e | !uppermordent!d c e/d/c/B/ | c2 |]
 V:LH
 z2 | !2!E D E C | B,2 C C | F E D C | G2 z !2!B, | C2 !2!A,2 | ^F,2 !1!G, G, | !3!C, B,, C, D, | G,,2 z2 | !1!d c B A | G A B c | d c d c | B2 z2 | !1!E D E C | B,2 !1!C C | !3!F, E, F, G, | C,2 |]

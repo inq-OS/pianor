@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 50
 M:2/4
 L:1/8
-Q:1/4=60
+Q:"Adagio" 1/4=60
 K:F
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!F2- F/!2!A/c/f/ | f7/4d/4 d z/c/ | !4!c/B/!uppermordent!A/G/ !2!F/E/G/B/ & z2 z E | {Ac}B2 A z & [EG]2 F z | !1!G3/4c/4 c c/!1!c/e/a/ | g3/2^f/ =f/ d/4e/4f/4^f/4g/4d/4 | (3^d/!5!e/G/ (3A/f/=d/ c {e}(3d/c/d/ & z2 E F | [Ec]2 z2 | !3!e2- (6:4:6e/g/f/e/d/c/ | c3/4_B/4 B B/B/B/B/ | A3/4A/4 a- a/g/!uppermordent!f/e/ | f- (5:4:5f/4g/4a/4g/4f/4 [^ce] z & d2 z2 | !2!d3/2e/4d/4 =c c | c/!2!f/a/c'/ c'/b/ z3/4!3!g/4 | (3^g/a/c/ (3d/e/f/ F {A}(3G/F/G/ & z2 z E | F2 z2 |]
+!p!!1!F2- (F/!2!A/c/f/) | "^ten."(f7/4d/4) d z/"^poco f"c/ | (!4!c/B/!uppermordent!A/G/) (!2!F/E/)G/B/ & z2 z E | !mf!({Ac}B2 !p!A) z & [EG]2 F z | (!1!G3/4c/4) c- c/(!1!c/e/a/) | (g3/2^f/) (=f/ d/4"^cresc."e/4f/4^f/4g/4d/4) | (3(^d/!5!e/)G/ (3(A/!wedge!f/)=d/ c {e}(3(d/c/d/) & z2 E F | [Ec]2 z2 | !p!!3!e2- (6:4:6e/(g/f/e/d/c/) | (c3/4_B/4) B- B/(.B/.B/.B/) | A3/4A/4 "^poco f"a- (a/g/!uppermordent!f/e/) | f- (5:4:5(f/4g/4a/4g/4f/4) [^ce] z & d2 z2 | "^dolce"!p!(!2!d3/2e/4d/4) =c c | (c/!2!f/a/c'/) (c'/b/) z3/4"^poco f"!3!g/4 | (3(^g/a/)c/ (3(d/e/f/) F {A}(3(G/F/G/) & z2 z E | F2 z2 |]
 V:LH
-z [A,C] [A,C] [F,A,] | z [B,D] B, A, | G, B, C C, | F, F,, z/!5!F,/F/F/ | F E3/4D/4 E C | z !1!D2 =B, | C F, !1!G, G,, | C, G,,3/4E,,/4 C,,2 | z [CG] [CG] z | z [CE] [DF] [EG] | F z3/4F,/4 B, G, | !1!A, A,, z/!5!A,/A,/A,/ | [B,DF]2 [B,EG]2 | [A,F] z !1!G, E, | F, B,, [C,A,] [C,B,] | [F,A,] !1!C,3/4A,,/4 F,,2 |]
+z !wedge![A,C] !wedge![A,C] !wedge![F,A,] | z !wedge![B,D] !wedge!B, !wedge!A, | G, B, C C, | F, F,, z/!p!(!5!F,/F/)F/ | (F E3/4)D/4 E C | z !1!D2 =B, | C F, !1!G, G,, | C, G,,3/4E,,/4 "^ten."C,,2 | z !wedge![CG] !wedge![CG] z | z ([CE] [DF] [EG]) | F z3/4"^poco f"F,/4 B, G, | !1!A, A,, z/!p!(.!5!A,/.A,/.A,/) | [B,DF]2 [B,EG]2 | [A,F] z !1!G, E, | F, B,, [C,A,] [C,B,] | [F,A,] !1!C,3/4A,,/4 "^ten."F,,2 |]

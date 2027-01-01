@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 47
 M:4/4
 L:1/4
-Q:1/4=72
+Q:"Andante pomposo" 1/4=72
 K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!2!G | c c3/4d/4 e c & [EG] E3/4F/4 G G | [GBd] [GBd] [Gdg] [Gd=f] | [Gce] [GBd] [Gc] [GBd] | [Gce]3/2 [GBd]/ [Gc] [Gce] | [Gd]3/2 [EAc]/ [DGB] [D^FA] | [B,G] [B,DG]3/4[B,DG]/4 [B,DG] !1!G | [GBd] [GBd]3/4[GBd]/4 [GBd] [Gce] | [Gd=f] [Gce] [GBd] G | [GBd] [GBd]3/4[GBd]/4 [GBd] [Gce] | [Gdf] [Gce] [GBd] [GBd] | [Gcg] c3/4d/4 [Gce] [GBd] & z G z2 | [Ec] [EGc]3/4[EGc]/4 [EGc] [!1!c!3!e]3/4[eg]/4 | [df]/!4!G/4!3!G/4 !2!G/G/ G [Bd]3/4[df]/4 | [ce]/!4!C/4!3!C/4 !2!C/C/ C [cc']3/4[cc']/4 | [cc']3/4[ca]/4 [ca]3/4[!2!d!4!f]/4 [ce] [GBd] | [Ec] [!2!G!5!e]3/4[Ge]/4 [!1!E!4!c] |]
+!2!G | c c3/4d/4 e c & [EG] E3/4F/4 G G | [GBd] [GBd] [Gdg] [Gd=f] | [Gce] [GBd] [Gc] [GBd] | [Gce]3/2 [GBd]/ [Gc] [Gce] | [Gd]3/2 [EAc]/ [DGB] [D^FA] | [B,G] [B,DG]3/4[B,DG]/4 [B,DG] !1!G | [GBd] [GBd]3/4[GBd]/4 [GBd] [Gce] | [Gd=f] [Gce] [GBd] G | [GBd] [GBd]3/4[GBd]/4 [GBd] [Gce] | [Gdf] [Gce] [GBd] [GBd] | [Gcg] c3/4d/4 [Gce] [GBd] & z G z2 | [Ec] [EGc]3/4[EGc]/4 [EGc] !mf![!1!c!3!e]3/4[eg]/4 | !wedge![df]/!f!!4!G/4!3!G/4 !2!G/G/ G !mf![Bd]3/4[df]/4 | !wedge![ce]/!f!!4!C/4!3!C/4 !2!C/C/ C [cc']3/4[cc']/4 | [cc']3/4[ca]/4 [ca]3/4[!2!d!4!f]/4 [ce] [GBd] | [Ec] [!2!G!5!e]3/4[Ge]/4 [!1!E!4!c] |]
 V:LH
 z | [C,C] C, C,3/4D,/4 E,3/4C,/4 | G,3/4^F,/4 G,3/4A,/4 B, G, | [C,C] [G,,G,] [E,,E,] [G,,G,] | [C,C]3/4C,/4 E,/G,/ !2!E, C, | B,,3/4B,/4 B,,/C,/ !1!D, D,, | G,, G,,3/4G,,/4 G,, z | [G,,G,] !3!G,3/4G,/4 G, C | B,3/4G,/4 C3/4C,/4 G, z | [G,,G,] G,3/4G,/4 G, C | B,3/4G,/4 C3/4C,/4 G, F, | E,3/4D,/4 E,3/4!2!F,/4 G, G,, | C, C,3/4C,/4 C, z | z/ [G,,G,]/ [G,,G,]/[G,,G,]/ [G,,G,] z | z/ C,/ C,/C,/ C, [!4!E,!2!G,]3/4[E,G,]/4 | [F,A,] !2!F,3/4D,/4 G, G,, | C, [C,,C,] [C,,C,] |]

@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 29
 M:2/4
 L:1/8
-Q:1/4=100
+Q:"Allegretto" 1/4=100
 K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!2!c !turn!c e c | d B c2 | !3!e !turn!e g e | f d e2 | g !turn!d e B | c !turn!^c d3/2=c/ | B/!5!d/D/G/ E/c/A,/^F/ | !1!B,/!2!D/^F/G/ G,2 | !1!B B c c | {de}f f e2 | B B c c | {de}f f e2 | a !turn!g a !turn!e | f !turn!^f g3/2=f/ | e/!5!g/G/c/ A/f/D/B/ | E/G/B/c/ C2 |]
+!mf!!2!c (!turn!c e) c | d B c2 | !3!e (!turn!e g) e | f d e2 | "^dolce"g (!turn!d e) B | c (!turn!^c "^ten."!f!d3/2)=c/ | B/!5!d/D/G/ E/c/A,/^F/ | !1!B,/(!2!D/^F/G/) G,2 | !mf!!1!B B c c | {de}f f e2 | !p!B B c c | {de}f f e2 | "^cresc."a (!turn!g !wedge!a) (!turn!e | !wedge!f) (!turn!^f "^ten."!f!g3/2)=f/ | e/!5!g/G/c/ A/f/D/B/ | E/(G/B/c/) C2 |]
 V:LH
 !3!E/G/E/G/ C/G/E/G/ | F/G/D/G/ E/G/E/G/ | C/G/C/G/ E/G/C/G/ | D/G/B,/G/ C/G/C/G/ | E/G/B,/G/ C/G/D/G/ | E/G/E/G/ !2!^F/A/F/D/ | !1!G !4!B,, C, D, | G,,2 z2 | !5!G,/=F/!2!D/F/ G,/!1!E/!2!C/E/ | G,/!1!D/!3!B,/D/ z/C/B,/C/ | G,/F/D/F/ G,/E/C/E/ | G,/D/B,/D/ z/!1!C/B,/C/ | !4!F,/C/E,/C/ F,/C/G,/C/ | A,/C/A,/C/ !2!B,/D/B,/G,/ | !1!C !4!E, F, G, | C,2 z2 |]
