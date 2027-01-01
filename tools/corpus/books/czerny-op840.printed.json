@@ -33,7 +33,7 @@
   {"number": 31, "bar": 7, "hand": "RH", "printed": "Bb5/480~ Bb5/80 A5/80 C6/80 Bb5/80 A5/80 G5/80 F5/80 E5/80 G5/80 F5/80 E5/80 D5/80 C5/240 C5/240"},
   {"number": 31, "bar": 17, "hand": "RH", "printed": "E5/960+G5/960 F5/240 C5/360 Ab5/120"},
   {"number": 32, "bar": 33, "hand": "RH", "printed": "Db5/480 G#4/480"},
-  {"number": 34, "bar": 22, "hand": "RH", "printed": "Cb5/1200~+D5/1200+Ab5/720 Ab5/240 F5/240 Cb5/240+D5/240"},
+  {"number": 34, "bar": 22, "hand": "RH", "printed": "Cb5/960~+D5/960~+Ab5/720 Ab5/240 Cb5/240~+D5/240+F5/240 Cb5/240+D5/240"},
   {"number": 34, "bar": 23, "hand": "LH", "printed": "Gb2/480 Gb3/480+Bb3/480+Eb4/480"},
   {"number": 38, "bar": 19, "hand": "RH", "printed": "D5/240+F5/240+B5/240 E5/240+G5/240+C6/240 D5/240+F5/240+B5/240 C5/240+E5/240+A5/240 B4/240+D5/240+G5/240 B4/240+D5/240+F5/240"},
   {"number": 39, "bar": 4, "hand": "RH", "printed": "E6/360 D#6/120 C#6/360 D#6/120 B5/240"},
