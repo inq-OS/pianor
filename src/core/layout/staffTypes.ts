@@ -194,7 +194,7 @@ export interface NoteGlyph {
   flag: boolean;
   /** How many flags: 1 for an unbeamed eighth, 2 for an unbeamed sixteenth, else 0 (core_09.AC41). */
   flags: number;
-  /** An eighth or sixteenth joined to the rest of its beat by a beam (see `StaffLayout.beams`). */
+  /** An eighth or sixteenth joined to the rest of its group by a beam (see `StaffLayout.beams`). */
   beamed: boolean;
   /** The accidental printed for this note (1 sharp, -1 flat, 0 natural), left of its head, or null when none is printed (docs/notation.md section 4). */
   accidental: AccidentalGlyph | null;
