@@ -2122,7 +2122,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   words.push(...pedals.words);
 
   const acrossHands = { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S };
-  const handSlurs = layoutHandSlurs(chart, acrossHands, trackIds), breaths = layoutBreaths(chart, acrossHands, trackIds);
+  const handSlurs = layoutHandSlurs(chart, acrossHands, trackIds), breaths = layoutBreaths(chart, { ...acrossHands, graces: graceGlyphs }, trackIds);
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   // the upper staff's names leave the gap once all that stands there has its place

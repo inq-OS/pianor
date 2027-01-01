@@ -1,5 +1,5 @@
 import type { Chart } from '../chart/schema.ts';
-import type { BarLayout, BreathGlyph, NoteGlyph, SlurGlyph, SystemLayout } from './staffTypes.ts';
+import type { BarLayout, BreathGlyph, GraceGlyph, NoteGlyph, SlurGlyph, SystemLayout } from './staffTypes.ts';
 import { columnOfTick } from './words.ts';
 
 /** The bow of a slur across the hands over what stands highest, and the clear space it keeps from the ink it passes, in staff spaces. */
@@ -65,16 +65,18 @@ export function layoutHandSlurs(chart: Chart, { notes, systems, bars, staffSpace
 }
 
 /** The breath marks (core_09.AC127): each a comma over its staff right before the next note of its hand, or before the bar line where its note ends the bar. */
-export function layoutBreaths(chart: Chart, layout: Placed, tracks: readonly string[]): BreathGlyph[] {
+export function layoutBreaths(chart: Chart, layout: Placed & { graces: readonly GraceGlyph[] }, tracks: readonly string[]): BreathGlyph[] {
   const S = layout.staffSpace;
   return (chart.directions ?? []).flatMap((d): BreathGlyph[] => {
     const staff = tracks.indexOf(d.track);
     if (d.kind !== 'breath' || staff < 0) return [];
-    const own = (g: NoteGlyph) => chart.notes[g.index]!.track === d.track;
+    const own = (g: { index: number }) => chart.notes[g.index]!.track === d.track;
     const note = layout.notes.find((g) => own(g) && chart.notes[g.index]!.tick + chart.notes[g.index]!.dur === d.endTick);
     const bar = note && layout.bars.find((b) => b.index === note.bar), system = note && layout.systems[note.system];
     if (!note || !bar || !system) return [];
-    const next = d.endTick < chart.bars[note.bar]!.endTick ? columnOfTick(chart, layout, d.endTick)!.x : bar.x + bar.width;
+    // small notes before the next note stand in its way too
+    const small = layout.graces.filter((g) => own({ index: g.main }) && chart.notes[g.main]!.tick === d.endTick && g.bar === note.bar).map((g) => g.left);
+    const next = Math.min(...small, d.endTick < chart.bars[note.bar]!.endTick ? columnOfTick(chart, layout, d.endTick)!.x : bar.x + bar.width);
     return [{ system: note.system, staff, note: note.index, x: Math.max(note.x + BREATH_AFTER_HEAD * S, next - BREATH_BEFORE * S), y: system.staves[staff]!.topLineY - BREATH_RISE * S }];
   });
 }

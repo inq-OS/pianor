@@ -69,6 +69,11 @@ describe('a breath mark (core_09.AC127)', () => {
     expect(out.ok && out.abc).toContain('!breath!d2');
   });
 
+  it('core_09.AC127 stands before the small notes that lead into the next note', () => {
+    const layout = layoutStaff(chartFromAbc('V:RH\nc4 !breath!d2 {AB}[Ec]2 |]\n', EIGHTHS), { viewport: VIEW });
+    expect(layout.breaths![0]!.x).toBeLessThan(Math.min(...layout.graces.map((g) => g.left)));
+  });
+
   it('core_09.AC127 is refused before a rest and with no note after it', () => {
     expect(() => chartFromAbc('V:RH\nc4 !breath!z4 |]\n', EIGHTHS)).toThrow(/not a rest/);
     expect(() => chartFromAbc('V:RH\nc8 !breath!|]\n', EIGHTHS)).toThrow(/needs a note after it/);
