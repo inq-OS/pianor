@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 117
+M:4/4
+L:1/16
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+[cfa]2 z2 z4 [cfc']2 z2 z4 | [ceg]8 z4 [cgb]4 | [cfa]2 z2 z4 [cfc']2 z2 z4 | [e!4!g]12 c4 | [cfc']2 z2 [ceb]2 z2 [cfa]2 z2 [A^cg]2 z2 | [Adf]2 z2 [FA_e]2 z2 [FBd]2 z2 [Bdgb]4 | [Acfa]8 [Gceg]8 | [FAcf]2 z2 z4 z8 |]
+V:LH
+!5!F,, A,, C, !1!F, !4!E, !3!F, !2!G, !1!F, !5!A,, C, F, !1!A, !4!^G, !3!A, !2!B, !1!A, | !5!C, E, G, !1!C !4!=B, !3!C !2!D !1!C !5!E, G, C !1!E !4!^D !3!E !2!F !1!E | F, A, C F !4!E F G !1!F A, C F A !4!^G A B !1!A | C E G c !3!=B c d c !3!_B !1!A G F !1!E D C !4!B, | !5!A, !4!C !2!F !1!A !2!G !3!E !1!C !4!G, !5!F, A, C !1!F !2!E !3!^C !1!A, !4!E, | !5!D, !3!F, A, !1!D !2!=C !3!A, !1!F, !4!C, !5!B,, !3!D, !2!F, !1!B, !5!G,, !4!B,, D, G, | C, C =B, C !2!D !1!C !3!A, !5!F, !2!_B, !1!G, !2!E, !3!C, !4!B,, !1!G,, !3!E,, !5!C,, | !2!F,, A,, F,, !4!C,, A,,, !1!F,, C,, A,,, F,,,2 z2 z4 |]

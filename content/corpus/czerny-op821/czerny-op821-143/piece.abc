@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 143
+M:4/4
+L:1/16
+Q:1/4=120
+K:Gm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z2 !5!d'' !1!d' !2!d2 !5!b' !1!b !2!B2 !5!g' !1!g !2!G2 d' d | D2 b B B,2 g G G,2 d D D,2 [Gdg]2 | [G!3!ce]2 z2 [EGe]2 z2 [Gcg]2 z2 [cec']2 z2 | [ege']2 z2 [gc'g']2 z2 [c'e'c'']2 z2 [e'g'e'']2 z2 | [d'a'd'']2 !5!d'' !1!d' !2!d2 ^c'' ^c' ^c2 =c'' =c' =c2 b' b | B2 d'' d' d2 g' g G2 b' b B2 a' a | A2 c'' c' c2 ^f' ^f ^F2 a' a A2 [ac'd'^f']2 | [gbd'g']2 b' b B2 g' g G2 z2 z4 |]
+V:LH
+[G,,,B,,,D,,G,,]2 z2 [B,GB]2 z2 [G,DG]2 z2 [D,B,D]2 z2 | [B,,G,B,]2 z2 [G,,D,G,]2 z2 [D,,B,,D,]2 z2 [B,,,G,,B,,]2 z2 | [C,,G,,C,]2 !5!C,, !1!C, !2!C2 !5!E,, !1!E, !2!E2 !5!G,, !1!G, !2!G2 C, C | c2 E, E e2 G, G g2 C c c'2 [CEG]2 | [D^F]2 !5!D,, !1!D, !2!D2 =E,, =E, =E2 ^F,, ^F, ^F2 G,, G, | G2 B,,, B,, B,2 E,, E, E2 D,, D, D2 C,, C, | C2 A,,, A,, A,2 D,, D, D2 D,,, D,, D,2 [D,A,D]2 | [G,,B,,D,G,]2 G,, G, G2 G,,, G,, G,2 z2 z4 |]
