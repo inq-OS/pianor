@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseChart } from '../chart';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { fitToKeyboard } from './keyboardFit';
+import { fitToKeyboard, namedMoves } from './keyboardFit';
 
 const pitches = (chart: ReturnType<typeof chartFromAbc>) => chart.notes.map((n) => n.midi);
 
@@ -70,6 +70,15 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(c).toBe(36);
     expect(fit.chart.graces![0]!.pitch.midi).toBe(38);
     expect(fit.chart.ornaments![0]!.upper!.midi - fit.chart.notes[1]!.midi).toBe(chart.ornaments![0]!.upper!.midi - chart.notes[1]!.midi);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
+  it('ft_1_59.AC1 leaves out an ornament whose neighbour note has no key beside the folded main note (Czerny Op. 821 No. 131)', () => {
+    // C8 folds onto C7, the top key: the D above it has no key, and an octave lower it would lie under its main note
+    const chart = chartFromAbc("C,,, E,, !trill!c''' !trill!c | C4 |", { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.chart.notes[2]!.midi).toBe(96);
+    expect(fit.chart.ornaments!.map((o) => o.tick)).toEqual([fit.chart.notes[3]!.tick]);
     expect(parseChart(fit.chart).ok).toBe(true);
   });
 
@@ -220,6 +229,19 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(lh.every((o) => o === 0)).toBe(true);
   });
 
+  it.each([
+    ['its own main note', '{E,,,}E,,', []],
+    ['the next grace', '{E,,,E,,}F,,', [40]],
+    ['its own main note, and with it the grace before it', '{E,,E,,,}E,,', []],
+  ])('ft_1_59.AC1 drops a grace the keys lay on %s, which would be pressed twice', (_, start, left) => {
+    const chart = chartFromAbc(`${start} E,, G,, C, | d''4 |`, { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.octaves).toBe(0);
+    expect(fit.chart.notes[0]!.midi).toBe(chart.notes[0]!.midi);
+    expect(fit.chart.graces!.map((g) => g.pitch.midi)).toEqual(left);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
   it('ft_1_59.AC1 counts a run of graces torn in its middle', () => {
     const { broken } = inBothHands(`${slow}g'4{d''c''}b'4 | ${slow}`, under(33));
     expect(broken).toBe(1);
@@ -233,5 +255,34 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     const start = `z8 | ${"!1!g!2!a!1!g!2!a !1!g!2!a!1!g!2!a | ".repeat(8)}`;
     expect(fingers(`${start}!3!c''!5!d''!4!c''!3!a' !2!f'!1!d'!4!c'!3!a | !2!f!1!d!4!c!3!A !2!F!1!D!2!F!3!A |`)).toEqual([1, 0, 0, 0, 0, 0, 0, 3, 2, 1, 4, 3, 2, 1, 4, 3, 2, 1, 2, 3]);
     expect(fingers(`${start}!1!g4 z4 | !3!c''!5!d''!4!c''!3!b' !4!c''4 | z8 |`)).toEqual([1, 2, 1, 2, 1, 3, 5, 4, 3, 4]);
+  });
+});
+
+describe('the moves a number names itself (ft_1_59 rule 2)', () => {
+  const chart = chartFromAbc("V:RH\nz3 G | c' d' e' g' | a' b' c'' d'' | c4 |]\nV:LH\nz4 | C,4 | C,4 | C,4 |]\n", { length: '1/4' });
+  const right = (text: string) => {
+    const named = namedMoves(chart, text);
+    if (!named.ok) throw new Error(named.reason);
+    return fitToKeyboard(chart, named.moves).chart.notes.filter((n) => n.track === 'rh').map((n, i) => n.midi - chart.notes.filter((m) => m.track === 'rh')[i]!.midi);
+  };
+
+  it('ft_1_59.AC20 move just what they say, whole bars or from and up to a place inside one', () => {
+    expect(right('RH -1 3-3')).toEqual([0, 0, 0, 0, 0, -12, -12, -12, -12, 0]);
+    expect(right('RH -1 2+2-4+0, LH -1 4-4')).toEqual([0, 0, 0, -12, -12, -12, -12, -12, -12, 0]);
+  });
+
+  it('ft_1_59.AC20 are refused with the reason when the text and the notes do not belong together', () => {
+    const reason = (text: string) => {
+      const named = namedMoves(chart, text);
+      return named.ok ? '' : named.reason;
+    };
+    expect(reason('RH -1 2-9')).toMatch(/bars of the number/);
+    expect(reason('right hand down')).toMatch(/is not a hand/);
+    expect(reason('RH -1 4+2-4')).toMatch(/holds no note/);
+    expect(reason('RH -1 2-3, RH -1 3-3')).toMatch(/lies over another/);
+    expect(reason('RH -1 2-2')).toMatch(/printed bar 3 is still outside/);
+    const tied = chartFromAbc("c''4- | c''4 | {d''}c'4 |]", { length: '1/4' });
+    expect(namedMoves(tied, 'RH -1 1-1')).toMatchObject({ ok: false, reason: expect.stringMatching(/tied note of printed bar 1/) });
+    expect(namedMoves(tied, 'RH -1 1-2')).toMatchObject({ ok: false, reason: expect.stringMatching(/printed bar 3 is still outside/) });
   });
 });

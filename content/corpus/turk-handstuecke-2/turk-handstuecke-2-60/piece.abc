@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 60
 M:4/4
 L:1/4
-Q:1/4=120
+Q:"Allegro non tanto, ma vigoroso" 1/4=120
 K:Eb
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!5!e/4e3/4e/4 | E2 z3/4 e/4 e3/4e/4 | _D2 z3/4 e/4 e3/4e/4 | C3/4e/4 C3/4e/4 _C3/4d/4 C3/4d/4 | B,3/4e/4 E z3/4 !1!G/4 G3/4G/4 | [Gg] z3/4 G/4 [Ge] z3/4 C/4 | [C_G=A]2- [CGA]/ z/4 [DFB]/4 [DFB]3/4D/4 | E3/4B/4 =E3/4B/4 F3/4B/4 [C_E]3/4=A/4 | [B,D]3/4B/4 B, z3/4 !2!B,/4 B,3/4B,/4 | F3/4!1!D/4 !4!_A- A3/4!3!G/4 !1!F3/4E/4 | D3/4_c/4 B z3/4 [FBd]/4 [FBd]3/4[FBd]/4 | [EBe]3/4!1!E/4 [GB]3/4E/4 [GB]3/4E/4 A3/4E/4 | [B_d]3/4E/4 [Ac] z3/4 C/4 C3/4C/4 | [CGB] z3/4 C/4 [CFA] z3/4 F,/4 | [F,_C=D]2- [F,CD]/4 z/ [G,B,E]/4 [G,B,E]3/4G,/4 | A,3/4E/4 =A,3/4E/4 B,3/4E/4 [F,_A,]3/4D/4 | z2 z3/4 |]
+!5!e/4e3/4e/4 | "^ten."E2 z3/4 e/4 e3/4e/4 | "^ten."_D2 z3/4 e/4 e3/4e/4 | C3/4e/4 C3/4e/4 _C3/4d/4 C3/4d/4 | B,3/4e/4 !wedge!E z3/4 !1!G/4 G3/4G/4 | [Gg] z3/4 G/4 [Ge] z3/4 C/4 | "^ten."!sf![C_G=A]2- [CGA]/ z/4 [DFB]/4 [DFB]3/4D/4 | E3/4B/4 =E3/4B/4 F3/4B/4 [C_E]3/4=A/4 | [B,D]3/4B/4 !wedge!B, z3/4 !2!B,/4 B,3/4B,/4 | F3/4!1!D/4 !4!_A- A3/4!3!G/4 !1!F3/4E/4 | D3/4_c/4 B z3/4 [FBd]/4 [FBd]3/4[FBd]/4 | [EBe]3/4!1!E/4 [GB]3/4E/4 [GB]3/4E/4 A3/4E/4 | [B_d]3/4E/4 !wedge![Ac] z3/4 C/4 C3/4C/4 | [CGB] z3/4 C/4 [CFA] z3/4 F,/4 | "^ten."!sf![F,_C=D]2- [F,CD]/4 z/ [G,B,E]/4 [G,B,E]3/4G,/4 | A,3/4E/4 =A,3/4E/4 B,3/4E/4 [F,_A,]3/4D/4 | z2 z3/4 |]
 V:LH
-z/4 z | z z3/4 [E,G,B,]/4 [E,G,B,] z | z z3/4 [E,G,B,]/4 [E,G,B,] z | [E,A,] z [E,F,A,] z3/4 [E,F,A,]/4 | [E,G,] [E,G,] z2 | z3/4 [=B,,=B,]/4 [B,,B,] z3/4 [C,C]/4 [C,C] | [E,,E,]2- [E,,E,]/ z/4 [D,,D,]/4 [D,,D,]3/4[D,,D,]/4 | [E,,E,] [=E,,=E,] [F,,F,] [F,,F,] | [B,,,B,,] [B,,,B,,] z3/4 !4!B,,/4 B,,3/4B,,/4 | F,3/4!5!D,/4 _A,- A,3/4!1!G,/4 F,3/4E,/4 | D,3/4_C/4 B, z3/4 [A,,A,]/4 [A,,A,]3/4[A,,A,]/4 | [G,,G,] [_D,_D]2 [C,C] | [G,,G,] [A,,A,] z2 | z3/4 [=E,,=E,]/4 [E,,E,] z3/4 [F,,F,]/4 [F,,F,] | [A,,,A,,]2- [A,,,A,,]/ z/4 [G,,,G,,]/4 [G,,,G,,]3/4[G,,,G,,]/4 | [A,,,A,,] [=A,,,=A,,] [B,,,B,,] [B,,,B,,] | [E,G,]3/4E/4 E, z3/4 & E,, E,, z3/4 |]
+z/4 z | z z3/4 [E,G,B,]/4 [E,G,B,] z | z z3/4 [E,G,B,]/4 [E,G,B,] z | [E,A,] z [E,F,A,] z3/4 [E,F,A,]/4 | !wedge![E,G,] !wedge![E,G,] z2 | z3/4 [=B,,=B,]/4 [B,,B,] z3/4 [C,C]/4 [C,C] | [E,,E,]2- [E,,E,]/ z/4 [D,,D,]/4 [D,,D,]3/4[D,,D,]/4 | [E,,E,] [=E,,=E,] [F,,F,] [F,,F,] | !wedge![B,,,B,,] !wedge![B,,,B,,] z3/4 !4!B,,/4 B,,3/4B,,/4 | F,3/4!5!D,/4 _A,- A,3/4!1!G,/4 F,3/4E,/4 | D,3/4_C/4 B, z3/4 [A,,A,]/4 [A,,A,]3/4[A,,A,]/4 | [G,,G,] !sf![_D,_D]2 [C,C] | !wedge![G,,G,] !wedge![A,,A,] z2 | z3/4 [=E,,=E,]/4 [E,,E,] z3/4 [F,,F,]/4 [F,,F,] | [A,,,A,,]2- [A,,,A,,]/ z/4 [G,,,G,,]/4 [G,,,G,,]3/4[G,,,G,,]/4 | [A,,,A,,] [=A,,,=A,,] [B,,,B,,] [B,,,B,,] | [E,G,]3/4E/4 !wedge!E, z3/4 & !wedge!E,, !wedge!E,, z3/4 |]

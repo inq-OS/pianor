@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 33
 M:3/4
 L:1/4
-Q:1/4=50
+Q:"Largo molto e mesto" 1/4=50
 K:Gm
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[!2!B,!5!G] [!1!C!5!A] [!1!D!4!B] | [!2!E!5!c]2 [DB] | z3/4[CA]/4 [CA] [B,G] | [B,G] [A,^F] z | z g =f & !turn!G2 _A | f e !5!d & G3/2=A/ !3!_B/F/ | !4!G3/4c/4 B !5!A & !3!F/E/ D !1!C | [CA]2 [DB] | !2!B,7/4C/4 B, | B, G {F}E | D3/4!1!C/4 !4!C3/2 ^C/ & z z/B,/ A,/G,/ | [G,C] [^F,D] z | !4!G3/4A/4 G [=FG] | [EG] [Ec] [D_B] | z3/4[CA]/4 [B,G] [A,^F] | [A,^F] [B,G] z |]
+!p!([!2!B,!5!G] [!1!C!5!A] [!1!D!4!B]) | [!2!E!5!c]2 [DB] | z3/4[CA]/4 [CA] [B,G] | [B,G] [A,^F] z | z g =f & !turn!G2 _A | (f e) !5!d & G3/2=A/ !3!_B/F/ | !4!G3/4c/4 B !5!A & !3!F/E/ D !1!C | [CA]2 [DB] | !p!(!2!B,7/4C/4) B, | B, G {F}E | (D3/4!1!C/4) "^cresc."!4!C3/2 ^C/ & z z/B,/ A,/G,/ | [G,C] [^F,D] z | "^poco f"!4!G3/4A/4 G [=FG] | ([EG] [Ec]) [D_B] | z3/4!pp![CA]/4 [B,G] [A,^F] | [A,^F] [B,G] z |]
 V:LH
-!1!G,,3- | G,, ^F,, G,, | C,,2 ^C,, | D,,3/2[D,,D,]/ [D,,D,]/[!4!E,,!1!E,]/ | [E,,E,]2 !3!B,, | =B,, C, !3!D, | E, F, F,, | B,, B,,, z | z !3!G, [F,_A,] | [!3!E,!1!G,]2 z | z E, E, | !1!D,3/2D,,/ D,/=C,/ | B,,2 =B,, | C, ^F,, G,, | z3/4!2!C,/4 D, D,, | G,,2 z |]
+!1!G,,3- | G,, ^F,, G,, | "^ten."C,,2 ^C,, | D,,3/2[D,,D,]/ ([D,,D,]/[!4!E,,!1!E,]/) | "^poco f"[E,,E,]2 !3!B,, | =B,, C, !3!D, | E, F, F,, | B,, B,,, z | z (!3!G, [F,_A,]) | [!3!E,!1!G,]2 z | z E, E, | !1!D,3/2D,,/ D,/=C,/ | B,,2 =B,, | C, ^F,, G,, | z3/4!2!C,/4 D, D,, | G,,2 z |]

@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 100
+M:4/4
+L:1/8
+Q:1/4=120
+K:Em
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!3!e z ^d z e z [df] z | [eg] z [B!3!=f!4!^g] z [cea] z [de^gb] z | [ceac'] z [e!3!_b!4!^c'] z [dad'] z [ga^c'e'] z | [fad'f'] z [a!3!_e'!4!^f'] z [gd'g'] z [c'd'f'a'] z | [bd'g'b'] z [b^d'a'b'] z [be'g'b'] z [b=f'^g'b'] z | [ae'a'] z [be'^g'b'] z [c'e'a'c'']4 | [be'=g'b']4 [^dab^d']4 | [egbe'] z z2 z4 |]
+V:LH
+!4!G/!2!B/A/G/!3!A/!1!c/B/A/!4!G/!1!B/!2!A/!3!G/!4!F/!1!A/G/F/ | !4!E/!1!G/F/E/!4!=D/!1!=F/E/D/!4!C/!1!E/D/C/!4!B,/!1!D/C/B,/ | A,/C/B,/A,/!4!=G,/!1!_B,/A,/G,/!4!^F,/!1!A,/G,/F,/!4!E,/!1!G,/F,/E,/ | !4!D,/!1!F,/E,/D,/!4!=C,/!1!_E,/D,/C,/!4!=B,,/!1!D,/C,/B,,/!4!A,,/!1!C,/B,,/A,,/ | !4!G,,/!1!B,,/A,,/G,,/!4!F,,/!1!A,,/G,,/F,,/!4!E,,/!1!G,,/F,,/E,,/!4!=D,,/!1!=F,,/E,,/D,,/ | !4!C,,/!1!E,,/D,,/C,,/!4!B,,,/!2!D,,/C,,/B,,,/A,,,/B,,,/C,,/D,,/!1!E,,/!3!^F,,/^G,,/A,,/ | !5!B,,,/E,,/=G,,/!1!B,,/!3!E,/!2!G,/!1!B,/^A,/B,/A,/B,/!2!=C/!1!B,/=A,/G,/F,/ | E,/!4!G,/E/B,/!4!G,/!1!E,/B,,/G,,/ E,, z z2 |]

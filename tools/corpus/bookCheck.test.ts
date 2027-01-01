@@ -6,7 +6,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
-import { BOOK_INDEX_FILE, TORN_STEP, approvalProblems, bookIndex, bookReport, checkBookNumber, findingLines, readBookIndex, type BookCheckContext } from './bookCheck';
+import { chartFromAbc, graceAt } from '../../tests/helpers/charts';
+import { BOOK_INDEX_FILE, LOST_GRACE, TORN_STEP, approvalProblems, bookIndex, bookReport, checkBookNumber, findingLines, readBookIndex, type BookCheckContext } from './bookCheck';
 import { listCorpus } from './corpus';
 import { noLimitsLevel } from './gameNumber';
 
@@ -55,6 +56,18 @@ describe('a book number checked as the game plays it (ft_1_59 slice 1)', () => {
     const torn = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE)).numbers.find((n) => n.warnings[TORN_STEP] !== undefined)!;
     const piece = listCorpus(join(root, 'content/corpus')).find((p) => p.folder === torn.id)!;
     expect(checkBookNumber(piece, ctx).warnings[TORN_STEP]).toBe(torn.warnings[TORN_STEP]);
+  });
+
+  it('core_09.AC125 a printed grace note the game cannot hold is counted, and one before a chord is not lost', () => {
+    const graced = (id: string, body: string, tick: number) => {
+      const piece = number(id), chart = chartFromAbc(body);
+      rmSync(join(piece.dir, id, 'piece.abc'));
+      writeFileSync(join(piece.dir, id, 'score.chart.json'), JSON.stringify({ ...chart, graces: [graceAt(tick, 59)] }));
+      return checkBookNumber(listCorpus(tmp).find((p) => p.folder === id)!, ctx).warnings[LOST_GRACE];
+    };
+    expect(graced('t-09', '[ce] c G E | c4 |]', 0)).toBeUndefined();
+    // on the second note of a tie there is no key to press after it
+    expect(graced('t-10', 'c- c G E | c4 |]', 480)).toBe(1);
   });
 
   it('ft_1_59.AC3 refuses a number whose printed fingers no hand can play, with the reason, never mending it', () => {

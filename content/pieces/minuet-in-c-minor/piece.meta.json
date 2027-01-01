@@ -50,7 +50,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "minuet-in-c-minor.xml"
+      "file": "minuet-in-c-minor.xml",
+      "book": "bach-anna-magdalena",
+      "number": 12,
+      "part": 1
     }
   }
 }

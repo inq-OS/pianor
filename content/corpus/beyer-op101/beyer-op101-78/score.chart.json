@@ -283,7 +283,14 @@
 "directions": [
   {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
   {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"legato"},
-  {"track":"lh","kind":"words","startTick":23040,"endTick":23040,"text":"legato"}
+  {"track":"rh","kind":"crescendo","startTick":960,"endTick":1920},
+  {"track":"rh","kind":"diminuendo","startTick":2640,"endTick":3120},
+  {"track":"rh","kind":"crescendo","startTick":7680,"endTick":10560},
+  {"track":"rh","kind":"diminuendo","startTick":10560,"endTick":11520},
+  {"track":"rh","kind":"crescendo","startTick":23040,"endTick":25680},
+  {"track":"lh","kind":"words","startTick":23040,"endTick":23040,"text":"legato"},
+  {"track":"rh","kind":"diminuendo","startTick":25920,"endTick":26640},
+  {"track":"rh","kind":"diminuendo","startTick":27600,"endTick":28800}
 ],
 "range": {"low":43,"high":71}
 }

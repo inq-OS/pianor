@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 23
 M:2/4
 L:1/8
-Q:1/4=72
+Q:"Andante tranquillamente" 1/4=72
 K:Am
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-E | e3 c | d3 B | c3/2c/ {/e}dc/B/ | A ^G z !1!B | ^g3 b/e/ | a3 =g/f/ | {/f}ed/c/ !trill!d2 | c2 z !4!_B | G3 A | F3 f | ^G !1!A B c | {Bd}c B z E | e3 c/A/ | f3 e/d/ | {/d}cB/A/ !trill!B2 | A2 z |]
+E | e3 c | d3 B | c3/2c/ {/e}dc/B/ | (A ^G) z !1!B | ^g3 b/e/ | a3 =g/f/ | {/f}ed/c/ !trill!d2 | c2 z !4!_B | G3 A | F3 f | ^G !1!A B c | ({Bd}c B) z E | e3 c/A/ | f3 e/d/ | {/d}cB/A/ !trill!B2 | A2 z |]
 V:LH
 z | z !1!C A,2 | z B, ^G,2 | !1!A, A,, F, D, | z E, E,, z | z E D2 | z C/A,/ B,2 | !1!C E, F, G, | C, C C, z | z E ^C2 | z D D,2 | z !1!=C, ^G,, A,, | z E, E,, z | z C A,2 | z !1!D/!2!B,/ ^G,2 | !1!A, C, D, E, | A,, A, A,, |]

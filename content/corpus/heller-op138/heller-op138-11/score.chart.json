@@ -718,19 +718,12 @@
   {"track":"lh","voice":1,"startTick":21600,"endTick":22560},
   {"track":"rh","voice":1,"startTick":21600,"endTick":22560},
   {"track":"lh","voice":1,"startTick":23040,"endTick":24000},
-  {"track":"rh","voice":1,"startTick":23040,"endTick":23880},
   {"track":"lh","voice":1,"startTick":24480,"endTick":25440},
-  {"track":"rh","voice":1,"startTick":24480,"endTick":25320},
   {"track":"lh","voice":1,"startTick":25920,"endTick":26880},
-  {"track":"rh","voice":1,"startTick":25920,"endTick":26760},
   {"track":"lh","voice":1,"startTick":27360,"endTick":28320},
-  {"track":"rh","voice":1,"startTick":27360,"endTick":28200},
   {"track":"lh","voice":1,"startTick":28800,"endTick":29760},
-  {"track":"rh","voice":1,"startTick":28800,"endTick":29640},
   {"track":"lh","voice":1,"startTick":30240,"endTick":31200},
-  {"track":"rh","voice":1,"startTick":30240,"endTick":31080},
   {"track":"rh","voice":1,"startTick":31680,"endTick":33120},
-  {"track":"rh","voice":1,"startTick":33360,"endTick":34440},
   {"track":"lh","voice":1,"startTick":42000,"endTick":42960},
   {"track":"rh","voice":1,"startTick":42000,"endTick":42960},
   {"track":"rh","voice":1,"startTick":43200,"endTick":45960},
@@ -738,5 +731,14 @@
   {"track":"rh","voice":1,"startTick":48480,"endTick":48960},
   {"track":"lh","voice":1,"startTick":50640,"endTick":51600}
 ],
-"range": {"low":45,"high":90}
+"range": {"low":45,"high":90},
+"directions": [
+  {"track":"rh","kind":"handSlur","startTick":23040,"endTick":24000},
+  {"track":"rh","kind":"handSlur","startTick":24480,"endTick":25440},
+  {"track":"rh","kind":"handSlur","startTick":25920,"endTick":26880},
+  {"track":"rh","kind":"handSlur","startTick":27360,"endTick":28320},
+  {"track":"rh","kind":"handSlur","startTick":28800,"endTick":29760},
+  {"track":"rh","kind":"handSlur","startTick":30240,"endTick":31200},
+  {"track":"rh","kind":"handSlur","startTick":33360,"endTick":34560}
+]
 }

@@ -171,5 +171,8 @@
   {"track":"rh","voice":1,"startTick":12960,"endTick":13280,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":14400,"endTick":14720,"actual":3,"normal":2}
 ],
-"range": {"low":43,"high":81}
+"range": {"low":43,"high":81},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"}
+]
 }

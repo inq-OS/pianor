@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 57
+M:3/4
+L:1/16
+Q:1/4=120
+K:Am
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z !3!E C A z !4!A E c z !4!c A e & !1!A,4 !1!C4 !1!E4 | z d ^G f z d G e z d G e & F4 E4 E4 | z c A e z e c a z a e c' & E4 A4 c4 | z a f c' z a f b z a f b & c4 B4 B4 | z !3!^g f b z !4!b g d' z !3!b g f' & !1!B4 !1!d4 !1!f4 | z c' a e' z !3!b ^g d' z !4!a e c' & e4 d4 c4 | B f d b A e c a ^G !4!e B ^g | A !4!^g a e c !1!A !3!E C A,2 z2 |]
+V:LH
+[!5!A,,!4!C,!2!E,]12 | [!5!B,,!3!D,!1!^G,]12 | [!4!C,E,A,]12 | [!3!D,F,A,]12 | [!5!D,!3!F,^G,B,]12 | [!4!C,E,A,]4 [B,,E,^G,]4 [A,,E,A,]4 | [!4!D,F,B,]2 z2 [!5!E,!3!A,!1!C]2 z2 [E,B,D]2 z2 | [A,C]2 z2 A,,,2 z2 z4 |]

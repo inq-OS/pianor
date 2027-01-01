@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 21
 M:6/8
 L:1/8
-Q:3/8=72
+Q:"Allegro moderato" 3/8=72
 K:F
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!F2 F G F G | A A A !2!G2 !3!B | A2 c c B A | G3 z3 | z3 c B A | G3 z3 | !2!A2 A G A B | A A A c2 F | G2 A G F G | F3 z3 | z3 G F G | F3 z3 |]
+!1!F2 F G F G | A A A !2!G2 !3!B | A2 c c B A | G3 z3 | z3 !pp!c B A | G3 z3 | !f!!2!A2 A G A B | A A A c2 F | G2 A G F G | F3 z3 | z3 !pp!G F G | F3 z3 |]
 V:LH
 !5!A,2 A, C A, C | F F F !5!C2 !2!G | F2 A A G F | C3 z3 | z3 A G F | C3 z3 | !2!F2 F C F G | F F F A2 A, | C2 F C A, C | A,3 z3 | z3 C A, C | A,3 z3 |]

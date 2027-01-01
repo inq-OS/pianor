@@ -259,18 +259,18 @@
   {"track":"lh","voice":1,"startTick":3360,"endTick":3600},
   {"track":"lh","voice":1,"startTick":3840,"endTick":4320},
   {"track":"rh","voice":1,"startTick":7680,"endTick":7920},
-  {"track":"lh","voice":1,"startTick":8160,"endTick":8640},
   {"track":"rh","voice":1,"startTick":8160,"endTick":8400},
+  {"track":"lh","voice":1,"startTick":8160,"endTick":8640},
   {"track":"rh","voice":1,"startTick":10560,"endTick":10800},
-  {"track":"lh","voice":1,"startTick":11040,"endTick":11520},
   {"track":"rh","voice":1,"startTick":11040,"endTick":11280},
+  {"track":"lh","voice":1,"startTick":11040,"endTick":11520},
   {"track":"rh","voice":1,"startTick":14880,"endTick":15120},
   {"track":"lh","voice":1,"startTick":14880,"endTick":15120},
   {"track":"lh","voice":1,"startTick":15360,"endTick":15840},
   {"track":"lh","voice":1,"startTick":20160,"endTick":20400},
   {"track":"rh","voice":1,"startTick":20640,"endTick":21840},
   {"track":"lh","voice":1,"startTick":20640,"endTick":20880},
-  {"track":"rh","voice":1,"startTick":22080,"endTick":23040},
+  {"track":"rh","voice":1,"startTick":22080,"endTick":22800},
   {"track":"rh","voice":1,"startTick":23760,"endTick":24720},
   {"track":"rh","voice":1,"startTick":24960,"endTick":25200},
   {"track":"lh","voice":1,"startTick":24960,"endTick":25200},
@@ -287,7 +287,13 @@
 ],
 "directions": [
   {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andante"},
-  {"track":"lh","kind":"words","startTick":17760,"endTick":17760,"text":"marcato"}
+  {"track":"rh","kind":"crescendo","startTick":2880,"endTick":3360},
+  {"track":"rh","kind":"diminuendo","startTick":3840,"endTick":4800},
+  {"track":"rh","kind":"diminuendo","startTick":10560,"endTick":11520},
+  {"track":"rh","kind":"crescendo","startTick":14880,"endTick":15360},
+  {"track":"rh","kind":"diminuendo","startTick":15360,"endTick":16080},
+  {"track":"lh","kind":"words","startTick":17280,"endTick":17280,"text":"marcato"},
+  {"track":"lh","kind":"diminuendo","startTick":27840,"endTick":29040}
 ],
 "range": {"low":45,"high":76}
 }

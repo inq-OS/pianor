@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 37
 M:4/4
 L:1/4
-Q:1/4=80
+Q:"Andantino con dolcezza" 1/4=80
 K:F
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!2!!turn!A2 c/B/A/G/ | c3/2 A/ F z/!4!f/ | g/f/e/d/ c/!5!f/[!1!F!2!A]/c/ | {c}B A z2 & E F z2 | !1!G3/2 A/ G G | G/g/^f/g/ =f/e/!uppermordent!d/c/ | =B/A/f/!4!d/ !3!c {e}d & z3/2 !1!F/ !1!E F | [Ec]2 z2 | !2!!turn!e2 a/g/f/e/ | !1!f3/2 a/ c' z/F/ | G3/4c/4A/z/4F/4 G3/4c/4A/z/4F/4 | [Fd] [Fc] z2 | !4!f3/2 e/4f/4 g/f/e/d/ | c/!3!=B/ _B2 A | !3!A/G/B/d/ F {A}G & z3 E | F2 z2 |]
+!mf!!2!!turn!A2 (c/B/A/G/) | (!^!c3/2 A/) F z/!p!!4!f/ | (g/f/e/d/) (c/!5!f/)([!1!F!2!A]/c/) | "^poco f"!wedge!{c}B !wedge!A z2 & E F z2 | !p!(!1!G3/2 A/) G G | G/(g/^f/g/ "^cresc."=f/e/!uppermordent!d/c/) | (=B/A/f/)!4!d/ !3!c {e}d & z3/2 !1!F/ !1!E F | [Ec]2 z2 | !mf!!2!!turn!e2 (a/g/f/e/) | (!1!f3/2 a/ c') z/!p!F/ | (G3/4c/4A/)z/4F/4 (G3/4c/4A/)z/4F/4 | "^poco f"!wedge![Fd] !wedge![Fc] z2 | !p!(!4!f3/2 e/4f/4 g/f/e/d/) | "^con espressione"(c/!3!=B/) _B2 "^poco f"A | (!3!A/G/B/d/) F {A}G & z3 E | F2 z2 |]
 V:LH
-!2!C2 !1!D !2!B, & !5!F,4- | A, A, z D- & F, F, z2 | D B, !1!A, F, | [C,G,] [F,,F,] z2 | [=B,DF]2 [B,DF]2 | [CE]2 z !3!E, | F,2 G, G,, | !1!C, E,,3/4G,,/4 C,, z | !1!C4- & !2!B,4 | C C z C & A, A, z A, | C- C/z/ C- C/z/ & E, F,/z/ E, F,/z/ | [B,,B,] [F,A,] z2 | D4- | D z/[D,F,]/ [E,G,] F, | [B,,D] z/[B,,B,]/ [C,A,] [C,B,] | [F,A,] !4!A,,3/4C,/4 F,, z |]
+!2!C2 !1!D !2!B, & !5!F,4- | A, A, z !p!D- & F, F, z2 | D B, !1!A, F, | !wedge![C,G,] !wedge![F,,F,] z2 | [=B,DF]2 [B,DF]2 | [CE]2 z !3!E, | F,2 G, G,, | !1!C, E,,3/4G,,/4 C,, z | !1!C4- & !2!B,4 | C C z !p!C & A, A, z A, | C- C/z/ C- C/z/ & (E, F,/)z/ (E, F,/)z/ | !wedge![B,,B,] !wedge![F,A,] z2 | D4- | D z/[D,F,]/ [E,G,] F, | [B,,D] z/[B,,B,]/ [C,A,] [C,B,] | [F,A,] !4!A,,3/4C,/4 F,, z |]

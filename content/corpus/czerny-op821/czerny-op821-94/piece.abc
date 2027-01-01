@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 94
+M:2/4
+L:1/8
+Q:1/4=108
+K:F#m
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+[A,CFA] [CFAc] [FAcf] [Acfa] | [cfac'] [CFc] [DFd] [dfbd'] | [^E,G,C^E] [G,CEG] [CEGc] [EGc^e] | [Gc^eg] [G,CG] [A,CA] [Aca] | [cfac'] [Acfa] [FAcf] [CFAc] | [A,DFA] [Adfa] [GBdg] [FA^df] | [CF!3!Ac] [cfac'] [C^EGBc] [EGBc^e] | [FAcf] [Acfa] [F,A,CF] z |]
+V:LH
+[F,,A,,C,F,] [A,,C,F,A,] [C,F,A,C] [F,A,CF] | [A,CFA] [A,,F,A,] [B,,F,] [B,FB] | [C,,^E,,G,,C,] [E,,G,,C,^E,] [G,,C,E,G,] [C,E,G,C] | [^E,G,C^E] [^E,,C,E,] [F,,C,F,] [F,CF] | [A,,,C,,F,,A,,] [C,,F,,A,,C,] [F,,A,,C,F,] [A,,C,F,A,] | [D,,F,,A,,D,] [D,F,A,D] [B,,D,G,B,] [^B,,^D,A,^B,] | [C,,F,,A,,C,] [A,CFA] [C,,G,,B,,C,] [C,G,B,C] | [F,,A,,C,F,] [F,CF] [F,,,F,,] z |]

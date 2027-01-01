@@ -161,7 +161,7 @@ export function moveNoteKeepingLegato(piece: EditorPiece, ref: NoteRef, directio
   const before = tiedInto(piece, note);
   const after = note.tieNext ? tieTargetOf(piece, note) : null;
   let next = moved.piece;
-  // a note in the middle of a tied run: one slur over the run's three notes (two slurs may not share a note)
+  // a note in the middle of a tied run: one slur over the run's three notes (the three notes were one sound)
   if (before && after) next = tieToSlur(tied(next, chordOf(next, findNote(next, to)!), false), refOf(before), refOf(after));
   else if (before) next = tieToSlur(next, refOf(before), to);
   else if (after) next = tieToSlur(next, to, refOf(after));

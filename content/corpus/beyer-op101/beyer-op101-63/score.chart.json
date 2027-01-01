@@ -134,5 +134,8 @@
   {"index":17,"startTick":31200,"endTick":32640}
 ],
 "phrases": [],
-"range": {"low":62,"high":76}
+"range": {"low":62,"high":76},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"}
+]
 }

@@ -18,7 +18,7 @@ export function wordSide(chart: Pick<Chart, 'directions'>, index: number, tracks
   if (d.kind !== 'words' || !tracks.includes(d.track)) return undefined;
   const kind = wordKind(d.text ?? '');
   if (kind === 'pedal') return 'under';
-  return tracks.length > 1 && d.track === tracks.at(-1) && (kind === 'character' || kind === 'hand') ? 'under' : 'over';
+  return tracks.length > 1 && d.track === tracks.at(-1) && (kind === 'character' || kind === 'loudness' || kind === 'hand') ? 'under' : 'over';
 }
 
 /** Whether a chart has words on that side of its staves. */

@@ -34,6 +34,12 @@ function brokenAt(broken: number) {
 describe('the sweep (ft_1_57 rule 9)', () => {
   const littleSteps = [{ id: 'little-steps', chart: chartSchema.parse(littleStepsJson) }];
 
+  it('ft_1_57.AC8 gives the slowest player the time a long piece takes (Kuhlau, Op. 59 No. 2)', () => {
+    const abc = `X:1\nT:Long\nM:4/4\nL:1/4\nQ:1/4=40\nK:C\nV:RH clef=treble\nV:RH\n${'C E G E | '.repeat(300)}C4 |]`;
+    const { chart } = compilePiece({ abc, meta: JSON.stringify({ id: 'long', title: 'Long', level: 1, status: 'draft', hands: ['RH'], phrases: [], styles: ['original'], tags: [], source: 'synthetic', license: 'CC0', generator: { kind: 'manual' } }) });
+    expect(playPiece(chart!, abilityGrade(1), { seed: 1, mode: 'wait' }).stuckAt).toBeNull();
+  });
+
   it('ft_1_57.AC8 finds a planted fault at the same step for every grade, the clean grade too, in Wait and Tempo mode', () => {
     const report = sweep(littleSteps, { runs: 4, seed: 1, judge: brokenAt(3) });
     for (const mode of ['wait', 'tempo'] as const) {

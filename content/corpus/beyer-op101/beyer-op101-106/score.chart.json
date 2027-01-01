@@ -241,5 +241,9 @@
   {"track":"rh","voice":1,"startTick":30240,"endTick":30480},
   {"track":"lh","voice":2,"startTick":32160,"endTick":32400}
 ],
-"range": {"low":50,"high":76}
+"range": {"low":50,"high":76},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"},
+  {"track":"rh","kind":"diminuendo","startTick":31680,"endTick":33120}
+]
 }

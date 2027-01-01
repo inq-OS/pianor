@@ -2,7 +2,7 @@
   "id": "lemoine-op37-20",
   "title": "Lemoine, Op. 37 No. 20",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -55,7 +55,8 @@
       "format": "lilypond",
       "file": "20.ly",
       "tempoWord": "Allegro moderato",
-      "fine": 8
+      "fine": 8,
+      "moves": "RH 1 9-10, LH 1 9-11"
     }
   }
 }

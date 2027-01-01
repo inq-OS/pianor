@@ -6,8 +6,9 @@
  */
 import type { AwaitedStep } from '../autoplay/player';
 import { heardMs, type Chart } from '../chart';
+import { SentTwice } from '../judge/sentTwice';
 import { buildSteps, type PlayStep } from '../judge/steps';
-import { EXACT_SOURCES, type Hints, type JudgeEvent, type NoteEvent, type PlayMode, type PlayState } from '../judge/types';
+import { type Hints, type JudgeEvent, type NoteEvent, type PlayMode, type PlayState } from '../judge/types';
 import { doublePressMs } from '../judge/wait';
 
 export interface PianoKeys {
@@ -97,8 +98,9 @@ export function octavesOff(chart: Chart, plan: KeyPlan | null, resting: readonly
  * of two hands does.
  */
 export class StandInMode implements PlayMode {
-  /** What each key last pressed stood for, and when: its release is theirs, and so is the same press sent twice. */
-  private readonly last = new Map<number, { notes: readonly number[]; timeMs: number; tick: number | null }>();
+  /** What each key last pressed stood for: its release is theirs, and so is the same press sent twice. */
+  private readonly last = new Map<number, { notes: readonly number[]; tick: number | null }>();
+  private readonly twice = new SentTwice();
   /** Every press as the note the judge heard. */
   readonly presses: { midi: number; timeMs: number }[] = [];
   private readonly steps: PlayStep[];
@@ -118,7 +120,7 @@ export class StandInMode implements PlayMode {
     // the clock first: the step awaited when the key came may not be the one of the last picture
     const events = this.advance(event.timeMs);
     const { notes, tick } = this.written(event);
-    this.last.set(event.midi, { notes, tick, timeMs: event.timeMs });
+    this.last.set(event.midi, { notes, tick });
     this.presses.push({ midi: notes[0]!, timeMs: event.timeMs });
     return events.concat(notes.flatMap((midi) => this.mode.handle({ ...event, midi })));
   }
@@ -128,8 +130,8 @@ export class StandInMode implements PlayMode {
    * moved back, so a wrong key is shown where the piece is written. A key beyond the piano's ends (its octave button) is
    * what it says.
    */
-  private written({ midi: key, timeMs, source }: NoteEvent): { notes: readonly number[]; tick: number | null } {
-    const { keys, move } = this.plan;
+  private written(event: NoteEvent): { notes: readonly number[]; tick: number | null } {
+    const { midi: key } = event, { keys, move } = this.plan;
     if (key < keys.low || key > keys.high) return { notes: [key], tick: null };
     if (move !== 0) return { notes: [key - move], tick: null };
     const step = this.steps[this.mode.getState().stepIndex];
@@ -139,7 +141,7 @@ export class StandInMode implements PlayMode {
     // it. Two notes written close together on this key are two presses sooner, as the judge has it for a repeated note
     const last = this.last.get(key);
     const gapMs = last && last.tick !== null && tick !== null && tick > last.tick ? heardMs(this.chart, tick) - heardMs(this.chart, last.tick) : null;
-    if (last && !EXACT_SOURCES.has(source) && timeMs - last.timeMs < doublePressMs(gapMs)) return last;
+    if (this.twice.again(event, doublePressMs(gapMs)) && last) return last;
     return { notes: notes.length > 0 ? notes : [key], tick };
   }
 

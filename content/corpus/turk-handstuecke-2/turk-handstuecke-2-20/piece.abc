@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 20
 M:4/4
 L:1/4
-Q:1/4=72
+Q:"Andante tranquillamente" 1/4=72
 K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!C/ | !2!E E A/G/F/E/ | D D G z/F/ | E E A/G/F/E/ | D D G z/!3!G/ | G ^F F/c/B/A/ | A7/4B/4 G z/!1!G/ | d d c/B/A/G/ | c3/2G/ G z/!4!e/ | d d c/B/!2!A/G/ | c3/2G/ G z/!2!E/ | F F !5!F/D/!2!C/B,/ | C7/4D/4 C z/C/ | c3/2G/ e z/!2!c/ | d d c/B/!2!A/G/ | c3/2G/ e G | F F !5!F/D/!2!C/B,/ | C7/4D/4 C z/ |]
+!1!C/ | !2!E E A/G/F/E/ | D D G z/F/ | E E A/G/F/E/ | D D G z/!3!G/ | G ^F (F/c/)(B/A/) | (A7/4B/4) G z/!1!G/ | d d c/B/A/G/ | c3/2G/ G z/!4!e/ | d d c/B/!2!A/G/ | c3/2G/ G z/!2!E/ | F F (!5!F/D/)(!2!C/B,/) | (C7/4D/4) C z/C/ | c3/2G/ e z/!2!c/ | d d c/B/!2!A/G/ | c3/2G/ e G | F F (!5!F/D/)(!2!C/B,/) | (C7/4D/4) C z/ |]
 V:LH
 z/ | C,,2 C,2- | C, B,,3/4A,,/4 B,, G,, | C, C,, C,2- | C, B,,3/4A,,/4 B,, E, | A,,2 D,2 | G,, G, z G, | F,4 | E, E, z C, | F,4 | E, E, z !2!C, | D,2 G,,2 | C, !1!C, z/ !4!E,,/G,,/E,,/ | z E, C, E, | F,4 | z E, C, z | D,2 G,,2 | C, C,, z3/2 |]

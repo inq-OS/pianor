@@ -7,8 +7,8 @@ K:C
 V:RH clef=treble
 V:LH clef=treble
 V:RH
-!1!c d e c | g4- | g f d f | e4 | c d e c | g4- | g f d e | c4 |
-d e f d | g4- | g f d f | e4 | c d e c | g4- | g f d e | c4 |]
+(!1!c d e c | g4- | g f d f | e4) | (c d e c | g4- | g f d e | c4) |
+(d e f d | g4- | g f d f | e4) | (c d e c | g4- | g f d e | c4) |]
 V:LH
-!5!C4- | C D E C | G4- | G E G E | C4- | C D E C | G4- | G E C2 |
-G4- | G E C E | G4- | G E G E | C4- | C D E C | G4- | G E C2 |]
+(!5!C4- | C D E C | G4- | G E G E | (C4-) | C D E C | G4- | G E C2) |
+(G4- | G E C E | G4- | G E G E | (C4-) | C D E C | G4- | G E C2) |]

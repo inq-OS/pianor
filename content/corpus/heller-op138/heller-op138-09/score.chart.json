@@ -891,8 +891,7 @@
   {"track":"lh","voice":1,"startTick":72000,"endTick":72960},
   {"track":"rh","voice":1,"startTick":72000,"endTick":72960},
   {"track":"rh","voice":1,"startTick":75040,"endTick":75680},
-  {"track":"rh","voice":1,"startTick":75840,"endTick":76320},
-  {"track":"rh","voice":1,"startTick":80640,"endTick":86240}
+  {"track":"rh","voice":1,"startTick":75840,"endTick":76320}
 ],
 "graces": [
   {"track":"rh","voice":1,"tick":51840,"pitch":{"midi":72,"spelling":{"step":"C","alter":0,"octave":5}},"slash":true},
@@ -987,5 +986,6 @@
   {"track":"rh","voice":1,"startTick":85440,"endTick":85760,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":85920,"endTick":86240,"actual":3,"normal":2}
 ],
-"range": {"low":40,"high":89}
+"range": {"low":40,"high":89},
+"directions": [{"track":"rh","kind":"handSlur","startTick":80640,"endTick":86400}]
 }

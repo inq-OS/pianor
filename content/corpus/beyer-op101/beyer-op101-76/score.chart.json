@@ -243,5 +243,14 @@
   {"track":"rh","voice":1,"startTick":24960,"endTick":25920},
   {"track":"rh","voice":1,"startTick":26880,"endTick":28800}
 ],
-"range": {"low":55,"high":86}
+"range": {"low":55,"high":86},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro moderato"},
+  {"track":"rh","kind":"crescendo","startTick":7680,"endTick":9600},
+  {"track":"rh","kind":"diminuendo","startTick":9600,"endTick":10800},
+  {"track":"rh","kind":"crescendo","startTick":11520,"endTick":13440},
+  {"track":"rh","kind":"crescendo","startTick":23040,"endTick":24960},
+  {"track":"rh","kind":"diminuendo","startTick":24960,"endTick":26160},
+  {"track":"rh","kind":"crescendo","startTick":26880,"endTick":28800}
+]
 }

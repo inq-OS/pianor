@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 19
 M:4/8
 L:1/8
-Q:1/4=120
+Q:"Allegro non tanto" 1/4=120
 K:D
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!A | d d d A | !2!F F F A | G F G F | E2 z !1!E | !2!A A A E | !3!c c c e | A A {/c}BA/B/ | A2 z !1!A/B/ | c/d/e/d/ c A/B/ | c/d/e/d/ c A/B/ | c/d/e/d/ c/d/e/d/ | c/d/e/d/ c A | d d d A | F F F A | D D {/F}ED/E/ | D2 z |]
+!1!A | d d d A | !2!F F F A | G F G F | E2 z !1!E | !2!A A A E | !3!c c c e | A A {/c}BA/B/ | A2 z !1!A/B/ | c/d/e/d/ c !p!A/B/ | c/d/e/d/ c !f!A/B/ | c/d/e/d/ c/d/e/d/ | c/d/e/d/ c A | d d d A | F F F A | D D {/F}ED/E/ | D2 z |]
 V:LH
 z | F F F z | D D D z | !1!E D E D | C A, A, z | !3!C C C z | !1!A, A, A, z | !3!C, C, D, E, | A,,2 z z | !3!E G E z | E G E z | E G E G | E G E z | F F F z | !1!D D D z | !3!F, F, G, A, | D,2 z |]

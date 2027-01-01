@@ -7,6 +7,6 @@ K:C
 V:RH clef=treble
 V:LH clef=treble
 V:RH
-!1!c4 | !5!g4 | c4 | g4 | c4 | g4 | c2 g2 | c4 |]
+(!1!c4 | !5!g4 | c4 | g4 | c4 | g4 | c2 g2 | c4) |]
 V:LH
-!5!C !4!D !3!E !2!F | !1!G F E D | C D E F | G F E D | C D E F | G F E D | !3!E !1!G E G | C4 |]
+(!5!C !4!D !3!E !2!F | !1!G F E D | C D E F | G F E D | C D E F | G F E D | !3!E !1!G E G | C4) |]
