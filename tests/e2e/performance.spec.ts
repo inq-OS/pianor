@@ -158,14 +158,16 @@ for (const [side, lag] of [['behind', 75], ['ahead of', -75]] as const) test(`ft
   await press(page, 'pieceMap', 'Performance');
   await waitForScene(page, 'practice');
   await expect.poll(async () => (await look(page)).layer).toBe('performance');
-  // its fast notes' windows reach 60 ms: judged live, each key comes too late or too early
+  // its fast notes' windows reach 60 ms: judged live, each late key comes too late; an early one is early and no slip (core_01.AC17)
   await playRun(page, -1, lag);
   await expect.poll(async () => (await kept(page, piece))?.tests?.length ?? 0, { timeout: 15_000 }).toBe(1);
   const [live, last] = await page.evaluate(() => {
-    const learn = window.__game.scene.getScene('practice').learn as { performance: { slips: number }; settled: { state: { noteProgress: string[] } } | null };
-    return [learn.performance.slips, learn.settled?.state.noteProgress ?? null] as const;
+    const scene = window.__game.scene.getScene('practice');
+    const learn = scene.learn as { performance: { slips: number } };
+    return [learn.performance.slips, (scene.playSession.stateNow as { noteProgress: string[] }).noteProgress] as const;
   });
-  expect(live).toBeGreaterThan(20);
+  if (lag > 0) expect(live).toBeGreaterThan(20);
+  else expect(live).toBe(0);
   expect(new Set(last)).toEqual(new Set(['correct']));
   expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.wrongKey as unknown)).toBeNull();
   await shot(page, `performance-offset-end-${lag}`);

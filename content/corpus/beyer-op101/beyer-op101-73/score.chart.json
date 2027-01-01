@@ -206,5 +206,9 @@
   {"track":"rh","voice":1,"startTick":6240,"endTick":6720},
   {"track":"lh","voice":1,"startTick":21600,"endTick":22080}
 ],
-"range": {"low":54,"high":79}
+"range": {"low":54,"high":79},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"lh","kind":"words","startTick":15840,"endTick":15840,"text":"marcato"}
+]
 }

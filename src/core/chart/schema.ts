@@ -270,7 +270,7 @@ export const chartSchema = z
       if (s.endTick <= s.startTick) issue('slur must span two or more different onsets', ['slurs', i]);
       else if (!noteAt(s.startTick) || !noteAt(s.endTick)) issue('slur must start and end on notes of its own track and voice', ['slurs', i]);
       slurs.forEach((o, j) => {
-        if (j < i && o.track === s.track && o.voice === s.voice && s.startTick <= o.endTick && o.startTick <= s.endTick) issue('slurs of one voice must not overlap', ['slurs', i]);
+        if (j < i && o.track === s.track && o.voice === s.voice && s.startTick < o.endTick && o.startTick < s.endTick) issue('slurs of one voice must not overlap', ['slurs', i]);
       });
     });
     (chart.graces ?? []).forEach((g, i) => {

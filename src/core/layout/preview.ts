@@ -203,7 +203,7 @@ export function tiePoints(tie: TieGlyph): { x: number; y: number }[] {
 
 /** The polyline a slur is drawn as (core_09.AC27): from its first head to its last, bowing to its control point. */
 export function slurPoints(slur: SlurGlyph): { x: number; y: number }[] {
-  return curvePoints(slur.x1, slur.y1, (slur.x1 + slur.x2) / 2, slur.controlY, slur.x2, slur.y2, 16);
+  return curvePoints(slur.x1, slur.y1, slur.controlX ?? (slur.x1 + slur.x2) / 2, slur.controlY, slur.x2, slur.y2, 16);
 }
 
 /**

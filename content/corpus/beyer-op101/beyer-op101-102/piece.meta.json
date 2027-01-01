@@ -51,7 +51,8 @@
     "beyer-op101",
     "machine-read",
     "hand-corrected",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 102; read by machine (Audiveris) from the Peters edition on IMSLP (#81208), pages 70-73; compared with the print bar by bar and corrected to it",
   "license": "public-domain",

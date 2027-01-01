@@ -2,7 +2,7 @@
   "id": "czerny-op821-12",
   "title": "Czerny, Op. 821 No. 12",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -41,7 +41,8 @@
       "part": 1,
       "format": "musicxml",
       "file": "czerny-op821-12.xml",
-      "tempoWord": "Allegro moderato"
+      "tempoWord": "Allegro moderato",
+      "moves": "RH -1 5-5"
     }
   }
 }

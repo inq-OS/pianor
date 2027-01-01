@@ -2,7 +2,7 @@
   "id": "gurlitt-op82-45",
   "title": "Gurlitt, Op. 82 No. 45",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -58,7 +58,8 @@
       "file": "gurlitt-op82-chunk-03.pdf",
       "reader": "Audiveris",
       "repeats": "1-8|9",
-      "tempoWord": "Moderato Tempo di marcia"
+      "tempoWord": "Moderato Tempo di marcia",
+      "fine": 9
     }
   }
 }

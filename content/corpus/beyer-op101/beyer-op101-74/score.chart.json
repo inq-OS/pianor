@@ -438,9 +438,11 @@
   {"track":"rh","voice":1,"startTick":26880,"endTick":28800},
   {"track":"rh","voice":1,"startTick":29280,"endTick":30720},
   {"track":"rh","voice":1,"startTick":32160,"endTick":32640},
+  {"track":"rh","voice":1,"startTick":32640,"endTick":34560},
   {"track":"rh","voice":1,"startTick":36000,"endTick":36480},
   {"track":"rh","voice":1,"startTick":36960,"endTick":38400},
   {"track":"rh","voice":1,"startTick":39840,"endTick":40320},
+  {"track":"rh","voice":1,"startTick":40320,"endTick":42240},
   {"track":"rh","voice":1,"startTick":43680,"endTick":44160}
 ],
 "tuplets": [
@@ -551,7 +553,17 @@
   {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
   {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"dolce"},
   {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"sempre legato"},
-  {"track":"rh","kind":"words","startTick":23040,"endTick":23040,"text":"dolce"}
+  {"track":"rh","kind":"crescendo","startTick":3840,"endTick":5760},
+  {"track":"rh","kind":"diminuendo","startTick":5760,"endTick":6960},
+  {"track":"rh","kind":"crescendo","startTick":10560,"endTick":12480},
+  {"track":"rh","kind":"diminuendo","startTick":12960,"endTick":13760},
+  {"track":"rh","kind":"words","startTick":23040,"endTick":23040,"text":"dolce"},
+  {"track":"rh","kind":"crescendo","startTick":26880,"endTick":28320},
+  {"track":"rh","kind":"diminuendo","startTick":28320,"endTick":28800},
+  {"track":"rh","kind":"crescendo","startTick":32640,"endTick":34560},
+  {"track":"rh","kind":"diminuendo","startTick":36960,"endTick":38400},
+  {"track":"rh","kind":"crescendo","startTick":38400,"endTick":42240},
+  {"track":"rh","kind":"diminuendo","startTick":42240,"endTick":44160}
 ],
 "range": {"low":55,"high":79}
 }

@@ -2,14 +2,14 @@ X:1
 T:Türk, Handstücke I No. 42
 M:3/8
 L:1/8
-Q:3/8=67
+Q:"Allegretto" 3/8=67
 K:G
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!4!d/e/ | !wedge![Bd]!wedge![GB]!wedge![GB] | !wedge![Ac]!wedge![FA]!wedge![FA] | [GB]{/F}G{/F}G | [FA]D !3!A/B/ | !wedge![Ac]!wedge![Ac]!wedge![Ac] | !wedge![GB]!wedge![GB]!wedge![GB] | AB/A/G/A/ | G2 !1!d | g/f/!1!g/a/b/^c'/ | d'/a/g/!3!f/e/d/ | ^c/!1!d/e/f/g/e/ | f a d | g/f/!1!g/a/b/^c'/ | d'/a/g/f/e/d/ | !2!^c/B/a/g/f/e/ | d2 !3!e/=f/ | 
+!4!d/e/ | !wedge![Bd]!wedge![GB]!wedge![GB] | !wedge![Ac]!wedge![FA]!wedge![FA] | [GB]{/F}G{/F}G | [FA]!breath!D !3!A/B/ | !wedge![Ac]!wedge![Ac]!wedge![Ac] | !wedge![GB]!wedge![GB]!wedge![GB] | AB/A/G/A/ | G2 !mf!!1!d | g/f/!1!g/a/b/^c'/ | d'/a/g/!3!f/e/d/ | ^c/!1!d/e/f/g/e/ | (f !breath!a) d | g/f/!1!g/a/b/^c'/ | d'/a/g/f/e/d/ | !2!^c/B/a/g/f/e/ | d2 !p!!3!e/=f/ | 
 K:C
-!wedge!g g/f/e/d/ | !wedge!e e/d/c/B/ | c G e | c G !3!e/f/ | !wedge!g g/f/e/d/ | !wedge!e e/d/c/B/ | c/G/c/d/e/d/ | c2 |]
+!wedge!g g/f/e/d/ | !wedge!e e/d/c/B/ | (c G) e | (c !breath!G) !3!e/f/ | !wedge!g g/f/e/d/ | !wedge!e e/d/c/B/ | c/G/c/d/e/d/ | c2 |]
 V:LH
 z | z B, D & !4!G,3 | z A, D & !5!D,3 | z B, D & !4!G,3 | D,2 z | z A, D & !4!F,3 | z B, D & G,3 | [D,C][D,C][D,C] | [G,B,]2 z | !1!B2 !2!G | F D F | !1!E ^C A, | D2 z | !1!B2 !2!G | F D F | G E A | D2 z | 
 K:C

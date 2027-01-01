@@ -365,7 +365,19 @@ describe('slurs (core_09.AC26)', () => {
     expect(only('([CE] [CE]) D E |]')).toMatchObject({ column: 1, message: expect.stringContaining('tie') });
   });
 
+  it('core_09.AC130 a slur over one pitch stands when each of its notes has a dot or a line (portato)', () => {
+    expect(slursOf('(.C .C .C) F |]')).toEqual([{ startTick: 0, endTick: 960 }]);
+    expect(slursOf('(!tenuto![CE] !tenuto![CE]) D E |]')).toEqual([{ startTick: 0, endTick: 480 }]);
+    expect(only('(.C C) D E |]')).toMatchObject({ column: 1, message: expect.stringContaining('tie') });
+  });
+
+  it('core_09.AC128 a slur may start on the note where another ends, as prints have it', () => {
+    expect(slursOf('(C D (E) F) |]')).toEqual([{ startTick: 0, endTick: 960 }, { startTick: 960, endTick: 1440 }]);
+    expect(slursOf('(C D (E) F | (G) A) B c |]')).toEqual([{ startTick: 0, endTick: 960 }, { startTick: 960, endTick: 1920 }, { startTick: 1920, endTick: 2400 }]);
+  });
+
   it('refuses nested and dotted slurs, with their position', () => {
+    expect(only('(C (D E) F) |]')).toMatchObject({ column: 4, message: expect.stringContaining('nested') });
     expect(only('((C D) E F |]')).toMatchObject({ column: 2, message: expect.stringContaining('nested') });
     expect(only('.(C D) E F |]')).toMatchObject({ column: 1, message: expect.stringContaining('dotted') });
   });
@@ -621,9 +633,15 @@ describe('grace notes (core_09.AC31)', () => {
   });
 
   // Covers core_09.AC31.
-  it('refuses a grace note before a rest or a chord, with its position', () => {
+  it('refuses a grace note before a rest, with its position', () => {
     expect(only('{g}z F G A |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('before a rest') });
-    expect(only('{g}[CE] F G A |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('before a chord') });
+  });
+
+  it('core_09.AC125 reads grace notes before a chord, and refuses one where a tie holds the whole chord or of its lowest pitch', () => {
+    expect(items('{/g}[CE] F G A |]')[0]).toMatchObject({ notes: [{ midi: 60 }, { midi: 64 }], graces: [{ note: { midi: 79 }, slash: true }] });
+    expect(items('[C-E] {g}[CF] G A |]')[1]).toMatchObject({ graces: [{ note: { midi: 79 } }] });
+    expect(only('[CE]-{g}[CE] G A |]')).toMatchObject({ message: expect.stringContaining('second note of a tie') });
+    expect(only('{C}[CE] F G A |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('same pitch') });
   });
 
   // Covers core_09.AC31.

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { sliceChart } from '../../src/core/chart/index.ts';
 import { furthestReading } from '../../src/core/concepts/index.ts';
 import { profileOf } from '../../src/core/difficulty/index.ts';
-import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
+import { fittedChart } from '../corpus/fittedNumber.ts';
 import { handChart, handsOf } from '../../src/core/learn/plan.ts';
 import { pairsForPlay } from '../../src/core/phrases/index.ts';
 import { parseStyleList } from '../../src/core/properties/styles.ts';
@@ -45,8 +45,8 @@ let asked = 0;
 let seen = 0;
 for (const piece of listCorpus('content/corpus').filter((p) => plays.has(p.folder))) {
   const read = readCorpusPiece(piece, corpusLevelTable);
-  if (!read.chart) continue;
-  const chart = fitToKeyboard(read.chart).chart;
+  const chart = read.chart && fittedChart(read.chart, read.meta);
+  if (!chart) continue;
   for (const pair of pairsForPlay(chart, piece.folder)) {
     const passage = sliceChart(chart, pair.question.bars.from, pair.answer.bars.to);
     if (!handsOf(passage).includes('RH')) continue;

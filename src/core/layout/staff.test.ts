@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema, type Chart } from '../chart';
-import { chartWith } from '../../../tests/helpers/charts';
+import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
 import { ACCIDENTAL_BOX, UnsupportedNotationError, accidentalColumns, accidentalRoomAt, layoutStaff, noteShapeOf, noteValueOf, type StaffLayout } from './staff';
 
@@ -307,6 +307,15 @@ describe('slurs (core_09.AC27)', () => {
     expect(s.up).toBe(false);
     const between = layout.notes[1]!;
     expect(curveY(s, between.x)).toBeGreaterThanOrEqual(between.y + between.headRy);
+  });
+
+  it('core_09.AC129 a high note right after a low first one moves the slur\'s end out instead of sending the curve over the next staff', () => {
+    const layout = lay(slurred([['C', 4], ['G', 5], ['F', 5], ['G', 5]]));
+    const s = layout.slurs[0]!, S = layout.staffSpace, highest = Math.min(...layout.notes.map((n) => n.y - n.headRy));
+    expect(s.up).toBe(true);
+    const tops = Array.from({ length: 41 }, (_, i) => curveY(s, s.x1 + (i / 40) * (s.x2 - s.x1)));
+    expect(highest - Math.min(...tops)).toBeLessThanOrEqual(2.6 * S);
+    for (const n of layout.notes.slice(1, -1)) expect(curveY(s, n.x)).toBeLessThan(n.y - n.headRy);
   });
 
   it('splits a slur across a line break into two halves, as a tie is (core_09.AC27)', () => {
@@ -1363,6 +1372,16 @@ describe('grace notes (core_09.AC32)', () => {
     const layout = layoutStaff(chart, view);
     expect(layout.ties).toHaveLength(1);
     expect(layout.ties[0]!.x2).toBeCloseTo(layout.graces[0]!.left - 0.2 * S);
+  });
+
+  it('core_09.AC125 a tie that runs clear under the small notes before its chord goes on to the chord', () => {
+    const layout = layoutStaff(chartFromAbc('[E-c] {/dc}[EB] z2 |'), view);
+    expect(layout.ties).toHaveLength(1);
+    const held = layout.notes.find((n) => n.index === layout.ties[0]!.to)!;
+    expect(layout.ties[0]!.x2).toBeCloseTo(held.x - held.headRx * 1.1);
+    // the D written small right over the curve stops it
+    const low = layoutStaff(chartFromAbc('[E-c] {D}[EB] z2 |'), view);
+    expect(low.ties[0]!.x2).toBeCloseTo(low.graces[0]!.left - 0.2 * S);
   });
 
   /** An eighth pair on beat 1, a quarter and a half after it: the pair's second note is chart note 1. */

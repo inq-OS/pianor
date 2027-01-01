@@ -85,5 +85,8 @@
   {"track":"rh","voice":1,"startTick":11520,"endTick":13440},
   {"track":"lh","voice":1,"startTick":13920,"endTick":14400}
 ],
-"range": {"low":55,"high":74}
+"range": {"low":55,"high":74},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"}
+]
 }

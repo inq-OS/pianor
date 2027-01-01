@@ -6,7 +6,7 @@
 import { sliceChart, type Chart, type LevelDefinition } from '../../src/core/chart/index.ts';
 import type { Ladder } from '../../src/core/concepts/index.ts';
 import { difficultyOf, profileOf } from '../../src/core/difficulty/index.ts';
-import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
+import { fittedChart } from '../corpus/fittedNumber.ts';
 import { handChart, handsOf } from '../../src/core/learn/plan.ts';
 import { pairsForPlay } from '../../src/core/phrases/index.ts';
 import { handNotes, type TonalNote } from '../../src/core/templates/tonal.ts';
@@ -26,8 +26,8 @@ export function foundPhrases(pieces: readonly CorpusPiece[], ctx: { ladders: rea
   const levels = corpusLevels(ctx.levels);
   return pieces.flatMap((piece) => {
     const read = readCorpusPiece(piece, levels);
-    if (!read.chart) return [];
-    const chart = fitToKeyboard(read.chart).chart;
+    const chart = read.chart && fittedChart(read.chart, read.meta);
+    if (!chart) return [];
     return pairsForPlay(chart, piece.folder).flatMap((pair) => {
       const bars: [number, number] = [pair.question.bars.from, pair.answer.bars.to];
       const passage = sliceChart(chart, bars[0], bars[1]);
@@ -59,8 +59,8 @@ export function foundPassages(pieces: readonly CorpusPiece[], ctx: { levels: rea
   const levels = corpusLevels(ctx.levels);
   return pieces.flatMap((piece) => {
     const read = readCorpusPiece(piece, levels);
-    if (!read.chart) return [];
-    const chart = fitToKeyboard(read.chart).chart;
+    const chart = read.chart && fittedChart(read.chart, read.meta);
+    if (!chart) return [];
     return pairsForPlay(chart, piece.folder).flatMap((pair): FoundPassage[] => {
       const bars: [number, number] = [pair.question.bars.from, pair.answer.bars.to];
       const passage = sliceChart(chart, bars[0], bars[1]);
