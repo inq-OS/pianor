@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 133
+M:6/8
+L:1/8
+Q:3/8=67
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!3!C {DCB,C}!5!c !3!E {FE^DE}!5!e !3!G {AG^FG}g | c {dcBc}c' e {fe^de}e' g {ag^fg}g' | =f {gfef}f' d {ed^cd}d' B {=cB^AB}b | G {AG^FG}g =F {GFEF}f D {ED^CD}d | !3!E {FE^DE}!5!e [!2!e!4!g] !3!=D {ED^CD}!5!d [!1!d!4!^g] | !3!=C {DCB,C}c [!1!cfa] !2!_E {=FEDE}!5!c [!1!_eac'] | !3!=E [!4!c!5!=e] [!1!e!2!g!5!c'] [dfgb] [fbd'f'] [dfgb] | [!1!egc'] [ceg] [Gce] [EGc] z z |]
+V:LH
+[C,,C,] [!4!E,!2!G,] !5!C, [G,C] !5!E, [CE] | G, [EG] C [Gc] E [ce] | D [Bd] B, [GB] G, [DG] | F, [DF] D, [B,D] B,, [G,B,] | C, [G,C] z [E,,E,] [!3!E,!1!B,] z | [F,,F,] [!2!F,!1!A,] z [^F,,^F,] [F,A,] z | [G,,C,E,G,] [E,,E,] [C,,C,] [G,,,G,,] [G,,G,] [G,,,G,,] | [C,,C,] [E,,E,] [G,,G,] [C,C] z z |]

@@ -73,6 +73,15 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(parseChart(fit.chart).ok).toBe(true);
   });
 
+  it('ft_1_59.AC1 leaves out an ornament whose neighbour note has no key beside the folded main note (Czerny Op. 821 No. 131)', () => {
+    // C8 folds onto C7, the top key: the D above it has no key, and an octave lower it would lie under its main note
+    const chart = chartFromAbc("C,,, E,, !trill!c''' !trill!c | C4 |", { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.chart.notes[2]!.midi).toBe(96);
+    expect(fit.chart.ornaments!.map((o) => o.tick)).toEqual([fit.chart.notes[3]!.tick]);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
   it('ft_1_59.AC1 folds a grace alone when only it is outside the keys', () => {
     const chart = chartFromAbc("{B,,,}C,, E,, G,, C, | d''4 |", { length: '1/4' });
     const fit = fitToKeyboard(chart);

@@ -92,7 +92,7 @@ export function fitToKeyboard(chart: Chart, named?: ReadonlyMap<string, number>)
     const passage = by.get(handOf(n)) ?? 0;
     if (!mains.has(placeOf(n))) mains.set(placeOf(n), passage + into(n.midi + passage * OCTAVE));
   }
-  const fitted = moved(chart, (n) => fold(n.midi, by.get(handOf(n)) ?? 0), (m, place) => fold(m, mains.get(place) ?? 0));
+  const fitted = withPlayableOrnaments(moved(chart, (n) => fold(n.midi, by.get(handOf(n)) ?? 0), (m, place) => fold(m, mains.get(place) ?? 0)));
   return { chart: refingered(chart, fitted), octaves: 0, folded, broken: brokenSteps(chart, fitted) };
 }
 
@@ -332,6 +332,17 @@ function brokenSteps(chart: Chart, fitted: Chart): number {
 
 const handOf = (n: { track: string; tick: number }) => `${n.track}|${n.tick}`;
 const placeOf = (x: { track: string; voice: number; tick: number }) => `${x.track}|${x.voice}|${x.tick}`;
+
+/** Without the ornaments whose neighbour note moved to the other side of its main note: beside it there is no key left. */
+function withPlayableOrnaments(chart: Chart): Chart {
+  if (!chart.ornaments) return chart;
+  const mains = new Map(chart.notes.map((n) => [placeOf(n), n.midi]));
+  const ornaments = chart.ornaments.filter((o) => {
+    const main = mains.get(placeOf(o));
+    return main === undefined || ((o.upper?.midi ?? Infinity) > main && (o.lower?.midi ?? -Infinity) < main);
+  });
+  return { ...chart, ornaments };
+}
 
 /** The chart with every note moved by `note` octaves and every grace and ornament note by `near(midi, its main note's place)`, its range following the notes. */
 function moved(chart: Chart, note: (n: Chart['notes'][number]) => number, near: (midi: number, place: string) => number): Chart {

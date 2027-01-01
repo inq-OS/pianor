@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 96
+M:3/4
+L:1/16
+Q:1/4=100
+K:Bm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(3!2!f' !4!g' !3!f' (3!2!e' !4!f' e' (3d' !4!e' d' (3c' !4!d' c' (3b !4!c' b (3a !4!b a | (3g !4!a g (3f !4!g f (3e !4!f e (3d !4!e d (3c !4!d c (3B !4!c B | (3^A c A (3!3!B c B (3!2!A c A (3!1!G !4!c !1!G (3!2!F !5!c F (3!1!E c E | (3!3!D !2!C !1!D (3!2!F ^E F (3!3!^G F G (3!4!^A !1!G !2!A (3B A B (3c !1!B !2!c | (3!3!d c d (3e !1!d e (3f e f (3g !1!f g (3a g a (3b !1!a !2!b | (3=c' b c' (3d' !1!c' !2!d' (3e' ^d' e' (3=f' !1!e' f' (3^f' !1!^e' !2!f' (3g' a' g' | (3!2!f' d'' ^c'' (3b' a' !1!g' (3!3!f' ^e' !1!=e' (3!3!d' c' b (3!4!^a !3!g f (3!1!e !3!d !2!c | (3!1!B !4!f !2!d (3B !3!F !2!D (3!1!B, !3!F, !2!D, z2 z4 |]
+V:LH
+[B,,B,]2 z2 [F,B,D]2 z2 [F,B,D]2 z2 | [E,,E,]2 z2 [E,G,B,C]2 z2 [E,G,B,C]2 z2 | [F,,F,]2 z2 [F,^A,C]2 z2 [F,A,C]2 z2 | [B,,,B,,]2 z2 [D,F,B,]2 z2 [D,F,B,]2 z2 | [G,,G,]2 z2 [D,G,B,]2 z2 [D,G,B,]2 z2 | [E,,E,]2 z2 [E,G,=C]2 z2 [E,G,C]2 z2 | [F,,F,]2 z2 [F,B,D]2 z2 [F,^A,CE]2 z2 | [B,D]2 z2 z2 (3!1!B,,F,,D,, B,,,2 z2 |]
