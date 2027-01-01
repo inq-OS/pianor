@@ -4092,7 +4092,7 @@ export class PracticeScene extends PixelScene {
     const clicking = !this.learn && this.metronomeOn ? clickPlan(this.chart, this.percent, this.clickOffset).bpm : null;
     // a lane that follows the click: on the click's beats while it sounds (in learning, the click at the student's pace)
     const clickMs = !this.metronomeOn ? null : this.learn ? this.learn.pace?.beatMs ?? null : msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm);
-    const click = clickMs === null ? null : { beat: this.heardBeat, msPerQuarter: clickMs };
+    const click = clickMs === null ? null : { beat: this.heardBeat, msPerQuarter: clickMs, byBar: Boolean(this.learn) };
     this.playSession.moveLane(nowMs, waveQuarterMs(clicking, this.livePace), this.paceMarks, click);
     this.moveBeatHelp(nowMs);
   }

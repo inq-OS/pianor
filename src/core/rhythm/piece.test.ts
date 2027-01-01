@@ -65,6 +65,11 @@ describe('the rhythm of the piece in hand (ft_1_78 rule 14)', () => {
     expect(new Set(allOf(tied, { hands: 'RH' }).map(lengths))).toEqual(new Set(['2 1 1', '3 1']));
   });
 
+  it('core_09.AC124 a bar held by one dotted whole note can be asked', () => {
+    const held = chartFromAbc('V:RH\nC6 | C2 D2 E2 |\nV:LH\nC,6 | C,6 |', { meter: '3/2' });
+    expect(new Set(allOf(held).map(lengths))).toContain('6');
+  });
+
   it('ft_1_78.AC13 a piece of one rhythm, or a swung one, has nothing to ask', () => {
     const beat = chartFromAbc('C D E F | G F E D |');
     expect([hasRhythms(beat), hasRhythms(TWO), hasRhythms({ ...TWO, swing: true })]).toEqual([false, true, false]);

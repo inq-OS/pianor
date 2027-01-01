@@ -1,4 +1,4 @@
-import { barLeads, groupPulses, meterAt, pulsesPerBar, pulseTicks, type Chart } from '../chart';
+import { barLeads, beatQuarters, groupPulses, meterAt, pulsesPerBar, pulseTicks, type Chart } from '../chart';
 import type { StaffLayout } from './staff';
 import type { PaceMark } from './beat';
 import { noteColours } from './noteColours';
@@ -185,6 +185,14 @@ export function clickWaveTick(bar: { startTick: number; endTick: number } | null
   if (!bar || !beat || !(msPerQuarter > 0)) return null;
   const quarters = beat.beatInBar * beatQuarters + Math.max(0, nowMs - beat.atMs) / msPerQuarter;
   return Math.max(bar.startTick, Math.min(bar.endTick, bar.startTick + quarters * ppq));
+}
+
+/**
+ * How long one click is, in quarters, for `clickWaveTick`: in learning (`byBar`) the click follows the meter of the bar the
+ * student is at (core_09.AC78); the free click of Wait mode counts in the piece's first meter all along.
+ */
+export function clickedQuarters(meterMap: Chart['meterMap'], bar: { startTick: number } | null, byBar: boolean, ppq: number): number {
+  return beatQuarters(byBar && bar ? meterAt(meterMap, bar.startTick) : meterMap[0]!, ppq);
 }
 
 /** The tuning preview's late key (core_13 rule 10): on this quarter of the preview, this many quarters late (orange, not red). */

@@ -576,8 +576,8 @@ describe('the dotted quarter and dotted rests (core_09.AC37)', () => {
     expect(plain.rests[0]!.dot).toBeNull();
   });
 
-  it('still refuses a dotted whole and a sixty-fourth, note or rest', () => {
-    expect(() => noteShapeOf(2880)).toThrow(UnsupportedNotationError);
+  it('still refuses a double-dotted whole and a sixty-fourth, note or rest', () => {
+    expect(() => noteShapeOf(3360)).toThrow(UnsupportedNotationError);
     const fill = [{ tick: 30, dur: 210, step: 'E', octave: 4 }, { tick: 240, dur: 240, step: 'E', octave: 4 }, { tick: 480, dur: 1440, step: 'D', octave: 4 }];
     expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 30, step: 'C', octave: 4 }, ...fill] }))).toThrow(UnsupportedNotationError);
     expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 30, step: 'C', octave: 4, rest: true }, ...fill] }))).toThrow(UnsupportedNotationError);
