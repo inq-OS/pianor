@@ -3272,7 +3272,7 @@ export const stringsEt: Record<StringKey, string> = {
   'book.sonatinas-and-rondos.remark.kuhlau55no4': 'See on Kuhlau sonatiinide raamatu nr 7',
   'book.sonatinas-and-rondos.remark.kuhlau55no5': 'See on Kuhlau sonatiinide raamatu nr 8',
   'book.sonatinas-and-rondos.remark.kuhlau20no1': 'See on Kuhlau sonatiinide raamatu nr 1',
-  'book.sonatinas-and-rondos.remark.elise': 'See on „Für Elise“, palade seas',
+  'book.sonatinas-and-rondos.remark.elise': 'See on Für Elise, palade seas',
   'book.turk-handstuecke-1.title': '60 väikest pala, 1. raamat',
   'book.turk-handstuecke-1.chapter.first': 'Esimene osa',
   'book.turk-handstuecke-1.chapter.second': 'Teine osa',
