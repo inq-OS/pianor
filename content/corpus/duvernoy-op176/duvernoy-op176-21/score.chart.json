@@ -270,30 +270,13 @@
   {"index":22,"startTick":42240,"endTick":44160}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":1680},
-  {"track":"rh","voice":1,"startTick":1920,"endTick":3600},
-  {"track":"rh","voice":1,"startTick":3840,"endTick":5520},
-  {"track":"rh","voice":1,"startTick":5760,"endTick":7440},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":9360},
-  {"track":"rh","voice":1,"startTick":9600,"endTick":11280},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":13200},
-  {"track":"rh","voice":1,"startTick":13440,"endTick":15120},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":17040},
-  {"track":"rh","voice":1,"startTick":17280,"endTick":18960},
-  {"track":"lh","voice":1,"startTick":19200,"endTick":20880},
-  {"track":"rh","voice":1,"startTick":21120,"endTick":22800},
-  {"track":"lh","voice":1,"startTick":23040,"endTick":25920},
-  {"track":"rh","voice":1,"startTick":23040,"endTick":24720},
-  {"track":"rh","voice":1,"startTick":24960,"endTick":26640},
-  {"track":"lh","voice":1,"startTick":26880,"endTick":29760},
-  {"track":"rh","voice":1,"startTick":26880,"endTick":28560},
-  {"track":"rh","voice":1,"startTick":28800,"endTick":30480},
-  {"track":"rh","voice":1,"startTick":30720,"endTick":32400},
-  {"track":"rh","voice":1,"startTick":32640,"endTick":34320},
-  {"track":"rh","voice":1,"startTick":34560,"endTick":36240},
-  {"track":"rh","voice":1,"startTick":36480,"endTick":38160}
-],
-"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"}],
-"range": {"low":39,"high":87}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":1680},{"track":"rh","voice":1,"startTick":1920,"endTick":3600},{"track":"rh","voice":1,"startTick":3840,"endTick":5520},{"track":"rh","voice":1,"startTick":5760,"endTick":7440},{"track":"rh","voice":1,"startTick":7680,"endTick":9360},{"track":"rh","voice":1,"startTick":9600,"endTick":11280},{"track":"rh","voice":1,"startTick":11520,"endTick":13200},{"track":"rh","voice":1,"startTick":13440,"endTick":15120},{"track":"lh","voice":1,"startTick":15360,"endTick":17040},{"track":"rh","voice":1,"startTick":17280,"endTick":18960},{"track":"lh","voice":1,"startTick":19200,"endTick":20880},{"track":"rh","voice":1,"startTick":21120,"endTick":22800},{"track":"rh","voice":1,"startTick":23040,"endTick":24720},{"track":"lh","voice":1,"startTick":23040,"endTick":25920},{"track":"rh","voice":1,"startTick":24960,"endTick":26640},{"track":"rh","voice":1,"startTick":26880,"endTick":28560},{"track":"lh","voice":1,"startTick":26880,"endTick":29760},{"track":"rh","voice":1,"startTick":28800,"endTick":30480},{"track":"rh","voice":1,"startTick":30720,"endTick":32400},{"track":"rh","voice":1,"startTick":32640,"endTick":34320},{"track":"rh","voice":1,"startTick":34560,"endTick":36240},{"track":"rh","voice":1,"startTick":36480,"endTick":38160}],
+"range": {"low":39,"high":87},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"crescendo","startTick":9600,"endTick":11520},
+  {"track":"rh","kind":"diminuendo","startTick":11520,"endTick":13440},
+  {"track":"rh","kind":"words","startTick":32640,"endTick":32640,"text":"cresc."},
+  {"track":"rh","kind":"words","startTick":36480,"endTick":36480,"text":"cresc."}
+]
 }
