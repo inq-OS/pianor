@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 45
+M:3/4
+L:1/16
+Q:1/4=120
+K:B
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+[!4!d!5!f] F z F [df] F z F [df] F z F | [df] F z F [!3!c!5!e] F z F [!2!B!4!d] F z F | [!3!c!5!e] F z F [ce] F z F [ce] F z F | [ce] F z F [!2!B!4!d] F z F [!2!A!3!c] F z F | [!2!B!4!d] F z F [Bf] F z F [!2!A!3!c] F z F | [!2!B!4!d] F z F [Bf] F z !1!F [!4!c!5!e] !2!G z !2!G | [!3!B!5!d] !1!F z F [Bd] F z F [!2!A!4!c] !1!F z !3!F | [!2!D!5!B] F D !1!B, !3!F, !2!D, z2 z4 |]
+V:LH
+!5!B,, z [!2!B,!1!D] z D, z [B,D] z !4!F, z [B,D] z | B,, z [B,D] z A,, z [A,C] z B,, z [B,D] z | F,, z [A,C] z A,, z [A,C] z C, z [A,C] z | F, z [A,C] z F,, z [B,D] z F, z [CE] z | B,, z [B,D] z D, z [B,D] z !4!F, z [A,C] z | B,, z [B,D] z D, z [B,D] z !5!E, z [G,C] z | !4!F, z [B,D] z F,, z [D,F,B,] z F,, z [!3!E,!2!F,] z | [B,,F,B,]2 z2 z2 !1!B,, !2!F,, B,,,2 z2 |]

@@ -1,0 +1,44 @@
+{
+  "id": "czerny-op821-118",
+  "title": "Czerny, Op. 821 No. 118",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op821",
+    "print-checked"
+  ],
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 118; the Peters edition of 1920 (IMSLP 242438); typed from the scan and compared with it bar by bar by a second reader. The small notes before the octaves of bars 1 and 3 in the left hand are left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op821",
+      "number": 118,
+      "part": 1,
+      "tempoWord": "Molto vivace ed energico"
+    }
+  }
+}

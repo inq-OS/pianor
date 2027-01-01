@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 61
+M:3/8
+L:1/16
+Q:3/8=80
+K:Dm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(3z!2!de (3fed (3gfe & !1!A6 | (3z!2!de (3fed (3!4!ed^c & !1!A6 | (3z!1!de (3fed (3gfe & !5!a6 | (3zde (3fed (3!3!e!1!d!2!^c & a6 | (3!1!dd'^c' (3d'!3!af (3d!2!^c!1!d | (3!4!ba=c' (3bg!1!e (3!2!B!4!c!3!B | (3!2!A!4!^c!1!e (3!2!a!4!^c'!1!e' (3!2!a'e'!4!^c'' | (3!5!d''!3!a'f' (3!1!d'!3!af d2 |]
+V:LH
+[!3!D!1!F]4 [^CE]2 | [DF]4 [A,!2!E]2 | [DF]4 [^CE]2 | [DF]4 [A,E]2 | [F,A,D]6 | [G,B,DE]6 | [A,^CEG]6 | [DF]2 D,2 z2 |]
