@@ -315,10 +315,11 @@ function moved(chart: Chart, note: (n: Chart['notes'][number]) => number, near: 
     return true;
   });
   const midis = notes.map((n) => n.midi);
-  // so can a grace an octave from its main note: it goes too (the last of a group only, the others lead to the next grace)
-  const graces = chart.graces
-    ?.map((g) => ({ ...g, pitch: shift(g.pitch, near(g.pitch.midi, placeOf(g))) }))
-    .filter((g, i, all) => g.pitch.midi === chart.graces![i]!.pitch.midi || all.slice(i + 1).some((o) => placeOf(o) === placeOf(g)) || notes.find((n) => placeOf(n) === placeOf(g))?.midi !== g.pitch.midi);
+  // so can a grace an octave from its main note or from the next grace: it leads nowhere then and goes too
+  const graces = chart.graces?.map((g) => ({ ...g, pitch: shift(g.pitch, near(g.pitch.midi, placeOf(g))) })).reduceRight<NonNullable<Chart['graces']>>((kept, g) => {
+    const next = kept.find((o) => placeOf(o) === placeOf(g))?.pitch.midi ?? notes.find((n) => placeOf(n) === placeOf(g))?.midi;
+    return next === g.pitch.midi ? kept : [g, ...kept];
+  }, []);
   return {
     ...chart,
     notes,
