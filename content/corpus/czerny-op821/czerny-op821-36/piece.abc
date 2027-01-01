@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 36
+M:6/8
+L:1/16
+Q:3/8=80
+K:E
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z !2!e f e f e z e f e f e & [!1!B!4!g]6 [Bg]6 | z !2!e f e f e f e f e f e & [Bb]12 | z !2!d e d e d z d e d e d & [!1!B!4!f]6 [Bf]6 | z d e d e d e d e d e d & [Ba]12 | !5!a g a g a g f e f e f e & !1!B12 | !5!b a b a b a g f g f g f & !1!c12 | !5!c' !4!b c' b c' b c' b c' b c' b & !1!d6 d6 | e e' d' e' b g e2 z2 z2 |]
+V:LH
+z2 G,2 B,2 E2 B,2 G,2 & E,12 | z2 G,2 B,2 E2 B,2 G,2 & E,12 | z2 F,2 A,2 B,2 A,2 F,2 & B,,12 | z2 F,2 A,2 B,2 A,2 F,2 & B,,12 | z2 G,2 B,2 E2 B,2 G,2 & E,12 | z2 C,2 F,2 A,2 F,2 C,2 & A,,12 | z2 F,2 A,2 B,2 A,2 F,2 & B,,12 | [E,G,]2 z2 z2 z6 |]

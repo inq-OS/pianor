@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 67
+M:6/8
+L:1/16
+Q:3/8=80
+K:Eb
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!G b !1!B b !2!e b !4!g b !3!f b e b | !2!e b !1!d b c b d b e b !3!f b | B b !1!d b !2!f b !4!a b g b f b | !3!f b e b d b e b f b !4!g b | !1!e !2!b !4!e' !1!b !5!g' !1!b !5!b' b !4!a' b !3!g' b | !2!f' c' c'' c' !4!b' c' !3!a' c' !4!g' c' !3!f' c' | !5!e' f !4!d' f !3!c' f !4!b d !3!a d !2!f d | !4!e B G !4!E B, G, z4 z2 |]
+V:LH
+[E,,E,]2 z4 [G,B,E]2 z4 | [B,,,B,,]2 z4 [F,A,B,D]2 z4 | [B,,,B,,]2 z4 [F,A,B,D]2 z4 | [E,,E,]2 z4 [G,B,E]2 z4 | [G,,G,]2 z4 [G,B,E]2 z4 | [A,,A,]2 z4 [A,CF]2 z4 | [B,,B,]2 z4 [B,FA]2 z4 | [EG]2 z4 [E,,E,]2 z4 |]
