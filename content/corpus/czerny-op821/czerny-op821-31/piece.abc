@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 31
+M:4/4
+L:1/16
+Q:1/4=120
+K:Ab
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!A, !1!C !2!E !4!A !5!c A E C A, C E A c A E C | A, C E A c e a c' a e !1!c !3!A G A c !3!A | !2!E !1!G B e g e B G E G B e g e B G | E G B e g b e' g' e' b !1!g !4!e !3!d !2!B e d | !1!c !2!e a c' a e !1!c !3!e d e c !4!e !3!d e !2!B !4!e | !1!c !2!e a c' a e c !3!e d e c !4!e !3!d e !2!B e | !1!c e a !5!c' !1!f !2!b !5!e' !4!d' !1!e !2!a !5!d' c' !1!e !2!g c' b | !3!a c' !4!a e !1!c !4!A E C !2!A,2 z2 z4 |]
+V:LH
+!3!A,, !1!C, !4!E, !2!A, C A, E, !1!C, !3!A,, C, E, A, C A, E, C, | !3!A,, C, E, A, !1!C !4!E A c !2!A !4!E !1!C !3!A, !4!G, A, C !2!A, | !3!E, !1!G, !4!B, !2!E G E B, !1!G, !3!E, G, B, E G E B, G, | !3!E, G, B, E !1!G !4!B e g e B !1!G !2!E D B, !2!E !3!D | !5!C !4!E A c A E !5!C !2!E !3!D E C E D E !5!B, !2!E | !5!C !4!E A c A E C !2!E D E C E D E !5!B, E | !5!C E A !1!c !5!F !3!B !1!e !2!d !5!E !3!A !1!d !2!c !5!E !3!G !1!c !2!B | !3!A !1!c !2!A !4!E !1!C A, !4!E, !1!C, !3!A,,2 z2 z4 |]

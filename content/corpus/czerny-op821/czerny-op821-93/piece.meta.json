@@ -1,0 +1,44 @@
+{
+  "id": "czerny-op821-93",
+  "title": "Czerny, Op. 821 No. 93",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op821",
+    "print-checked"
+  ],
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 93; the Peters edition of 1920 (IMSLP 242438); typed from the scan and compared with it bar by bar by a second reader. Where the print gives two finger numbers for one note, the upper one is typed",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op821",
+      "number": 93,
+      "part": 1,
+      "tempoWord": "Allegro moderato"
+    }
+  }
+}

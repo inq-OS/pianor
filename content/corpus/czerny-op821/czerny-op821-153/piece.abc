@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 153
+M:3/4
+L:1/16
+Q:1/4=138
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z [^C,!5!^C] z [^D,!5!^D] z [F,F] z [G,G] z [A,A] z [B,B] | z [^C^c] z [^D^d] z [Ff] z [Gg] z [Aa] z [Bb] | z [^c^c'] z [^d^d'] z [ff'] z [gg'] z [aa'] z [bb'] | z [c'c''] z [bb'] z [aa'] z [gg'] z [ff'] z [ee'] | z [dd'] z [^c^c'] z [dd'] z [=c=c'] z [Bb] z [Aa] | z [_A_a] z [Gg] z [^F^f] z [Gg] z [=F=f] z [Dd] | z [Cc] z [Ee] z [G,G] z [Cc] z [E,E] z [G,G] | C2 z2 z4 z4 |]
+V:LH
+[C,,C,] z [D,,D,] z [E,,E,] z [!5!^F,,^F,] z [!5!^G,,^G,] z [!5!^A,,^A,] z | [C,C] z [D,D] z [E,E] z [^F,^F] z [^G,^G] z [^A,^A] z | [Cc] z [Dd] z [Ee] z [^F^f] z [^G^g] z [^A^a] z | [cc'] z [Bb] z [Aa] z [Gg] z [Ff] z [Ee] z | [Dd] z [^C^c] z [Dd] z [=C=c] z [B,B] z [A,A] z | [_A,_A] z [G,G] z [^F,^F] z [G,G] z [=F,=F] z [D,D] z | [C,C] z [E,E] z [G,,G,] z [C,C] z [E,,E,] z [G,,G,] z | [C,,C,]2 z2 z4 z4 |]

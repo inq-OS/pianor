@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 55
+M:4/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(3[!1!C!3!E][DF][EG] (3[!1!D!3!F][EG][FA] (3[!1!E!3!G][FA][GB] (3[FA][GB][Ac] | (3[GB][Ac][Bd] (3[Ac][Bd][ce] (3[Bd][ce][df] (3[ce][df][eg] | (3[!2!d!4!f][eg][df] (3[ce][df][ce] (3[Bd][ce][Bd] (3[Ac][Bd][Ac] | (3[GB][Ac][GB] (3[FA][GB][FA] (3[EG][FA][EG] (3[!1!D!3!F][!3!E!5!G][DF] | (3[!1!C!3!E][DF][EG] (3[DF][EG][DF] (3[CE]!5!G[!1!E!2!G] (3!5!cBc | (3[!1!F!3!A][G_B][Ac] (3[GB][Ac][GB] (3[FA]!5!c[!1!A!2!c] (3!5!f!3!e!4!f | (3[!1!c!3!e][df][!3!e!5!g] (3[!2!e!4!g][!1!d!3!f][!2!c!4!e] (3[!1!B!3!d][ce][!3!d!5!f] (3[!2!d!4!f][ce][!2!B!4!d] | (3!3!c!5!e!1!G (3!5!c!2!E!3!G C z z2 |]
+V:LH
+(3[!5!C,!3!E,][D,F,][E,G,] (3[!5!D,!3!F,][E,G,][F,A,] (3[!5!E,!3!G,][F,A,][G,B,] (3[F,A,][G,B,][A,C] | (3[G,B,][A,C][B,D] (3[A,C][B,D][CE] (3[B,D][CE][DF] (3[CE][DF][EG] | (3[!4!D!2!F][EG][DF] (3[!5!C!3!E][!3!D!1!F][CE] (3[!5!B,!3!D][!3!C!1!E][B,D] (3[A,C][B,D][A,C] | (3[G,B,][A,C][G,B,] (3[F,A,][G,B,][F,A,] (3[E,G,][F,A,][E,G,] (3[!5!D,!3!F,][!3!E,!1!G,][D,F,] | (3[!5!C,!3!E,][D,F,][E,G,] (3[D,F,][E,G,][D,F,] [C,E,] z z2 | (3[!5!F,!3!A,][G,_B,][A,C] (3[G,B,][A,C][G,B,] [F,A,] z z2 | [G,,G,] z [G,CE] z [G,,G,] z [G,DF] z | (3!2!C!1!E!5!G, (3!1!C!4!E,!2!G, C, z z2 |]
