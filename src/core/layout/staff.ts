@@ -16,6 +16,7 @@ import { rollPlaces } from '../chart/rolled.ts';
 import { leaningOf, type Leaning } from '../chart/leaning.ts';
 import { clefsOf, type ClefChange } from '../chart/clefs.ts';
 import { isHairpin } from '../chart/directions.ts';
+import { layoutBreaths, layoutHandSlurs } from './betweenHands.ts';
 import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts';
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
@@ -1807,16 +1808,27 @@ function layoutStaffGraces(p: Placer, staffSpec: StaffSpec, staffIndex: number, 
 /**
  * The tie curves of one staff (core_09.AC10). A curve bows away from its note's stem (below a note with no stem when it is
  * under the middle line, above it otherwise). A tie that crosses a line break becomes two half curves, one per line.
- * A tie ends before a grace that stands in front of its tied-to note, so the curve never crosses the grace (core_09.AC32).
+ * A tie ends before a grace that stands in front of its tied-to note where the curve would cross the grace (core_09.AC32); one that
+ * runs clear under or over the small notes, as in a chord, goes on to its note (core_09.AC125).
  */
 function layoutStaffTies(p: Placer, staffSpec: StaffSpec, staffIndex: number, notes: readonly NoteGlyph[], graces: readonly GraceGlyph[]): TieGlyph[] {
   const { S, chart } = p;
   const links = tieLinks(chart, new Set([staffSpec.track.id]));
   const glyphs = new Map(notes.map((g) => [g.index, g]));
   // the leftmost grace of a group (core_09.AC60) is the one the tie must stop before
-  const graceOf = new Map<number, GraceGlyph>();
-  for (const g of graces) if (!graceOf.has(g.main) || g.left < graceOf.get(g.main)!.left) graceOf.set(g.main, g);
+  const gracesOf = new Map<number, GraceGlyph[]>();
+  for (const g of graces) gracesOf.set(g.main, [...(gracesOf.get(g.main) ?? []), g]);
   const height = S * 0.6;
+  /** How far up and down a grace's ink reaches, its accidental with it. */
+  const inkOf = (g: GraceGlyph) => {
+    const head = g.headRy + (g.accidental ? S : 0), ys = [g.y - head, g.y + head, g.stem.y2, ...(g.beam ? [g.beam.y] : [])];
+    return { top: Math.min(...ys), bottom: Math.max(...ys) };
+  };
+  /** The grace the curve ending at height `y` must stop before, if any. */
+  const inTheWay = (to: number, y: number, up: boolean) => {
+    const inks = gracesOf.get(to)?.map(inkOf) ?? [], top = y - (up ? height : 0), bottom = y + (up ? 0 : height), clear = GRACE_TIE_GAP * S;
+    return inks.every((k) => k.bottom + clear <= top) || inks.every((k) => k.top - clear >= bottom) ? undefined : Math.min(...gracesOf.get(to)!.map((g) => g.left));
+  };
   const lineEdges = (system: number) => {
     const onLine = p.bars.filter((b) => b.system === system);
     return { left: Math.min(...onLine.map((b) => b.x)), right: Math.max(...onLine.map((b) => b.x + b.width)) };
@@ -1829,10 +1841,10 @@ function layoutStaffTies(p: Placer, staffSpec: StaffSpec, staffIndex: number, no
     // Bow away from the stem: a note with its stem up is tied below. With two voices a tie goes on the stem side, voice 1's above and voice 2's below (d164); a rhythm on one line is one voice.
     const up = (staffSpec.oneLine ? undefined : voiceStemUp(staffSpec, chart.notes[from]!)) ?? (a.stem ? !a.stem.up : a.position >= 4);
     const startX = a.x + a.headRx * 1.1;
-    const grace = graceOf.get(to);
-    const endX = grace ? Math.min(b.x - b.headRx * 1.1, grace.left - GRACE_TIE_GAP * S) : b.x - b.headRx * 1.1;
     const startY = a.y + (up ? -1 : 1) * a.headRy * 1.2;
     const endY = b.y + (up ? -1 : 1) * b.headRy * 1.2;
+    const graceLeft = inTheWay(to, endY, up);
+    const endX = graceLeft === undefined ? b.x - b.headRx * 1.1 : Math.min(b.x - b.headRx * 1.1, graceLeft - GRACE_TIE_GAP * S);
     if (a.system === b.system) {
       ties.push({ system: a.system, staff: staffIndex, from, to, x1: startX, x2: endX, y: startY, up, height });
     } else {
@@ -2109,6 +2121,9 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const pedals = layoutPedals(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S }, (system) => lowestUnder(system, { notes: noteGlyphs, beams, slurs, hairpins, words, staffSpace: S }));
   words.push(...pedals.words);
 
+  const acrossHands = { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S };
+  const handSlurs = layoutHandSlurs(chart, acrossHands, trackIds), breaths = layoutBreaths(chart, acrossHands, trackIds);
+
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   // the upper staff's names leave the gap once all that stands there has its place
   namesInRows(options, perStaff, systems, S, 'over', [...ornaments, ...articulations]);
@@ -2125,6 +2140,8 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
     ...pedals.lines,
     ...(lines.octaves.length > 0 ? { octaves: lines.octaves } : {}),
     ...(hairpins.length > 0 ? { hairpins } : {}),
+    ...(handSlurs.length > 0 ? { handSlurs } : {}),
+    ...(breaths.length > 0 ? { breaths } : {}),
     ...(words.length > 0 ? { words } : {}),
     ...(road.length > 0 ? { road } : {}),
     ...(barRepeats.length > 0 ? { barRepeats } : {}),

@@ -2422,6 +2422,7 @@ export class StaffView {
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
     for (const slur of layout.slurs) if (this.onPage(slur.system) && shown(slur.from) && shown(slur.to)) this.drawSlur(slur);
+    this.drawBetweenHands(shown);
   }
 
   /** On the colour staff: a resting staff's beams, and what stands by the notes that are real heads already (ft_1_61 rule 17). */
@@ -2437,6 +2438,7 @@ export class StaffView {
     this.drawWaves(real);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(real)) this.drawTuplet(tuplet);
     for (const slur of layout.slurs) if (this.onPage(slur.system) && real(slur.from) && real(slur.to)) this.drawSlur(slur);
+    this.drawBetweenHands(real);
   }
 
   /** How much of each note's stripe is painted now, by chart note (`stripeFills`, ft_1_61 rule 16); drawn only when it shows. */
@@ -2781,6 +2783,18 @@ export class StaffView {
   }
 
   /** A slur (core_09.AC27): a quadratic curve from the first head to the last, in the ink colour, bowing as the layout says. */
+  /** The slurs from one hand to the other and the breath marks (core_09.AC126, AC127). */
+  private drawBetweenHands(shown: (index: number | null) => boolean): void {
+    const { layout } = this, S = layout.staffSpace, g = this.notesGfx;
+    for (const slur of layout.handSlurs ?? []) if (this.onPage(slur.system) && shown(slur.from) && shown(slur.to)) this.drawSlur(slur);
+    for (const { system, note, x, y } of layout.breaths ?? []) {
+      if (!this.onPage(system) || !shown(note)) continue;
+      // a comma: its round head, and a tail that runs out down to the left
+      g.fillStyle(this.theme.ink, 1).fillCircle(x, y, S * 0.24);
+      g.fillPoints([[0.24, 0], [0.18, 0.42], [-0.22, 0.9], [-0.02, 0.42], [0, 0.1]].map(([dx, dy]) => new Phaser.Math.Vector2(x + dx! * S, y + dy! * S)), true);
+    }
+  }
+
   private drawSlur(slur: SlurGlyph): void {
     const S = this.layout.staffSpace;
     strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.1), this.theme.ink, 1), slurPoints(slur));

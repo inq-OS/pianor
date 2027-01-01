@@ -9,8 +9,14 @@ import type { Chart } from './schema.ts';
  */
 export const HAIRPINS = ['crescendo', 'diminuendo'] as const;
 export type Hairpin = (typeof HAIRPINS)[number];
-/** `pedal`: the sustain pedal held down from `startTick` to `endTick` (core_09.AC100, `pedal.ts`); the octave lines (core_09.AC103) are in `octaveLines.ts`, the chord symbols (`chord`, core_09.AC104) in `chordSymbols.ts`. */
-export const DIRECTION_KINDS = [...HAIRPINS, 'words', 'chord', 'pedal', ...OCTAVE_LINES] as const;
+/** What a slur from one hand to the other and a breath mark are called in ABC (core_09.AC126, AC127); the first is the game's own. */
+export const ABC_HAND_SLUR = { open: '!across(!', close: '!across)!' } as const;
+export const ABC_BREATH = '!breath!';
+/**
+ * `handSlur`: a slur that starts on a note of its track at `startTick` and ends on the other hand's note at `endTick`
+ * (core_09.AC126). `breath`: a breath mark after the note from `startTick` to `endTick` (core_09.AC127). `pedal`: the sustain pedal held down from `startTick` to `endTick` (core_09.AC100, `pedal.ts`); the octave lines (core_09.AC103) are in `octaveLines.ts`, the chord symbols (`chord`, core_09.AC104) in `chordSymbols.ts`.
+ */
+export const DIRECTION_KINDS = [...HAIRPINS, 'words', 'chord', 'pedal', 'handSlur', 'breath', ...OCTAVE_LINES] as const;
 export type Direction = NonNullable<Chart['directions']>[number];
 
 /** Words and chord symbols stand at one place, with their text; every other direction is a stretch. */

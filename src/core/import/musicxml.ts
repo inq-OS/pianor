@@ -125,6 +125,8 @@ interface RawNote extends Pitch {
   courtesy?: true;
   /** A glissando or slide starts here (core_09.AC98). */
   gliss?: true;
+  /** A breath mark stands after it (core_09.AC127). */
+  breath?: true;
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
@@ -243,14 +245,15 @@ function articulationsOf(el: XmlElement): Articulation[] {
 const ORNAMENT_ELEMENTS: Readonly<Record<string, OrnamentKind>> = { 'trill-mark': 'trill', mordent: 'lowerMordent', 'inverted-mordent': 'upperMordent', turn: 'turn' };
 
 /** A note's articulations, ornament sign, roll and courtesy accidental, each only when it has one. */
-function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' | 'courtesy' | 'gliss'> {
+function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' | 'courtesy' | 'gliss' | 'breath'> {
   const marks = articulationsOf(el);
   const ornament = ornamentOf(el);
   const rolled = childrenOf(el, 'notations').some((n) => child(n, 'arpeggiate'));
+  const breath = childrenOf(el, 'notations').some((n) => childrenOf(n, 'articulations').some((a) => child(a, 'breath-mark')));
   const gliss = childrenOf(el, 'notations').some((n) => [...childrenOf(n, 'glissando'), ...childrenOf(n, 'slide')].some((g) => g.attrs.type === 'start'));
   const printed = child(el, 'accidental')?.attrs;
   const courtesy = printed?.cautionary === 'yes' || printed?.parentheses === 'yes';
-  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}), ...(gliss ? { gliss } : {}) };
+  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}), ...(gliss ? { gliss } : {}), ...(breath ? { breath } : {}) };
 }
 
 /** Stands for a glissando until its last note is known (`settleSigns`). */
@@ -1860,8 +1863,9 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
     .map(({ start, end }) => ({ a: notes[start]!, b: notes[end]! }))
     .sort((x, y) => x.a.tick - y.a.tick || y.b.tick - x.b.tick);
   for (const { a, b } of candidates) {
+    if (a.track !== b.track && b.tick > a.tick) continue; // `chartHandSlurs`
     if (a.track !== b.track || a.voice !== b.voice || b.tick <= a.tick) {
-      r.warn.add('slurs across staves or voices, or on one chord, left out');
+      r.warn.add('slurs across voices, or on one chord, left out');
       continue;
     }
     if (out.some((o) => o.track === a.track && o.voice === a.voice && a.tick <= o.endTick && o.startTick <= b.tick)) {
@@ -1872,6 +1876,29 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
   }
   return out;
 }
+
+/** The slurs that go from one staff to the other (core_09.AC126), one at a time; `chartSlurs` leaves out what is none. */
+function chartHandSlurs(r: ScoreReader, notes: Chart['notes']): Direction[] {
+  const out: Direction[] = [];
+  for (const { a, b } of r.slurs.map(({ start, end }) => ({ a: notes[start]!, b: notes[end]! })).sort((x, y) => x.a.tick - y.a.tick || y.b.tick - x.b.tick)) {
+    if (a.track === b.track || b.tick <= a.tick) continue;
+    if (out.some((o) => a.tick < o.endTick)) r.warn.add('slurs from one staff to the other over another such slur left out');
+    else out.push({ track: a.track, kind: 'handSlur', startTick: a.tick, endTick: b.tick });
+  }
+  return out;
+}
+
+/** The breath marks (core_09.AC127), each after its note. */
+const chartBreaths = (r: ScoreReader, notes: Chart['notes']): Direction[] => {
+  const seen = new Set<string>();
+  return r.notes.flatMap((raw, i) => {
+    if (!raw.breath) return [];
+    const { track, tick, dur } = notes[i]!, key = `${track} ${tick + dur}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ track, kind: 'breath' as const, startTick: tick, endTick: tick + dur }];
+  });
+};
 
 /** What stands after the root for each of MusicXML's kinds of chord (core_09.AC104). */
 const HARMONY_KINDS: Readonly<Record<string, string>> = {
@@ -2167,7 +2194,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   settleSigns(r, notes);
   applyDynamics(r, notes, ids, at);
-  const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
+  const directions = [...chartHandSlurs(r, notes), ...chartBreaths(r, notes), ...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const { repeats } = kept;
   const meterMap = changeMap(
     r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),

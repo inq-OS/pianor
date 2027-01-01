@@ -196,7 +196,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     );
     expect(chart.slurs).toEqual([{ track: 'p1s1', voice: 1, startTick: 0, endTick: 1440 }]);
     expect(warnings).toEqual(
-      expect.arrayContaining(['nested or overlapping slurs kept as the outer one', 'slurs across staves or voices, or on one chord, left out', 'slur ends with no start left out', 'slurs that never end left out']),
+      expect.arrayContaining(['nested or overlapping slurs kept as the outer one', 'slurs across voices, or on one chord, left out', 'slur ends with no start left out', 'slurs that never end left out']),
     );
   });
 
