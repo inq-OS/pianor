@@ -171,12 +171,16 @@ export interface ParsedAbc {
 /** Info fields that carry no music and are ignored. */
 const IGNORED_FIELDS = new Set(['X', 'C', 'N', 'Z', 'S', 'R', 'H', 'B', 'D', 'G', 'O', 'W', 'w', 'I', 'U', 'A', 'F', 'P', 's', 'm', 'r']);
 
+const NESTED_SLURS = 'nested slurs are not supported (a slur must end with ")" before the next one starts, or on its first note)';
+
 /** What each voice of one hand keeps for itself: where it is in time, and its open tie, slur and accidentals (d164). */
 interface Layer {
   tick: number;
   barErrored: boolean;
   pendingTie: { midis: number[]; pitches: string[]; line: number; column: number } | null;
   openSlur: { line: number; column: number; startTick: number | null } | null;
+  /** The slur a second `(` opened on the last note of the open one, `(C D (E) F)`, until the first `)` (core_09.AC128). */
+  nextSlur: { line: number; column: number; startTick: number | null } | null;
   /**
    * The tuplet a `(3` or `(p:q:r` opened, until its last member (core_09.AC49, AC81): `actual` notes in the time of `normal`,
    * `members` of them written, `count` in so far and their written length together.
@@ -185,7 +189,7 @@ interface Layer {
   accidentals: Map<string, number>;
 }
 
-const newLayer = (): Layer => ({ tick: 0, barErrored: false, pendingTie: null, openSlur: null, openTuplet: null, accidentals: new Map() });
+const newLayer = (): Layer => ({ tick: 0, barErrored: false, pendingTie: null, openSlur: null, nextSlur: null, openTuplet: null, accidentals: new Map() });
 
 /**
  * The printed number of the voice's bar `index` (core_09.AC25), for a message: a short first bar with music after it is
@@ -909,7 +913,8 @@ class MusicLine {
     const column = this.i + 1;
     const v = this.voice;
     if (this.s[this.i] === '(') {
-      if (v.openSlur) this.error(column, 'nested slurs are not supported (a slur must end with ")" before the next one starts)');
+      if (v.nextSlur || v.openSlur?.startTick === null) this.error(column, NESTED_SLURS);
+      else if (v.openSlur) v.nextSlur = { line: this.line, column, startTick: null };
       else v.openSlur = { line: this.line, column, startTick: null };
       this.i++;
       return;
@@ -920,7 +925,11 @@ class MusicLine {
       this.error(column, 'a ")" has no slur to close (write "(" before the first note of the slur)');
       return;
     }
-    v.openSlur = null;
+    // a slur may start on the note where this one ends, and nowhere before it
+    const next = v.nextSlur, last = [...v.items].reverse().find((item) => item.kind === 'notes' && item.voice === (v.layer === 2 ? 2 : undefined));
+    if (next && next.startTick !== last?.tick) this.host.error(next.line, next.column, NESTED_SLURS);
+    v.openSlur = next;
+    v.nextSlur = null;
     if (open.startTick === null) {
       this.host.error(open.line, open.column, 'a slur needs a note after its "(" (nothing is played under it)');
       return;
@@ -1149,7 +1158,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, barLengths: [], barMeters: [], shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, barLengths: [], barMeters: [], shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, nextSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1378,7 +1387,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   /** Swap the voice's own time, tie, slur and accidentals with those kept in `other`: from one voice of the hand to the other. */
   const swapLayers = (voice: VoiceState): void => {
-    const keep: Layer = { tick: voice.tick, barErrored: voice.barErrored, pendingTie: voice.pendingTie, openSlur: voice.openSlur, openTuplet: voice.openTuplet, accidentals: voice.accidentals };
+    const keep: Layer = { tick: voice.tick, barErrored: voice.barErrored, pendingTie: voice.pendingTie, openSlur: voice.openSlur, nextSlur: voice.nextSlur, openTuplet: voice.openTuplet, accidentals: voice.accidentals };
     Object.assign(voice, voice.other);
     voice.other = keep;
   };
@@ -1519,6 +1528,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       if (!ok) error(tie.line, tie.column, 'a tie must join two notes of the same pitch');
     }
     if (item.kind === 'notes' && voice.openSlur?.startTick === null) voice.openSlur.startTick = item.tick;
+    if (item.kind === 'notes' && voice.nextSlur?.startTick === null) voice.nextSlur.startTick = item.tick;
     voice.items.push(item);
     voice.tick += item.dur;
   };

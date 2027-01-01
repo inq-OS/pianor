@@ -67,7 +67,7 @@ export const hasPhraseWriting = (staff: object): boolean => Object.keys(phraseWr
 
 type Written = Pick<StaffWriting, PhraseField | 'chords' | 'ties' | 'rhythm' | 'measure' | 'change' | 'clefs' | 'fifths'>;
 /** What the words over a staff may say: its tempo, how to play, which hand, the left pedal. */
-const WORD_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'faster', 'held', 'back', 'first', 'character', 'hand', 'pedal'];
+const WORD_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'faster', 'held', 'back', 'first', 'character', 'loudness', 'hand', 'pedal'];
 
 /** The lengths of the strikes, a quarter each where none are written. */
 const lengthsOf = (count: number, { beats, chords }: Pick<Written, 'beats' | 'chords'>): readonly number[] => beats ?? Array.from({ length: chords?.length ?? count }, () => 1);
@@ -136,7 +136,7 @@ export const metronomeOf = (text: string): number | null => { const said = /^♩
 /** The tempo a word or a metronome mark names, in quarters a minute. */
 export const tempoOf = (text: string): number | undefined => metronomeOf(text) ?? tempoFromWords(text);
 /** Of the words over a staff the ones that say how fast it goes, or what it does to its tempo. */
-export const paceWords = <T extends readonly [number, string]>(words: readonly T[]): T[] => words.filter(([, text]) => metronomeOf(text) !== null || !['character', 'hand', 'pedal'].includes(wordKind(text) ?? ''));
+export const paceWords = <T extends readonly [number, string]>(words: readonly T[]): T[] => words.filter(([, text]) => metronomeOf(text) !== null || !['character', 'loudness', 'hand', 'pedal'].includes(wordKind(text) ?? ''));
 /** `AX-3 provisional:` the fewest notes a change of loudness or of pace is told by, and a pace before it. */
 const FEWEST_TOLD = 3;
 /** What of the writing over `count` notes a judge of touch could not tell, or null: a hairpin, a change of pace, the pace before it or one a metronome mark says over too few notes. */

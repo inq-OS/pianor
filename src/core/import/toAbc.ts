@@ -752,7 +752,7 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     if (!holds(from, s.voice) || !holds(to, s.voice) || to <= from) continue;
     const o = onsets[from]!;
     const chords = new Set(onsets.slice(from, to + 1).map((x) => x.notes.map((n) => n.midi).join(',')));
-    if (kept.some(([a, b]) => from <= b && a <= to)) leftOut(o, 'a slur over another slur is left out');
+    if (kept.some(([a, b]) => from < b && a < to)) leftOut(o, 'a slur over another slur is left out');
     else if (crossesRepeat(frame, o.bar, onsets[to]!.bar)) leftOut(o, 'a slur across a repeat sign is left out');
     else if (chords.size < 2) leftOut(o, 'a slur over one pitch is left out (it reads as a tie)');
     else {

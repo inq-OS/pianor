@@ -64,7 +64,7 @@ export function removeSlur(piece: EditorPiece, ref: NoteRef): Edit {
     if (s.hand !== slur.hand) return true;
     const [a, b] = slurSpan(piece, s);
     const [from, to] = slurSpan(piece, slur);
-    return !(a <= to && from <= b);
+    return !(a < to && from < b);
   })) };
 }
 

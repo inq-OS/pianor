@@ -309,6 +309,15 @@ describe('slurs (core_09.AC27)', () => {
     expect(curveY(s, between.x)).toBeGreaterThanOrEqual(between.y + between.headRy);
   });
 
+  it('core_09.AC129 a high note right after a low first one moves the slur\'s end out instead of sending the curve over the next staff', () => {
+    const layout = lay(slurred([['C', 4], ['G', 5], ['F', 5], ['G', 5]]));
+    const s = layout.slurs[0]!, S = layout.staffSpace, highest = Math.min(...layout.notes.map((n) => n.y - n.headRy));
+    expect(s.up).toBe(true);
+    const tops = Array.from({ length: 41 }, (_, i) => curveY(s, s.x1 + (i / 40) * (s.x2 - s.x1)));
+    expect(highest - Math.min(...tops)).toBeLessThanOrEqual(2.6 * S);
+    for (const n of layout.notes.slice(1, -1)) expect(curveY(s, n.x)).toBeLessThan(n.y - n.headRy);
+  });
+
   it('splits a slur across a line break into two halves, as a tie is (core_09.AC27)', () => {
     const c = chartOf({ bars: 2, events: [{ tick: 0, dur: 1920, step: 'C', octave: 4 }, { tick: 1920, dur: 1920, step: 'D', octave: 4 }] });
     c.slurs = [{ track: 't', voice: 1, startTick: 0, endTick: 1920 }];

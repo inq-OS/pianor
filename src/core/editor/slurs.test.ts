@@ -64,10 +64,18 @@ describe('slurs in the editor (core_09.AC30)', () => {
       expect(slurInto(chord, at('RH', 0, 0), at('RH', 0, 0, 'G'))).toEqual({ ok: false, reason: 'slur-target' });
     });
 
-    it('core_09.AC30 refuses a slur that overlaps or nests another slur of the same hand, a shared note included', () => {
+    it('core_09.AC30 refuses a slur that overlaps or nests another slur of the same hand', () => {
       const first = made(slurInto(run(), at('RH', 0, 0), at('RH', 0, 960, 'E')));
       expect(slurInto(first, at('RH', 0, 480, 'D'), at('RH', 0, 1440, 'F'))).toEqual({ ok: false, reason: 'slur-overlap' });
-      expect(slurInto(first, at('RH', 0, 960, 'E'), at('RH', 0, 1440, 'F'))).toEqual({ ok: false, reason: 'slur-overlap' });
+    });
+
+    it('core_09.AC128 draws a slur from the note where another ends; taking one away leaves the other', () => {
+      const first = made(slurInto(run(), at('RH', 0, 0), at('RH', 0, 960, 'E')));
+      const both = made(slurInto(first, at('RH', 0, 960, 'E'), at('RH', 0, 1440, 'F')));
+      expect(both.slurs).toHaveLength(2);
+      expect(toAbc(both)).toMatch(/\(C\d? D\d? \(E\d?\) F\d?\)/);
+      expect(made(removeSlur(both, at('RH', 0, 480, 'D'))).slurs).toEqual([both.slurs![1]]);
+      expect(made(removeSlur(both, at('RH', 0, 1440, 'F'))).slurs).toEqual([both.slurs![0]]);
     });
 
     it('core_09.AC30 a slur drawn again from the same note moves its end (the old end is forgotten)', () => {
@@ -281,7 +289,7 @@ describe('slurs in the editor (core_09.AC30)', () => {
       for (const [x, a] of all.entries()) {
         for (const b of all.slice(x + 1)) {
           if (a.hand !== b.hand) continue;
-          expect(tick(a.from) <= tick(b.to) && tick(b.from) <= tick(a.to)).toBe(false);
+          expect(tick(a.from) < tick(b.to) && tick(b.from) < tick(a.to)).toBe(false);
         }
       }
       expect(pieceProblem(p)).toBeNull();
