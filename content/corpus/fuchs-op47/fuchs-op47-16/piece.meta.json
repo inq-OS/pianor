@@ -1,0 +1,69 @@
+{
+  "id": "fuchs-op47-16",
+  "title": "Fuchs, Op. 47 No. 16",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "fuchs-op47",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Robert Fuchs, Jugend-Album Op. 47, No. 16, Mütterchen erzählt; N. Simrock, Berlin and Leipzig (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "fuchs-op47",
+      "number": 16,
+      "part": 1,
+      "format": "text",
+      "file": "16.txt",
+      "tempoWord": "Langsam, sehr innig",
+      "repeats": "0-8"
+    }
+  }
+}
