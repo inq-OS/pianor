@@ -43,7 +43,7 @@ export function tempoFromWords(text: string): number | undefined {
 }
 
 const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
-  slower: ['rit', 'ritar', 'ritard', 'ritardando', 'rall', 'rallent', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorz', 'smorzando', 'slentando', 'perdendosi'],
+  slower: ['rit', 'ritar', 'ritard', 'ritardando', 'rall', 'rallen', 'rallent', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorz', 'smorzando', 'slentando', 'perdendosi'],
   faster: ['accel', 'accelerando', 'stringendo', 'string'],
   held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer', 'lentamente'],
   quicker: ['più mosso', 'piu mosso', 'più animato', 'piu animato'],
@@ -51,7 +51,7 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   first: ['tempo i', 'tempo primo'],
   character: [
     'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'espr', 'con espressione', 'con espress', 'espressione', 'legato', 'non legato', 'legatissimo', 'duro', 'leggiero', 'leggiermente', 'leggero', 'legg', 'grazioso',
-    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'scherzoso', 'marciale', 'veloce', 'en galop', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'largamente', 'a piacere', 'recit', 'recitativo', 'staccato', 'stacc',
+    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'scherzoso', 'marciale', 'veloce', 'en galop', 'al galop', 'à la valse', 'all\'ungherese', 'tranquillo', 'sostenuto', 'sosten', 'sost', 'marcato', 'marc', 'largamente', 'a piacere', 'recit', 'recitativo', 'staccato', 'stacc',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
     'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'leggieramente', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
     'piacevole', 'leggierissimo', 'accuratamente', 'dolente', 'leggierm', 'velocissimo', 'con bravura', 'marcatissimo', 'martellato', 'tenute', 'delicatamente', 'delicato', 'minore', 'maggiore',
@@ -63,7 +63,7 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
 };
 
 /** Words that go with a term and say how much of it, or which part. */
-const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'non molto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi', 'tutto', 'più tosto', 'piu tosto', 'ma', 'di', 'il basso'];
+const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'non molto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi', 'tutto', 'più tosto', 'piu tosto', 'ma', 'di', 'il basso', 'il canto'];
 
 const BY_TERM = new Map<string, WordKind | null>([
   ...DEGREES.map((d): [string, null] => [d, null]),
@@ -71,8 +71,11 @@ const BY_TERM = new Map<string, WordKind | null>([
   ['tempo di minuetto', 'tempo'],
   ['tempo di valse', 'tempo'],
   ['tempo di valze', 'tempo'],
+  ['mouvement de valse', 'tempo'],
   ['tempo di polacca', 'tempo'],
+  ['tempo di marcia', 'tempo'],
   ['marcia', 'tempo'],
+  ['fanfare', 'tempo'],
   ...Object.keys(TEMPO_WORDS).map((t): [string, WordKind] => [t, 'tempo']),
 ]);
 const LONGEST = 4;

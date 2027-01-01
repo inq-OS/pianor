@@ -300,10 +300,7 @@
   {"index":31,"startTick":29760,"endTick":30720}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"lh","voice":1,"startTick":0,"endTick":320},
-  {"track":"rh","voice":1,"startTick":480,"endTick":800}
-],
+"slurs": [],
 "tuplets": [
   {"track":"lh","voice":1,"startTick":0,"endTick":320,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":480,"endTick":800,"actual":3,"normal":2},

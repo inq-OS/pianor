@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 73",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":72}],
+"tempoMap": [{"tick": 0, "bpm": 72},{"tick": 22200, "bpm": 61.2},{"tick": 22680, "bpm": 50.4},{"tick": 23040, "bpm": 72}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"major"}],
 "tracks": [
@@ -421,5 +421,16 @@
 ],
 "phrases": [],
 "slurs": [{"track":"lh","voice":1,"startTick":21600,"endTick":22560}],
-"range": {"low":43,"high":76}
+"range": {"low":43,"high":76},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andante"},
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"dolce"},
+  {"track":"rh","kind":"crescendo","startTick":960,"endTick":1440},
+  {"track":"rh","kind":"words","startTick":19800,"endTick":19800,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":22200,"endTick":22200,"text":"rit."},
+  {"track":"rh","kind":"words","startTick":23040,"endTick":23040,"text":"a tempo"},
+  {"track":"rh","kind":"crescendo","startTick":23520,"endTick":24480},
+  {"track":"rh","kind":"crescendo","startTick":29280,"endTick":30240},
+  {"track":"rh","kind":"diminuendo","startTick":30240,"endTick":31200}
+]
 }

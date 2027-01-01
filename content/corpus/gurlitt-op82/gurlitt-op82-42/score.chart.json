@@ -236,5 +236,8 @@
   {"track":"rh","voice":1,"startTick":4560,"endTick":5280},
   {"track":"rh","voice":1,"startTick":16080,"endTick":16800}
 ],
-"range": {"low":53,"high":77}
+"range": {"low":53,"high":77},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Con moto"}
+]
 }

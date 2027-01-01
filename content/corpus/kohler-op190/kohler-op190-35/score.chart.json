@@ -286,5 +286,8 @@
   {"track":"lh","voice":1,"startTick":44640,"endTick":45600},
   {"track":"rh","voice":1,"startTick":46560,"endTick":48480}
 ],
-"range": {"low":47,"high":91}
+"range": {"low":47,"high":91},
+"directions": [
+  {"track":"rh","kind":"8va","startTick":38400,"endTick":42240}
+]
 }

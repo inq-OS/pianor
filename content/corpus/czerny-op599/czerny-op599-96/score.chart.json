@@ -58,7 +58,7 @@
   {"tick":5280,"dur":480,"midi":55,"spelling":{"step":"G","alter":0,"octave":3},"track":"lh","voice":1,"bar":3,"articulations":["staccato"]},
   {"tick":5280,"dur":480,"midi":88,"spelling":{"step":"E","alter":0,"octave":6},"track":"rh","voice":1,"bar":3,"articulations":["staccato"]},
   {"tick":5760,"dur":480,"midi":45,"spelling":{"step":"A","alter":0,"octave":2},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
-  {"tick":5760,"dur":240,"midi":97,"spelling":{"step":"C","alter":1,"octave":7},"track":"rh","voice":1,"bar":4,"dynamic":"mf"},
+  {"tick":5760,"dur":240,"midi":97,"spelling":{"step":"C","alter":1,"octave":7},"track":"rh","voice":1,"bar":4},
   {"tick":6000,"dur":240,"midi":100,"spelling":{"step":"E","alter":0,"octave":7},"track":"rh","voice":1,"bar":4},
   {"tick":6240,"dur":480,"midi":49,"spelling":{"step":"C","alter":1,"octave":3},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
   {"tick":6240,"dur":480,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
@@ -210,13 +210,10 @@
   {"index":15,"startTick":21600,"endTick":23040}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":4800},
-  {"track":"rh","voice":1,"startTick":5760,"endTick":10080},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":12480},
-  {"track":"rh","voice":1,"startTick":12960,"endTick":13920},
-  {"track":"rh","voice":1,"startTick":14400,"endTick":15360},
-  {"track":"rh","voice":1,"startTick":15840,"endTick":16800}
-],
-"range": {"low":45,"high":100}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":4800},{"track":"rh","voice":1,"startTick":5760,"endTick":10080},{"track":"rh","voice":1,"startTick":11520,"endTick":12480},{"track":"rh","voice":1,"startTick":12960,"endTick":13920},{"track":"rh","voice":1,"startTick":14400,"endTick":15360},{"track":"rh","voice":1,"startTick":15840,"endTick":16800},{"track":"rh","voice":1,"startTick":17280,"endTick":21600}],
+"range": {"low":45,"high":100},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"},
+  {"track":"rh","kind":"words","startTick":12960,"endTick":12960,"text":"cresc."}
+]
 }

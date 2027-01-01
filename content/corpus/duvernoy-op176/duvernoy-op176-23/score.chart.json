@@ -339,29 +339,13 @@
   {"index":23,"startTick":22080,"endTick":23040}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":840},
-  {"track":"rh","voice":1,"startTick":960,"endTick":1800},
-  {"track":"rh","voice":1,"startTick":1920,"endTick":2760},
-  {"track":"rh","voice":1,"startTick":2880,"endTick":3720},
-  {"track":"rh","voice":1,"startTick":3840,"endTick":4680},
-  {"track":"rh","voice":1,"startTick":4800,"endTick":5640},
-  {"track":"rh","voice":1,"startTick":5760,"endTick":6600},
-  {"track":"rh","voice":1,"startTick":6720,"endTick":7560},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":8520},
-  {"track":"rh","voice":1,"startTick":8640,"endTick":9480},
-  {"track":"rh","voice":1,"startTick":9600,"endTick":10440},
-  {"track":"rh","voice":1,"startTick":10560,"endTick":11400},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":12360},
-  {"track":"rh","voice":1,"startTick":12480,"endTick":13320},
-  {"track":"rh","voice":1,"startTick":13440,"endTick":14280},
-  {"track":"rh","voice":1,"startTick":15360,"endTick":16800},
-  {"track":"rh","voice":1,"startTick":17280,"endTick":18720},
-  {"track":"rh","voice":1,"startTick":19200,"endTick":20040},
-  {"track":"rh","voice":1,"startTick":20160,"endTick":21000},
-  {"track":"rh","voice":1,"startTick":21120,"endTick":22080},
-  {"track":"rh","voice":1,"startTick":22320,"endTick":22920}
-],
-"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"}],
-"range": {"low":47,"high":91}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":840},{"track":"rh","voice":1,"startTick":960,"endTick":1800},{"track":"rh","voice":1,"startTick":1920,"endTick":2760},{"track":"rh","voice":1,"startTick":2880,"endTick":3720},{"track":"rh","voice":1,"startTick":3840,"endTick":4680},{"track":"rh","voice":1,"startTick":4800,"endTick":5640},{"track":"rh","voice":1,"startTick":5760,"endTick":6600},{"track":"rh","voice":1,"startTick":6720,"endTick":7560},{"track":"rh","voice":1,"startTick":7680,"endTick":8520},{"track":"rh","voice":1,"startTick":8640,"endTick":9480},{"track":"rh","voice":1,"startTick":9600,"endTick":10440},{"track":"rh","voice":1,"startTick":10560,"endTick":11400},{"track":"rh","voice":1,"startTick":11520,"endTick":12360},{"track":"rh","voice":1,"startTick":12480,"endTick":13320},{"track":"rh","voice":1,"startTick":13440,"endTick":14280},{"track":"rh","voice":1,"startTick":15360,"endTick":16800},{"track":"rh","voice":1,"startTick":17280,"endTick":18720},{"track":"rh","voice":1,"startTick":19200,"endTick":20040},{"track":"rh","voice":1,"startTick":20160,"endTick":21000},{"track":"rh","voice":1,"startTick":21120,"endTick":22080},{"track":"rh","voice":1,"startTick":22320,"endTick":22920}],
+"range": {"low":47,"high":91},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"rh","kind":"crescendo","startTick":5760,"endTick":6720},
+  {"track":"rh","kind":"diminuendo","startTick":6720,"endTick":7680},
+  {"track":"rh","kind":"words","startTick":11520,"endTick":11520,"text":"cresc."},
+  {"track":"rh","kind":"diminuendo","startTick":22320,"endTick":23040}
+]
 }

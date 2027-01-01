@@ -164,6 +164,9 @@
   {"index":18,"startTick":15600,"endTick":16560}
 ],
 "phrases": [],
-"slurs": [{"track":"lh","voice":1,"startTick":14640,"endTick":15600}],
-"range": {"low":50,"high":78}
+"slurs": [],
+"range": {"low":50,"high":78},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato Tempo di marcia"}
+]
 }

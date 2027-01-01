@@ -564,5 +564,16 @@
   {"track":"rh","voice":1,"startTick":53040,"endTick":53280},
   {"track":"rh","voice":1,"startTick":54480,"endTick":54720}
 ],
-"range": {"low":48,"high":88}
+"range": {"low":48,"high":88},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"legatissimo"},
+  {"track":"rh","kind":"words","startTick":6480,"endTick":6480,"text":"cresc."},
+  {"track":"rh","kind":"crescendo","startTick":10080,"endTick":11520},
+  {"track":"rh","kind":"words","startTick":14880,"endTick":14880,"text":"decresc."},
+  {"track":"rh","kind":"words","startTick":20640,"endTick":20640,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":28800,"endTick":28800,"text":"cresc."},
+  {"track":"rh","kind":"crescendo","startTick":33360,"endTick":34560},
+  {"track":"rh","kind":"crescendo","startTick":46800,"endTick":51840}
+]
 }

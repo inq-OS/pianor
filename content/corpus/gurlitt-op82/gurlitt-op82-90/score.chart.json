@@ -478,5 +478,15 @@
   {"track":"rh","voice":1,"startTick":43200,"endTick":43520,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":43680,"endTick":44000,"actual":3,"normal":2}
 ],
-"range": {"low":39,"high":78}
+"range": {"low":39,"high":78},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andante con espressione"},
+  {"track":"rh","kind":"diminuendo","startTick":5760,"endTick":6240},
+  {"track":"lh","kind":"crescendo","startTick":7680,"endTick":9600},
+  {"track":"rh","kind":"words","startTick":10720,"endTick":10720,"text":"decresc."},
+  {"track":"rh","kind":"words","startTick":29280,"endTick":29280,"text":"dim."},
+  {"track":"lh","kind":"crescendo","startTick":31200,"endTick":32640},
+  {"track":"rh","kind":"diminuendo","startTick":36480,"endTick":36960},
+  {"track":"rh","kind":"words","startTick":40960,"endTick":40960,"text":"decresc."}
+]
 }

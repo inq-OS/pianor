@@ -271,19 +271,22 @@
   {"index":19,"startTick":18240,"endTick":19200}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"lh","voice":1,"startTick":0,"endTick":3480},
-  {"track":"rh","voice":1,"startTick":240,"endTick":3720},
-  {"track":"lh","voice":1,"startTick":3840,"endTick":7320},
-  {"track":"rh","voice":1,"startTick":4080,"endTick":7560},
-  {"track":"lh","voice":1,"startTick":7680,"endTick":11160},
-  {"track":"rh","voice":1,"startTick":7920,"endTick":11400},
-  {"track":"lh","voice":1,"startTick":11520,"endTick":13080},
-  {"track":"rh","voice":1,"startTick":11760,"endTick":13320},
-  {"track":"lh","voice":1,"startTick":13440,"endTick":15000},
-  {"track":"rh","voice":1,"startTick":13680,"endTick":15240},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":17880},
-  {"track":"rh","voice":1,"startTick":15600,"endTick":18120}
-],
-"range": {"low":49,"high":87}
+"slurs": [],
+"range": {"low":49,"high":87},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto grazioso"},
+  {"track":"lh","kind":"handSlur","startTick":0,"endTick":3720},
+  {"track":"rh","kind":"crescendo","startTick":720,"endTick":1920},
+  {"track":"lh","kind":"diminuendo","startTick":1920,"endTick":3600},
+  {"track":"lh","kind":"handSlur","startTick":3840,"endTick":7560},
+  {"track":"rh","kind":"crescendo","startTick":4080,"endTick":5760},
+  {"track":"lh","kind":"handSlur","startTick":7680,"endTick":11400},
+  {"track":"rh","kind":"crescendo","startTick":7920,"endTick":9600},
+  {"track":"rh","kind":"crescendo","startTick":9840,"endTick":11520},
+  {"track":"lh","kind":"handSlur","startTick":11520,"endTick":13320},
+  {"track":"rh","kind":"crescendo","startTick":12240,"endTick":13440},
+  {"track":"lh","kind":"handSlur","startTick":13440,"endTick":15240},
+  {"track":"rh","kind":"crescendo","startTick":13680,"endTick":15360},
+  {"track":"lh","kind":"handSlur","startTick":15360,"endTick":18120}
+]
 }

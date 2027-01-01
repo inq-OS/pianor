@@ -211,5 +211,10 @@
   {"track":"rh","voice":1,"startTick":13440,"endTick":13600,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":13680,"endTick":13840,"actual":3,"normal":2}
 ],
-"range": {"low":48,"high":98}
+"range": {"low":48,"high":98},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"rh","kind":"8va","startTick":3840,"endTick":4560},
+  {"track":"rh","kind":"8va","startTick":11520,"endTick":12240}
+]
 }

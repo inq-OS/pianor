@@ -352,5 +352,8 @@
   {"track":"lh","voice":1,"startTick":28800,"endTick":30600},
   {"track":"lh","voice":1,"startTick":30720,"endTick":32520}
 ],
-"range": {"low":35,"high":92}
+"range": {"low":35,"high":92},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"}
+]
 }

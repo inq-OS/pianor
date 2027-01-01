@@ -374,5 +374,18 @@
   {"track":"lh","voice":1,"startTick":15360,"endTick":17280},
   {"track":"lh","voice":1,"startTick":19200,"endTick":21120}
 ],
-"range": {"low":47,"high":96}
+"range": {"low":47,"high":96},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"},
+  {"track":"rh","kind":"words","startTick":9720,"endTick":9720,"text":"cresc."},
+  {"track":"rh","kind":"8va","startTick":10560,"endTick":12480},
+  {"track":"rh","kind":"words","startTick":12120,"endTick":12120,"text":"decresc."},
+  {"track":"rh","kind":"crescendo","startTick":15480,"endTick":17280},
+  {"track":"rh","kind":"diminuendo","startTick":17280,"endTick":19080},
+  {"track":"rh","kind":"crescendo","startTick":19320,"endTick":21120},
+  {"track":"rh","kind":"diminuendo","startTick":21120,"endTick":22560},
+  {"track":"rh","kind":"crescendo","startTick":25560,"endTick":26880},
+  {"track":"rh","kind":"8va","startTick":25920,"endTick":27840},
+  {"track":"rh","kind":"8va","startTick":32160,"endTick":33120}
+]
 }

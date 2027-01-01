@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 43",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 22080, "bpm": 74.8},{"tick": 22560, "bpm": 61.6}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [{"tick":0,"fifths":-2,"mode":"minor"}],
 "tracks": [
@@ -201,5 +201,10 @@
   {"track":"rh","voice":1,"startTick":16560,"endTick":19920},
   {"track":"rh","voice":1,"startTick":20160,"endTick":22800}
 ],
-"range": {"low":46,"high":75}
+"range": {"low":46,"high":75},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"words","startTick":20880,"endTick":20880,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":22080,"endTick":22080,"text":"rit."}
+]
 }

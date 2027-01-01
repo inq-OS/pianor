@@ -204,25 +204,32 @@
 ],
 "phrases": [],
 "slurs": [
-  {"track":"lh","voice":1,"startTick":0,"endTick":960},
   {"track":"rh","voice":1,"startTick":0,"endTick":1680},
   {"track":"rh","voice":2,"startTick":0,"endTick":960},
-  {"track":"lh","voice":1,"startTick":1920,"endTick":2880},
+  {"track":"lh","voice":1,"startTick":0,"endTick":960},
   {"track":"rh","voice":1,"startTick":1920,"endTick":3600},
   {"track":"rh","voice":2,"startTick":1920,"endTick":2880},
+  {"track":"lh","voice":1,"startTick":1920,"endTick":2880},
   {"track":"rh","voice":1,"startTick":3840,"endTick":6720},
-  {"track":"lh","voice":1,"startTick":4320,"endTick":6720},
   {"track":"lh","voice":1,"startTick":7680,"endTick":9360},
   {"track":"lh","voice":1,"startTick":9600,"endTick":11280},
   {"track":"lh","voice":1,"startTick":11520,"endTick":13200},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":16320},
   {"track":"rh","voice":1,"startTick":15360,"endTick":17040},
   {"track":"rh","voice":2,"startTick":15360,"endTick":16320},
-  {"track":"lh","voice":1,"startTick":17280,"endTick":18240},
+  {"track":"lh","voice":1,"startTick":15360,"endTick":16320},
   {"track":"rh","voice":1,"startTick":17280,"endTick":18960},
   {"track":"rh","voice":2,"startTick":17280,"endTick":18240},
-  {"track":"rh","voice":1,"startTick":19200,"endTick":22080},
-  {"track":"lh","voice":1,"startTick":19680,"endTick":22080}
+  {"track":"lh","voice":1,"startTick":17280,"endTick":18240},
+  {"track":"rh","voice":1,"startTick":19200,"endTick":22080}
 ],
-"range": {"low":38,"high":77}
+"range": {"low":38,"high":77},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"dolce"},
+  {"track":"rh","kind":"handSlur","startTick":3840,"endTick":6720},
+  {"track":"rh","kind":"crescendo","startTick":5760,"endTick":6720},
+  {"track":"rh","kind":"crescendo","startTick":12480,"endTick":13440},
+  {"track":"rh","kind":"handSlur","startTick":19200,"endTick":22080},
+  {"track":"rh","kind":"crescendo","startTick":21120,"endTick":22080}
+]
 }

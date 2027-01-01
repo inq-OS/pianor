@@ -469,15 +469,11 @@
   {"index":31,"startTick":59520,"endTick":61440}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":6720},
-  {"track":"lh","voice":1,"startTick":0,"endTick":6720},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":14400},
-  {"track":"lh","voice":2,"startTick":7680,"endTick":14400},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":22080},
-  {"track":"lh","voice":1,"startTick":23040,"endTick":28800},
-  {"track":"rh","voice":1,"startTick":30720,"endTick":37440},
-  {"track":"lh","voice":1,"startTick":38400,"endTick":45120}
-],
-"range": {"low":48,"high":79}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":6720},{"track":"lh","voice":1,"startTick":0,"endTick":6720},{"track":"rh","voice":1,"startTick":7680,"endTick":14400},{"track":"lh","voice":2,"startTick":7680,"endTick":14400},{"track":"lh","voice":1,"startTick":15360,"endTick":22080},{"track":"lh","voice":1,"startTick":23040,"endTick":28800},{"track":"rh","voice":1,"startTick":30720,"endTick":37440},{"track":"lh","voice":1,"startTick":38400,"endTick":45120}],
+"range": {"low":48,"high":79},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro commodo"},
+  {"track":"rh","kind":"words","startTick":46320,"endTick":46320,"text":"cresc."},
+  {"track":"rh","kind":"words","startTick":51360,"endTick":51360,"text":"cresc."}
+]
 }

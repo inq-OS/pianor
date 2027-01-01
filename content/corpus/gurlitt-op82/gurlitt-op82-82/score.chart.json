@@ -361,5 +361,9 @@
   {"index":24,"startTick":34560,"endTick":36000}
 ],
 "phrases": [],
-"range": {"low":50,"high":79}
+"range": {"low":50,"high":79},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Con moto"}
+]
 }

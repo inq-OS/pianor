@@ -270,5 +270,10 @@
   {"index":15,"startTick":21600,"endTick":23040}
 ],
 "phrases": [],
-"range": {"low":46,"high":94}
+"range": {"low":46,"high":94},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"},
+  {"track":"rh","kind":"8va","startTick":7200,"endTick":11520}
+]
 }

@@ -390,21 +390,11 @@
   {"index":15,"startTick":28800,"endTick":30720}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":15360,"endTick":17160},
-  {"track":"rh","voice":1,"startTick":17280,"endTick":19080},
-  {"track":"rh","voice":1,"startTick":19200,"endTick":21000},
-  {"track":"rh","voice":1,"startTick":21120,"endTick":21480},
-  {"track":"rh","voice":1,"startTick":21600,"endTick":21960},
-  {"track":"rh","voice":1,"startTick":22080,"endTick":22920},
-  {"track":"rh","voice":1,"startTick":23040,"endTick":24840},
-  {"track":"rh","voice":1,"startTick":24960,"endTick":26760},
-  {"track":"rh","voice":1,"startTick":26880,"endTick":28680},
-  {"track":"rh","voice":1,"startTick":28800,"endTick":29160},
-  {"track":"lh","voice":1,"startTick":29280,"endTick":29760},
-  {"track":"rh","voice":1,"startTick":29280,"endTick":29640},
-  {"track":"rh","voice":1,"startTick":29760,"endTick":30600}
-],
-"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"}],
-"range": {"low":44,"high":87}
+"slurs": [{"track":"rh","voice":1,"startTick":15360,"endTick":17160},{"track":"rh","voice":1,"startTick":17280,"endTick":19080},{"track":"rh","voice":1,"startTick":19200,"endTick":21000},{"track":"rh","voice":1,"startTick":21120,"endTick":21480},{"track":"rh","voice":1,"startTick":21600,"endTick":21960},{"track":"rh","voice":1,"startTick":22080,"endTick":24840},{"track":"rh","voice":1,"startTick":24960,"endTick":26760},{"track":"rh","voice":1,"startTick":26880,"endTick":28680},{"track":"rh","voice":1,"startTick":28800,"endTick":29160},{"track":"rh","voice":1,"startTick":29280,"endTick":29640},{"track":"lh","voice":1,"startTick":29280,"endTick":29760},{"track":"rh","voice":1,"startTick":29760,"endTick":30600}],
+"range": {"low":44,"high":87},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"crescendo","startTick":22080,"endTick":23040},
+  {"track":"rh","kind":"diminuendo","startTick":29760,"endTick":30720}
+]
 }

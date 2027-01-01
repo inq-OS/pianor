@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 65",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 32640, "bpm": 115.5},{"tick": 33120, "bpm": 111},{"tick": 33600, "bpm": 106.5},{"tick": 34080, "bpm": 102},{"tick": 34560, "bpm": 97.5},{"tick": 35040, "bpm": 93},{"tick": 35520, "bpm": 88.5},{"tick": 36000, "bpm": 84}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"minor"}],
 "tracks": [
@@ -392,5 +392,11 @@
   {"index":18,"startTick":34560,"endTick":36480}
 ],
 "phrases": [],
-"range": {"low":33,"high":69}
+"range": {"low":33,"high":69},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro non troppo"},
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"poco marcato il basso"},
+  {"track":"rh","kind":"words","startTick":32640,"endTick":32640,"text":"poco rit."}
+]
 }

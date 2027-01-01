@@ -354,5 +354,9 @@
   {"track":"rh","voice":1,"startTick":14880,"endTick":15040,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":15120,"endTick":15280,"actual":3,"normal":2}
 ],
-"range": {"low":44,"high":91}
+"range": {"low":44,"high":91},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro vivace"},
+  {"track":"rh","kind":"words","startTick":14880,"endTick":14880,"text":"dim."}
+]
 }

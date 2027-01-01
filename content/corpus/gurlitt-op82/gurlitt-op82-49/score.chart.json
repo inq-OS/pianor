@@ -227,5 +227,16 @@
   {"track":"rh","voice":1,"startTick":38400,"endTick":41280},
   {"track":"rh","voice":1,"startTick":42240,"endTick":43200}
 ],
-"range": {"low":38,"high":72}
+"range": {"low":38,"high":72},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Adagio"},
+  {"track":"lh","kind":"crescendo","startTick":2400,"endTick":3840},
+  {"track":"lh","kind":"diminuendo","startTick":3840,"endTick":5760},
+  {"track":"rh","kind":"crescendo","startTick":8640,"endTick":9600},
+  {"track":"lh","kind":"crescendo","startTick":33120,"endTick":34560},
+  {"track":"lh","kind":"diminuendo","startTick":34560,"endTick":36480},
+  {"track":"lh","kind":"crescendo","startTick":38880,"endTick":40320},
+  {"track":"lh","kind":"diminuendo","startTick":40320,"endTick":41760},
+  {"track":"lh","kind":"diminuendo","startTick":42240,"endTick":43680}
+]
 }

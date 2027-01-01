@@ -58,9 +58,10 @@
     "czerny-op599",
     "machine-read",
     "hand-corrected",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 55; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), page 35; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466) and corrected to it; slurs, dynamics and tenuto marks left out; bar 8 joins the short bar before the repeat with the pick-up after it",
+  "source": "Carl Czerny, Op. 599, No. 55; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), page 35; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466) and corrected to it; bar 8 joins the short bar before the repeat with the pick-up after it",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",

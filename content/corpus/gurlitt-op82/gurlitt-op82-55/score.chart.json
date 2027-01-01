@@ -245,5 +245,9 @@
   {"index":23,"startTick":22080,"endTick":23040}
 ],
 "phrases": [],
-"range": {"low":43,"high":79}
+"range": {"low":43,"high":79},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"}
+]
 }

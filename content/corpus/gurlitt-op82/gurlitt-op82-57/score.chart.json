@@ -212,14 +212,17 @@
   {"track":"lh","voice":1,"startTick":1920,"endTick":2880},
   {"track":"rh","voice":1,"startTick":3840,"endTick":4800},
   {"track":"lh","voice":1,"startTick":5760,"endTick":6720},
-  {"track":"lh","voice":1,"startTick":7680,"endTick":8520},
   {"track":"rh","voice":1,"startTick":7680,"endTick":8520},
-  {"track":"lh","voice":1,"startTick":8640,"endTick":9480},
+  {"track":"lh","voice":1,"startTick":7680,"endTick":8520},
   {"track":"rh","voice":1,"startTick":8640,"endTick":9480},
-  {"track":"lh","voice":1,"startTick":9600,"endTick":10440},
+  {"track":"lh","voice":1,"startTick":8640,"endTick":9480},
   {"track":"rh","voice":1,"startTick":9600,"endTick":10440},
-  {"track":"lh","voice":1,"startTick":10560,"endTick":11400},
-  {"track":"rh","voice":1,"startTick":10560,"endTick":11400}
+  {"track":"lh","voice":1,"startTick":9600,"endTick":10440},
+  {"track":"rh","voice":1,"startTick":10560,"endTick":11400},
+  {"track":"lh","voice":1,"startTick":10560,"endTick":11400}
 ],
-"range": {"low":38,"high":93}
+"range": {"low":38,"high":93},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"}
+]
 }

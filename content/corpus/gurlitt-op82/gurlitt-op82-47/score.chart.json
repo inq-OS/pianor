@@ -190,5 +190,24 @@
   {"track":"rh","voice":1,"startTick":13920,"endTick":14240,"actual":3,"normal":2},
   {"track":"lh","voice":1,"startTick":13440,"endTick":13760,"actual":3,"normal":2}
 ],
-"range": {"low":50,"high":78}
+"range": {"low":50,"high":78},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"lh","kind":"handSlur","startTick":0,"endTick":800},
+  {"track":"lh","kind":"handSlur","startTick":960,"endTick":1760},
+  {"track":"lh","kind":"handSlur","startTick":1920,"endTick":2720},
+  {"track":"lh","kind":"handSlur","startTick":2880,"endTick":3680},
+  {"track":"lh","kind":"handSlur","startTick":3840,"endTick":4640},
+  {"track":"lh","kind":"handSlur","startTick":4800,"endTick":5600},
+  {"track":"lh","kind":"handSlur","startTick":5760,"endTick":6560},
+  {"track":"lh","kind":"handSlur","startTick":6720,"endTick":7520},
+  {"track":"lh","kind":"handSlur","startTick":7680,"endTick":8480},
+  {"track":"lh","kind":"handSlur","startTick":8640,"endTick":9440},
+  {"track":"lh","kind":"handSlur","startTick":9600,"endTick":10400},
+  {"track":"lh","kind":"handSlur","startTick":10560,"endTick":11360},
+  {"track":"lh","kind":"handSlur","startTick":11520,"endTick":12320},
+  {"track":"lh","kind":"handSlur","startTick":12480,"endTick":13280},
+  {"track":"lh","kind":"handSlur","startTick":13440,"endTick":14240}
+]
 }

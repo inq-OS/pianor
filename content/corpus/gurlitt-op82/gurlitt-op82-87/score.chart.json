@@ -220,19 +220,19 @@
 "phrases": [],
 "slurs": [
   {"track":"rh","voice":1,"startTick":0,"endTick":1840},
-  {"track":"lh","voice":1,"startTick":1920,"endTick":2400},
   {"track":"rh","voice":1,"startTick":1920,"endTick":3360},
+  {"track":"lh","voice":1,"startTick":1920,"endTick":2400},
   {"track":"lh","voice":1,"startTick":2880,"endTick":3360},
   {"track":"rh","voice":1,"startTick":3840,"endTick":4720},
-  {"track":"lh","voice":1,"startTick":4800,"endTick":5280},
   {"track":"rh","voice":1,"startTick":4800,"endTick":5200},
+  {"track":"lh","voice":1,"startTick":4800,"endTick":5280},
   {"track":"rh","voice":1,"startTick":5280,"endTick":5640},
   {"track":"rh","voice":1,"startTick":5760,"endTick":6640},
-  {"track":"lh","voice":1,"startTick":6720,"endTick":7200},
   {"track":"rh","voice":1,"startTick":6720,"endTick":7080},
+  {"track":"lh","voice":1,"startTick":6720,"endTick":7200},
   {"track":"rh","voice":1,"startTick":7200,"endTick":7560},
-  {"track":"lh","voice":2,"startTick":7680,"endTick":8160},
   {"track":"rh","voice":1,"startTick":7680,"endTick":8080},
+  {"track":"lh","voice":2,"startTick":7680,"endTick":8160},
   {"track":"rh","voice":1,"startTick":8280,"endTick":8520},
   {"track":"rh","voice":1,"startTick":8720,"endTick":9040},
   {"track":"rh","voice":1,"startTick":9240,"endTick":9480},
@@ -276,5 +276,8 @@
   {"track":"rh","voice":1,"startTick":10560,"endTick":10720,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":10800,"endTick":10960,"actual":3,"normal":2}
 ],
-"range": {"low":45,"high":93}
+"range": {"low":45,"high":93},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto grazioso"}
+]
 }
