@@ -373,8 +373,9 @@
 ],
 "directions": [
   {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
-  {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"legato"},
   {"track":"rh","kind":"8va","startTick":0,"endTick":42240},
+  {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"legato"},
+  {"track":"rh","kind":"crescendo","startTick":21120,"endTick":21600},
   {"track":"rh","kind":"words","startTick":34560,"endTick":34560,"text":"staccato"}
 ],
 "range": {"low":72,"high":96}

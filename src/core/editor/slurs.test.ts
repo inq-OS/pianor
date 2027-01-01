@@ -322,6 +322,21 @@ describe('slurs over one pitch (core_09.AC30)', () => {
   });
 });
 
+describe('slurs over one pitch struck again (core_09.AC130)', () => {
+  const same = (marks: (EditorNote['marks'])[]) => withNotes(marks.map((m, i) => ({ ...n('RH', 0, i * 480, 'G'), ...(m ? { marks: m } : {}) })));
+
+  it('core_09.AC130 the piece maker takes a slur over one pitch whose notes have dots or lines, and writes it to the ABC and the chart', () => {
+    const p = made(slurInto(same([['staccato'], ['tenuto'], ['staccato']]), at('RH', 0, 0, 'G'), at('RH', 0, 960, 'G')));
+    expect(slursOf(p)).toHaveLength(1);
+    expect(toAbc(p)).toContain('(');
+    expect(toChart(p, { id: 'own-slur' }).slurs).toEqual([{ track: 'rh', voice: 1, startTick: 0, endTick: 960 }]);
+  });
+
+  it('core_09.AC130 a note without a dot or a line under it makes the curve a tie again', () => {
+    expect(slurInto(same([['staccato'], undefined, ['staccato']]), at('RH', 0, 0, 'G'), at('RH', 0, 960, 'G')).ok).toBe(false);
+  });
+});
+
 describe('a pitch edit under a slur (core_09.AC30)', () => {
   it('core_09.AC30 turning a slur into one pitch keeps the piece valid and savable; the slur is just not written', () => {
     const p = made(slurInto(run(), at('RH', 0, 0), at('RH', 0, 480, 'D')));

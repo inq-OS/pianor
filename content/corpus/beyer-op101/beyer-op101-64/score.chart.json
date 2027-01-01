@@ -153,5 +153,8 @@
   {"index":17,"startTick":29280,"endTick":30720}
 ],
 "phrases": [],
-"range": {"low":67,"high":88}
+"range": {"low":67,"high":88},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"}
+]
 }

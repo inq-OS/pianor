@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 24
 M:4/4
 L:1/4
-Q:1/4=88
+Q:"Moderato" 1/4=88
 K:D
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!D D3/4D/4 E D/E/ | F3/2E/ D/E/F/!1!G/ | A A3/4A/4 A G/F/ | E2 z z/F/ | E2 z2 | !1!E E3/4E/4 F E/F/ | G3/2F/ E F3/4!1!G/4 | A3/4d/4A3/4G/4 !3!F E3/4E/4 | D2 z E3/4E/4 | D2 z2 |]
+!1!D D3/4D/4 E D/E/ | F3/2E/ D/E/F/!1!G/ | A A3/4A/4 A G/F/ | E2 z z/!pp!F/ | E2 z2 | !f!!1!E E3/4E/4 F E/F/ | G3/2F/ !breath!E F3/4!1!G/4 | A3/4d/4A3/4G/4 !3!F E3/4E/4 | D2 z !pp!E3/4E/4 | D2 z2 |]
 V:LH
-!4!F, F,3/4F,/4 !2!A, F,/A,/ | !1!D3/2A,/ F,/A,/D/!3!E/ | F F3/4F/4 F !1!E/D/ | A,2 z z/D/ | A,2 z2 | !5!A, A,3/4A,/4 D A,/D/ | E3/2D/ A, !2!D3/4E/4 | F- F3/4!1!E/4 D !1!A,3/4A,/4 | F,2 z A,3/4A,/4 | F,2 z2 |]
+!4!F, F,3/4F,/4 !2!A, F,/A,/ | !1!D3/2A,/ F,/A,/D/!3!E/ | F F3/4F/4 F !1!E/D/ | A,2 z z/D/ | A,2 z2 | !5!A, A,3/4A,/4 D A,/D/ | E3/2D/ !breath!A, !2!D3/4E/4 | F- F3/4!1!E/4 D !1!A,3/4A,/4 | F,2 z A,3/4A,/4 | F,2 z2 |]

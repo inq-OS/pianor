@@ -4,9 +4,10 @@
  * chord is slurred as a whole, and two slurs of one hand never share a stretch of time (they may meet on one note). Pure: it imports only types from
  * model.ts, so model.ts can use these rules without a runtime cycle.
  */
+import { isPortato } from '../chart/articulations.ts';
 import { STEP_SEMITONES } from '../chart/pitch.ts';
 import { wholeBarAt, type Timed } from './changes.ts';
-import type { EditorPiece, EditorSlur, Refusal, SlurOnset } from './model.ts';
+import type { EditorNote, EditorPiece, EditorSlur, Refusal, SlurOnset } from './model.ts';
 import { repeatsOf } from './repeats.ts';
 
 type SlurPiece = Pick<EditorPiece, 'beats' | 'unit' | 'meters' | 'bars' | 'notes' | 'repeats' | 'slurs'>;
@@ -67,17 +68,18 @@ export function slurShapeProblem(piece: SlurPiece, slur: EditorSlur): Refusal | 
 }
 
 /**
- * Whether the notes under the slur are all one pitch: that curve is a tie, and the ABC compiler refuses it. Kept out of
+ * Whether the notes under the slur are all one pitch and not marked as struck again (portato, core_09.AC130): that curve is a tie, and the ABC compiler refuses it. Kept out of
  * `slurShapeProblem` because a pitch edit can make a stored slur so, and the piece file must still open (like repeats).
  */
 function slurPitchProblem(piece: SlurPiece, slur: EditorSlur): Refusal | null {
   const [from, to] = slurSpan(piece, slur);
   const under = piece.notes.filter((n) => n.hand === slur.hand && onsetTick(piece, n) >= from && onsetTick(piece, n) <= to);
-  const pitchSets = new Set<string>();
+  const pitchSets = new Set<string>(), marks: EditorNote['marks'][] = [];
   for (const t of new Set(under.map((n) => onsetTick(piece, n)))) {
+    marks.push(under.find((n) => onsetTick(piece, n) === t && n.marks)?.marks);
     pitchSets.add(under.filter((n) => onsetTick(piece, n) === t).map((n) => (n.octave + 1) * 12 + STEP_SEMITONES[n.step] + n.alter).sort((a, b) => a - b).join(','));
   }
-  return pitchSets.size < 2 ? 'slur-pitch' : null;
+  return pitchSets.size < 2 && !isPortato(marks) ? 'slur-pitch' : null;
 }
 
 /** Whether a repeat sign falls inside the slur: the ABC has no slur across one, so the editor refuses it (d120). */

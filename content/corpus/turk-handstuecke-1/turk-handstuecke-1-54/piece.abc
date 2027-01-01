@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 54
 M:2/4
 L:1/8
-Q:1/4=120
+Q:"Allegro scherzando" 1/4=120
 K:Bb
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!3!BBBB | {AB}c3/2A/FF | BBBB | {c=e}f2z2 | !1!d!5!bbb | b3/2!4!g/ec | BB{d}cB/c/ | B2z2 | !4!cccc | {Bc}d3/2c/BB | GGG!5!c | A3/2G/FF | !4!cccc | {Bc}d3/2c/BB | GGGc | F2z!5!c' | b/a/g/f/=e/f/g/e/ | !1!f3/2a/c'c' | b/a/g/f/=e/f/g/e/ | f2z!4!g/=e/ | fg/=e/fg/e/ | fg/d/!3!_ef/c/ | !3!de/c/de/c/ | de/!2!B/cd/A/ |]
+!3!BBBB | {AB}c3/2A/FF | BBBB | {c=e}f2z2 | !1!d!5!bbb | b3/2!4!g/ec | BB{d}cB/c/ | B2z2 | !4!cccc | {Bc}d3/2c/BB | GGG!5!c | A3/2G/FF | !4!cccc | {Bc}d3/2c/BB | GGGc | F2z!p!!5!c' | b/a/g/f/=e/f/g/e/ | !1!f3/2a/c'c' | b/a/g/f/=e/f/g/e/ | f2z!pp!(!4!g/=e/ | fg/=e/fg/e/ | fg/d/!3!_ef/c/ | !3!de/c/de/c/ | de/!2!B/cd/A/) |]
 V:LH
 !3!DFDF | E4 | DFDF | [A,C]FA,F | B,2[D,F,]2 | [E,G,]2z[E,E] | [F,D]2[F,E]2 | [B,D]2z2 | !3!A,F,A,F, | B,F,DF,- | [F,=E]2[F,B,E]2 | [F,CF]2z2 | A,F,A,F, | B,F,DF,- | [F,=E]2[F,B,E]2 | [F,A,F]2z2 | !2!G!1!BGB & !5!C4 | [FA]2z2 | GBGB & C4 | [FA]2z2 | z4 | z4 | z4 | z4 |]

@@ -1,0 +1,34 @@
+{
+  "id": "hands-sampler",
+  "title": "Hands Sampler",
+  "titles": {
+    "et": "Käteproov"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Whole",
+      "bars": [
+        1,
+        4
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "steps"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

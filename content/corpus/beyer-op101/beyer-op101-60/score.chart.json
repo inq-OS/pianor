@@ -221,5 +221,13 @@
   {"track":"rh","voice":1,"startTick":30240,"endTick":33120}
 ],
 "clefChanges": [{"track":"lh","tick":24480,"clef":"bass"}],
-"range": {"low":57,"high":79}
+"range": {"low":57,"high":79},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Comodo"},
+  {"track":"rh","kind":"words","startTick":7200,"endTick":7200,"text":"cresc."},
+  {"track":"rh","kind":"words","startTick":10080,"endTick":10080,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":21600,"endTick":21600,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":30240,"endTick":30240,"text":"cresc."},
+  {"track":"rh","kind":"words","startTick":33120,"endTick":33120,"text":"dim."}
+]
 }

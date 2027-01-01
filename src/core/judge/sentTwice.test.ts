@@ -26,6 +26,17 @@ describe('one press sent twice by a real keyboard (ft_0_08, ft_1_75)', () => {
     expect(twice.again(key(60, PRESS_RULES.bounceMs), PRESS_RULES.bounceMs)).toBe(false);
   });
 
+  it('a fast repeat is heard by its time from the press itself, not from the bounce that followed it', () => {
+    const twice = new SentTwice();
+    expect([0, 15, 42].map((ms) => twice.again(key(60, ms), 28))).toEqual([false, true, false]);
+  });
+
+  it('a key that goes on bouncing past a short time is still one press', () => {
+    const twice = new SentTwice();
+    expect([0, 12, 24, 36].map((ms) => twice.again(key(60, ms), 28))).toEqual([false, true, true, true]);
+    expect(twice.again(key(60, 69), 28)).toBe(false);
+  });
+
   it('keys that cannot bounce are always heard', () => {
     const twice = new SentTwice();
     twice.again(key(60, 0, { source: VIRTUAL_SOURCE }));

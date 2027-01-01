@@ -9,7 +9,7 @@ import { tempoFromWords, wordKind } from '../chart/words.ts';
 import { ABC_ROAD_SIGNS, abcRoadSign, atBarStart, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { abcSpan, isAtPlace, type Direction, type Hairpin } from '../chart/directions.ts';
 import { SWING_METERS } from '../chart/swing.ts';
-import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
+import { ABC_ARTICULATIONS, isPortato, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
@@ -241,6 +241,10 @@ interface VoiceState extends AbcVoice, Layer {
   openPedal: number | null;
   /** The octave line that is open (core_09.AC103). */
   openOctave: { kind: OctaveLine; startTick: number; line: number; column: number } | null;
+  /** The ends of slurs across the hands this voice wrote (core_09.AC126), each at its note; the two voices' are joined at the end. */
+  across: { opens: boolean; tick: number; line: number; column: number }[];
+  /** A breath mark read, until its note comes (core_09.AC127). */
+  openBreath: { line: number; column: number } | null;
   openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
   /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `from` once that note is read. */
   openGliss: { line: number; column: number; from?: AbcNote } | null;
@@ -660,6 +664,8 @@ class MusicLine {
     else if (span) this.readSpan(span, this.i + 1);
     else if (octave) this.readOctaveLine(octave, this.i + 1);
     else if (name === 'ped' || name === 'ped-up') this.readPedal(name === 'ped', this.i + 1);
+    else if (name === 'across(' || name === 'across)') this.voice.across.push({ opens: name === 'across(', tick: this.voice.tick, line: this.line, column: this.i + 1 });
+    else if (name === 'breath') this.voice.openBreath = { line: this.line, column: this.i + 1 };
     else if (name === 'arpeggio') this.roll = this.i + 1;
     else if (name === '~(') this.startGliss(this.i + 1);
     else if (name === '~)') this.glissEnd = this.i + 1;
@@ -670,7 +676,7 @@ class MusicLine {
     else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, !ped! and !ped-up! for the sustain pedal, !8va(! and !8va)! (8vb, 15ma, 15mb) round the notes of an octave line, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, !ped! and !ped-up! for the sustain pedal, !8va(! and !8va)! (8vb, 15ma, 15mb) round the notes of an octave line, !across(! and !across)! before the two end notes of a slur from one hand to the other, !breath! before the note a breath comes after, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
     this.i = close + 1;
     return true;
   }
@@ -799,8 +805,6 @@ class MusicLine {
   private readChord(): boolean {
     const { s } = this;
     const column = this.i + 1;
-    const grace = this.takeGrace();
-    if (grace) this.error(grace.column, 'a grace note cannot come before a chord');
     const ornament = this.takeOrnament();
     if (ornament) this.error(ornament.column, 'an ornament goes on a single note, not on a chord');
     this.flushFinger('put fingerings inside the chord brackets, before each note');
@@ -873,6 +877,8 @@ class MusicLine {
     const marks = this.takeMarks();
     if (marks) this.error(marks.column, 'a touch, accent or fermata mark cannot go on a rest');
     this.noRoll('cannot go on a rest');
+    if (voice.openBreath) this.error(voice.openBreath.column, 'a breath mark goes before the note the breath comes after, not a rest');
+    voice.openBreath = null;
     if (voice.openGliss && voice.layer === 1) this.host.error(voice.openGliss.line, voice.openGliss.column, 'a glissando goes from one note right to the next, with no rest between');
     if (voice.layer === 1) voice.openGliss = null;
     this.flushFinger('a rest cannot have a fingering');
@@ -939,7 +945,7 @@ class MusicLine {
     const onsets = new Set(notes.map((item) => item.tick));
     const pitchSets = new Set(notes.map((item) => item.notes.map((n) => n.midi).join(',')));
     if (onsets.size < 2) this.host.error(open.line, open.column, 'a slur needs two different notes');
-    else if (pitchSets.size < 2) this.host.error(open.line, open.column, 'a slur over one pitch is a tie (write "-" between the notes)');
+    else if (pitchSets.size < 2 && !isPortato(notes.map((item) => item.notes[0]?.articulations))) this.host.error(open.line, open.column, 'a slur over one pitch is a tie (write "-" between the notes)');
     else v.slurs.push({ startTick: open.startTick, endTick: Math.max(...onsets), ...(layer ? { voice: layer } : {}) });
   }
 
@@ -1059,17 +1065,33 @@ class MusicLine {
     // A chord carries its dynamic on its lowest note only, so the mark is drawn once.
     const dynamic = this.takeDynamic();
     if (dynamic !== undefined && notes[0]) Object.assign(notes[0], isSudden(dynamic) ? { sudden: dynamic } : { dynamic });
-    // A grace note sits before this note: not on a tie's second note, and the last never with the same pitch (core_09.AC31).
-    let before: AbcGrace[] | undefined;
-    let main = dur;
-    if (grace && voice.pendingTie) this.error(grace.column, 'a grace note cannot come before the second note of a tie');
-    else if (grace && notes[0] && grace.notes.at(-1)!.midi === notes[0].midi) this.error(grace.column, 'a grace note cannot have the same pitch as its main note');
-    else if (grace?.long !== undefined && sliding) this.error(grace.column, 'a glissando cannot start or end at a long appoggiatura');
-    else if (grace?.long !== undefined) main = this.leanOn(grace, notes, dur, column);
-    else if (grace) before = grace.notes.map((note) => ({ note, slash: grace.slash, line, column: grace.column }));
+    const { before, main } = this.placeGrace(grace, notes, dur, column, sliding);
     const ornament = ornamentMark ? this.ornamentOn(ornamentMark, notes) : undefined;
+    const from = voice.tick, breathes = voice.openBreath !== null;
+    voice.openBreath = null;
     this.host.addItem(voice, { kind: 'notes', tick: voice.tick, dur: main, notes, line, column, ...(before ? { graces: before } : {}), ...(ornament ? { ornament } : {}) }, line, column);
+    // where the note ends, a tuplet's shorter
+    if (breathes && voice.tick > from) voice.directions.push({ kind: 'breath', startTick: from, endTick: voice.tick });
     if (tie) voice.pendingTie = tie;
+  }
+
+  /**
+   * The graces written before these notes: not where a tie holds every key of them, and the last never with the pitch of the
+   * note or the chord's lowest (core_09.AC31, AC125). `main` is what is left of the length, which a long appoggiatura shortens.
+   */
+  private placeGrace(grace: GraceMark | undefined, notes: AbcNote[], dur: number, column: number, sliding: boolean): { before?: AbcGrace[]; main: number } {
+    if (!grace) return { main: dur };
+    const tie = this.voice.pendingTie, long = grace.long !== undefined;
+    const refused = tie && (long || notes.every((n) => tie.midis.includes(n.midi))) ? 'a grace note cannot come before the second note of a tie'
+      : notes[0] && grace.notes.at(-1)!.midi === notes[0].midi ? 'a grace note cannot have the same pitch as its main note'
+        : long && notes.length > 1 ? 'a long appoggiatura cannot come before a chord'
+          : long && sliding ? 'a glissando cannot start or end at a long appoggiatura' : undefined;
+    if (refused) {
+      this.error(grace.column, refused);
+      return { main: dur };
+    }
+    if (long) return { main: this.leanOn(grace, notes, dur, column) };
+    return { before: grace.notes.map((note) => ({ note, slash: grace.slash, line: this.line, column: grace.column })), main: dur };
   }
 
   /**
@@ -1158,7 +1180,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, barLengths: [], barMeters: [], shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, nextSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, barLengths: [], barMeters: [], shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, nextSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, across: [], openBreath: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1592,6 +1614,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (voice.items.length === 0 && voice.id !== '') warn(voice.line, 1, `voice ${voice.id} has no music`);
     if (clefFromKey) voice.clef ??= clefFromKey;
   }
+  joinAcross([...voices.values()], error);
   const keyChanges = checkKeyChanges([...voices.values()], error);
   const meterChanges = checkMeterChanges([...voices.values()], error);
   const tempoChanges = checkTempoChanges([...voices.values()], error);
@@ -1602,6 +1625,25 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   if (bpm !== undefined) result.bpm = bpm;
   if (tempoWord !== undefined) result.tempoWord = tempoWord;
   return { ...result, ...swingField(swingMark.at, meter, error) };
+}
+
+/** The slurs from one hand to the other (core_09.AC126): each start with the next end, which the other voice wrote, as a direction of the voice it starts in. */
+function joinAcross(voices: readonly VoiceState[], error: Report): void {
+  const ends = voices.flatMap((voice) => voice.across.map((end) => ({ ...end, voice }))).sort((a, b) => a.tick - b.tick || Number(a.opens) - Number(b.opens));
+  const strikes = (voice: VoiceState, tick: number) => voice.items.some((item) => item.kind === 'notes' && item.tick === tick);
+  let open: (typeof ends)[number] | null = null;
+  for (const end of ends) {
+    if (!strikes(end.voice, end.tick)) error(end.line, end.column, 'a slur across the hands starts and ends on a note: write !across(! and !across)! right before it');
+    else if (end.opens && open) error(end.line, end.column, 'a slur across the hands must end before the next one starts');
+    else if (end.opens) open = end;
+    else if (!open) error(end.line, end.column, 'this slur across the hands has no start (write !across(! before its first note, in the other hand)');
+    else {
+      if (open.voice === end.voice) error(end.line, end.column, 'a slur across the hands ends in the other hand (within one hand write "(" and ")")');
+      else open.voice.directions.push({ kind: 'handSlur', startTick: open.tick, endTick: end.tick });
+      open = null;
+    }
+  }
+  if (open) error(open.line, open.column, 'a slur across the hands that starts here has no end (write !across)! before the last note, in the other hand)');
 }
 
 /** The pedal comes up where the voice stands, when it is down. */
@@ -1618,6 +1660,7 @@ function checkOpenSpans(voice: VoiceState, error: (line: number, column: number,
   if (openSlur) error(openSlur.line, openSlur.column, 'a slur that starts here is not closed with ")"');
   if (openSpan) error(openSpan.line, openSpan.column, `a ${openSpan.kind} that starts here has no end`);
   if (openOctave) error(openOctave.line, openOctave.column, `the ${openOctave.kind} that starts here has no end (write !${openOctave.kind})! after its last note)`);
+  if (voice.openBreath) error(voice.openBreath.line, voice.openBreath.column, 'a breath mark needs a note after it');
   if (openGliss) error(openGliss.line, openGliss.column, 'a glissando that starts here has no end (write !~)! before the next note)');
   for (const d of directions) if (isAtPlace(d) && d.startTick >= tick) error(line, 1, `the ${d.kind === 'chord' ? 'chord symbol' : 'words'} "${d.text!}" need${d.kind === 'chord' ? 's' : ''} a note after them`);
 }

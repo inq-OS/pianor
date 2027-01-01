@@ -332,6 +332,9 @@ class Taker {
     if (courtesy > 0) this.warnings.push(`${plural(courtesy, 'courtesy accidental', 'courtesy accidentals')} the piece maker cannot write yet left out`);
     const pedals = all.filter(isPedal).length;
     if (pedals > 0) this.warnings.push(`${plural(pedals, 'pedal mark', 'pedal marks')} the piece maker cannot write yet left out`);
+    const across = all.filter((d) => d.kind === 'handSlur').length, breaths = all.filter((d) => d.kind === 'breath').length;
+    if (across > 0) this.warnings.push(`${plural(across, 'slur from one hand to the other', 'slurs from one hand to the other')} the piece maker cannot write yet left out`);
+    if (breaths > 0) this.warnings.push(`${plural(breaths, 'breath mark', 'breath marks')} the piece maker cannot write yet left out`);
     const symbols = all.filter(isChordSymbol).length;
     if (symbols > 0) this.warnings.push(`${plural(symbols, 'chord symbol', 'chord symbols')} the piece maker cannot write yet left out`);
     const n = this.chart.notes.filter((x) => x.sudden !== undefined).length;

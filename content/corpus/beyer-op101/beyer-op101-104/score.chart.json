@@ -233,5 +233,14 @@
   {"track":"lh","voice":1,"startTick":10080,"endTick":10680},
   {"track":"lh","voice":1,"startTick":10800,"endTick":11040}
 ],
-"range": {"low":43,"high":71}
+"range": {"low":43,"high":71},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andante"},
+  {"track":"rh","kind":"crescendo","startTick":0,"endTick":1200},
+  {"track":"rh","kind":"diminuendo","startTick":1440,"endTick":2160},
+  {"track":"rh","kind":"crescendo","startTick":2880,"endTick":4080},
+  {"track":"rh","kind":"diminuendo","startTick":4320,"endTick":4920},
+  {"track":"rh","kind":"crescendo","startTick":6960,"endTick":7800},
+  {"track":"rh","kind":"diminuendo","startTick":10080,"endTick":10680}
+]
 }

@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 28
 M:3/8
 L:1/8
-Q:3/8=42
+Q:"Larghetto" 3/8=42
 K:Gm
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!D | G3/2^F/G | E D d | c3/2d/B | A2 !3!A | B3/2A/B | G F B | C3/2C/!5!F | B,2 !4!d | c3/2d/c | B2 A | !2!G3/2!4!B/A | D2 D | G3/2^F/G | E D !5!G | A,3/2A,/D | G,2 |]
+!p!!1!D | G3/2^F/G | (E D) d | c3/2d/B | A2 !3!A | B3/2A/B | (G F) !mf!B | C3/2C/!5!F | B,2 !p!!4!d | c3/2d/c | B2 A | !2!G3/2!4!B/A | !sf!D2 !p!D | G3/2^F/G | (E D) !mf!!5!G | A,3/2A,/D | G,2 |]
 V:LH
 z | z3 | z z !2!B, | !1!A, ^F, G, | D,2 z | z z !1!G, | !2!E,2 D, | E, C, F, | B,,2 z | z B, !1!A,- | A, G, D, | z !2!E, C, | !1!D, D,, z | z3 | z z !3!B,, | C, A,, D, | G,,2 |]

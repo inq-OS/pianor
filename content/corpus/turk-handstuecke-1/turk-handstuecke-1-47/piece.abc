@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke I No. 47
 M:2/4
 L:1/4
-Q:1/4=80
+Q:"Andantino" 1/4=80
 K:Eb
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!4!B/ | G/A/ B/G/ | F/G/ A/F/ | G3/4F/4 !2!E/F/ | D3/4E/4 F/z/4!4!B/4- | B/4G/A/B/G/4- | G/4F/G/A/F/4- | F/4!4!G/E/F/D/4- | D/4!4!E/4B,/4z/4 z/ z/4f/8e/8 | z/8d/8e/8!1!f/8 g/8=a/8b/8=e/8 !wedge!f/ z/4F/8_E/8 | z/8D/8E/8F/8 G/8=A/8B/8=E/8 !wedge!F/ z/4!3!_e/4 | !wedge!d/4!wedge!d/4z/4c/4 !wedge!f/4!wedge!f/4z/4=A/4 | !fermata!B3/8c/8 d/8=A/8B/8c/8 d/8A/8c/8!fermata!B/8 !4!B,/ | G,/_A,/ B,/G,/ | F,/G,/ A,/z/4F,/4- | F,/4!4!G,/!uppermordent!F,/E,/F,/4- | F,/4D,/E,/4 F,/ (3z/4F/4B/4 | (3z/4G/4B/4(3z/4A/4B/4 (3z/4G/4B/4(3z/4G/4B/4 | (3z/4F/4B/4(3z/4G/4B/4 (3z/4A/4B/4z/4F/8B/8 | z/4G/8B/8z/4E/8e/8 z/4F/8e/8z/8F/8B/8d/8 | !1!G/8!4!e/8!2!B/8!1!G/8 !2!E/8z/8z/4 E,,/ |]
+!p!!4!B/ | (G/A/ B/G/) | F/G/ A/F/ | G3/4F/4 !2!E/F/ | D3/4E/4 F/z/4"^poco f"!4!B/4- | B/4G/A/B/G/4- | G/4F/G/A/F/4- | F/4!4!G/E/F/D/4- | D/4!4!E/4B,/4z/4 z/ z/4f/8e/8 | z/8d/8e/8!1!f/8 g/8=a/8b/8=e/8 !wedge!f/ z/4F/8_E/8 | z/8D/8E/8F/8 G/8=A/8B/8=E/8 !wedge!F/ z/4(!3!_e/4 | !wedge!d/4)!wedge!d/4z/4(c/4 !wedge!f/4)!wedge!f/4z/4(=A/4 | !fermata!B3/8)"^ad libitum"!pp!(c/8 d/8=A/8B/8c/8 d/8)A/8c/8!fermata!B/8 !4!B,/ | "^Tempo primo"(G,/_A,/ B,/G,/) | F,/G,/ A,/z/4F,/4- | F,/4!4!G,/!uppermordent!F,/E,/F,/4- | F,/4D,/E,/4 F,/ (3z/4F/4B/4 | (3z/4G/4B/4(3z/4A/4B/4 (3z/4G/4B/4(3z/4G/4B/4 | (3z/4F/4B/4(3z/4G/4B/4 (3z/4A/4B/4z/4F/8B/8 | z/4G/8B/8z/4E/8e/8 z/4F/8e/8z/8F/8B/8d/8 | !1!G/8!4!e/8!2!B/8!1!G/8 !2!E/8z/8z/4 E,,/ |]
 V:LH
-!4!D/ | E/F/ G/E/ | D/E/ F/D/ | !2!E/B,/ !1!C/A,/ | !1!B,/B,,/ z/!4!D/ | E/F/ G/E/ | D/E/ F/D/ | !2!E/G,/ !3!A,/B,/ | !5!E,/z/4!2!G,/4 E,/ =A/8c/8z/4 | B/8z/8z/4 z/ z/ =A,/8C/8z/4 | B,/8z/8z/4 z/ z/ [GB]/ | [F_A]/[EG]/ [DF]/[CE]/ | [B,D]3/2 D,/ | E,/F,/ G,/E,/ | D,/E,/ F,/D,/ | E,/B,,/ C,/A,,/ | B,,/B,,,/ z/ (3D/4z/4z/4 | (3E/4z/4z/4(3F/4z/4z/4 (3G/4z/4z/4(3E/4z/4z/4 | (3D/4z/4z/4(3E/4z/4z/4 (3F/4z/4z/4D/8F/8z/4 | E/8G/8z/4!4!G,/8B,/8z/4 A,/8C/8z/4B,/8z/8z/4 | !4!E,/ z/8!1!B,/8G,/8E,/8 z/ |]
+!4!D/ | (E/F/ G/E/) | D/E/ F/D/ | !2!E/B,/ !1!C/A,/ | !1!B,/B,,/ z/!4!D/ | E/F/ G/E/ | D/E/ F/D/ | !2!E/G,/ !3!A,/B,/ | !5!E,/z/4!2!G,/4 E,/ =A/8c/8z/4 | B/8z/8z/4 z/ z/ !p!=A,/8C/8z/4 | B,/8z/8z/4 z/ z/ !mf![GB]/ | [F_A]/[EG]/ [DF]/[CE]/ | [B,D]3/2 !pp!D,/ | E,/F,/ G,/E,/ | D,/E,/ F,/D,/ | E,/B,,/ C,/A,,/ | B,,/B,,,/ z/ (3"^poco f"D/4z/4z/4 | (3E/4z/4z/4(3F/4z/4z/4 (3G/4z/4z/4(3E/4z/4z/4 | (3D/4z/4z/4(3E/4z/4z/4 (3F/4z/4z/4!f!D/8F/8z/4 | E/8G/8z/4!4!G,/8B,/8z/4 A,/8C/8z/4B,/8z/8z/4 | !4!E,/ z/8!1!B,/8G,/8E,/8 z/ |]

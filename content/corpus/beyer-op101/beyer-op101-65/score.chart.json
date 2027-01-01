@@ -209,6 +209,7 @@
   {"track":"rh","voice":1,"startTick":15360,"endTick":17280},
   {"track":"lh","voice":1,"startTick":17280,"endTick":19200},
   {"track":"rh","voice":1,"startTick":19200,"endTick":23040},
+  {"track":"rh","voice":1,"startTick":23040,"endTick":26880},
   {"track":"rh","voice":1,"startTick":26880,"endTick":28800}
 ],
 "directions": [

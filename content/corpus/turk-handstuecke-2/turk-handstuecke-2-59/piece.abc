@@ -2,11 +2,11 @@ X:1
 T:Türk, Handstücke II No. 59
 M:3/8
 L:1/8
-Q:3/8=80
+Q:"Non troppo Allegro" 3/8=80
 K:G
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[!1!B!3!d]2 g | [!1!G!2!B]2 d | G G/A/B/G/ | F/A/ D D | !arpeggio![DGd] !3!d/^c/d/g/ | !1!B !3!B/^A/B/d/ | G/=A/B/G/A/B/ | G2 z | !1!A a/f/e/d/ | ^c c/d/ c | A a/g/e/g/ | f f/g/ f | d d' d' | d'/b/a/g/!3!f/e/ | d/^c/B/A/B/c/ | d2 z | !2!f/!1!g/a/b/=c'/a/ | [gb] [gb] [ad'] | [ac'] [ac']/d'/[gb]/d'/ | [fa] a a | f/g/a/b/c'/a/ | [gb] b d' | c'/b/c'/a/g/f/ | g2 z |]
+!mf!([!1!B!3!d]2 g) | ([!1!G!2!B]2 d) | G G/A/B/G/ | F/A/ D D | !f!!arpeggio![DGd] !3!d/^c/d/g/ | !1!B !3!B/^A/B/d/ | G/=A/B/G/A/B/ | G2 z | !1!A a/f/e/d/ | !wedge!^c c/d/ c | A a/g/e/g/ | !wedge!f f/g/ f | d d' d' | d'/b/a/g/!3!f/e/ | d/^c/B/A/B/c/ | d2 z | !p!!2!f/!1!g/a/b/=c'/a/ | [gb] [gb] [ad'] | [ac'] [ac']/d'/[gb]/d'/ | [fa] a a | !f!f/g/a/b/c'/a/ | [gb] b d' | c'/b/c'/a/g/f/ | g2 z |]
 V:LH
-!4!G, G, z | G, G, z | B,2 G, | D2 z | [G,B,] [G,B,] [G,B,] | [G,D] [G,D] [G,D] | [G,B,]2 [D,C] | [G,B,]2 z | [DF] [DF] [DF] | [EG]2 z | [^CE] [CE] [CE] | D2 z | [!4!F,!2!A,] [F,A,] [F,A,] | [G,B,] [G,B,] [G,B,] | A,2 [A,,G,] | [D,F,]2 z | d2 z | d2 z | d d d | d2 z | z F, A, & D,3 | z G, B, & D,3 | [D,A,] [D,A,] [D,A,] | [G,B,]2 z |]
+!4!G, G, z | G, G, z | B,2 G, | D2 z | [G,B,] [G,B,] [G,B,] | [G,D] [G,D] [G,D] | [G,B,]2 [D,C] | [G,B,]2 z | [DF] [DF] [DF] | !wedge![EG]2 z | [^CE] [CE] [CE] | !wedge!D2 z | [!4!F,!2!A,] [F,A,] [F,A,] | [G,B,] [G,B,] [G,B,] | A,2 [A,,G,] | [D,F,]2 z | d2 z | d2 z | d d d | d2 z | z F, A, & D,3 | z G, B, & D,3 | [D,A,] [D,A,] [D,A,] | [G,B,]2 z |]

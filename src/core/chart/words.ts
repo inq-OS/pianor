@@ -7,7 +7,7 @@ import { PPQ, type BarSpan, type TempoChange } from './time.ts';
  * Words written along a staff (core_09.AC88): the terms of printed music, kept in the chart as `directions` of the kind
  * `words` with the text as written. `tempo`: how fast, over the staff at the start or a new section, with a tempo of its own;
  * `slower`, `faster`, `held`, `back`, `first`: what the music does to its tempo from there; `character`: how to play;
- * `loudness`: slowly louder or softer, where the print writes *cresc.* or *dim.* for a hairpin (shown, no sound of its own yet); `hand`: which hand takes the note; `pedal`: the left pedal.
+ * `loudness`: slowly louder or softer, where the print writes *cresc.* or *dim.* for a hairpin, or a loudness in words (*sempre piano*, and *poco f*, which old prints write *pf*) (shown, no sound of its own yet); `hand`: which hand takes the note; `pedal`: the left pedal.
  */
 export type WordKind = 'tempo' | 'slower' | 'faster' | 'held' | 'back' | 'first' | 'character' | 'loudness' | 'hand' | 'pedal';
 
@@ -21,6 +21,7 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   allegro: 132,
   allegretto: 116,
   moderato: 112,
+  comodo: 104,
   andantino: 96,
   andante: 88,
   adagietto: 76,
@@ -47,28 +48,31 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'legato', 'legatissimo', 'duro', 'leggiero', 'leggero', 'legg', 'grazioso',
-    'con grazia', 'con dolcezza', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'staccato', 'ten', 'tenuto', 'largamente', 'a piacere', 'recit', 'recitativo',
+    'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'legato', 'non legato', 'legatissimo', 'duro', 'leggiero', 'leggero', 'legg', 'grazioso',
+    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'largamente', 'a piacere', 'recit', 'recitativo', 'staccato',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
+    'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
+    'lusingando', 'alla polacca', 'con tenerezza', 'con dolcezza', 'con affetto', 'affettuoso', 'con afflizione', 'con molta espressione', 'con gravità', 'con discrezione', 'ad libitum', 'ten', 'tenuto',
   ],
-  loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo', 'rinf', 'rinforzando', 'rfz'],
+  loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo', 'sempre piano', 'sempre forte', 'poco f', 'poco forte', 'rinf', 'rinforzando', 'rfz'],
   hand: ['m d', 'm s', 'm g', 'r h', 'l h'],
   pedal: ['una corda', 'u c', 'tre corde', 't c', 'tutte le corde'],
 };
 
 /** Words that go with a term and say how much of it. */
-const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'non molto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi'];
+const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'non molto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi', 'più tosto', 'piu tosto', 'ma', 'di'];
 
 const BY_TERM = new Map<string, WordKind | null>([
   ...DEGREES.map((d): [string, null] => [d, null]),
   ...Object.entries(TERMS).flatMap(([kind, terms]) => terms.map((t): [string, WordKind] => [t, kind as WordKind])),
+  ['tempo di minuetto', 'tempo'],
   ...Object.keys(TEMPO_WORDS).map((t): [string, WordKind] => [t, 'tempo']),
 ]);
 const LONGEST = 4;
 
 /**
  * What a text over a staff is, or undefined when a part of it is no term the game knows: "Allegro ma non troppo" is a tempo,
- * "poco rit." slower, "Andante cantabile" a tempo. The first term that is not a degree decides.
+ * "poco rit." slower, "Andante cantabile" a tempo. The first term that is not a degree decides, but a change of tempo goes before one of loudness.
  */
 export function wordKind(text: string): WordKind | undefined {
   const tokens = text.toLowerCase().split(/[\s.,]+/).filter((t) => t !== '');
@@ -77,7 +81,9 @@ export function wordKind(text: string): WordKind | undefined {
     let taken = Math.min(LONGEST, tokens.length - i);
     while (taken > 0 && !BY_TERM.has(tokens.slice(i, i + taken).join(' '))) taken--;
     if (taken === 0) return undefined;
-    kind ??= BY_TERM.get(tokens.slice(i, i + taken).join(' ')) ?? undefined;
+    const next = BY_TERM.get(tokens.slice(i, i + taken).join(' ')) ?? undefined;
+    // "dim. e rit.": the tempo follows the word that changes it, wherever that stands
+    if (kind === undefined || (kind === 'loudness' && changesTempo(next))) kind = next;
     i += taken;
   }
   return kind;

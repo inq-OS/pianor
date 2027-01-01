@@ -109,6 +109,14 @@ describe('ft_1_89.AC9 a note the piano has no key for', () => {
     }
   });
 
+  it('ft_1_89.AC9 a right note repeated fast on one key is heard after the first one\'s bounce', () => {
+    // 69 ms apart as written: the bounce comes 15 ms after the first press, the next note 42 ms after it
+    const chart = chartWith([{ ...HIGH, dur: 60 }, { tick: 60, dur: 60, midi: 72 }, LOW], { tempoMap: [{ tick: 0, bpm: 108 }] });
+    for (const mode of both(chart)) {
+      expect(verdicts([on(72, 1000), off(72, 1014), on(72, 1015), off(72, 1037), on(72, 1042)].flatMap((e) => mode.handle(e)))).toEqual(['correct 84', 'correct 72']);
+    }
+  });
+
   it('ft_1_89.AC9 a note tied over is not asked again on its stand-in key', () => {
     const chart = chartWith([{ ...HIGH, tieNext: true }, { tick: 480, dur: 480, midi: 84 }, { tick: 480, dur: 480, midi: 72, track: 'lh' }, LOW]);
     for (const mode of both(chart)) {

@@ -29,9 +29,11 @@ const staffOf = (chart: Chart, options: Partial<StaffLayoutOptions> = {}) => lay
 
 describe('words along the staff (core_09.AC88)', () => {
   it.each([
-    ['Allegro ma non troppo', 'tempo'], ['Andante cantabile', 'tempo'], ['Andante rubato', 'tempo'], ['Allegro robusto', 'tempo'], ['Allegro ironico', 'tempo'], ['Parlando', 'character'], ['Allegramente', 'character'], ['Andante non molto', 'tempo'], ['poco rit.', 'slower'], ['poco a poco accel.', 'faster'], ['ritenuto', 'held'],
-    ['rinf.', 'loudness'], ['perdendosi', 'slower'], ['vivo', 'tempo'], ['legatissimo', 'character'], ['cresc.', 'loudness'], ['poco a poco cresc.', 'loudness'], ['dimin.', 'loudness'], ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
-    ['molto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
+    ['Allegro ma non troppo', 'tempo'], ['Andante cantabile', 'tempo'], ['Comodo', 'tempo'], ['non legato', 'character'], ['Andante rubato', 'tempo'], ['Allegro robusto', 'tempo'], ['Allegro ironico', 'tempo'], ['Parlando', 'character'], ['Allegramente', 'character'], ['Andante non molto', 'tempo'], ['poco rit.', 'slower'], ['poco a poco accel.', 'faster'], ['ritenuto', 'held'],
+    ['Allegro, più tosto Presto', 'tempo'], ['Presto e con allegrezza', 'tempo'], ['Tempo di Minuetto e grazioso', 'tempo'], ['Allegro di molto', 'tempo'], ['Con gravità', 'character'], ['ten.', 'character'], ['ad libitum', 'character'],
+    ['rinf.', 'loudness'], ['perdendosi', 'slower'], ['vivo', 'tempo'], ['legatissimo', 'character'],
+    ['sempre piano', 'loudness'], ['poco f', 'loudness'], ['cresc.', 'loudness'], ['poco a poco cresc.', 'loudness'], ['dimin.', 'loudness'], ['dim. e rit.', 'slower'], ['cresc. ed accel.', 'faster'], ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
+    ['molto', undefined], ['più tosto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
   ])('core_09.AC88 %s is %s', (text, kind) => {
     expect(wordKind(text)).toBe(kind);
   });
