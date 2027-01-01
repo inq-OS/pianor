@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 792 No. 1
 M:4/4
 L:1/8
-Q:1/4=100
+Q:"Allegretto moderato" 1/4=100
 K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!c d | !3!e4 !4!f2 !1!d2 | !2!g3 a/b/ !5!c' b a g | !1!f2 [!2!d!4!f]2 [ce]2 [!2!c!4!e]2 | [Bd]6 !2!c !1!d | !2!e4 f2 d2 | !4!g3 ^f/g/ a g f e | !1!d e/^f/ !1!g/a/b/c'/ !5!d'2 !2!f2 | {g^fe^f}a4 g2 !5!a/g/=f/e/ | d2 d2 d2 d2 | !2!e7/2 f/ g z !5!a/g/f/e/ | d2 d2 d2 d2 | !2!e4 f2 d2 | !3!g2 !1!g2 !2!^g2 g2 | !3!a2 {ba^g}!1!a !2!b !5!d' !4!c' !2!a !1!f | !2!e2 !3!e2 !5!g3/2f/ d3/2e/ | !2!d4 c2 |]
+"^dolce cantabile"!p!(!1!c d | !3!e4 !4!f2 !1!d2) | (!2!g3 a/b/ !5!c' b a g | !1!f2) ([!2!d!4!f]2 [ce]2) ([!2!c!4!e]2 | [Bd]6) (!2!c !1!d) | !<(!(!2!e4 f2 d2!<)! | !>(!!4!g3 ^f/g/ a g!>)! f e) | (!1!d e/^f/ !1!g/a/b/c'/ !5!d'2) (!2!f2 | {g^fe^f}a4 g2) !p!(!5!a/g/=f/e/) | (.d2 .d2 .d2 .d2) | (!2!e7/2 f/ g) z (!5!a/g/f/e/ | d2) (.d2 .d2 .d2) | "^cresc."(!2!e4 f2 d2) | !<(!(!3!g2 !1!g2 !2!^g2 g2!<)! | !sf!!3!a2 !>(!{ba^g}!1!a !2!b !5!d' !4!c' !2!a !1!f)!>)! | !p!(!2!e2 !3!e2 !5!g3/2f/ d3/2e/ | !2!d4 c2) |]
 V:LH
-z2 | C G C G !4!D G F G | !3!E G E G E G E G | !3!D G B, G !4!C !1!G !2!E !3!C | !5!G, !3!B, !1!D !2!^F !1!G =F E !4!D | C G C G D G F G | E G E G !4!^C G C G | z B G B z c A c & !5!D4 D4 | z c ^F c [GB]2 z2 & D4 z4 | z F G, F z F G, F & !3!B,4 B,4 | z E G, E z E G, E & !2!C4 C4 | z F G, F z F G, F & B,4 B,4 | z G E G z B F B & C4 D4 | z c G c z d B d & E4 E4 | z c A c F2 z2 & F4 z4 | z E C E z F B, F & G,4 G,4 | z F B, F [!4!C!2!E]2 & G,4 z2 |]
+z2 | (C G C G !4!D G F G | !3!E G E G E G E G) | (!3!D G B, G !4!C !1!G !2!E !3!C | !5!G, !3!B, !1!D !2!^F !1!G =F E !4!D) | (C G C G D G F G | E G E G !4!^C G C G) | z B G B z c A c & !5!D4 D4 | z c ^F c [GB]2 z2 & D4 z4 | z F G, F z F G, F & !3!B,4 B,4 | z E G, E z E G, E & !2!C4 C4 | z F G, F z F G, F & B,4 B,4 | z G E G z B F B & C4 D4 | z c G c z d B d & E4 E4 | z c A c F2 z2 & F4 z4 | z E C E z F B, F & G,4 G,4 | z F B, F [!4!C!2!E]2 & G,4 z2 |]
