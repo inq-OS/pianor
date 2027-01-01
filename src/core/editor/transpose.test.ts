@@ -44,6 +44,21 @@ describe('a piece moved to another key', () => {
     expect(names(inKey(tune([['F', 4, 1], ['G', 4, 1]]), 6))).toEqual(['B#4', 'D5']);
   });
 
+  it('ft_1_36.AC16 from every key to every key no note stays behind, whatever its sign, nor does a pre-note', () => {
+    const signs = [-1, 0, 1] as const;
+    const wrong: string[] = [];
+    for (let from = -7; from <= 7; from++) for (let to = -7; to <= 7; to++) {
+      const interval = soundingMidi(inKey(tune([['D', 4, 0]], { fifths: from }), to).notes[0]!) - soundingMidi({ step: 'D', octave: 4, alter: 0 });
+      for (const step of ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const) for (const alter of signs) {
+        const one = tune([[step, 4, alter]], { fifths: from });
+        one.notes[0]!.grace = { step, octave: 4, alter, slash: true };
+        const note = inKey(one, to).notes[0]!;
+        for (const pitch of [note, note.grace!]) if (soundingMidi(pitch) - soundingMidi({ step, octave: 4, alter }) !== interval) wrong.push(`${step} ${alter} from ${from} to ${to}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it('ft_1_36.AC16 a pre-note moves with its note', () => {
     const graced = tune([['C', 4, 0]]);
     graced.notes[0]!.grace = { step: 'D', octave: 4, alter: 0, slash: true };
