@@ -69,14 +69,12 @@ Books of short real pieces come before books of exercises. All are free in the E
 
 | Rank | Book | Why | Source |
 |---|---|---|---|
-| 1 | Notebook for Anna Magdalena Bach (1725), the easy dances | the best-known easy pieces there are; the piece book holds a few | open files (PDMX, CC0) for the minuets; an old print is still wanted |
-| 2 | Gretchaninov, Children's Book Op. 98 (15 pieces) | short, easy, free in the EU from 2027 | a scan is wanted (IMSLP) |
-| 3 | Maykapar, Biryulki Op. 28 (26 pieces) | short pictures at the same level as Tchaikovsky Op. 39 | a scan is wanted (IMSLP) |
-| 4 | Gurlitt Op. 107, Buds and Blossoms (12 pieces) | follows Op. 101 | in the Internet Archive, too coarse (91 dots an inch): a better scan is wanted |
-| 5 | Gurlitt Op. 117 and Op. 140 | the easiest little pieces of Gurlitt | scans are wanted (IMSLP) |
-| 6 | Kuhlau Op. 55, Diabelli Op. 151 and 168, Beethoven's two easy sonatinas | the next step after Clementi Op. 36 | Sonatina Album, Schirmer 1893, in the Internet Archive |
-| 7 | Bach, 23 easy pieces, ed. Mugellini | little preludes and dances | in the Internet Archive; its ornaments are written out above the staff, so typing is slow |
-| 8 | Schytte Op. 108, Reinecke Op. 206, Kunz Op. 14 (canons) | easy reading; more exercise than piece | not looked up yet |
+| 1 | Maykapar, Biryulki Op. 28 (26 pieces) | short pictures at the same level as Tchaikovsky Op. 39 | no scan in the Internet Archive; one is wanted (IMSLP) |
+| 2 | Gurlitt Op. 107, Buds and Blossoms (12 pieces) | follows Op. 101 | in the Internet Archive, too coarse (91 dots an inch): a better scan is wanted |
+| 3 | Gurlitt Op. 117 and Op. 140 | the easiest little pieces of Gurlitt | not in the Internet Archive whole; scans are wanted (IMSLP) |
+| 4 | Diabelli Op. 151 and 168, Beethoven's two easy sonatinas | beside Clementi and Kuhlau | Sonatina Album, Schirmer 1893, in the Internet Archive |
+| 5 | Bach, 23 easy pieces, ed. Mugellini | little preludes and dances | in the Internet Archive; its ornaments are written out above the staff, so typing is slow |
+| 6 | Schytte Op. 108, Reinecke Op. 206, Kunz Op. 14 (canons) | easy reading; more exercise than piece | Reinecke is not in the Internet Archive; the others not looked up yet |
 
 ## The free collections, tried
 
