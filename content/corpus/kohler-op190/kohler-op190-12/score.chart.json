@@ -10,7 +10,7 @@
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
   {"id":"rh","role":"play","hand":"RH","clef":"treble"},
-  {"id":"lh","role":"play","hand":"LH","clef":"bass"}
+  {"id":"lh","role":"play","hand":"LH","clef":"treble"}
 ],
 "notes": [
   {"tick":0,"dur":1920,"midi":72,"spelling":{"step":"C","alter":0,"octave":5},"track":"rh","voice":1,"bar":0,"finger":2},
