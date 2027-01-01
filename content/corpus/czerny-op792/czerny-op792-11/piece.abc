@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 792 No. 11
 M:4/4
 L:1/8
-Q:1/4=100
+Q:"Allegretto vivace" 1/4=100
 K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!2!c' z !1!g z c' z g z | !2!c' z !4!e'4 {/d'}(3!2!c'!1!b!2!c' | !3!d' z !1!g z d' z g z | !3!d' z !5!f'4 {/e'}(3!3!d'!2!^c'!3!d' | !4!e' z !1!=c' z !3!f' z !5!a' z | !4!g'7/2 e'/ c' z (3!1!c'd'e' | !4!f'2 (3f'd'g' !3!e'2 (3e'c'g' | (3!2!d'!5!g'^f' (3g'!3!d'!2!b g2 z2 | [!3!b!5!d'] z [bd'] z [bd'] z [bd'] z | [bd']4 [gb] z {/c'}(3!3!bab | !4!c' z a z e z ^f z | !3!g4 d z (3dgb | d' z [!1!b!3!d'] z [bd'] z [bd'] z | [bg']4 [bd'] z {/c'}(3!3!b!2!a!3!b | !5!d'2 c' z a z !2!^f z | (3!1!gab (3!1!c'd'e' (3!4!=f'e'g' (3f'd'!1!b | c' z g z c' z g z | !2!c' z !4!e'4 {/d'}(3c'bc' | d' z g z d' z g z | !3!d' z f'4 {/e'}(3d'^c'd' | e' z c' z [a'c''] z [f'a'] z | [!2!e'!4!g']4 (3!4!^f'g'a' (3g'=f'e' | !1!d'2 (3!5!a'!3!f'!2!d' !1!b2 (3!5!f'!3!d'!1!b | (3!2!c'!1!g!4!e' (3!2!c'g'e' c'2 z2 |]
+!p!!2!c' z !1!g z c' z g z | !2!c' z !>!!4!e'4 {/d'}(3(!2!c'!1!b!2!c') | !3!d' z !1!g z d' z g z | !3!d' z !>!!5!f'4 {/e'}(3(!3!d'!2!^c'!3!d') | !4!e' z !1!=c' z !3!f' z !5!a' z | (!4!g'7/2 e'/ .c') z (3(!1!c'd'e' | .!4!f'2) (3(f'd'g' .!3!e'2) (3e'c'g' | (3!2!d'!5!g'^f' (3g'!3!d'!2!b g2 z2 | !p!!<(![!3!b!5!d'] z [bd'] z [bd'] z [bd']!<)! z | !>(!([bd']4 [gb])!>)! z {/c'}(3!3!bab | !4!c' z a z e z ^f z | (!3!g4 d) z (3(dgb) | d' z !<(![!1!b!3!d'] z [bd'] z [bd']!<)! z | !sf!!>(!([bg']4 .[bd'])!>)! z {/c'}(3!3!b!2!a!3!b | (!5!d'2 .c') z .a z .!2!^f z | (3!1!gab (3"^dim."!1!c'd'e' (3!4!=f'e'g' (3f'd'!1!b | !p!c' z g z c' z g z | !2!c' z (!>!!4!e'4 {/d'}(3c'bc' | d') z g z d' z g z | !3!d' z (!>!f'4 {/e'}(3d'^c'd' | "^cresc."e') z c' z [a'c''] z [f'a'] z | [!2!e'!4!g']4 (3(!4!^f'g'a' (3g'=f'e' | .!1!d'2) (3(!5!a'!3!f'!2!d' !1!b2) (3!5!f'!3!d'!1!b | (3!2!c'!1!g!4!e' (3!2!c'g'e' c'2 z2 |]
 V:LH
 (3!5!C!3!E!1!G (3CEG (3CEG (3CEG | (3CEG (3CEG (3CEG (3CEG | (3!5!B,!2!F!1!G (3B,FG (3B,FG (3B,FG | (3B,FG (3B,FG (3B,FG (3B,FG | (3CEG (3CEG (3CFA (3CFA | (3CEG (3CEG (3CEG (3CEG | (3B,DG (3B,DG (3CEG (3CEG | [G,B,]2 z2 z4 | (3G,B,D (3G,B,D (3G,B,D (3G,B,D | (3G,B,D (3G,B,D (3G,B,D (3G,B,D | (3D,A,C (3D,A,C (3D,A,C (3D,A,C | (3G,B,D (3G,B,D (3G,B,D (3G,B,D | (3G,B,D (3G,B,D (3G,B,D (3G,B,D | (3G,B,D (3G,B,D (3G,B,D (3G,B,D | (3D,A,C (3D,A,C (3D,A,C (3D,A,C | [G,B,]2 z2 z4 | (3CEG (3CEG (3CEG (3CEG | (3CEG (3CEG (3CEG (3CEG | (3B,FG (3B,FG (3B,FG (3B,FG | (3B,FG (3B,FG (3B,FG (3B,FG | (3CEG (3CEG (3CFA (3CFA | (3CEG (3CEG (3E,G,C (3E,G,C | (3F,A,D (3F,A,D (3G,DF (3G,DF | [CE]2 [CE]2 [CE]2 z2 |]

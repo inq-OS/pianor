@@ -48,10 +48,10 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'non legato', 'leggiero', 'leggiermente', 'leggero', 'legg', 'grazioso',
+    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'non legato', 'leggiero', 'leggiermente', 'leggieramente', 'leggero', 'legg', 'grazioso',
     'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'scherzoso', 'marciale', 'veloce', 'en galop', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'staccato',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
-    'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
+    'con spirito', 'brillante', 'compiacevole', 'piacevole', 'tenero', 'animoso', 'leggiere', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
     'lusingando', 'alla polacca', 'con tenerezza', 'con dolcezza', 'con affetto', 'affettuoso', 'con afflizione', 'con molta espressione', 'con gravità', 'con discrezione', 'ad libitum', 'ten', 'tenuto',
   ],
   loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo', 'sempre piano', 'sempre forte', 'poco f', 'poco forte'],
@@ -68,6 +68,7 @@ const BY_TERM = new Map<string, WordKind | null>([
   ['tempo di minuetto', 'tempo'],
   ['tempo di valse', 'tempo'],
   ['tempo di valze', 'tempo'],
+  ['tempo di polacca', 'tempo'],
   ['marcia', 'tempo'],
   ...Object.keys(TEMPO_WORDS).map((t): [string, WordKind] => [t, 'tempo']),
 ]);
