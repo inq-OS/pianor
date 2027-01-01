@@ -52,7 +52,9 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'enckhausen-op76', title: 'Enckhausen Op. 76', numbers: 2, missing: [], minor: [] },
 { book: 'hiller-op79', title: 'Hiller Op. 79', numbers: 8, missing: [], minor: [2, 4, 7] },
 { book: 'huber-jugendalbum', title: 'Huber, Jugendalbum', numbers: 16, missing: [], minor: [4, 7, 13, 15] },
-{ book: 'amani-op15', title: 'Amani Op. 15', numbers: 12, missing: [], minor: [2, 4, 6, 9, 11] }];
+{ book: 'amani-op15', title: 'Amani Op. 15', numbers: 12, missing: [], minor: [2, 4, 6, 9, 11] },
+// Nos. 1 to 11 are in the books of Clementi and Kuhlau, No. 31 (Für Elise) in the piece book
+{ book: 'sonatinas-and-rondos', title: 'Sonatinas and Rondos', numbers: 32, missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 31], minor: [15, 24] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -63,7 +65,7 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Spiritoso: 132, Veloce: 120, Velocissimo: 120, Agitato: 108, 'Molto vivace ed energico': 138, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
   'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138, 'Molto vivo': 138, 'Tempo di Marcia': 108, Pastorale: 72, 'Sehr ruhig': 50, 'Alla Polacca': 88, Cantabile: 72, Marciale: 108, 'Tempo di Mazurka': 126,
   Lebhaft: 120, Ruhig: 60, 'Zart und innig': 60, 'Sehr zart': 60, Mässig: 88, 'Kräftig, gemessen': 88, 'Keck und lustig': 120, Innig: 60, 'Heiter bewegt': 108, 'Frisch und munter': 120, 'Etwas langsam, zierlich': 60, 'Einfach, zart': 72, 'Sehr langsam, innig': 50, Feurig: 132, 'Piu lento': 50, 'Poco allegro': 108,
-  'Poco lento': 56, 'Semplice, ma non troppo andante': 72, 'Im Marschtempo': 108, Vivacissimo: 168, 'Tempo risoluto': 108, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
+  'Poco lento': 56, 'Semplice, ma non troppo andante': 72, 'Im Marschtempo': 108, Vivacissimo: 168, 'Tempo risoluto': 108, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108, 'Allegretto. Tempo di Menuetto': 100, 'Nicht schnell. (Non allegro.)': 88,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -143,7 +145,7 @@ describe('the hands of a number (core_08.AC44)', () => {
   });
 });
 
-/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice; Schumann Op. 15 No. 11, three strokes of one key under a curve; Heller Op. 119 No. 11 bar 30, whose low note is in the other voice, and No. 31 bar 38, one curve over two struck chords. */
+/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice; Schumann Op. 15 No. 11, three strokes of one key under a curve; Heller Op. 119 No. 11 bar 30, whose low note is in the other voice, and No. 31 bar 38, one curve over two struck chords; Huber Nos. 6 and 13, curves from a longer note to the same key with a staccato dot. */
 const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560', ...[0, 11520, 26880, 38400].map((tick) => `schumann-op15-11 rh ${tick}`), 'heller-op119-11 lh 42120', 'heller-op119-31 rh 53280', ...[23520, 24480, 29280, 30240].map((tick) => `huber-jugendalbum-06 rh ${tick}`), ...['lh 19440', 'lh 20400', 'rh 22320', 'rh 25200', 'rh 37680'].map((at) => `huber-jugendalbum-13 ${at}`)];
 
 describe('curves that could be read as ties (core_08.AC44)', () => {
@@ -697,6 +699,36 @@ describe('the signs beside the print (ft_1_59)', () => {
     'huber-jugendalbum-14': [70, 12, 12, 11, 227],
     'huber-jugendalbum-15': [58, 9, 2, 5, 135],
     'huber-jugendalbum-16': [45, 18, 6, 10, 362],
+    'sonatinas-and-rondos-12-part2': [125, 25, 7, 15, 264],
+    'sonatinas-and-rondos-12': [47, 13, 1, 15, 180],
+    'sonatinas-and-rondos-13-part2': [225, 67, 5, 18, 245],
+    'sonatinas-and-rondos-13': [122, 23, 9, 23, 115],
+    'sonatinas-and-rondos-14-part2': [28, 6, 2, 3, 0],
+    'sonatinas-and-rondos-14-part3': [49, 29, 4, 13, 69],
+    'sonatinas-and-rondos-14': [51, 14, 12, 14, 105],
+    'sonatinas-and-rondos-15-part2': [35, 15, 8, 7, 31],
+    'sonatinas-and-rondos-15-part3': [54, 9, 4, 16, 404],
+    'sonatinas-and-rondos-15': [75, 21, 15, 20, 157],
+    'sonatinas-and-rondos-16-part2': [104, 47, 11, 13, 46],
+    'sonatinas-and-rondos-16-part3': [98, 13, 8, 20, 334],
+    'sonatinas-and-rondos-16': [126, 53, 8, 9, 147],
+    'sonatinas-and-rondos-17': [63, 7, 4, 19, 200],
+    'sonatinas-and-rondos-18': [68, 2, 12, 20, 242],
+    'sonatinas-and-rondos-19-part2': [80, 36, 2, 22, 97],
+    'sonatinas-and-rondos-19-part3': [91, 14, 1, 20, 308],
+    'sonatinas-and-rondos-19': [212, 36, 15, 65, 480],
+    'sonatinas-and-rondos-20': [96, 39, 11, 9, 743],
+    'sonatinas-and-rondos-21': [123, 36, 8, 8, 169],
+    'sonatinas-and-rondos-22': [225, 12, 11, 15, 133],
+    'sonatinas-and-rondos-23-part2': [150, 25, 6, 17, 264],
+    'sonatinas-and-rondos-23': [175, 53, 3, 19, 280],
+    'sonatinas-and-rondos-24-part2': [300, 48, 6, 27, 621],
+    'sonatinas-and-rondos-24': [165, 61, 17, 17, 153],
+    'sonatinas-and-rondos-27': [24, 17, 2, 5, 53],
+    'sonatinas-and-rondos-28': [187, 100, 12, 20, 275],
+    'sonatinas-and-rondos-29': [323, 82, 24, 22, 384],
+    'sonatinas-and-rondos-30': [364, 121, 23, 24, 428],
+    'sonatinas-and-rondos-32': [31, 0, 3, 7, 102],
     'czerny-op821-01': [0, 0, 2, 2, 1],
     'czerny-op821-02': [7, 1, 1, 1, 21],
     'czerny-op821-03': [26, 3, 1, 2, 11],

@@ -39,6 +39,7 @@ describe('words along the staff (core_09.AC88)', () => {
     ['rinf.', 'loudness'], ['perdendosi', 'slower'], ['vivo', 'tempo'], ['legatissimo', 'character'],
     ['sempre piano', 'loudness'], ['poco f', 'loudness'], ['cresc.', 'loudness'], ['poco a poco cresc.', 'loudness'], ['dimin.', 'loudness'], ['dim. e rit.', 'slower'], ['cresc. ed accel.', 'faster'], ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
     ['molto', undefined], ['più tosto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
+    ['smorz.', 'slower'], ['rallent.', 'slower'], ['Più lento', 'held'], ['Un poco più animato', 'quicker'], ['un poco animato', 'character'], ['delicato', 'character'], ['tutto legato', 'character'], ['Minore. Poco sostenuto', 'character'], ['Maggiore', 'character'], ['mfp', 'loudness'], ['sfp', 'loudness'],
   ])('core_09.AC88 %s is %s', (text, kind) => {
     expect(wordKind(text)).toBe(kind);
   });

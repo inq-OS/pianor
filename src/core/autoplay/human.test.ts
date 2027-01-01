@@ -25,6 +25,21 @@ describe('the likely ways of playing right, over any piece (d349, ft_1_57 testin
     expect(humanRuns('after the fermata', chart, 1)).toEqual([]);
   });
 
+  it('ft_1_57.AC8 plays on in the time the clock takes from a late press after a fermata: a turn\'s upper key next comes in its window (a sixteenth after a triplet)', () => {
+    // a dotted eighth with a turn over triplets: the sixteenth after it is the turn's upper key, 42 ms after the last triplet note
+    const bars = [1920, 2880, 3840, 4800].flatMap((t) => [
+      { tick: t, dur: 360, midi: 86 }, { tick: t + 360, dur: 120, midi: 88 }, { tick: t + 480, dur: 480, midi: 84 },
+      ...[55, 59, 67, 60, 64, 65].map((midi, i) => ({ tick: t + i * 160, dur: 160, midi, track: 'lh' })),
+    ]);
+    const base = chartWith([0, 480, 960, 1440].map((tick, i) => ({ tick, dur: 480, midi: 72 + i })).concat(bars), { tempoMap: [{ tick: 0, bpm: 120 }] });
+    const pitch = (midi: number, step: 'E' | 'C') => ({ midi, spelling: { step, alter: 0, octave: 6 } });
+    const chart = {
+      ...base, notes: base.notes.map((n) => (n.tick < 1920 ? { ...n, articulations: ['fermata' as const] } : n)),
+      ornaments: [1920, 2880, 3840, 4800].map((tick) => ({ track: base.notes[0]!.track, voice: 1, tick, kind: 'turn' as const, upper: pitch(88, 'E'), lower: pitch(84, 'C') })),
+    };
+    expect(humanRuns('turns after fermatas', chart, 12)).toEqual([]);
+  });
+
   it('ft_1_57.AC8 finds a judge that takes a fast repeated note for a key sent twice', () => {
     // D5 repeated as sixteenth triplets at 144 bpm (69 ms apart): a judge with the old fixed 80 ms filter stalls on it
     const fast = chartWith([...[0, 80, 160, 240, 320, 400].map((tick) => ({ tick, dur: 80, midi: 74 })), { tick: 480, dur: 480, midi: 72 }], { tempoMap: [{ tick: 0, bpm: 144 }] });

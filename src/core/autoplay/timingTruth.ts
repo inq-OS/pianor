@@ -119,11 +119,16 @@ function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<nu
   const expect = new Map<number, Expected>();
   // how far off the clock the presses are: past a fermata a late player has taken the clock along
   let offsetMs = play.offsetMs;
-  // a player so early that the note after a fermata is missed: the clock goes on from some later key, so nothing after it is known
+  // a player so early that the note after a fermata is missed, or so late that the one under it is taken for the next: the clock goes on from some later key, so nothing after it is known
   let lost = false;
   ctx.steps.forEach((step, s) => {
     const due = ctx.msOf(step.tick);
-    if (ctx.heldFor[s]) offsetMs = Math.min(0, offsetMs);
+    if (ctx.heldFor[s]) {
+      // the note under the fermata played too late to count: on a key of the next note it is that one, early, and the clock goes on from there
+      const before = ctx.steps[s - 1]!.noteIndices.map((i) => ctx.chart.notes[i]!.midi);
+      lost ||= offsetMs > ctx.side(s - 1, 1) - 1 && step.noteIndices.some((i) => before.includes(ctx.chart.notes[i]!.midi));
+      offsetMs = Math.min(0, offsetMs);
+    }
     const reach = ctx.side(s, offsetMs < 0 ? -1 : 1);
     lost ||= ctx.heldFor[s]! && Math.abs(offsetMs) > reach - 1;
     // the very edge is left out: which side of it a press falls is rounding, not a rule
