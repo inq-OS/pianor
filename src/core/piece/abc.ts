@@ -1058,9 +1058,11 @@ class MusicLine {
     if (dynamic !== undefined && notes[0]) Object.assign(notes[0], isSudden(dynamic) ? { sudden: dynamic } : { dynamic });
     const { before, main } = this.placeGrace(grace, notes, dur, column, sliding);
     const ornament = ornamentMark ? this.ornamentOn(ornamentMark, notes) : undefined;
-    if (voice.openBreath) voice.directions.push({ kind: 'breath', startTick: voice.tick, endTick: voice.tick + main });
+    const from = voice.tick, breathes = voice.openBreath !== null;
     voice.openBreath = null;
     this.host.addItem(voice, { kind: 'notes', tick: voice.tick, dur: main, notes, line, column, ...(before ? { graces: before } : {}), ...(ornament ? { ornament } : {}) }, line, column);
+    // where the note ends, a tuplet's shorter
+    if (breathes && voice.tick > from) voice.directions.push({ kind: 'breath', startTick: from, endTick: voice.tick });
     if (tie) voice.pendingTie = tie;
   }
 

@@ -42,11 +42,13 @@ export const SPAN_DECORATION: Readonly<Record<Hairpin, { open: string; close: st
 
 /**
  * The directions of the stretch `from` to `to` (ticks), moved by `shift`: one that reaches out of the stretch is cut to the
- * part inside it, as a hairpin over a line's end is drawn in parts; words and chord symbols belong to the stretch they stand in.
+ * part inside it, as a hairpin over a line's end is drawn in parts; words and chord symbols belong to the stretch they stand in, and a slur
+ * between the hands is whole or not there, as its ends must be notes (core_09.AC126).
  */
 export function directionsIn(directions: readonly Direction[] | undefined, from: number, to: number, shift: number): Direction[] {
   return (directions ?? []).flatMap((d) => {
     if (isAtPlace(d)) return d.startTick >= from && d.startTick < to ? [{ ...d, startTick: d.startTick + shift, endTick: d.endTick + shift }] : [];
+    if (d.kind === 'handSlur' && (d.startTick < from || d.endTick >= to)) return [];
     const startTick = Math.max(d.startTick, from), endTick = Math.min(d.endTick, to);
     return endTick > startTick ? [{ ...d, startTick: startTick + shift, endTick: endTick + shift }] : [];
   });

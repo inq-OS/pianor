@@ -338,6 +338,14 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     expect(back.ornaments).toEqual(chart.ornaments);
   });
 
+  it('core_09.AC125 the small notes of two voices before one chord are not made one group: the second voice\'s are left out, and said so', () => {
+    const chart = compile('X:1\nT:T\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\n[CE] z z2 |]\n');
+    const grace = (voice: 1 | 2, midi: number, step: 'F' | 'D', slash: boolean) => ({ track: chart.notes[0]!.track, voice, tick: 0, pitch: { midi, spelling: { step, alter: 0, octave: 4 } }, slash });
+    const notes = chart.notes.map((n, i) => ({ ...n, voice: i === 0 ? 2 as const : 1 as const }));
+    const out = chartToAbc({ ...chart, notes, graces: [grace(1, 65, 'F', true), grace(2, 62, 'D', false)] });
+    expect(out.ok && out.warnings.join()).toContain("other voice's");
+  });
+
   it('ft_Y_04.AC11 keeps one dynamic on a chord whose voices bring two', () => {
     const chart = compile(head() + '[CE]8 |]');
     const out = write({ ...chart, notes: chart.notes.map((n, i) => ({ ...n, dynamic: i === 0 ? 'p' as const : 'f' as const })) });

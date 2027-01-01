@@ -738,6 +738,7 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     const o = onsets[i]!;
     if (o.graces && o.graces.length >= MAX_GRACE_GROUP) leftOut(o, `a grace note past ${MAX_GRACE_GROUP} on one note is left out`);
     else if (o.tiedInto && o.notes.every((n) => heldFrom(onsets[i - 1]!, n.midi))) leftOut(o, 'a grace note on the second note of a tie is left out');
+    else if (o.graces && o.graces[0]!.voice !== g.voice) leftOut(o, "a grace note of the other voice's on the same chord is left out");
     else if (o.graces?.at(-1)?.pitch.midi === g.pitch.midi) leftOut(o, 'a grace note of the pitch of the grace before it is left out');
     else if (isLastGrace(chart, g) && g.pitch.midi === o.notes[0]!.midi) leftOut(o, "a grace note of its main note's pitch is left out");
     else o.graces = [...(o.graces ?? []), g];
@@ -880,8 +881,11 @@ function placeBetweenHands(chart: Chart, hands: readonly { track: string; lines:
   for (const d of all) {
     const own = hands.find((h) => h.track === d.track)?.lines.one ?? [], other = hands.find((h) => h.track !== d.track)?.lines.one ?? [];
     if (d.kind === 'breath') {
-      const o = own.find((x) => x.tick + x.dur === d.endTick);
-      if (o) mark(o, ABC_BREATH);
+      const ends = own.filter((x) => x.tick + x.dur === d.endTick), o = ends.find((x) => x.tick === d.startTick) ?? ends[0];
+      // one of each voice at one place is one mark of the hand
+      if (o) {
+        if (!o.spans?.open.includes(ABC_BREATH)) mark(o, ABC_BREATH);
+      }
       else breaths++;
       continue;
     }

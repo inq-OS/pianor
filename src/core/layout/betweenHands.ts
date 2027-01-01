@@ -74,9 +74,10 @@ export function layoutBreaths(chart: Chart, layout: Placed & { graces: readonly 
     const note = layout.notes.find((g) => own(g) && chart.notes[g.index]!.tick + chart.notes[g.index]!.dur === d.endTick);
     const bar = note && layout.bars.find((b) => b.index === note.bar), system = note && layout.systems[note.system];
     if (!note || !bar || !system) return [];
-    // small notes before the next note stand in its way too
+    // small notes and accidentals before the next note stand in its way too
     const small = layout.graces.filter((g) => own({ index: g.main }) && chart.notes[g.main]!.tick === d.endTick && g.bar === note.bar).map((g) => g.left);
-    const next = Math.min(...small, d.endTick < chart.bars[note.bar]!.endTick ? columnOfTick(chart, layout, d.endTick)!.x : bar.x + bar.width);
+    const signs = layout.notes.filter((g) => own(g) && g.bar === note.bar && chart.notes[g.index]!.tick === d.endTick).map((g) => g.accidentalLeft ?? Infinity);
+    const next = Math.min(...small, ...signs, d.endTick < chart.bars[note.bar]!.endTick ? columnOfTick(chart, layout, d.endTick)!.x : bar.x + bar.width);
     return [{ system: note.system, staff, note: note.index, x: Math.max(note.x + BREATH_AFTER_HEAD * S, next - BREATH_BEFORE * S), y: system.staves[staff]!.topLineY - BREATH_RISE * S }];
   });
 }

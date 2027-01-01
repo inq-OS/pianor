@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
+import { partnerChart } from '../backing/accompany';
+import { sliceChart } from '../chart/section';
 import { chartToAbc } from '../import/toAbc';
 import { musicXmlToChart } from '../import/musicxml';
 import { layoutStaff } from './staff';
@@ -74,9 +76,32 @@ describe('a breath mark (core_09.AC127)', () => {
     expect(layout.breaths![0]!.x).toBeLessThan(Math.min(...layout.graces.map((g) => g.left)));
   });
 
+  it('core_09.AC127 stands before an accidental, and ends where a note of a triplet ends', () => {
+    const signed = layoutStaff(chartFromAbc('V:RH\nc4 !breath!d2 ^g2 |]\n', EIGHTHS), { viewport: VIEW });
+    expect(signed.breaths![0]!.x).toBeLessThan(Math.min(...signed.notes.flatMap((n) => n.accidentalLeft ?? [])));
+    for (const bar of ['(3cd!breath!e f2 g4', 'c6 (3cd!breath!e']) {
+      const chart = chartFromAbc(`V:RH\n${bar} |]\n`, EIGHTHS), note = chart.notes.find((n) => n.spelling.step === 'E')!;
+      expect(chart.directions).toMatchObject([{ kind: 'breath', startTick: note.tick, endTick: note.tick + note.dur }]);
+    }
+  });
+
   it('core_09.AC127 is refused before a rest and with no note after it', () => {
     expect(() => chartFromAbc('V:RH\nc4 !breath!z4 |]\n', EIGHTHS)).toThrow(/not a rest/);
     expect(() => chartFromAbc('V:RH\nc8 !breath!|]\n', EIGHTHS)).toThrow(/needs a note after it/);
+  });
+});
+
+describe('part of a piece', () => {
+  it('core_09.AC126 leaves the slur out where another left hand is written under the tune', () => {
+    const chart = chartFromAbc('V:RH\n!across(!"C"c8 | "C"c8 |]\nV:LH\nC,8 | !across)!C,8 |]\n', EIGHTHS);
+    expect(chart.directions!.some((d) => d.kind === 'handSlur')).toBe(true);
+    expect(partnerChart(chart, null, 0)!.directions!.filter((d) => d.kind === 'handSlur')).toEqual([]);
+  });
+
+  it('core_09.AC126 keeps a slur between the hands whole or not at all, as its ends must be notes', () => {
+    const chart = chartFromAbc('V:RH\n!across(!c8 | c8 | c8 |]\nV:LH\nC,8 | !across)!C,8 | C,8 |]\n', EIGHTHS);
+    const slurs = (first: number, last: number) => (sliceChart(chart, first, last).directions ?? []).length;
+    expect([slurs(0, 1), slurs(0, 0), slurs(1, 2)]).toEqual([1, 0, 0]);
   });
 });
 
