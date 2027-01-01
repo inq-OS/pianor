@@ -1,0 +1,60 @@
+{
+  "id": "gretchaninov-op98-08",
+  "title": "Gretchaninov, Op. 98 No. 8",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "gretchaninov-op98",
+    "print-checked"
+  ],
+  "source": "Alexander Gretchaninov, Children's Book Op. 98, No. 8, A tiresome lesson; B. Schott's Söhne, Mainz, 1924 (the scan of IMSLP); typed from the scan without the editor's finger numbers and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "gretchaninov-op98",
+      "number": 8,
+      "part": 1,
+      "format": "text",
+      "file": "08.txt",
+      "tempoWord": "Moderato"
+    }
+  }
+}

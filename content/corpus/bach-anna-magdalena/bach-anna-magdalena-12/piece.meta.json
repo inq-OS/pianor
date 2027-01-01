@@ -1,0 +1,74 @@
+{
+  "id": "bach-anna-magdalena-12",
+  "title": "Notebook for Anna Magdalena No. 12",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "bach-anna-magdalena",
+    "print-checked"
+  ],
+  "source": "Johann Sebastian Bach and others, Notebook for Anna Magdalena Bach (1725), No. 12, Menuet in C minor; ed. Richard Batka, Georg D. W. Callwey, Munich 1906 (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "bach-anna-magdalena",
+      "number": 12,
+      "part": 1,
+      "format": "text",
+      "file": "12.txt",
+      "repeats": "1-8,9-24"
+    }
+  }
+}

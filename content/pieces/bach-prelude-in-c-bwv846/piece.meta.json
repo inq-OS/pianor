@@ -88,7 +88,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "bach-846-prelude-c.xml"
+      "file": "bach-846-prelude-c.xml",
+      "book": "bach-anna-magdalena",
+      "number": 24,
+      "part": 1
     }
   }
 }
