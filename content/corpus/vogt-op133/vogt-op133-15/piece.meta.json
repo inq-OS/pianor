@@ -1,0 +1,110 @@
+{
+  "id": "vogt-op133-15",
+  "title": "Vogt, Op. 133 No. 15",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-43",
+      "bars": [
+        41,
+        43
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "vogt-op133",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Jean Vogt, Jugend-Album Op. 133, No. 15, Ende vom Lied; Fr. Kistner, Leipzig, 1877 (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "vogt-op133",
+      "number": 15,
+      "part": 1,
+      "format": "text",
+      "file": "15.txt",
+      "tempoWord": "Allegro moderato"
+    }
+  }
+}

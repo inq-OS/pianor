@@ -41,13 +41,13 @@ export function tempoFromWords(text: string): number | undefined {
 
 const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   slower: ['rit', 'ritard', 'ritardando', 'rall', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorzando'],
-  faster: ['accel', 'accelerando', 'stringendo', 'string'],
-  held: ['riten', 'ritenuto', 'meno mosso'],
+  faster: ['accel', 'accelerando', 'stringendo', 'string', 'più mosso', 'piu mosso'],
+  held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer'],
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'leggiero', 'leggero', 'legg', 'grazioso',
-    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'staccato',
+    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'legato', 'leggiero', 'leggero', 'legg', 'grazioso',
+    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'staccato', 'ten', 'tenuto', 'largamente', 'a piacere', 'recit', 'recitativo',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
   ],
   loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo'],

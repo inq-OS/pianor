@@ -40,7 +40,10 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'oesten-op61', title: 'Oesten Op. 61', numbers: 25, missing: [], minor: [10] },
 { book: 'scharwenka-op62', title: 'Scharwenka Op. 62', numbers: 12, missing: [], minor: [3, 4, 6, 8, 9, 11, 12] },
 { book: 'kuhlau-sonatinas', title: 'Kuhlau, Sonatinas', numbers: 12, missing: [], minor: [] },
-{ book: 'gretchaninov-op98', title: 'Gretchaninov Op. 98', numbers: 15, missing: [], minor: [1, 4, 7, 9, 11, 13] }];
+{ book: 'gretchaninov-op98', title: 'Gretchaninov Op. 98', numbers: 15, missing: [], minor: [1, 4, 7, 9, 11, 13] },
+{ book: 'fuchs-op47', title: 'Fuchs Op. 47', numbers: 24, missing: [], minor: [2, 5, 8, 10, 13, 15, 17, 18, 22] },
+{ book: 'vogt-op133', title: 'Vogt Op. 133', numbers: 15, missing: [], minor: [12, 14] },
+{ book: 'schumann-op15', title: 'Schumann Op. 15', numbers: 13, missing: [], minor: [3, 10, 12] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -50,6 +53,7 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184, 'Molto moderato': 88, 'Molto rubato, non troppo lento': 60, 'Poco largo': 56,
   Spiritoso: 132, Veloce: 120, Velocissimo: 120, Agitato: 108, 'Molto vivace ed energico': 138, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
   'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138, 'Molto vivo': 138, 'Tempo di Marcia': 108, Pastorale: 72, 'Sehr ruhig': 50, 'Alla Polacca': 88, Cantabile: 72, Marciale: 108, 'Tempo di Mazurka': 126,
+  Lebhaft: 120, Ruhig: 60, 'Zart und innig': 60, 'Sehr zart': 60, Mässig: 88, 'Kräftig, gemessen': 88, 'Keck und lustig': 120, Innig: 60, 'Heiter bewegt': 108, 'Frisch und munter': 120, 'Etwas langsam, zierlich': 60, 'Einfach, zart': 72, 'Sehr langsam, innig': 50, Feurig: 132, 'Piu lento': 50, 'Poco allegro': 108,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -129,8 +133,8 @@ describe('the hands of a number (core_08.AC44)', () => {
   });
 });
 
-/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice. */
-const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560'];
+/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice; Schumann Op. 15 No. 11, three strokes of one key under a curve. */
+const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560', ...[0, 11520, 26880, 38400].map((tick) => `schumann-op15-11 rh ${tick}`)];
 
 describe('curves that could be read as ties (core_08.AC44)', () => {
   it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {
@@ -248,6 +252,56 @@ describe('the signs beside the print (ft_1_59)', () => {
     'beyer-op101-78': [4, 7, 3, 4, 0],
     'beyer-op101-79': [11, 0, 1, 0, 17],
     'beyer-op101-80': [15, 11, 2, 4, 16],
+    'fuchs-op47-01': [44, 12, 0, 3, 8],
+    'fuchs-op47-02': [1, 2, 0, 1, 3],
+    'fuchs-op47-03': [9, 11, 2, 3, 0],
+    'fuchs-op47-04': [36, 16, 2, 2, 0],
+    'fuchs-op47-05': [26, 0, 2, 2, 2],
+    'fuchs-op47-06': [27, 7, 1, 3, 4],
+    'fuchs-op47-07': [27, 3, 3, 3, 0],
+    'fuchs-op47-08': [43, 12, 4, 4, 62],
+    'fuchs-op47-09': [11, 10, 5, 8, 75],
+    'fuchs-op47-10': [21, 6, 3, 1, 2],
+    'fuchs-op47-11': [67, 10, 1, 5, 0],
+    'fuchs-op47-12': [25, 3, 1, 5, 105],
+    'fuchs-op47-13': [38, 6, 4, 4, 2],
+    'fuchs-op47-14': [14, 3, 1, 5, 200],
+    'fuchs-op47-15': [35, 0, 1, 8, 246],
+    'fuchs-op47-16': [36, 6, 2, 2, 0],
+    'fuchs-op47-17': [34, 7, 4, 6, 104],
+    'fuchs-op47-18': [41, 12, 2, 6, 0],
+    'fuchs-op47-19': [63, 4, 3, 5, 0],
+    'fuchs-op47-20': [60, 5, 1, 7, 141],
+    'fuchs-op47-21': [39, 23, 2, 4, 0],
+    'fuchs-op47-22': [4, 0, 3, 10, 334],
+    'fuchs-op47-23': [79, 8, 3, 6, 146],
+    'fuchs-op47-24': [76, 2, 3, 10, 282],
+    'vogt-op133-01': [28, 3, 3, 7, 59],
+    'vogt-op133-02': [30, 10, 2, 15, 3],
+    'vogt-op133-03': [31, 8, 10, 11, 55],
+    'vogt-op133-04': [66, 1, 0, 11, 24],
+    'vogt-op133-05': [26, 13, 5, 5, 0],
+    'vogt-op133-06': [31, 8, 3, 9, 28],
+    'vogt-op133-07': [13, 8, 5, 7, 56],
+    'vogt-op133-08': [43, 17, 3, 11, 0],
+    'vogt-op133-09': [68, 16, 5, 7, 20],
+    'vogt-op133-10': [47, 14, 1, 11, 17],
+    'vogt-op133-11': [27, 18, 8, 7, 32],
+    'vogt-op133-12': [47, 11, 6, 16, 37],
+    'vogt-op133-13': [57, 16, 9, 16, 37],
+    'vogt-op133-14': [43, 14, 4, 8, 4],
+    'vogt-op133-15': [70, 17, 3, 6, 7],
+    'schumann-op15-01': [12, 3, 4, 3, 3],
+    'schumann-op15-02': [73, 12, 4, 9, 112],
+    'schumann-op15-03': [25, 1, 0, 0, 187],
+    'schumann-op15-04': [10, 2, 4, 8, 9],
+    'schumann-op15-05': [31, 13, 6, 2, 19],
+    'schumann-op15-06': [8, 3, 0, 5, 229],
+    'schumann-op15-07': [40, 7, 5, 3, 9],
+    'schumann-op15-08': [29, 4, 3, 3, 28],
+    'schumann-op15-09': [4, 0, 0, 3, 60],
+    'schumann-op15-10': [53, 8, 13, 1, 39],
+    'schumann-op15-12': [43, 6, 3, 4, 11],
   };
 
   it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {
