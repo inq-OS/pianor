@@ -1852,7 +1852,7 @@ function tempoMapOf(r: ScoreReader, at: (mk: Mark<unknown>) => number): Chart['t
   );
 }
 
-/** Slurs whose two ends are notes of one track and voice at different times; one slur at a time per voice. */
+/** Slurs whose two ends are notes of one track and voice at different times; one slur at a time per voice, though one may start on the note another ends on. */
 function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['slurs']> {
   if (r.openSlurs.size > 0) r.warn.add('slurs that never end left out');
   const out: NonNullable<Chart['slurs']> = [];
@@ -1864,7 +1864,7 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
       r.warn.add('slurs across staves or voices, or on one chord, left out');
       continue;
     }
-    if (out.some((o) => o.track === a.track && o.voice === a.voice && a.tick <= o.endTick && o.startTick <= b.tick)) {
+    if (out.some((o) => o.track === a.track && o.voice === a.voice && a.tick < o.endTick && o.startTick < b.tick)) {
       r.warn.add('nested or overlapping slurs kept as the outer one');
       continue;
     }

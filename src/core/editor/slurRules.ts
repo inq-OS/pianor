@@ -1,7 +1,7 @@
 /**
  * The slur rules (core_09.AC30, d120), shared by the editor's edits (model.ts, bars.ts) and its output (abc.ts, chart.ts).
  * A slur is one curve over the notes of one hand, from its first onset to a later one. An onset is a bar and a start, so a
- * chord is slurred as a whole, and two slurs of one hand never share a stretch of time. Pure: it imports only types from
+ * chord is slurred as a whole, and two slurs of one hand never share a stretch of time (they may meet on one note). Pure: it imports only types from
  * model.ts, so model.ts can use these rules without a runtime cycle.
  */
 import { STEP_SEMITONES } from '../chart/pitch.ts';
@@ -51,8 +51,8 @@ export function fittedSlurs(piece: SlurPiece): EditorSlur[] {
 
 /**
  * Whether the slur can stand beside the others of its hand (`piece.slurs` are the others): both ends on a note of its hand,
- * the end later than the start, and no other slur of the hand sharing a stretch of time with it (a shared note included,
- * so the ABC marks are never ambiguous). Repeat signs are not looked at here: see `slurProblem`. The refusal, or null.
+ * the end later than the start, and no other slur of the hand sharing a stretch of time with it (a slur may start on
+ * the note where another ends, as prints have it: core_09.AC128). Repeat signs are not looked at here: see `slurProblem`. The refusal, or null.
  */
 export function slurShapeProblem(piece: SlurPiece, slur: EditorSlur): Refusal | null {
   const [from, to] = slurSpan(piece, slur);
@@ -61,7 +61,7 @@ export function slurShapeProblem(piece: SlurPiece, slur: EditorSlur): Refusal | 
   const overlaps = (piece.slurs ?? []).some((o) => {
     if (o.hand !== slur.hand) return false;
     const [a, b] = slurSpan(piece, o);
-    return a <= to && from <= b;
+    return a < to && from < b;
   });
   return overlaps ? 'slur-overlap' : null;
 }

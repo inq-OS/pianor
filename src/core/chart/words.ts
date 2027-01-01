@@ -7,9 +7,9 @@ import { PPQ, type BarSpan, type TempoChange } from './time.ts';
  * Words written along a staff (core_09.AC88): the terms of printed music, kept in the chart as `directions` of the kind
  * `words` with the text as written. `tempo`: how fast, over the staff at the start or a new section, with a tempo of its own;
  * `slower`, `faster`, `held`, `back`, `first`: what the music does to its tempo from there; `character`: how to play;
- * `hand`: which hand takes the note; `pedal`: the left pedal.
+ * `loudness`: slowly louder or softer, where the print writes *cresc.* or *dim.* for a hairpin (shown, no sound of its own yet); `hand`: which hand takes the note; `pedal`: the left pedal.
  */
-export type WordKind = 'tempo' | 'slower' | 'faster' | 'held' | 'back' | 'first' | 'character' | 'hand' | 'pedal';
+export type WordKind = 'tempo' | 'slower' | 'faster' | 'held' | 'back' | 'first' | 'character' | 'loudness' | 'hand' | 'pedal';
 
 /** The quarter-note tempo each tempo word stands for where the score writes no number. `AX-3 provisional:` */
 export const TEMPO_WORDS: Readonly<Record<string, number>> = {
@@ -50,6 +50,7 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
     'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'staccato',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
   ],
+  loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo'],
   hand: ['m d', 'm s', 'm g', 'r h', 'l h'],
   pedal: ['una corda', 'u c', 'tre corde', 't c', 'tutte le corde'],
 };

@@ -230,3 +230,28 @@ describe('the grace notes beside the print (core_08.AC44)', () => {
     expect(part(40, 65)).toEqual(part(5, 30));
   });
 });
+
+describe('the signs beside the print (ft_1_59)', () => {
+  /** How many slurs, hairpins, words, loudness letters and marks on notes a number has, counted in the print. */
+  const signs = (chart: Chart) => {
+    const of = (kinds: string[]) => (chart.directions ?? []).filter((d) => kinds.includes(d.kind)).length;
+    return [(chart.slurs ?? []).length, of(['crescendo', 'diminuendo']), of(['words']), chart.notes.filter((n) => n.dynamic).length, chart.notes.filter((n) => n.articulations?.length).length];
+  };
+  const SIGNS: Readonly<Record<string, readonly number[]>> = {
+    'beyer-op101-71': [8, 0, 1, 1, 1],
+    'beyer-op101-72': [10, 9, 2, 0, 19],
+    'beyer-op101-73': [2, 0, 2, 1, 1],
+    'beyer-op101-74': [22, 10, 4, 2, 0],
+    'beyer-op101-75': [12, 6, 2, 3, 0],
+    'beyer-op101-76': [14, 6, 1, 4, 3],
+    'beyer-op101-77': [25, 6, 4, 3, 0],
+    'beyer-op101-78': [4, 7, 3, 4, 0],
+    'beyer-op101-79': [11, 0, 1, 0, 17],
+    'beyer-op101-80': [15, 11, 2, 4, 16],
+  };
+
+  it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {
+    const tagged = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).filter((p) => p.tags?.includes('marks-checked'));
+    expect(Object.fromEntries(tagged.map((p) => [p.folder, signs(p.chart)]))).toEqual(SIGNS);
+  });
+});

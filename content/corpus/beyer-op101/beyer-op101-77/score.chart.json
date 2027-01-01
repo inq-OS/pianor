@@ -228,12 +228,15 @@
 ],
 "phrases": [],
 "slurs": [
-  {"track":"lh","voice":1,"startTick":0,"endTick":2880},
   {"track":"rh","voice":1,"startTick":0,"endTick":1440},
+  {"track":"lh","voice":1,"startTick":0,"endTick":2880},
   {"track":"rh","voice":1,"startTick":2880,"endTick":4320},
+  {"track":"lh","voice":1,"startTick":2880,"endTick":5760},
+  {"track":"rh","voice":1,"startTick":5760,"endTick":10080},
   {"track":"lh","voice":1,"startTick":5760,"endTick":7200},
-  {"track":"lh","voice":1,"startTick":8640,"endTick":9840},
+  {"track":"lh","voice":1,"startTick":8640,"endTick":10080},
   {"track":"rh","voice":1,"startTick":10080,"endTick":11040},
+  {"track":"lh","voice":1,"startTick":10080,"endTick":12480},
   {"track":"rh","voice":1,"startTick":11520,"endTick":12960},
   {"track":"lh","voice":1,"startTick":12960,"endTick":15360},
   {"track":"rh","voice":1,"startTick":14400,"endTick":15840},
@@ -241,13 +244,27 @@
   {"track":"rh","voice":1,"startTick":17280,"endTick":18720},
   {"track":"lh","voice":1,"startTick":18720,"endTick":20160},
   {"track":"rh","voice":1,"startTick":20160,"endTick":21600},
-  {"track":"lh","voice":1,"startTick":21600,"endTick":22800},
-  {"track":"lh","voice":1,"startTick":23040,"endTick":25920},
+  {"track":"lh","voice":1,"startTick":21600,"endTick":23040},
   {"track":"rh","voice":1,"startTick":23040,"endTick":24480},
+  {"track":"lh","voice":1,"startTick":23040,"endTick":25920},
   {"track":"rh","voice":1,"startTick":25920,"endTick":27360},
+  {"track":"lh","voice":1,"startTick":25920,"endTick":28800},
   {"track":"rh","voice":1,"startTick":28800,"endTick":33120},
   {"track":"lh","voice":1,"startTick":28800,"endTick":30240},
-  {"track":"lh","voice":1,"startTick":31680,"endTick":33120}
+  {"track":"lh","voice":1,"startTick":31680,"endTick":33120},
+  {"track":"rh","voice":1,"startTick":33120,"endTick":34080}
 ],
-"range": {"low":47,"high":77}
+"range": {"low":47,"high":77},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"words","startTick":5760,"endTick":5760,"text":"poco cresc."},
+  {"track":"lh","kind":"diminuendo","startTick":8640,"endTick":10080},
+  {"track":"rh","kind":"diminuendo","startTick":10080,"endTick":11520},
+  {"track":"rh","kind":"words","startTick":17280,"endTick":17280,"text":"cresc."},
+  {"track":"rh","kind":"crescendo","startTick":20160,"endTick":21600},
+  {"track":"rh","kind":"diminuendo","startTick":22080,"endTick":23040},
+  {"track":"rh","kind":"words","startTick":28800,"endTick":28800,"text":"poco cresc."},
+  {"track":"lh","kind":"diminuendo","startTick":31680,"endTick":33120},
+  {"track":"rh","kind":"diminuendo","startTick":33120,"endTick":34560}
+]
 }

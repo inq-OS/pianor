@@ -343,6 +343,12 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     expect(out.abc).toContain('e2 d2 c4 & C4 D4 | [Ec]8 |]');
   });
 
+  it('core_09.AC128 keeps a slur that starts on the note where another ends', () => {
+    const out = roundTrip(head() + '(C2 D2 (E2) F2) | c8 |]');
+    expect(out.warnings).toEqual([]);
+    expect(out.abc).toContain('(C2 D2 (E2) F2)');
+  });
+
   it('ft_Y_04.AC11 leaves out a slur over another, or over one pitch', () => {
     const chart = compile(head() + 'C2 D2 E2 F2 | G2 G2 G2 G2 |]');
     const slur = (startTick: number, endTick: number) => ({ track: 'rh', voice: 1, startTick, endTick });

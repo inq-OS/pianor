@@ -200,11 +200,11 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     );
   });
 
-  it('two slurs that share a note keep the first, as the chart allows one slur at a time in a voice', () => {
+  it('core_09.AC128 a slur that starts on the note where another ends is kept beside it', () => {
     const slur = (type: string) => `<notations><slur type="${type}"/></notations>`;
     const { chart, warnings } = read(score([`${attrs()}${n('C', 4, 1, slur('start'))}${n('D', 4, 1, `<notations><slur type="stop"/><slur type="start"/></notations>`)}${n('E', 4, 2, slur('stop'))}`]));
-    expect(chart.slurs).toEqual([{ track: 'p1s1', voice: 1, startTick: 0, endTick: 480 }]);
-    expect(warnings).toContain('nested or overlapping slurs kept as the outer one');
+    expect(chart.slurs).toEqual([{ track: 'p1s1', voice: 1, startTick: 0, endTick: 480 }, { track: 'p1s1', voice: 1, startTick: 480, endTick: 960 }]);
+    expect(warnings.some((w) => w.includes('slurs'))).toBe(false);
   });
 
   it('keeps rests, skips cue notes, and says what it could not play', () => {
