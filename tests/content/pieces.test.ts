@@ -83,8 +83,9 @@ describe('content/pieces', () => {
         expect(layout.notes).toHaveLength(chart!.notes.length);
         return;
       }
-      // A classic arranged for level 6 keeps its dotted sixteenths, which need room: 9 px on the smallest screen.
-      const smallest = meta!.level >= 7 ? 7 : meta!.level >= 6 ? 9 : 10;
+      // A piece of level 6 keeps its dotted sixteenths and its eighths in fours, whose longer stems need room (d332): 8 px on
+      // the smallest screen for the whole piece; the practice screen shows one line at a time and is held to more below.
+      const smallest = meta!.level >= 7 ? 7 : meta!.level >= 6 ? 8 : 10;
       for (const viewport of VIEWPORTS) {
         const layout = layoutStaff(chart!, { viewport });
         expect(layout.fits, `${viewport.width}x${viewport.height}`).toBe(true);

@@ -102,7 +102,7 @@ describe('two voices on one staff (core_09.AC53)', () => {
   it('core_09.AC53 each voice is beamed on its own, in its own stem direction', () => {
     const chart = chartOf('c/d/e/f/ g2 & E/F/G/A/ C2 |]');
     const layout = lay(chart);
-    expect(layout.beams).toHaveLength(4);
+    expect(layout.beams).toHaveLength(2);
     for (const beam of layout.beams) {
       const voices = new Set(beam.notes.map((i) => chart.notes[i]!.voice));
       expect(voices.size).toBe(1);

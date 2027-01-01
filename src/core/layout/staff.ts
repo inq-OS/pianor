@@ -4,7 +4,7 @@
  *
  * One staff for a one-handed piece, a grand staff (treble above bass, joined by a brace, sharing bar lines and one time axis)
  * for a piece with two played tracks. Supported subset: one or two voices per track (d164: in a bar of two, voice 1 stems up, voice 2 down), whole to sixteenth notes and rests, dotted halves, quarters and eighths (eighths
- * and sixteenths are beamed per beat, `beams.ts`; a lone one has its flags), triplets drawn at their written value with a 3 (core_09.AC50), key signatures and key changes at bar lines (core_09.AC57), one meter, sharps,
+ * and sixteenths are beamed by the meter's groups, `beams.ts`; a lone one has its flags), triplets drawn at their written value with a 3 (core_09.AC50), key signatures and key changes at bar lines (core_09.AC57), one meter, sharps,
  * flats and naturals (docs/notation.md sections 4 and 5). Notes of one track that start together and have one length are a chord: one column of heads
  * (a second is drawn with its upper or lower head on the other side of the stem), one stem and its flags or beams, and its accidentals stacked in columns
  * to the left. Anything else throws `UnsupportedNotationError` (more than two voices in a staff, a key change inside a bar), so a piece the renderer
@@ -21,7 +21,7 @@ import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts'
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
-import { NOTE_TICKS, PPQ, beamStarts, beamTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, beamStarts, beamTicks, eighthBeamTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { barLeads } from '../chart/shortBars.ts';
 import { isJump, roadTick } from '../chart/roadMap.ts';
 import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
@@ -1355,7 +1355,7 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote; 
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
     // each bar beams by its own meter's group (core_09.AC78)
     const meter = meterAt(chart.meterMap, bar.startTick);
-    return { index: bar.index, beatOrigin: bar.startTick - leads[bar.index]!, beatTicks: beamTicks(meter), starts: beamStarts(meter) };
+    return { index: bar.index, beatOrigin: bar.startTick - leads[bar.index]!, beatTicks: beamTicks(meter), starts: beamStarts(meter), eighthTicks: eighthBeamTicks(meter) };
   };
   // Each voice is beamed on its own (d164); in a bar of two voices its beams take the voice's stem direction.
   const runs: BeamRun[] = [];
@@ -1586,7 +1586,7 @@ function secondShifts(groups: readonly (readonly { note: ChartNote; index: numbe
 function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, rests: readonly RestGlyph[]): { notes: NoteGlyph[]; beams: BeamGlyph[]; graces: GraceGlyph[]; tuplets: TupletGlyph[] } {
   const { S, chart } = p;
   const { clefAt } = staffSpec;
-  // Eighths and sixteenths of one beat are beamed in runs (core_09.AC40); any other eighth or sixteenth gets its flags.
+  // Eighths and sixteenths of one beam group are beamed in runs (core_09.AC40); any other eighth or sixteenth gets its flags.
   const groups = chordGroups(staffSpec.notes, clefAt);
   const runs = staffBeams(chart, groups, clefAt, staffSpec);
   const upOf = runDirections(runs, groups);
