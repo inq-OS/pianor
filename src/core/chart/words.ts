@@ -21,6 +21,7 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   allegretto: 116,
   moderato: 112,
   comodo: 104,
+  commodo: 104,
   andantino: 96,
   andante: 88,
   adagietto: 76,
@@ -47,8 +48,8 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'non legato', 'leggiero', 'leggero', 'legg', 'grazioso',
-    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'staccato',
+    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'non legato', 'leggiero', 'leggiermente', 'leggero', 'legg', 'grazioso',
+    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'scherzoso', 'marciale', 'veloce', 'en galop', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'staccato',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
     'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
     'lusingando', 'alla polacca', 'con tenerezza', 'con dolcezza', 'con affetto', 'affettuoso', 'con afflizione', 'con molta espressione', 'con gravità', 'con discrezione', 'ad libitum', 'ten', 'tenuto',
@@ -65,6 +66,9 @@ const BY_TERM = new Map<string, WordKind | null>([
   ...DEGREES.map((d): [string, null] => [d, null]),
   ...Object.entries(TERMS).flatMap(([kind, terms]) => terms.map((t): [string, WordKind] => [t, kind as WordKind])),
   ['tempo di minuetto', 'tempo'],
+  ['tempo di valse', 'tempo'],
+  ['tempo di valze', 'tempo'],
+  ['marcia', 'tempo'],
   ...Object.keys(TEMPO_WORDS).map((t): [string, WordKind] => [t, 'tempo']),
 ]);
 const LONGEST = 4;
