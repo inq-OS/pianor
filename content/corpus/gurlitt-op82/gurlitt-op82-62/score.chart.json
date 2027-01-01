@@ -211,5 +211,10 @@
   {"index":23,"startTick":33120,"endTick":34560}
 ],
 "phrases": [],
-"range": {"low":43,"high":89}
+"range": {"low":43,"high":89},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"scherzando"}
+]
 }

@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 63",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":92}],
+"tempoMap": [{"tick": 0, "bpm": 92},{"tick": 22080, "bpm": 78.2},{"tick": 22560, "bpm": 64.4},{"tick": 23040, "bpm": 92}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -223,16 +223,21 @@
 ],
 "phrases": [],
 "slurs": [
-  {"track":"lh","voice":1,"startTick":0,"endTick":4320},
   {"track":"rh","voice":1,"startTick":0,"endTick":5520},
-  {"track":"lh","voice":1,"startTick":5760,"endTick":10080},
+  {"track":"lh","voice":1,"startTick":0,"endTick":4320},
   {"track":"rh","voice":1,"startTick":5760,"endTick":11280},
-  {"track":"lh","voice":1,"startTick":11520,"endTick":21600},
+  {"track":"lh","voice":1,"startTick":5760,"endTick":10080},
   {"track":"rh","voice":1,"startTick":11520,"endTick":22800},
-  {"track":"lh","voice":1,"startTick":23040,"endTick":27360},
+  {"track":"lh","voice":1,"startTick":11520,"endTick":21600},
   {"track":"rh","voice":1,"startTick":23040,"endTick":28560},
-  {"track":"lh","voice":1,"startTick":28800,"endTick":33840},
-  {"track":"rh","voice":1,"startTick":28800,"endTick":33600}
+  {"track":"lh","voice":1,"startTick":23040,"endTick":27360},
+  {"track":"rh","voice":1,"startTick":28800,"endTick":33600},
+  {"track":"lh","voice":1,"startTick":28800,"endTick":33840}
 ],
-"range": {"low":47,"high":81}
+"range": {"low":47,"high":81},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Con moto"},
+  {"track":"rh","kind":"words","startTick":22080,"endTick":22080,"text":"rit."},
+  {"track":"rh","kind":"words","startTick":23040,"endTick":23040,"text":"a tempo"}
+]
 }

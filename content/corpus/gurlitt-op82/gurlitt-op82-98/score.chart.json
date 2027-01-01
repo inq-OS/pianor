@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 98",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 22240, "bpm": 74.8},{"tick": 22720, "bpm": 61.6},{"tick": 23040, "bpm": 88}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":4,"mode":"major"}],
 "tracks": [
@@ -467,5 +467,14 @@
   {"track":"rh","voice":1,"startTick":29280,"endTick":29600,"actual":3,"normal":2},
   {"track":"lh","voice":1,"startTick":28800,"endTick":29120,"actual":3,"normal":2}
 ],
-"range": {"low":40,"high":69}
+"range": {"low":40,"high":69},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"words","startTick":160,"endTick":160,"text":"espress."},
+  {"track":"rh","kind":"words","startTick":8320,"endTick":8320,"text":"decresc."},
+  {"track":"rh","kind":"words","startTick":16480,"endTick":16480,"text":"cresc."},
+  {"track":"rh","kind":"words","startTick":21440,"endTick":21440,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":22240,"endTick":22240,"text":"rit."},
+  {"track":"rh","kind":"words","startTick":23040,"endTick":23040,"text":"a tempo"}
+]
 }

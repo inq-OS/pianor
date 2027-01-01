@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 100",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm": 120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 27360, "bpm": 108},{"tick": 27840, "bpm": 96},{"tick": 28320, "bpm": 84}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":4,"mode":"minor"}],
 "tracks": [
@@ -672,16 +672,16 @@
   {"track":"rh","voice":1,"startTick":1920,"endTick":3760},
   {"track":"rh","voice":1,"startTick":3840,"endTick":5680},
   {"track":"rh","voice":1,"startTick":5760,"endTick":7600},
-  {"track":"lh","voice":1,"startTick":7680,"endTick":9520},
   {"track":"rh","voice":1,"startTick":7680,"endTick":9520},
-  {"track":"lh","voice":1,"startTick":9600,"endTick":11440},
+  {"track":"lh","voice":1,"startTick":7680,"endTick":9520},
   {"track":"rh","voice":1,"startTick":9600,"endTick":11440},
-  {"track":"lh","voice":1,"startTick":11520,"endTick":13360},
+  {"track":"lh","voice":1,"startTick":9600,"endTick":11440},
   {"track":"rh","voice":1,"startTick":11520,"endTick":13360},
-  {"track":"lh","voice":1,"startTick":13440,"endTick":15280},
+  {"track":"lh","voice":1,"startTick":11520,"endTick":13360},
   {"track":"rh","voice":1,"startTick":13440,"endTick":15280},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":17280},
+  {"track":"lh","voice":1,"startTick":13440,"endTick":15280},
   {"track":"rh","voice":1,"startTick":15360,"endTick":17200},
+  {"track":"lh","voice":1,"startTick":15360,"endTick":17280},
   {"track":"rh","voice":1,"startTick":17280,"endTick":19140},
   {"track":"rh","voice":1,"startTick":19200,"endTick":21040},
   {"track":"rh","voice":1,"startTick":21120,"endTick":22960},
@@ -843,5 +843,16 @@
   {"track":"rh","voice":1,"startTick":27360,"endTick":27520,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":27600,"endTick":27760,"actual":3,"normal":2}
 ],
-"range": {"low":37,"high":92}
+"range": {"low":37,"high":92},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Presto"},
+  {"track":"rh","kind":"crescendo","startTick":480,"endTick":1920},
+  {"track":"rh","kind":"diminuendo","startTick":1920,"endTick":3360},
+  {"track":"rh","kind":"crescendo","startTick":4160,"endTick":5760},
+  {"track":"rh","kind":"diminuendo","startTick":5760,"endTick":7360},
+  {"track":"rh","kind":"crescendo","startTick":19680,"endTick":21120},
+  {"track":"rh","kind":"diminuendo","startTick":21120,"endTick":22560},
+  {"track":"rh","kind":"words","startTick":26880,"endTick":26880,"text":"decresc."},
+  {"track":"rh","kind":"words","startTick":27360,"endTick":27360,"text":"rit."}
+]
 }

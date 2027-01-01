@@ -154,5 +154,10 @@
   {"track":"rh","voice":1,"startTick":13440,"endTick":14400},
   {"track":"lh","voice":1,"startTick":13440,"endTick":14400}
 ],
-"range": {"low":48,"high":74}
+"range": {"low":48,"high":74},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"rh","kind":"crescendo","startTick":6720,"endTick":7680},
+  {"track":"rh","kind":"diminuendo","startTick":13440,"endTick":14400}
+]
 }

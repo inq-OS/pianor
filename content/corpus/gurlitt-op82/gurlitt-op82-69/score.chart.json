@@ -277,5 +277,11 @@
   {"track":"rh","voice":1,"tick":24480,"pitch":{"midi":90,"spelling":{"step":"F","alter":1,"octave":6}},"slash":true},
   {"track":"rh","voice":1,"tick":26400,"pitch":{"midi":87,"spelling":{"step":"D","alter":1,"octave":6}},"slash":true}
 ],
-"range": {"low":48,"high":91}
+"range": {"low":48,"high":91},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"crescendo","startTick":11520,"endTick":13440},
+  {"track":"rh","kind":"crescendo","startTick":26880,"endTick":28800}
+]
 }

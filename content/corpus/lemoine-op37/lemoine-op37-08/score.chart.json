@@ -356,16 +356,7 @@
   {"index":13,"startTick":24960,"endTick":26880}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":320},
-  {"track":"lh","voice":1,"startTick":0,"endTick":320},
-  {"track":"rh","voice":1,"startTick":480,"endTick":800},
-  {"track":"lh","voice":1,"startTick":480,"endTick":800},
-  {"track":"rh","voice":1,"startTick":960,"endTick":1280},
-  {"track":"lh","voice":1,"startTick":960,"endTick":1280},
-  {"track":"rh","voice":1,"startTick":1440,"endTick":1760},
-  {"track":"lh","voice":1,"startTick":1440,"endTick":1760}
-],
+"slurs": [],
 "tuplets": [
   {"track":"rh","voice":1,"startTick":0,"endTick":320,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":480,"endTick":800,"actual":3,"normal":2},
@@ -472,10 +463,13 @@
   {"track":"lh","voice":1,"startTick":24000,"endTick":24320,"actual":3,"normal":2},
   {"track":"lh","voice":1,"startTick":24480,"endTick":24800,"actual":3,"normal":2}
 ],
-"directions": [{"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro moderato"}],
 "clefChanges": [
   {"track":"lh","tick":18240,"clef":"treble"},
   {"track":"lh","tick":21120,"clef":"bass"}
 ],
-"range": {"low":43,"high":86}
+"range": {"low":43,"high":86},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro moderato"},
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"legato"}
+]
 }

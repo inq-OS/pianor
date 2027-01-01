@@ -465,5 +465,11 @@
   {"track":"rh","voice":1,"startTick":24960,"endTick":25920},
   {"track":"rh","voice":1,"startTick":26880,"endTick":27840}
 ],
-"range": {"low":50,"high":81}
+"range": {"low":50,"high":81},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"diminuendo","startTick":7680,"endTick":8640},
+  {"track":"rh","kind":"diminuendo","startTick":11520,"endTick":12480},
+  {"track":"rh","kind":"diminuendo","startTick":23040,"endTick":24000}
+]
 }

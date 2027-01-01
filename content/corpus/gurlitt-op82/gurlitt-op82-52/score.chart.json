@@ -223,5 +223,8 @@
   {"track":"rh","voice":1,"startTick":13920,"endTick":14160},
   {"track":"rh","voice":1,"startTick":14400,"endTick":14880}
 ],
-"range": {"low":52,"high":84}
+"range": {"low":52,"high":84},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"}
+]
 }

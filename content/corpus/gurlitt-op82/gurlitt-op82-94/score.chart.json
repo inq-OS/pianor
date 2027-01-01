@@ -386,18 +386,24 @@
   {"track":"lh","voice":1,"startTick":2400,"endTick":3360},
   {"track":"rh","voice":1,"startTick":3840,"endTick":5640},
   {"track":"lh","voice":1,"startTick":4320,"endTick":5280},
-  {"track":"lh","voice":1,"startTick":5760,"endTick":7200},
   {"track":"rh","voice":1,"startTick":5760,"endTick":7560},
+  {"track":"lh","voice":1,"startTick":5760,"endTick":7200},
   {"track":"rh","voice":1,"startTick":15360,"endTick":17160},
   {"track":"lh","voice":1,"startTick":15840,"endTick":16800},
   {"track":"rh","voice":1,"startTick":17280,"endTick":19080},
   {"track":"lh","voice":1,"startTick":17760,"endTick":18720},
   {"track":"rh","voice":1,"startTick":19200,"endTick":21000},
   {"track":"lh","voice":1,"startTick":19680,"endTick":20640},
-  {"track":"lh","voice":1,"startTick":21120,"endTick":22560},
   {"track":"rh","voice":1,"startTick":21120,"endTick":22920},
-  {"track":"lh","voice":1,"startTick":23040,"endTick":27360},
-  {"track":"rh","voice":1,"startTick":23040,"endTick":27840}
+  {"track":"lh","voice":1,"startTick":21120,"endTick":22560},
+  {"track":"rh","voice":1,"startTick":23040,"endTick":27840},
+  {"track":"lh","voice":1,"startTick":23040,"endTick":27360}
 ],
-"range": {"low":36,"high":79}
+"range": {"low":36,"high":79},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro moderato"},
+  {"track":"rh","kind":"words","startTick":9120,"endTick":9120,"text":"cresc. poco a poco"},
+  {"track":"rh","kind":"words","startTick":14400,"endTick":14400,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":24480,"endTick":24480,"text":"decresc."}
+]
 }

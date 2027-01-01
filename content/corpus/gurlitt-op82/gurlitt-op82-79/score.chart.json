@@ -269,5 +269,10 @@
   {"track":"lh","voice":1,"startTick":14400,"endTick":14720,"actual":3,"normal":2},
   {"track":"lh","voice":1,"startTick":14880,"endTick":15200,"actual":3,"normal":2}
 ],
-"range": {"low":38,"high":95}
+"range": {"low":38,"high":95},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Vivace"},
+  {"track":"rh","kind":"8va","startTick":14400,"endTick":15600}
+]
 }

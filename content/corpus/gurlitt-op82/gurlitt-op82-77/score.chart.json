@@ -341,5 +341,9 @@
   {"track":"lh","voice":1,"startTick":14880,"endTick":15040,"actual":3,"normal":2},
   {"track":"lh","voice":1,"startTick":15120,"endTick":15280,"actual":3,"normal":2}
 ],
-"range": {"low":40,"high":88}
+"range": {"low":40,"high":88},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"words","startTick":720,"endTick":720,"text":"dolce"}
+]
 }
