@@ -73,6 +73,7 @@ const BY_TERM = new Map<string, WordKind | null>([
   ['tempo di valze', 'tempo'],
   ['tempo di polacca', 'tempo'],
   ['marcia', 'tempo'],
+  ['fanfare', 'tempo'],
   ...Object.keys(TEMPO_WORDS).map((t): [string, WordKind] => [t, 'tempo']),
 ]);
 const LONGEST = 4;
