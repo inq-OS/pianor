@@ -71,7 +71,8 @@
   "tags": [
     "czerny-op840",
     "open-file",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 10; an open score file from the Mutopia Project (piece 2177, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-10.xml), read by the game's reader; compared bar by bar with the edition of plate 13572 (IMSLP 419703), and put right where the print differs",
   "license": "public-domain",

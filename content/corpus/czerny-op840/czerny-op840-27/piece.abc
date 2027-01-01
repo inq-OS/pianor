@@ -2,14 +2,14 @@ X:1
 T:Czerny, Op. 840 No. 27
 M:4/4
 L:1/8
-Q:1/4=120
+Q:"Allegro vivace" 1/4=120
 K:E
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!3!G/E/F/G/ !1!A/B/c/d/ !1!e/f/g/!1!a/ b/c'/d'/!5!e'/ | !3!d'2 f' z z4 | z/a'/g'/f'/ !1!e'/!4!d'/c'/b/ !1!a/!3!g/f/e/ !4!d/c/B/A/ | !2!G2 B z z4 | !2!c !1!e !2!a !4!c' !4!f'/e'/d'/!3!e'/ !2!c' z | !1!B !2!e !4!g !1!b !4!f'/e'/d'/e'/ b z | !4!b/a/g/a/ !2!f z !4!a/g/f/g/ e z | [!2!d!3!f] z [dfb] z [dfb] z z2 | [Bdfa]8 | !3!g/f/g/a/ b/a/g/f/ e/f/!3!g/!1!a/ b/c'/d'/e'/ | [egb=d']8 | !3!c'/b/c'/=d'/ e'/d'/c'/b/ !1!a/b/!3!c'/b/ !1!a/!3!g/f/e/ | !2!^d !3!f !1!b !5!f' !4!e'/^d'/c'/d'/ b z | !4!c'/!3!b/!2!^a/!1!b/ !5!e' z !4!d'/c'/b/c'/ !1!=a z | !4!a/g/^^f/!3!g/ !5!b z !3!g/^f/^e/!2!f/ !5!b z | =e/f/!3!g/!1!a/ b/c'/d'/e'/ e z z2 | 
+!f!!3!G/E/F/G/ !1!A/B/c/d/ !1!e/f/g/!1!a/ b/c'/d'/!5!e'/ | (!3!d'2 .f') z z4 | z/a'/g'/f'/ !1!e'/!4!d'/c'/b/ !1!a/!3!g/f/e/ !4!d/c/B/A/ | (!2!G2 .B) z z4 | .!2!c .!1!e .!2!a .!4!c' (!4!f'/e'/d'/!3!e'/ .!2!c') z | .!1!B .!2!e .!4!g .!1!b (!4!f'/e'/d'/e'/ .b) z | (!4!b/a/g/a/ .!2!f) z (!4!a/g/f/g/ .e) z | [!2!d!3!f] z [dfb] z [dfb] z z2 | !sf![Bdfa]8 | !3!g/f/g/a/ b/a/g/f/ e/f/!3!g/!1!a/ b/c'/d'/e'/ | !sf![egb=d']8 | !3!c'/b/c'/=d'/ e'/d'/c'/b/ !1!a/b/!3!c'/b/ !1!a/!3!g/f/e/ | .!2!^d .!3!f .!1!b .!5!f' (!4!e'/^d'/c'/d'/ .b) z | (!4!c'/!3!b/!2!^a/!1!b/ .!5!e') z (!4!d'/c'/b/c'/ .!1!=a) z | (!4!a/g/^^f/!3!g/ .!5!b) z (!3!g/^f/^e/!2!f/ .!5!b) z | (=e/f/!3!g/!1!a/ b/c'/d'/e'/ e) z z2 | 
 K:Em
-!3!g3 g a g f !1!e | !5!b2 b2 f2 z2 | !3!g3 a/g/ f !1!e !2!^d !3!e | ^d2 f2 B2 z2 | !2!a3 a a c' b a | !1!g2 !5!e'3 !3!c' !1!a !2!f | !1!e2 !4!f/!3!e/!2!^d/!1!e/ !3!g2 f2 | e4 z4 | !5!g2 g2 !5!g !4!f !3!e !4!f & [Bd]4 [cd]4 | g2 g2 d4 & B8 | !5!b2 b2 !5!b ^a ^g a & [df]4 [ef]4 | [dfb]8 | !2!^d2 !5!=c'3 !4!a !3!f !2!d | !1!e2 !5!g' !3!e' {=d'e'}!2!d' !1!c' !4!b !3!a | !2!g2 !5!b4 !2!^d2 | e4 z4 |]
+"^dolce"!p!!3!g3 (g a g f !1!e | !>!!5!b2 b2 f2) z2 | (!3!g3 a/g/ f !1!e !2!^d !3!e | ^d2 f2 B2) z2 | !2!a3 "^cresc."a (a c' b a | !1!g2 !sf!!5!e'3 !>(!!3!c' !1!a !2!f)!>)! | !p!(!1!e2 !4!f/!3!e/!2!^d/!1!e/ !3!g2 f2 | e4) z4 | !f!(!5!g2 g2 !5!g !4!f !3!e !4!f & [Bd]4 [cd]4 | !p!g2 g2 d4) & B8 | !f!(!5!b2 b2 !5!b ^a ^g a & [df]4 [ef]4 | !p![dfb]8) | !f!(!2!^d2 !5!=c'3 !4!a !3!f !2!d) | !1!e2 !>(!(!5!g' !3!e' {=d'e'}!2!d' !1!c' !4!b !3!a)!>)! | !p!(!2!g2 !5!b4 !2!^d2 | e4) z4 |]
 V:LH
 [E,G,]2 z2 z4 | z/!4!B,,/C,/D,/ !1!E,/!4!F,/G,/A,/ !1!B,/!3!C/D/E/ !4!F/G/A/B/ | [!5!D!3!F]2 z2 z4 | z/!5!E,,/F,,/G,,/ A,,/!1!B,,/!3!C,/D,/ !1!E,/!4!F,/G,/A,/ !1!B,/!3!C/D/E/ | A,/E/C/E/ A,/E/C/E/ A,/E/C/E/ A,/E/C/E/ | G,/E/B,/E/ G,/E/B,/E/ G,/E/B,/E/ G,/E/B,/E/ | D,/B,/F,/B,/ D,/B,/F,/B,/ E,/B,/G,/B,/ E,/B,/G,/B,/ | B,,/B,/^A,/B,/ F,/B,/D,/F,/ B,, z z2 | z/!1!B,/=A,/G,/ !4!F,/!1!E,/D,/C,/ !1!B,,/A,,/G,,/!4!F,,/ !1!E,,/D,,/C,,/!4!B,,,/ | !1!E,, z z2 z4 | z/!1!E/=D/C/ !1!B,/A,/G,/!4!F,/ !1!E,/=D,/C,/!1!B,,/ A,,/G,,/F,,/!5!E,,/ | !2!A,, z z2 z4 | z/!1!F/!3!B,/!1!F/ z/F/B,/F/ z/F/B,/F/ z/F/B,/F/ & !4!A,2 A,2 A,2 A,2 | z/E/B,/E/ z/E/B,/E/ z/E/C/E/ z/E/C/E/ & G,2 G,2 A,2 A,2 | z/G/E/G/ z/G/E/G/ z/A/D/A/ B,/A/D/A/ & B,2 B,2 B,2 z2 | [EG] z [E,G,B,] z [E,G,B,] z z2 | 
 K:Em
