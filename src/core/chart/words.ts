@@ -53,7 +53,7 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
     'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'scherzoso', 'marciale', 'veloce', 'en galop', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'largamente', 'a piacere', 'recit', 'recitativo', 'staccato', 'stacc',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
     'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'leggieramente', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
-    'piacevole',
+    'piacevole', 'leggierissimo', 'leggierm', 'velocissimo', 'con bravura', 'marcatissimo', 'martellato', 'tenute', 'delicatamente',
     'lusingando', 'alla polacca', 'con tenerezza', 'con dolcezza', 'con affetto', 'affettuoso', 'con afflizione', 'con molta espressione', 'con gravità', 'con discrezione', 'ad libitum', 'ten', 'tenuto',
   ],
   loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo', 'sempre piano', 'sempre forte', 'poco f', 'poco forte', 'sempre f', 'sempre ff', 'sempre p', 'sempre pp', 'più f', 'piu f', 'più p', 'piu p', 'rinf', 'rinforzando', 'rfz'],

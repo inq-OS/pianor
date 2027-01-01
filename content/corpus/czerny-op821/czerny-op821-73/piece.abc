@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 73
 M:12/8
 L:1/16
-Q:3/8=53
+Q:"Andantino espressivo" 3/8=53
 K:Fm
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!2!!trill!a12- a6 {ga}!4!=b c' !2!g a !1!=e !4!f | !2!!trill!d12- d6 {cd}!4!=e !5!f !2!c !3!d !1!B !5!b | !2!!trill!=e12 {^de}!4!^f !5!g !2!B !3!_d !1!G !5!B !2!=E !4!G !1!D !1!C c B | {GAB}!2!!trill!A6- A4 {G}A B !1!!trill!c6- c4 {=B}!1!c !2!=e | !1!!trill!f6 {=ef}!3!!trill!a6 !2!!trill!g6 !1!!trill!f6 | !3!!trill!e6 !2!!trill!d6 !1!!trill!c6 !3!!trill!B6 | !2!!trill!A6 {GAB}!1!!trill!c12 {=Bc}=E !5!d !4!c !1!E !4!A3/2 !3!G/ | !1!!trill!F6- F4 {=EF}!2!A c f2 z2 z2 z4 z2 |]
+!f!!2!!trill!a12- a6 ({ga}!4!=b c' !2!g a !1!=e !4!f) | !2!!trill!d12- d6 ({cd}!4!=e !5!f !2!c !3!d !1!B !5!b) | !2!!trill!=e12 ({^de}!4!^f !5!g !2!B !3!_d !1!G !5!B !2!=E !4!G !1!D !1!C c B) | ({GAB}!2!!trill!A6- A4 {G}A B !1!!trill!c6- c4 {=B}!1!c !2!=e | !1!!trill!f6 {=ef}!3!!trill!a6 !2!!trill!g6 !1!!trill!f6 | "^dimin."!3!!trill!e6 !2!!trill!d6 !1!!trill!c6 !3!!trill!B6 | !p!(!2!!trill!A6) "^calando"{GAB}!1!!trill!c12 {=Bc}=E !5!d !4!c !1!E !4!A3/2 !3!G/ | (!1!!trill!F6-) F4 {=EF}!2!A c f2) z2 z2 z4 z2 |]
 V:LH
-F,,2 !4!A,,2 C,2 F,2 !4!A,2 C2 F4 z2 z4 z2 | !5!B,,,2 !4!D,,2 !2!F,,2 !1!B,,2 !4!D,2 F,2 B,4 z2 z4 z2 | C,,2 !4!=E,,2 G,,2 C,2 !4!=E,2 G,2 C4 z2 z4 z2 | z2 A,,2 C,2 F,2 C,2 A,,2 z2 B,,2 =E,2 G,2 E,2 B,,2 & F,,12 G,,12 | z2 !4!C,2 !2!F,2 C2 F,2 C,2 z2 C,2 F,2 C2 A,2 F,2 & A,,12 A,,12 | z2 !2!F,2 B,2 F,2 B,2 F,2 z2 !3!F,2 G,2 D2 G,2 F,2 & B,,12 B,,12 | z2 F,2 C2 A,2 C2 F,2 z2 G,2 B,2 C2 !2!G,2 !1!B,2 & C,12 C,12 | [!3!F,!2!A,]2 z2 z2 [F,A,C]2 z2 z2 F,,2 z2 z2 z4 z2 |]
+(F,,2 !4!A,,2 C,2 F,2 !4!A,2 C2 F4) z2 z4 z2 | (!5!B,,,2 !4!D,,2 !2!F,,2 !1!B,,2 !4!D,2 F,2 B,4) z2 z4 z2 | (C,,2 !4!=E,,2 G,,2 C,2 !4!=E,2 G,2 C4) z2 z4 z2 | z2 A,,2 C,2 F,2 C,2 A,,2 z2 B,,2 =E,2 G,2 E,2 B,,2 & F,,12 G,,12 | z2 !ped!!4!C,2 !2!F,2 C2 F,2 C,2 z2 C,2 F,2 C2 A,2 F,2!ped-up! & A,,12 A,,12 | z2 !2!F,2 B,2 F,2 B,2 F,2 z2 !ped!!3!F,2 G,2 D2 G,2 F,2!ped-up! & B,,12 B,,12 | z2 F,2 C2 A,2 C2 F,2 z2 G,2 B,2 C2 !2!G,2 !1!B,2 & C,12 C,12 | [!3!F,!2!A,]2 z2 z2 [F,A,C]2 z2 z2 F,,2 z2 z2 z4 z2 |]

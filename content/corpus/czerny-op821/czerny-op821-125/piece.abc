@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 125
 M:4/4
 L:1/8
-Q:1/4=120
+Q:"Allegro vivace" 1/4=120
 K:Eb
 V:RH clef=treble
 V:LH clef=bass
 V:RH
 (3z[Ee][Gg] (3[Bb][ee'][gg'] (3:2:2[bb']2z z2 | (3z[Dd][Ff] (3[Bb][dd'][ff'] (3:2:2[bb']2z z2 | (3z[Cc][Ee] (3[Gg][cc'][ee'] (3:2:2[gg']2z z2 | (3z[B,B][Dd] (3[Gg][Bb][dd'] [gg'] z z2 | (3z[A,A][Cc] (3[Ee][Aa][cc'] (3[ee'][aa'][c'c''] (3[e'e''][d'd''][c'c''] | (3[bb'][e'e''][gg'] (3[bb'][ee'][gg'] (3[Bb][ee'][Gg] (3[Bb][Aa][Gg] | (3[cc'][Bb][Aa] (3[Gg][Ff][_E_e] (3[Dd][Cc][B,B] (3[_A,_A][G,G][F,F] | (3[E,E][G,G][B,B] (3[Ee][Gg][Bb] [ee'] z z2 |]
 V:LH
-[E,,G,,B,,E,] z z2 (3z[G,G][E,E] (3[B,,B,][G,,G,][E,,E,] | [D,,F,,B,,D,] z z2 (3z[F,F][D,D] (3[B,,B,][F,,F,][D,,D,] | [C,,E,,G,,C,] z z2 (3z[E,E][C,C] (3[G,,G,][E,,E,][C,,C,] | [B,,,D,,G,,B,,] z z2 (3z[D,D][B,,B,] (3[G,,G,][D,,D,][B,,,B,,] | [A,,,C,,E,,A,,] z z2 (3z[C,,C,][A,,,A,,] (3[E,,E,][C,,C,][A,,A,] | (3[G,,G,]z[E,,,E,,] (3[G,,,G,,][B,,,B,,][E,,E,] (3[G,,G,][B,,B,][E,E] (3[G,G][F,F][E,E] | (3[A,,A,][=E,,=E,][F,,F,] (3[G,,G,][A,,A,][=A,,=A,] (3[B,,B,][=A,,,=A,,][B,,,B,,] (3[C,,C,][^C,,^C,][D,,D,] | (3E,,B,,G,, (3[E,,E,][B,,,B,,][G,,,G,,] [E,,,E,,] z z2 |]
+!ff![E,,G,,B,,E,] z z2 (3z[G,G][E,E] (3[B,,B,][G,,G,][E,,E,] | [D,,F,,B,,D,] z z2 (3z[F,F][D,D] (3[B,,B,][F,,F,][D,,D,] | [C,,E,,G,,C,] z z2 (3z[E,E][C,C] (3[G,,G,][E,,E,][C,,C,] | [B,,,D,,G,,B,,] z z2 (3z[D,D][B,,B,] (3[G,,G,][D,,D,][B,,,B,,] | [A,,,C,,E,,A,,] z z2 (3z[C,,C,][A,,,A,,] (3[E,,E,][C,,C,][A,,A,] | (3[G,,G,]z[E,,,E,,] (3[G,,,G,,][B,,,B,,][E,,E,] (3[G,,G,][B,,B,][E,E] (3[G,G][F,F][E,E] | (3[A,,A,][=E,,=E,][F,,F,] (3[G,,G,][A,,A,][=A,,=A,] (3[B,,B,][=A,,,=A,,][B,,,B,,] (3[C,,C,][^C,,^C,][D,,D,] | (3E,,B,,G,, (3[E,,E,][B,,,B,,][G,,,G,,] [E,,,E,,] z z2 |]

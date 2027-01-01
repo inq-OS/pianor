@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 115
 M:3/4
 L:1/16
-Q:1/4=120
+Q:"Allegro vivace" 1/4=120
 K:F
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!4!A !3!A !2!A !1!A !2!c A f c a f c A | !4!c !3!c !2!c !1!c !2!e c g e c' g e c | f f f f a f d' a f' d' a f | a a a a c' a e' c' a' e' c' a | d' d' d' d' f' d' b' f' d'' b' f' d' | f' f' f' f' a' f' c'' a' f'' c'' a' f' | !4!b' !3!b' !2!b' !1!g' !4!e' !3!e' !2!e' !1!c' !4!b !3!b !2!b !1!g | !4!a !3!a !2!a !4!c' !1!e !3!e !2!e !4!g !3!f2 z2 |]
+!p!!4!A !3!A !2!A !1!A !2!c A f c a f c A | !4!c !3!c !2!c !1!c !2!e c g e c' g e c | "^cresc. poco a poco"f f f f a f d' a f' d' a f | a a a a c' a e' c' a' e' c' a | d' d' d' d' f' d' b' f' d'' b' f' d' | f' f' f' f' a' f' c'' a' f'' c'' a' f' | !4!b' !3!b' !2!b' !1!g' !4!e' !3!e' !2!e' !1!c' !4!b !3!b !2!b !1!g | !4!a !3!a !2!a !4!c' !1!e !3!e !2!e !4!g !3!f2 z2 |]
 V:LH
-!4!F !3!F !2!F !1!F !2!C F A, C F, A, C F | !4!E !3!E !2!E !1!E !2!C E G, C E, G, C E | D D D D A, D F, A, D, F, A, D | C C C C A, C E, A, C, E, A, C | B, B, B, B, F, B, D, F, B,, D, F, B, | A, A, A, A, F, A, C, F, A,, C, F, A, | G,, B,, D, G, C, E, G, !1!C !4!E !2!G !1!c !2!e | f2 c2 [CGB]2 c2 [FA]2 z2 |]
+!4!F !3!F !2!F !1!F !2!C F A, C F, A, C F | !4!E !3!E !2!E !1!E !2!C E G, C E, G, C E | D D D D A, D F, A, D, F, A, D | C C C C A, C E, A, C, E, A, C | B, B, B, B, F, B, D, F, B,, D, F, B, | A, A, A, A, F, A, C, F, A,, C, F, A, | G,, B,, D, G, C, E, G, !1!C !4!E !2!G !1!c !2!e | .f2 .c2 .[CGB]2 .c2 [FA]2 z2 |]

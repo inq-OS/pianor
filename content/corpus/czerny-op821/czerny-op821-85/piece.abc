@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 85
 M:4/4
 L:1/16
-Q:1/4=100
+Q:"Allegretto" 1/4=100
 K:Abm
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!5!e8 e8 & z4 (3!3!c!2!A!1!E z2 z4 (3cAE z2 | f8 f8 & z4 (3cAF z2 z4 (3cAF z2 | f8 !5!e8 & z4 (3!3!dBF z2 z4 (3!4!dBE z2 | d8 !5!c8 & z4 (3!3!AED z2 z4 (3!4!AFC z2 | c8 !5!B8 & z4 (3!3!FDC z2 z4 (3FDB, z2 | A8 =G8 & z4 (3ECA, z2 z4 (3ED=G, z2 | !5!A8 !3!c8 & z4 (3ECA, z2 z4 (3AEC z2 | !3!A16 |]
+"^leggiero"!p!!>!!5!e8 !>!e8 & z4 (3!across(!!3!c!2!A!1!E z2 z4 (3!across(!cAE z2 | "^cresc."!>!f8 !>!f8 & z4 (3cAF z2 z4 (3cAF z2 | !f!f8 "^dimin."!5!e8 & z4 (3!3!dBF z2 z4 (3!4!dBE z2 | (d8 !5!c8 & z4 (3!3!AED z2 z4 (3!4!AFC z2 | "^dolce"!p!c8 !5!B8 & z4 (3!3!FDC z2 z4 (3FDB, z2 | A8 =G8 & z4 (3ECA, z2 z4 (3ED=G, z2 | !pp!(!5!A8) !3!c8 & z4 (3ECA, z2 z4 (3AEC z2 | !3!A16) |]
 V:LH
-A,,2 z2 z2 (3!1!C!2!A,!3!E, A,,2 z2 z2 (3CA,E, | A,,2 z2 z2 (3CA,F, A,,2 z2 z2 (3CA,F, | =G,,2 z2 z2 (3!1!D!2!B,!4!F, !5!G,,2 z2 z2 (3DB,E, | A,,2 z2 z2 (3!1!A,!2!E,!4!A,, !5!F,,2 z2 z2 (3!1!A,!2!F,!4!C, | !5!D,,2 z2 z2 (3!1!F,!2!D,!3!C, !5!D,,2 z2 z2 (3F,D,!3!B,, | E,,2 z2 z2 (3E,C,A,, E,,2 z2 z2 (3E,D,B,, | A,,2 z2 z2 (3!1!E,!2!C,!3!A,, A,,,2 z2 z2 (3E,C,A,, | A,,,2 z2 z4 z8 |]
+.A,,2 z2 z2 (3!1!C!2!A,!3!E, !across)!.A,,2 z2 z2 (3CA,E, | !across)!.A,,2 z2 z2 (3"^simile"CA,F, .A,,2 z2 z2 (3CA,F, | .=G,,2 z2 z2 (3!1!D!2!B,!4!F, .!5!G,,2 z2 z2 (3DB,E, | .A,,2 z2 z2 (3!1!A,!2!E,!4!A,, .!5!F,,2 z2 z2 (3!1!A,!2!F,!4!C, | .!5!D,,2 z2 z2 (3!1!F,!2!D,!3!C, .!5!D,,2 z2 z2 (3F,D,!3!B,, | .E,,2 z2 z2 (3E,C,A,, .E,,2 z2 z2 (3E,D,B,, | .A,,2 z2 z2 (3!1!E,!2!C,!3!A,, .A,,,2 z2 z2 (3E,C,A,, | A,,,2 z2 z4 z8 |]

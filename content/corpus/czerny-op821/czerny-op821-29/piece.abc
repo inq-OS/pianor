@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 29
 M:6/8
 L:1/16
-Q:3/8=67
+Q:"Allegretto moderato" 3/8=67
 K:Ab
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[!1!c!3!e] [!2!d!4!f] [ce] [df] [ce] [df] [ce] [df] [ce] [df] [ce] [df] | [ce]2 [!3!a!5!c'] [gb] [fa] [!3!e!5!g] [df] [ce] [df] [ce] [!2!B!4!d] [!1!A!3!c] | [!2!B!4!d] [!1!c!5!e] [Bd] [ce] [Bd] [ce] [Bd] [ce] [Bd] [ce] [Bd] [ce] | [Bd]2 [!2!g!4!b] [ac'] [gb] [fa] [!3!e!5!g] [df] [ce] [!3!B!5!d] [Ac] [GB] | [!2!A!4!c] [Bd] [Ac] [GB] [Ac] !5!e [!2!B!4!d] [ce] [Bd] [=Ac] [Bd] !5!e | [_Ac] [Bd] [Ac] [GB] [Ac] e [Bd] [ce] [Bd] [=Ac] [Bd] e | [!1!_A!2!c] !4!e [!1!c!2!e] !4!a [!1!e!2!a] !4!c' [!1!f!5!e'] [!2!b!4!d'] [!1!e!5!d'] [ac'] [!1!d!5!c'] [gb] | [!1!c!4!a] e c' a e c A2 z2 z2 |]
+"^dolce"!p!([!1!c!3!e] [!2!d!4!f] [ce] [df] [ce] [df] [ce] [df] [ce] [df] [ce] [df] | .[ce]2) ([!3!a!5!c'] [gb] [fa] [!3!e!5!g] [df] [ce] [df] [ce] [!2!B!4!d] [!1!A!3!c] | ([!2!B!4!d]) [!1!c!5!e] [Bd] [ce] [Bd] [ce] [Bd] [ce] [Bd] [ce] [Bd] [ce] | .[Bd]2) ([!2!g!4!b] [ac'] [gb] [fa] [!3!e!5!g] [df] [ce] [!3!B!5!d] [Ac] [GB] | ([!2!A!4!c]) [Bd] [Ac] [GB] [Ac] !5!e [!2!B!4!d] [ce] [Bd] [=Ac] [Bd] !5!e | [_Ac] [Bd] [Ac] [GB] [Ac] e [Bd] [ce] [Bd] [=Ac] [Bd] e) | ([!1!_A!2!c] !4!e) ([!1!c!2!e] !4!a) ([!1!e!2!a] !4!c') ([!1!f!5!e'] [!2!b!4!d']) ([!1!e!5!d'] [ac']) ([!1!d!5!c'] [gb]) | ([!1!c!4!a] e c' a e c .A2) z2 z2 |]
 V:LH
-A,2 z2 A2 A,2 z2 A2 | A,2 z2 z2 z6 | E,4 G,2 B,4 E2 | E,2 z2 z2 z6 | z2 E2 E2 z2 E2 E2 & !4!A,6 G,6 | z2 E2 E2 z2 E2 !2!E2 & A,6 G,6 | !1!A,4 A,,2 !2!D,2 !1!E,2 E,,2 | A,,2 z2 z2 z6 |]
+.A,2 z2 .A2 .A,2 z2 .A2 | A,2 z2 z2 z6 | (E,4 G,2 B,4 E2 | E,2) z2 z2 z6 | z2 E2 E2 z2 E2 E2 & !4!A,6 G,6 | z2 E2 E2 z2 E2 !2!E2 & A,6 G,6 | (!1!A,4 A,,2 !2!D,2 !1!E,2 E,,2 | A,,2) z2 z2 z6 |]

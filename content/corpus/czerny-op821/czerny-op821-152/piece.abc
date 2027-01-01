@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 152
 M:4/4
 L:1/16
-Q:1/4=120
+Q:"Allegro vivace" 1/4=120
 K:Ab
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[ee'] [ee'] z2 [=d=d'] [=d=d'] z2 [ee'] [ee'] z2 [cc'] [cc'] z2 | [_d_d'] [_d_d'] z2 [cc'] [cc'] z2 [dd'] [dd'] z2 [Bb] [Bb] z2 | [cc'] [cc'] z2 [Aea] [Aea] z2 [Geg] [Geg] z2 [Aea] [Aea] z2 | [Begb] [Begb] z2 [ceac'] [ceac'] z2 [Begb] [Begb] z2 !3!G, !2!G, z2 | !3!B, !2!B, z2 !3!G, !2!G, z2 B, B, z2 A, A, z2 | C C z2 =A, A, z2 C C z2 B, B, z2 | C C z2 =D D z2 !3!F !2!F !1!E !2!E !5!c !4!c [E!3!B] [E!4!B] | !3!A !2!A z [CE!4!A] z [!1!EA!5!c] z [Ac!3!e] [Acea]2 z2 z4 |]
+!p![ee'] [ee'] z2 [=d=d'] [=d=d'] z2 [ee'] [ee'] z2 [cc'] [cc'] z2 | "^cresc."[_d_d'] [_d_d'] z2 [cc'] [cc'] z2 [dd'] [dd'] z2 [Bb] [Bb] z2 | !f![cc'] [cc'] z2 [Aea] [Aea] z2 [Geg] [Geg] z2 [Aea] [Aea] z2 | [Begb] [Begb] z2 [ceac'] [ceac'] z2 [Begb] [Begb] z2 !3!G, !2!G, z2 | !3!B, !2!B, z2 !3!G, !2!G, z2 "^cresc. poco a poco"B, B, z2 A, A, z2 | C C z2 =A, A, z2 C C z2 B, B, z2 | !f!C C z2 =D D z2 .!3!F .!2!F .!1!E .!2!E .!5!c .!4!c .[E!3!B] .[E!4!B] | !3!A !2!A z [CE!4!A] z [!1!EA!5!c] z [Ac!3!e] [Acea]2 z2 z4 |]
 V:LH
-z2 [CEA] [CEA] z2 [=B,FA] [=B,FA] z2 [CEA] [CEA] z2 [=A,E_G] [=A,E_G] | z2 [!4!B,E=G] [!4!B,E=G] z2 [=A,E_G] [=A,E_G] z2 [B,E=G] [B,E=G] z2 [G,DE] [G,DE] | z2 [!4!A,CE] [!4!A,CE] z2 [C,E,C] [C,E,C] z2 [B,,D,E,B,] [B,,D,E,B,] z2 [A,,C,E,A,] [A,,C,E,A,] | z2 [E,,E,] [E,,E,] z2 [A,,E,A,] [A,,E,A,] z2 [E,,E,] [E,,E,] z2 [B,,D,E,] [B,,D,E,] | z2 [!5!C,!3!E,!1!A,] [!5!C,!3!E,!1!A,] z2 [C,E,A,] [C,E,A,] z2 [C,E,_G,=A,] [C,E,_G,=A,] z2 [C,E,G,=A,] [C,E,G,=A,] | z2 [!4!D,F,B,] [!4!D,F,B,] z2 [D,F,B,] [D,F,B,] z2 [=D,F,_A,=B,] [=D,F,_A,=B,] z2 [D,F,A,=B,] [D,F,A,=B,] | z2 [!5!E,!3!A,!1!_D] [!5!E,!3!A,!1!_D] z2 [E,A,CE] [E,A,CE] z2 [E,G,_D] [E,G,_D] z2 [E,G,D] [E,G,D] | z2 [A,,A,]2 [E,,E,]2 [C,,C,]2 [A,,,A,,]2 z2 z4 |]
+z2 [CEA] [CEA] z2 [=B,FA] [=B,FA] z2 [CEA] [CEA] z2 [=A,E_G] [=A,E_G] | z2 [!4!B,E=G] [!4!B,E=G] z2 [=A,E_G] [=A,E_G] z2 [B,E=G] [B,E=G] z2 [G,DE] [G,DE] | z2 [!4!A,CE] [!4!A,CE] z2 [C,E,C] [C,E,C] z2 [B,,D,E,B,] [B,,D,E,B,] z2 [A,,C,E,A,] [A,,C,E,A,] | z2 [E,,E,] [E,,E,] z2 [A,,E,A,] [A,,E,A,] z2 "^dimin."[E,,E,] [E,,E,] z2 [B,,D,E,] [B,,D,E,] | z2 [!5!C,!3!E,!1!A,] [!5!C,!3!E,!1!A,] z2 [C,E,A,] [C,E,A,] z2 [C,E,_G,=A,] [C,E,_G,=A,] z2 [C,E,G,=A,] [C,E,G,=A,] | z2 [!4!D,F,B,] [!4!D,F,B,] z2 [D,F,B,] [D,F,B,] z2 [=D,F,_A,=B,] [=D,F,_A,=B,] z2 [D,F,A,=B,] [D,F,A,=B,] | z2 [!5!E,!3!A,!1!_D] [!5!E,!3!A,!1!_D] z2 [E,A,CE] [E,A,CE] z2 [E,G,_D] [E,G,_D] z2 [E,G,D] [E,G,D] | z2 [A,,A,]2 [E,,E,]2 [C,,C,]2 [A,,,A,,]2 z2 z4 |]
