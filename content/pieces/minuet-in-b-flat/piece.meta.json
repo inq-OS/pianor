@@ -50,7 +50,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "minuet-in-b-flat.xml"
+      "file": "minuet-in-b-flat.xml",
+      "book": "bach-anna-magdalena",
+      "number": 8,
+      "part": 1
     }
   }
 }

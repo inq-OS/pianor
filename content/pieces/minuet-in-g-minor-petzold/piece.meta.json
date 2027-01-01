@@ -56,6 +56,11 @@
   "source": "Christian Petzold (died 1733), Minuet in G minor from the Notebook for Anna Magdalena Bach (1725), BWV Anh. 115, public domain; read from the Mutopia Project's public-domain typesetting (piece 76, after the Bach-Gesellschaft edition); without repeats and ornaments, the tempo and the loud and soft marks ours",
   "license": "public-domain",
   "generator": {
-    "kind": "manual"
+    "kind": "manual",
+    "params": {
+      "book": "bach-anna-magdalena",
+      "number": 3,
+      "part": 1
+    }
   }
 }

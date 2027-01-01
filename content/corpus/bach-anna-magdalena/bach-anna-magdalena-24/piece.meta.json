@@ -1,0 +1,94 @@
+{
+  "id": "bach-anna-magdalena-24",
+  "title": "Notebook for Anna Magdalena No. 24",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-35",
+      "bars": [
+        33,
+        35
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "bach-anna-magdalena",
+    "print-checked"
+  ],
+  "source": "Johann Sebastian Bach and others, Notebook for Anna Magdalena Bach (1725), No. 24, Prelude in C; ed. Richard Batka, Georg D. W. Callwey, Munich 1906 (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "bach-anna-magdalena",
+      "number": 24,
+      "part": 1,
+      "format": "text",
+      "file": "24.txt"
+    }
+  }
+}

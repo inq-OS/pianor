@@ -1,0 +1,76 @@
+{
+  "id": "oesten-op61-18",
+  "title": "Oesten, Op. 61 No. 18",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "oesten-op61",
+    "print-checked"
+  ],
+  "source": "Theodor Oesten, May Flowers (Maiblümchen) Op. 61, No. 18, The Village Inn; Henry Litolff, Braunschweig, ed. Clemens Schultze (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "oesten-op61",
+      "number": 18,
+      "part": 1,
+      "format": "text",
+      "file": "18.txt",
+      "tempoWord": "Allegro",
+      "repeats": "1-8,9-16,17-24",
+      "fine": 16
+    }
+  }
+}

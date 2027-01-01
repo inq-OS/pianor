@@ -138,7 +138,7 @@ describe('the boards (core_25 rule 7)', () => {
   });
 
   it('core_25.AC14 the page writes a whole-bar rest out in the meter of its own bar (Bartók, For Children, book 1 No. 19)', () => {
-    const piece = passages.find((p) => p.from.startsWith('bartok-for-children-1-19 '))!;
+    const piece = bookPassages(listCorpus('content/corpus').filter((p) => p.folder === 'bartok-for-children-1-19'), loadLevelsFile('content/curriculum/levels.json').levels)[0]!;
     const [{ parts }] = judgeBoards(passages, { book: 13 }, SPOIL_KINDS, 'ear');
     const page = judgePage([{ ...parts[0]![0]!, chart: piece.chart, abc: boardAbc(piece.chart)! }], 'x');
     const [{ abc }] = (JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)![1]!) as { pairs: [{ abc: string }] }).pairs;
