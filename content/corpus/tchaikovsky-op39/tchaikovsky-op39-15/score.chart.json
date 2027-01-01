@@ -5,7 +5,7 @@
 "title": "Tchaikovsky, Op. 39 No. 15",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 31680, "bpm": 79.2},{"tick": 32160, "bpm": 70.4},{"tick": 32640, "bpm": 61.6}],
 "meterMap": [{"tick":0,"num":3,"den":8}],
 "keyMap": [{"tick":0,"fifths":2,"mode":"major"}],
 "tracks": [

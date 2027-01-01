@@ -5,7 +5,7 @@
 "title": "Hummel, Op. 52 No. 6",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":138}],
+"tempoMap": [{"tick": 0, "bpm": 138},{"tick": 29760, "bpm": 129.72},{"tick": 30240, "bpm": 121.44},{"tick": 30720, "bpm": 113.16},{"tick": 31200, "bpm": 104.88},{"tick": 31680, "bpm": 96.6},{"tick": 31920, "bpm": 138}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [
   {"tick":0,"fifths":0,"mode":"major"},

@@ -5,7 +5,7 @@
 "title": "Fuchs, Op. 47 No. 21",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":50}],
+"tempoMap": [{"tick": 0, "bpm": 50},{"tick": 32640, "bpm": 46.25},{"tick": 33120, "bpm": 42.5},{"tick": 33600, "bpm": 38.75},{"tick": 34080, "bpm": 35}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":3,"mode":"major"}],
 "tracks": [

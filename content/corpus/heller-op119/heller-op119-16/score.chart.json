@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 16",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 33120, "bpm": 80},{"tick": 35040, "bpm": 100},{"tick": 48480, "bpm": 80},{"tick": 50880, "bpm": 100},{"tick": 61680, "bpm": 94},{"tick": 62160, "bpm": 88},{"tick": 62640, "bpm": 82},{"tick": 63120, "bpm": 76},{"tick": 63600, "bpm": 70},{"tick": 63840, "bpm": 100},{"tick": 66240, "bpm": 80},{"tick": 68160, "bpm": 100},{"tick": 73920, "bpm": 95},{"tick": 74400, "bpm": 90},{"tick": 74880, "bpm": 85},{"tick": 75360, "bpm": 80},{"tick": 75840, "bpm": 75},{"tick": 76320, "bpm": 70}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

@@ -5,7 +5,7 @@
 "title": "Hiller, Op. 79 No. 8",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":72}],
+"tempoMap": [{"tick": 0, "bpm": 72},{"tick": 161280, "bpm": 69.3},{"tick": 161760, "bpm": 66.6},{"tick": 162240, "bpm": 63.9},{"tick": 162720, "bpm": 61.2},{"tick": 163200, "bpm": 58.5},{"tick": 163680, "bpm": 55.8},{"tick": 164160, "bpm": 53.1},{"tick": 164640, "bpm": 50.4}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"major"}],
 "tracks": [

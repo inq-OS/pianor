@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 6",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 40800, "bpm": 80},{"tick": 43200, "bpm": 100},{"tick": 69120, "bpm": 95},{"tick": 69600, "bpm": 90},{"tick": 70080, "bpm": 85},{"tick": 70560, "bpm": 80},{"tick": 71040, "bpm": 75},{"tick": 71520, "bpm": 70},{"tick": 72000, "bpm": 52}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"minor"}],
 "tracks": [

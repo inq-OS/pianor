@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 12",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":80}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 15840, "bpm": 64},{"tick": 19200, "bpm": 80},{"tick": 25920, "bpm": 76},{"tick": 26400, "bpm": 72},{"tick": 26880, "bpm": 68},{"tick": 27360, "bpm": 64},{"tick": 27840, "bpm": 60},{"tick": 28320, "bpm": 56},{"tick": 28800, "bpm": 80},{"tick": 63360, "bpm": 40},{"tick": 69600, "bpm": 38.29},{"tick": 70080, "bpm": 36.57},{"tick": 70560, "bpm": 34.86},{"tick": 71040, "bpm": 33.14},{"tick": 71520, "bpm": 31.43},{"tick": 72000, "bpm": 29.71},{"tick": 72480, "bpm": 28}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":3,"mode":"minor"}],
 "tracks": [

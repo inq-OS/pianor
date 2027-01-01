@@ -33,7 +33,9 @@ describe('words along the staff (core_09.AC88)', () => {
     ['Allegro, più tosto Presto', 'tempo'], ['Presto e con allegrezza', 'tempo'], ['Tempo di Minuetto e grazioso', 'tempo'], ['Allegro di molto', 'tempo'], ['Con gravità', 'character'], ['ten.', 'character'], ['ad libitum', 'character'],
     ['Allegro commodo', 'tempo'], ['Allegro marciale', 'tempo'], ['Allegro veloce', 'tempo'], ['Allegro en Galop', 'tempo'], ['Allegretto scherzoso', 'tempo'], ['Marcia. Maestoso', 'tempo'], ['Vivace Tempo di Valze', 'tempo'], ['leggiermente', 'character'], ['dolce e leggieramente', 'character'], ['Allegretto piacevole', 'tempo'], ['Allegretto tempo di Polacca', 'tempo'],
     ['sempre f e stacc.', 'loudness'], ['più f', 'loudness'], ['ritar.', 'slower'], ['staccato ed un poco marcato il basso', 'character'], ['il basso', undefined],
-    ['leggierissimo', 'character'], ['dolce leggierm.', 'character'], ['e delicatamente', 'character'], ['marcatissimo', 'character'], ['martellato', 'character'], ['sempre stacc.', 'character'], ['tenute', 'character'], ['Velocissimo', 'character'], ['Allegro al galop', 'tempo'], ['Allegro à la Valse', 'tempo'], ["Allegretto all'Ungherese", 'tempo'], ['Allegro con bravura', 'tempo'],
+    ['Più mosso', 'quicker'], ['Piu mosso', 'quicker'], ['slentando', 'slower'], ['Etwas langsamer', 'held'],
+    ['espr.', 'character'], ['leggierissimo e molto accuratamente', 'character'], ['dolente', 'character'], ['lentamente', 'held'],
+    ['leggierissimo', 'character'], ['dolce leggierm.', 'character'], ['e delicatamente', 'character'], ['marcatissimo', 'character'], ['martellato', 'character'], ['sempre stacc.', 'character'], ['tenute', 'character'], ['Velocissimo', 'character'], ['Allegro con bravura', 'tempo'], ['Allegro al galop', 'tempo'], ['Allegro à la Valse', 'tempo'], ["Allegretto all'Ungherese", 'tempo'],
     ['rinf.', 'loudness'], ['perdendosi', 'slower'], ['vivo', 'tempo'], ['legatissimo', 'character'],
     ['sempre piano', 'loudness'], ['poco f', 'loudness'], ['cresc.', 'loudness'], ['poco a poco cresc.', 'loudness'], ['dimin.', 'loudness'], ['dim. e rit.', 'slower'], ['cresc. ed accel.', 'faster'], ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
     ['molto', undefined], ['più tosto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
@@ -152,9 +154,10 @@ describe('the tempo follows the words (core_09.AC89)', () => {
     expect(at[8]! - at[7]!).toBeGreaterThan(at[1]! - at[0]!);
   });
 
-  it('core_09.AC89 accel. hurries, ritenuto holds back at once, Tempo I takes the first tempo again', () => {
+  it('core_09.AC89 accel. hurries, ritenuto holds back and più mosso hurries at once, Tempo I takes the first tempo again', () => {
     expect(chartOf('"^accel."C D E F | C4 |]').tempoMap.at(-1)!.bpm).toBe(100 * TEMPO_CHANGE.faster);
     expect(bpms(chartOf('C2 "^ritenuto"D2 | "^a tempo"C4 |]'))).toEqual([[0, 100], [960, 100 * TEMPO_CHANGE.held], [1920, 100]]);
+    expect(bpms(chartOf('C2 "^Più mosso"D2 | "^Tempo I"C4 |]'))).toEqual([[0, 100], [960, 100 * TEMPO_CHANGE.quicker], [1920, 100]]);
     expect(bpms(chartOf('C4 |\nQ:"Lento" 1/4=50\nC4 | "^Tempo I"C4 |]'))).toEqual([[0, 100], [1920, 50], [3840, 100]]);
   });
 
@@ -232,6 +235,7 @@ describe('the tempo follows the words (core_09.AC89)', () => {
     expect(slowed.length).toBeGreaterThan(3);
     expect(slowed.at(-1)).toEqual([3840, 80]);
     expect(read(`${sound(100)}${note}${note}`, `${words('rit.')}${sound(90)}${note}${sound(75)}${note}`, `${words('a tempo')}${note}${note}`)).toEqual([[0, 100], [1920, 90], [2880, 75], [3840, 100]]);
+    expect(read(`${sound(100)}${note}${note}`, `${words('Più mosso')}${sound(120)}${note}${note}`)).toEqual([[0, 100], [1920, 120]]);
     const plain = `${note}${note}`;
     // a number that is no step of the word is a new tempo, which the word starts from
     const hurried = read(`${sound(100)}${plain}`, `${sound(60)}${words('accel.')}${plain}`, plain, `${words('a tempo')}${plain}`);

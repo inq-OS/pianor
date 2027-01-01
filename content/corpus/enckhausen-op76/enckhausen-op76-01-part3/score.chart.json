@@ -5,7 +5,7 @@
 "title": "Enckhausen, Op. 76 No. 1 (part 3)",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 53760, "bpm": 90},{"tick": 54240, "bpm": 80},{"tick": 54720, "bpm": 70},{"tick": 54960, "bpm": 100}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [

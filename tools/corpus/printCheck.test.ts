@@ -1,8 +1,9 @@
-// Covers core_08.AC44.
+// Covers core_08.AC44 and core_09.AC89.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../../src/core/chart/schema';
+import { bpmAt, wordKind } from '../../src/core/chart/words';
 import { loadLevelsFile } from '../piece/levels';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
 
@@ -49,7 +50,9 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'gade-op36', title: 'Gade Op. 36', numbers: 5, missing: [], minor: [3] },
 { book: 'mendelssohn-op72', title: 'Mendelssohn Op. 72', numbers: 6, missing: [], minor: [5] },
 { book: 'enckhausen-op76', title: 'Enckhausen Op. 76', numbers: 2, missing: [], minor: [] },
-{ book: 'hiller-op79', title: 'Hiller Op. 79', numbers: 8, missing: [], minor: [2, 4, 7] }];
+{ book: 'hiller-op79', title: 'Hiller Op. 79', numbers: 8, missing: [], minor: [2, 4, 7] },
+{ book: 'huber-jugendalbum', title: 'Huber, Jugendalbum', numbers: 16, missing: [], minor: [4, 7, 13, 15] },
+{ book: 'amani-op15', title: 'Amani Op. 15', numbers: 12, missing: [], minor: [2, 4, 6, 9, 11] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -60,7 +63,7 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Spiritoso: 132, Veloce: 120, Velocissimo: 120, Agitato: 108, 'Molto vivace ed energico': 138, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
   'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138, 'Molto vivo': 138, 'Tempo di Marcia': 108, Pastorale: 72, 'Sehr ruhig': 50, 'Alla Polacca': 88, Cantabile: 72, Marciale: 108, 'Tempo di Mazurka': 126,
   Lebhaft: 120, Ruhig: 60, 'Zart und innig': 60, 'Sehr zart': 60, Mässig: 88, 'Kräftig, gemessen': 88, 'Keck und lustig': 120, Innig: 60, 'Heiter bewegt': 108, 'Frisch und munter': 120, 'Etwas langsam, zierlich': 60, 'Einfach, zart': 72, 'Sehr langsam, innig': 50, Feurig: 132, 'Piu lento': 50, 'Poco allegro': 108,
-  'Poco lento': 56, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
+  'Poco lento': 56, 'Semplice, ma non troppo andante': 72, 'Im Marschtempo': 108, Vivacissimo: 168, 'Tempo risoluto': 108, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -141,7 +144,7 @@ describe('the hands of a number (core_08.AC44)', () => {
 });
 
 /** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice; Schumann Op. 15 No. 11, three strokes of one key under a curve; Heller Op. 119 No. 11 bar 30, whose low note is in the other voice, and No. 31 bar 38, one curve over two struck chords. */
-const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560', ...[0, 11520, 26880, 38400].map((tick) => `schumann-op15-11 rh ${tick}`), 'heller-op119-11 lh 42120', 'heller-op119-31 rh 53280'];
+const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560', ...[0, 11520, 26880, 38400].map((tick) => `schumann-op15-11 rh ${tick}`), 'heller-op119-11 lh 42120', 'heller-op119-31 rh 53280', ...[23520, 24480, 29280, 30240].map((tick) => `huber-jugendalbum-06 rh ${tick}`), ...['lh 19440', 'lh 20400', 'rh 22320', 'rh 25200', 'rh 37680'].map((at) => `huber-jugendalbum-13 ${at}`)];
 
 describe('curves that could be read as ties (core_08.AC44)', () => {
   it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {
@@ -666,6 +669,34 @@ describe('the signs beside the print (ft_1_59)', () => {
     'mendelssohn-op72-04': [58, 1, 10, 11, 44],
     'mendelssohn-op72-05': [111, 1, 12, 21, 616],
     'mendelssohn-op72-06': [26, 0, 18, 15, 404],
+    'amani-op15-01': [3, 0, 6, 4, 0],
+    'amani-op15-02': [72, 2, 7, 11, 0],
+    'amani-op15-03': [0, 0, 5, 22, 9],
+    'amani-op15-04': [8, 0, 9, 14, 0],
+    'amani-op15-05': [42, 1, 7, 38, 186],
+    'amani-op15-06': [11, 3, 6, 11, 32],
+    'amani-op15-07': [37, 8, 3, 20, 141],
+    'amani-op15-08': [1, 15, 3, 27, 8],
+    'amani-op15-09': [33, 14, 4, 7, 0],
+    'amani-op15-10': [48, 0, 4, 17, 32],
+    'amani-op15-11': [56, 4, 7, 15, 0],
+    'amani-op15-12': [122, 6, 4, 13, 132],
+    'huber-jugendalbum-01': [18, 17, 1, 5, 118],
+    'huber-jugendalbum-02': [44, 27, 3, 12, 268],
+    'huber-jugendalbum-03': [33, 14, 3, 7, 76],
+    'huber-jugendalbum-04': [47, 17, 14, 24, 446],
+    'huber-jugendalbum-05': [27, 7, 8, 10, 99],
+    'huber-jugendalbum-06': [37, 11, 4, 8, 51],
+    'huber-jugendalbum-07': [21, 20, 6, 8, 303],
+    'huber-jugendalbum-08': [19, 19, 5, 11, 461],
+    'huber-jugendalbum-09': [74, 17, 8, 14, 207],
+    'huber-jugendalbum-10': [67, 36, 8, 28, 440],
+    'huber-jugendalbum-11': [31, 27, 3, 6, 26],
+    'huber-jugendalbum-12': [53, 27, 4, 6, 223],
+    'huber-jugendalbum-13': [48, 24, 3, 6, 59],
+    'huber-jugendalbum-14': [70, 12, 12, 11, 227],
+    'huber-jugendalbum-15': [58, 9, 2, 5, 135],
+    'huber-jugendalbum-16': [45, 18, 6, 10, 362],
     'czerny-op821-01': [0, 0, 2, 2, 1],
     'czerny-op821-02': [7, 1, 1, 1, 21],
     'czerny-op821-03': [26, 3, 1, 2, 11],
@@ -920,6 +951,23 @@ describe('the signs beside the print (ft_1_59)', () => {
     'czerny-op599-99': [9, 0, 1, 5, 49],
     'czerny-op599-100': [9, 0, 1, 5, 66],
   };
+
+  it('core_09.AC89 the tempo of every number moves as each of its words says: down at a rit., up at a più mosso, back at an a tempo', () => {
+    const wrong = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).flatMap(({ folder, chart }) => {
+      const map = chart.tempoMap, first = map[0]!.bpm;
+      return (chart.directions ?? []).filter((d) => d.kind === 'words' && d.startTick > 0).flatMap((d) => {
+        const kind = wordKind(d.text ?? ''), before = bpmAt(map, d.startTick - 1), now = bpmAt(map, d.startTick);
+        const reach = chart.bars[chart.bars.findIndex((b) => d.startTick < b.endTick) + 1]?.endTick ?? Infinity;
+        const soon = [now, ...map.filter((t) => t.tick >= d.startTick && t.tick < reach).map((t) => t.bpm)];
+        const moves = kind === 'slower' || kind === 'held' ? Math.min(...soon) < before || now < first
+          : kind === 'faster' || kind === 'quicker' ? Math.max(...soon) > before
+          : kind === 'back' || kind === 'first' ? now === first || now > before
+          : kind !== 'tempo' || now !== before;
+        return moves ? [] : [`${folder} ${d.startTick} ${d.text}`];
+      });
+    });
+    expect(wrong).toEqual([]);
+  });
 
   it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {
     const tagged = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).filter((p) => p.tags?.includes('marks-checked'));

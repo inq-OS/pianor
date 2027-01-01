@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 15",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 60240, "bpm": 84.23},{"tick": 60720, "bpm": 80.46},{"tick": 61200, "bpm": 76.69},{"tick": 61680, "bpm": 72.91},{"tick": 62160, "bpm": 69.14},{"tick": 62640, "bpm": 65.37},{"tick": 63120, "bpm": 61.6}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":4,"mode":"minor"}],
 "tracks": [

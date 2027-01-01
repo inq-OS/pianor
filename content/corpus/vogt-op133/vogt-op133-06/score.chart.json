@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 6",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":92}],
+"tempoMap": [{"tick": 0, "bpm": 92},{"tick": 44640, "bpm": 82.8},{"tick": 45120, "bpm": 73.6},{"tick": 45600, "bpm": 64.4},{"tick": 46080, "bpm": 92}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":0,"mode":"major"},
