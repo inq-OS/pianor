@@ -321,8 +321,9 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
 /** A note of a hand's lines; `home` is the voice the score has it in, when a tie took it to the other one. */
 type VoicedNote = ChartNote & { home?: number };
 
-/** The tuplet a note is in: that of its own voice in the score, also where a tie took the note to the other voice. */
-const ownTuplet = (frame: Pick<Frame, 'tuplets'>, n: VoicedNote) => tupletOf(frame, n.home === undefined ? n : { ...n, voice: n.home });
+/** The tuplet a note is in. One a tie took from the other voice, where it was in none, is in none here either: it is held past the tuplet of this voice. */
+const ownTuplet = (frame: Pick<Frame, 'tuplets'>, n: VoicedNote) =>
+  n.home !== undefined && !tupletOf(frame, { ...n, voice: n.home }) ? undefined : tupletOf(frame, n);
 
 /** A played length inside a tuplet of `actual` in the time of `normal`, as written. */
 const writtenIn = (g: Pick<Group, 'actual' | 'normal'>, ticks: number) => (ticks * g.actual) / g.normal;
@@ -490,8 +491,10 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
 /**
  * The notes of each voice cut wherever another of its notes starts or ends, the parts tied: a chord whose keys are not let go
  * together (one of them is struck again by the other voice) is then chords of one length, and every key is still held as long.
+ * Undefined when a voice strikes a key again that it still holds: the strike would be lost in the tie.
  */
-function cutWhereApart(notes: readonly ChartNote[]): ChartNote[] {
+function cutWhereApart(notes: readonly ChartNote[]): ChartNote[] | undefined {
+  if (notes.some((n) => notes.some((o) => o.midi === n.midi && o.tick > n.tick && o.tick < n.tick + n.dur))) return undefined;
   return tiedLengths(notes.flatMap((n) => {
     const inside = (t: number) => t > n.tick && t < n.tick + n.dur;
     const places = notes.filter((o) => o.voice === n.voice).flatMap((o) => [o.tick, o.tick + o.dur]).filter(inside);
@@ -623,7 +626,10 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
       repacked = true;
       return moved;
     }
-    const cut = cutWhereApart(notes), cutLines = twoLines(cut.filter((n) => n.voice === upper), cut.filter((n) => n.voice !== upper), ONE_VOICE, []);
+    // a note the bar before ties on from its other line would lose the tie here
+    const tieLost = written.get(notes[0]!.bar - 1)?.two && notes.some((n) => (tiedLine.get(`${n.midi} ${n.tick}`) ?? (n.voice === upper ? 0 : 1)) !== (n.voice === upper ? 0 : 1));
+    const cut = tieLost ? undefined : cutWhereApart(notes);
+    const cutLines = cut && twoLines(cut.filter((n) => n.voice === upper), cut.filter((n) => n.voice !== upper), ONE_VOICE, []);
     if (cutLines) {
       if (!tiedOn) warnings.push(problemLabel(place(hand, notes[0]!.bar, notes[0]!.tick, 'a chord whose notes end apart is written as tied chords (and more such places)')));
       tiedOn = true;

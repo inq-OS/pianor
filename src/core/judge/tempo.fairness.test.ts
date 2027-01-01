@@ -1,7 +1,7 @@
 // Covers core_01.AC2 and core_01.AC12: the timing score and the waited note are fair at any speed, and a stray key
 // pressed with a right chord is a wrong note.
 import { describe, expect, it } from 'vitest';
-import { chartWith } from '../../../tests/helpers/charts';
+import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_TEMPO_WINDOWS, timingOf } from './timing';
@@ -71,6 +71,14 @@ describe('a right key a moment before its window (Tempo mode)', () => {
     expect(second(170)).toMatchObject([{ type: 'NoteMissed' }]);
     const repeated = chartWith([60, 60, 64].map((midi, i) => ({ tick: i * EIGHTH, dur: EIGHTH, midi })));
     expect(second(150, repeated)).toMatchObject([{ type: 'NoteMissed' }]);
+  });
+
+  it('core_01.AC17 is no note when it may be a grace note before the step or a key of the ornament still running', () => {
+    const notes = [{ tick: 0, dur: EIGHTH, midi: 60 }, { tick: EIGHTH, dur: EIGHTH, midi: 62, track: 'lh' }, { tick: EIGHTH, dur: EIGHTH, midi: 65 }];
+    const taken = (chart: typeof eighths) => rights(second(150, chart)).length;
+    expect(taken(chartWith(notes))).toBe(1);
+    expect(taken(chartWith(notes, { graces: [graceAt(EIGHTH, 62)] }))).toBe(0);
+    expect(taken(chartWith(notes, { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 62).pitch }] }))).toBe(0);
   });
 });
 
