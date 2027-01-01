@@ -1,0 +1,16 @@
+X:1
+T:Czerny, Op. 840 No. 33
+M:4/4
+L:1/8
+Q:1/4=120
+K:Eb
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!b/c'/b/c'/ b !5!e' !1!g/!2!a/g/a/ g !5!b | !2!e e !4!g/f/e/f/ g2 e z | !1!f/!2!g/f/g/ f b !1!g/!2!a/g/a/ g e' | !1!=a/!2!b/a/b/ a f' b b b b | b/c'/b/c'/ b e' g/a/g/a/ g b | e e g/f/e/f/ g2 e z | !2!c'/d'/c'/d'/ c' !5!e' !1!g/a/g/a/ g !4!b | !1!f/g/f/g/ f/a/g/f/ e4 | [!1!d!3!f]4 [df]2 [df]2 | [!2!e!4!=a] [ea] [db] [db] [ec'] a f z | [ce]4 [ce]2 [ce]2 | [!1!B!2!d] [Bd] [!1!B!3!e] [Bg] [Bf] f f f | !1!f/g/f/g/ f f' !3!d'/e'/d'/e'/ !3!d' !2!b | f/g/f/g/ f f' d'/e'/d'/e'/ d' b | !5!g'/e'/g'/f'/ e'/d'/!1!c'/!4!b/ =a/g/f/!3!e/ d/c/!2!B/!1!=A/ | !2!B/!4!d/!1!c/!3!e/ !1!d/!3!f/!2!e/!4!g/ !1!f/!3!_a/!1!g/!3!b/ !2!a/!4!c'/!1!=a/!3!c'/ | !2!b/c'/b/c'/ b e' g/a/g/a/ g b | e e g/f/e/f/ g2 e z | f/g/f/g/ f b g/a/g/a/ g e' | =a/b/a/b/ a f' b/a/b/a/ b/a/b/a/ | b/c'/b/c'/ b e' g/_a/g/a/ g b | e e g/f/e/f/ g2 e z | !1!f/g/f/g/ f f' !1!d/e/d/e/ d d' | e e' B b [GB!4!e] z z2 | 
+K:Ebm
+[!2!G!4!B]4 [GB]2 [GB]2 | [FB]3 [GB] [AB]4 | [GB]2 [GB]2 [FB]2 [!2!E!5!B]2 | [!3!G!5!B]4 [FB]2 z2 | [!1!E!4!B]4 [EB]2 [EB]2 | !3!A3 B c4 & !1!E8 | [!1!D!2!F]2 [DF]2 [DF]2 [DF]2 | [!1!D!3!G]4 z4 | [!1!A!3!d]4 [Ad]2 [Ad]2 | [!2!B!3!d]3 g B4 | [!1!F!3!B]4 [FB]2 [FB]2 | [!2!G!3!B]3 e G4 | !1!_F4 F2 F2 | !2!E2 G2 =F2 E2 | B2 B2 =D2 D2 | E4 z4 |]
+V:LH
+[!4!E!2!G!1!B] z [EGB] z [EGB] z [EGB] z | [EGB] z [B,DA] z [EGB] z [EGB] z | [DAB] z [DAB] z [EGB] z [EGB] z | [Fce] z [Fce] z [Bd] z z2 | [E,G,B,] z [E,G,B,] z [E,G,B,] z [E,G,B,] z | [E,G,B,] z [B,,D,A,] z [E,G,B,] z [E,G,B,] z | [A,CE] z [A,CE] z [B,EG] z [B,EG] z | [B,DA] z [B,DA] z [EG]4 | z/!3!B,,/C,/D,/ !4!E,/F,/G,/=A,/ !3!B,/C/D/!4!E/ F/G/=A/!2!B/ | [!5!F!1!c] [Fc] [FB] [FB] [F=A] z z2 | z/!5!F,,/G,,/=A,,/ B,,/!1!C,/!3!D,/E,/ !1!F,/!4!G,/=A,/B,/ !1!C/!3!D/E/F/ | !5!B, !2!F !1!G !2!E [!5!B,!3!D] z z2 | [=A,CEF] z [A,CEF] z [B,DF] z [B,DF] z | [=A,CEF] z [A,CEF] z [B,DF] z [B,DF] z | [E,G,C]2 z2 [F,CE]2 z2 | [B,D]2 z2 z4 | [EGB] z [EGB] z [EGB] z [EGB] z | [EGB] z [B,DA] z [EGB] z [EGB] z | [DAB] z [DAB] z [EGB] z [EGB] z | [Fce] z [Fce] z [Bd] z z2 | [E,G,B,] z [E,G,B,] z [E,G,B,] z [E,G,B,] z | [E,G,B,] z [B,,D,A,] z [E,G,B,] z [E,G,B,] z | [A,,C,F,] z [A,,C,F,] z [B,,F,A,] z [B,,F,A,] z | [E,G,] z [B,,D,A,] z [E,G,] z z2 | 
+K:Ebm
+[!4!E,!1!B,]4 [E,B,]2 [E,B,]2 | [=D,B,]3 [E,B,] [!3!F,!1!B,]4 | [E,B,]2 [E,B,]2 [=D,A,]2 [E,G,]2 | [B,,E,]4 [B,,=D,]2 z2 | [E,G,]4 [E,G,]2 [E,G,]2 | [C,E,A,]8 | [D,A,C]2 [D,A,C]2 [D,A,C]2 [D,A,C]2 | [G,B,]4 z4 | [F,C]4 [F,C]2 [F,C]2 | [G,B,]8 | [!4!=D,!1!A,]4 [D,A,]2 [D,A,]2 | [!3!E,!1!G,]8 | [A,,C,_F,]4 [A,,C,F,]2 [A,,C,F,]2 | [=A,,=C,G,]8 | [B,,E,G,]2 [B,,E,G,]2 [B,,F,A,]2 [B,,F,A,]2 | [E,G,]4 z4 |]
