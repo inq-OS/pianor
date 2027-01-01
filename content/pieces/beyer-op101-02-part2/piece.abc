@@ -7,7 +7,7 @@ K:C
 V:LH clef=treble
 V:LH
 % Var. 7
-!5!G !1!d2 !3!B | G d2 B | !4!A !1!d2 !2!c | !3!B4 |
-G d2 B | G d2 B | !4!A !1!d !2!c !4!A | G4 |
-!4!A !1!d2 !2!c | B2 d2 | A d2 c | B4 |
-!5!G !1!d2 !3!B | G d2 B | !4!A !1!d !2!c A | G4 |]
+(!5!G !1!d2 !3!B | G d2 B | !4!A !1!d2 !2!c | !3!B4) |
+(G d2 B | G d2 B | !4!A !1!d !2!c !4!A | G4) |
+(!4!A !1!d2 !2!c | B2 d2 | A d2 c | B4) |
+(!5!G !1!d2 !3!B | G d2 B | !4!A !1!d !2!c A | G4) |]

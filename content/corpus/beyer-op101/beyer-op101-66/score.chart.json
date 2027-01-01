@@ -220,12 +220,24 @@
 "phrases": [],
 "slurs": [
   {"track":"rh","voice":1,"startTick":0,"endTick":4320},
-  {"track":"lh","voice":1,"startTick":5280,"endTick":5520},
   {"track":"rh","voice":1,"startTick":5760,"endTick":10080},
   {"track":"rh","voice":1,"startTick":11520,"endTick":13680},
   {"track":"rh","voice":1,"startTick":14400,"endTick":16560},
   {"track":"rh","voice":1,"startTick":17280,"endTick":21600},
   {"track":"rh","voice":1,"startTick":23040,"endTick":28080}
 ],
-"range": {"low":47,"high":76}
+"range": {"low":47,"high":76},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"dolce"},
+  {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"legato"},
+  {"track":"rh","kind":"crescendo","startTick":2880,"endTick":4320},
+  {"track":"rh","kind":"diminuendo","startTick":4560,"endTick":5760},
+  {"track":"rh","kind":"crescendo","startTick":11520,"endTick":12720},
+  {"track":"rh","kind":"diminuendo","startTick":12960,"endTick":14400},
+  {"track":"rh","kind":"crescendo","startTick":14400,"endTick":15600},
+  {"track":"rh","kind":"diminuendo","startTick":15840,"endTick":17280},
+  {"track":"rh","kind":"crescendo","startTick":20160,"endTick":21360},
+  {"track":"rh","kind":"diminuendo","startTick":21600,"endTick":23040}
+]
 }

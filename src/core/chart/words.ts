@@ -20,6 +20,7 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   allegro: 132,
   allegretto: 116,
   moderato: 112,
+  comodo: 104,
   andantino: 96,
   andante: 88,
   adagietto: 76,
@@ -46,7 +47,7 @@ const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'leggiero', 'leggero', 'legg', 'grazioso',
+    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'legato', 'non legato', 'leggiero', 'leggero', 'legg', 'grazioso',
     'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'staccato',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
   ],

@@ -365,6 +365,12 @@ describe('slurs (core_09.AC26)', () => {
     expect(only('([CE] [CE]) D E |]')).toMatchObject({ column: 1, message: expect.stringContaining('tie') });
   });
 
+  it('core_09.AC130 a slur over one pitch stands when each of its notes has a dot or a line (portato)', () => {
+    expect(slursOf('(.C .C .C) F |]')).toEqual([{ startTick: 0, endTick: 960 }]);
+    expect(slursOf('(!tenuto![CE] !tenuto![CE]) D E |]')).toEqual([{ startTick: 0, endTick: 480 }]);
+    expect(only('(.C C) D E |]')).toMatchObject({ column: 1, message: expect.stringContaining('tie') });
+  });
+
   it('core_09.AC128 a slur may start on the note where another ends, as prints have it', () => {
     expect(slursOf('(C D (E) F) |]')).toEqual([{ startTick: 0, endTick: 960 }, { startTick: 960, endTick: 1440 }]);
     expect(slursOf('(C D (E) F | (G) A) B c |]')).toEqual([{ startTick: 0, endTick: 960 }, { startTick: 960, endTick: 1920 }, { startTick: 1920, endTick: 2400 }]);

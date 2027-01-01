@@ -26,7 +26,7 @@ import { isOctaveLine } from '../chart/octaveLines.ts';
 import { isPedal } from '../chart/pedal.ts';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions.ts';
 import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
-import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations.ts';
+import { ARTICULATION_DECORATION, isPortato, sortedMarks } from '../chart/articulations.ts';
 import { drawnRestRuns, repeatedBars, type BarRepeat, type RestRun } from '../chart/barSigns.ts';
 import { abcRoadSign, atBarStart, roadTick, type RoadMark } from '../chart/roadMap.ts';
 import { abcBarLine } from '../editor/repeats.ts';
@@ -756,7 +756,7 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     // the "(" would stand before the small note, where the first slur has not ended yet
     else if (kept.some(([a, b]) => [b === from && o.tick, a === to && s.endTick].some((t) => leans.some((l) => l.track === track && l.voice === s.voice && l.tick === t)))) leftOut(o, 'a slur that meets another on a note with a long appoggiatura is left out');
     else if (crossesRepeat(frame, o.bar, onsets[to]!.bar)) leftOut(o, 'a slur across a repeat sign is left out');
-    else if (chords.size < 2) leftOut(o, 'a slur over one pitch is left out (it reads as a tie)');
+    else if (chords.size < 2 && !isPortato(onsets.slice(from, to + 1).map((x) => x.notes.flatMap((n) => n.articulations ?? [])))) leftOut(o, 'a slur over one pitch is left out (it reads as a tie)');
     else {
       kept.push([from, to]);
       o.opens = true;

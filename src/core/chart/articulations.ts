@@ -95,3 +95,8 @@ export function sortedMarks(marks: Iterable<Articulation>): Articulation[] {
   for (const a of ARTICULATIONS) if (all.has(a) && !opposedMark(a, kept)) kept.add(a);
   return [...kept];
 }
+
+const SHORT_TOUCH: readonly Articulation[] = ['staccato', 'staccatissimo', 'tenuto'];
+
+/** Whether the marks under a slur say that its notes are struck again, each a little apart (portato): then a slur over one pitch is no tie (core_09.AC130). */
+export const isPortato = (marks: readonly (readonly Articulation[] | undefined)[]): boolean => marks.every((m) => m?.some((a) => SHORT_TOUCH.includes(a)) ?? false);

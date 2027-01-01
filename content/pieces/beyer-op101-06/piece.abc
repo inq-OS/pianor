@@ -7,9 +7,9 @@ K:C
 V:RH clef=treble
 V:LH clef=treble
 V:RH
-!1!c2 d | e2 f | g2 f | e2 d |
+(!1!c2 d | e2 f | g2 f | e2 d |
 c2 d | e2 f | g2 f | e2 d |
-c3 | !5!g3 | c3 | Z |]
+c3) | (!5!g3 | c3) | Z |]
 V:LH
 !5!C2 D | E2 F | G2 F | E2 D |
 C2 D | E2 F | G2 F | E2 D |

@@ -356,6 +356,12 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     expect(() => compile(out.abc, out.hands)).not.toThrow();
   });
 
+  it('core_09.AC130 keeps a slur over one pitch whose notes have dots', () => {
+    const out = roundTrip(head() + '(.C2 .C2 .C2) F2 | c8 |]');
+    expect(out.warnings).toEqual([]);
+    expect(out.abc).toContain('(.C2 .C2 .C2) F2');
+  });
+
   it('ft_Y_04.AC11 leaves out a slur over another, or over one pitch', () => {
     const chart = compile(head() + 'C2 D2 E2 F2 | G2 G2 G2 G2 |]');
     const slur = (startTick: number, endTick: number) => ({ track: 'rh', voice: 1, startTick, endTick });

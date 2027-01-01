@@ -9,7 +9,7 @@ import { tempoFromWords, wordKind } from '../chart/words.ts';
 import { ABC_ROAD_SIGNS, abcRoadSign, atBarStart, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { abcSpan, isAtPlace, type Direction, type Hairpin } from '../chart/directions.ts';
 import { SWING_METERS } from '../chart/swing.ts';
-import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
+import { ABC_ARTICULATIONS, isPortato, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
@@ -939,7 +939,7 @@ class MusicLine {
     const onsets = new Set(notes.map((item) => item.tick));
     const pitchSets = new Set(notes.map((item) => item.notes.map((n) => n.midi).join(',')));
     if (onsets.size < 2) this.host.error(open.line, open.column, 'a slur needs two different notes');
-    else if (pitchSets.size < 2) this.host.error(open.line, open.column, 'a slur over one pitch is a tie (write "-" between the notes)');
+    else if (pitchSets.size < 2 && !isPortato(notes.map((item) => item.notes[0]?.articulations))) this.host.error(open.line, open.column, 'a slur over one pitch is a tie (write "-" between the notes)');
     else v.slurs.push({ startTick: open.startTick, endTick: Math.max(...onsets), ...(layer ? { voice: layer } : {}) });
   }
 
