@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 63
 M:6/8
 L:1/16
-Q:3/8=67
+Q:"Allegretto" 3/8=67
 K:Bb
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[!2!B!4!d] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [ce] [Bd] [Ac] [!2!G!4!B] [FA] [!2!E!4!G] [FA] [EG] [DF] [!2!C!4!E] [!1!B,!3!D] | [!1!A,!2!C] F [!2!C!4!E] F [!1!B,!3!D] F [!1!A,!2!C] !3!F !2!=E !1!F f !3!_e | [!2!B!4!d] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [!1!c!3!e] [df] [eg] [!1!f!3!a] [gb] [ac'] [gb] [fa] [!3!e!5!g] [df] [ce] | [!2!B!4!d] [Ff] [ce] [Ff] [!2!A!3!c] [Ff] B2 z2 z2 |]
+!p!([!2!B!4!d] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [ce] [Bd] [Ac] [!2!G!4!B] [FA] [!2!E!4!G] [FA] [EG] [DF] [!2!C!4!E] [!1!B,!3!D] | [!1!A,!2!C] F [!2!C!4!E] F [!1!B,!3!D] F [!1!A,!2!C]) (!3!F !2!=E !1!F f !3!_e | !f![!2!B!4!d] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [Ac] [Bd] [!1!c!3!e] [df] [eg] [df] [eg] [df] [ce] [!2!B!4!d] [Ac] | [Bd] [!1!c!3!e] [df] [eg] [!1!f!3!a] [gb] [ac'] [gb] [fa] [!3!e!5!g] [df] [ce] | [!2!B!4!d] [Ff] [ce] [Ff] [!2!A!3!c] [Ff] B2) z2 z2 |]
 V:LH
-[!3!B,F]2 z2 z2 z2 [A,F]2 [F,F]2 | [B,F]2 z2 z2 z2 [A,F]2 [F,F]2 | [B,F]2 z2 [!5!D,!1!B,]2 [E,B,]2 z2 [E,,E,]2 | [F,,F,]2 [!4!A,,F,]2 [B,,F,]2 [F,,F,]2 z2 z2 | F,6 F,6 & !3!B,,4 F,,2 !4!A,,4 F,,2 | F,6 F,6 & B,,4 F,,2 A,,4 F,,2 | [B,,F,]2 z2 [B,,,B,,]2 [E,,E,]2 z2 [!2!E,!1!G,]2 | [F,,F,]2 [F,A,!2!C]2 [F,CE]2 [B,D]2 B,,2 z2 |]
+.[!3!B,F]2 z2 z2 z2 .[A,F]2 .[F,F]2 | .[B,F]2 z2 z2 z2 .[A,F]2 .[F,F]2 | .[B,F]2 z2 .[!5!D,!1!B,]2 .[E,B,]2 z2 .[E,,E,]2 | .[F,,F,]2 .[!4!A,,F,]2 .[B,,F,]2 .[F,,F,]2 z2 z2 | F,6 F,6 & (!3!B,,4 F,,2 !4!A,,4 F,,2 | F,6 F,6 & B,,4 F,,2 A,,4 F,,2) | [B,,F,]2 z2 .[B,,,B,,]2 .[E,,E,]2 z2 .[!2!E,!1!G,]2 | .[F,,F,]2 .[F,A,!2!C]2 .[F,CE]2 .[B,D]2 .B,,2 z2 |]

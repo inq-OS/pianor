@@ -29,7 +29,8 @@
   "tags": [
     "czerny-op821",
     "open-file",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 15; an open score file from the Mutopia Project (piece 2081, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op821-15.xml), read by the game's reader; compared bar by bar with the Peters edition of 1920 (IMSLP 242438), and put right where the print differs",
   "license": "public-domain",

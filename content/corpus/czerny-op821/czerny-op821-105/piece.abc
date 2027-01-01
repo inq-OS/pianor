@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 105
 M:6/8
 L:1/8
-Q:3/8=92
+Q:"Molto allegro" 3/8=92
 K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-z [E,G,C] [EGc] [egc'] [EGc] [E,G,C] | z [G,B,D] [GBd] [gbd'] [GBd] [G,B,D] | z [G,_B,CE] [G_Bce] [g_bc'e'] [GBce] [G,B,CE] | z [A,CF] [Acf] [ac'f'] [Acf] [A,CF] | z [A,CD^F] [Acd^f] [ac'd'^f'] [Acdf] [A,CDF] | z [B,DG] [Bdg] [bd'g']3 | [gc'g'] [gbf'] [gc'e'] [fad'] [egc'] [dfgb] | [cegc'] [Gg] [Ee] [Cc] z z |]
+z [E,G,C] [EGc] [egc'] [EGc] [E,G,C] | z [G,B,D] [GBd] [gbd'] [GBd] [G,B,D] | z [G,_B,CE] [G_Bce] [g_bc'e'] [GBce] [G,B,CE] | z [A,CF] [Acf] [ac'f'] [Acf] [A,CF] | z [A,CD^F] [Acd^f] [ac'd'^f'] [Acdf] [A,CDF] | z [B,DG] [Bdg] !sf![bd'g']3 | .[gc'g'] .[gbf'] .[gc'e'] .[fad'] .[egc'] .[dfgb] | .[cegc'] .[Gg] .[Ee] .[Cc] z z |]
 V:LH
-[C,,C,] z z z3 | [G,,,G,,] z z z3 | [C,,C,] z z z3 | [F,,,F,,] z z z3 | [D,,D,] z z z3 | [G,,,G,,] z z z [G,,G,] [=F,,=F,] | [E,,E,] [D,,D,] [C,,C,] [F,,F,] [G,,G,] [G,,,G,,] | [C,,C,] [G,,G,] [E,,E,] [C,,C,] z z |]
+"^staccato"!ff![C,,C,] z z z3 | [G,,,G,,] z z z3 | [C,,C,] z z z3 | [F,,,F,,] z z z3 | !sf![D,,D,] z z z3 | [G,,,G,,] z z z .[G,,G,] .[=F,,=F,] | .[E,,E,] .[D,,D,] .[C,,C,] .[F,,F,] .[G,,G,] .[G,,,G,,] | .[C,,C,] .[G,,G,] .[E,,E,] .[C,,C,] z z |]

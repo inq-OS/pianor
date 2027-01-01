@@ -29,7 +29,8 @@
   "tags": [
     "czerny-op821",
     "open-file",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 3; an open score file from the PDMX dataset (Qmbx2G4kGQ45oPi4qVqSYnGQ1s1LgVwhfYsCDhbPpDSUpN.mxl), read by the game's reader; compared bar by bar with the Peters edition of 1920 (IMSLP 242438), and put right where the print differs",
   "license": "CC0-1.0",

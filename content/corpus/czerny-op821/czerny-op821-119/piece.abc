@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 119
 M:6/8
 L:1/8
-Q:3/8=107
+Q:"Presto" 3/8=107
 K:Db
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[!1!F!2!A] [GAe] [!2!A!4!d] [!2!A!3!c] [Ad] [GAe] | [FAf] [GA!5!e] [!2!A!4!d] [!1!A!2!B!3!=d] [GBe] [ABf] | [GBg] [AB!5!f] [!2!B!4!e] [!2!B!3!=d] [Be] [ABf] | [GBg] [ABf] [!2!B!4!e] [!1!B!2!c!4!=e] [Acf] [Bc=g] | [Aca] [Bc=g] [!2!c!4!f] [c=e] [cf] [Bcg] | [Aca] [_c=da] [Be!5!_g] [__B=cg] [A_df] [G_B!4!e] | [FA!4!d] [FAf] [FAd] [!1!G!2!A!4!c] [!1!G!2!A!3!B] [GAc] | [FAd] !3!A F D z z |]
+.[!1!F!2!A] .[GAe] .[!2!A!4!d] .[!2!A!3!c] .[Ad] .[GAe] | "^sempre staccato"[FAf] [GA!5!e] [!2!A!4!d] [!1!A!2!B!3!=d] [GBe] [ABf] | [GBg] [AB!5!f] [!2!B!4!e] [!2!B!3!=d] [Be] [ABf] | [GBg] [ABf] [!2!B!4!e] [!1!B!2!c!4!=e] [Acf] [Bc=g] | [Aca] [Bc=g] [!2!c!4!f] [c=e] [cf] [Bcg] | [Aca] [_c=da] [Be!5!_g] [__B=cg] [A_df] [G_B!4!e] | [FA!4!d] [FAf] [FAd] [!1!G!2!A!4!c] [!1!G!2!A!3!B] [GAc] | .[FAd] .!3!A .F .D z z |]
 V:LH
-[D,A,D] [!5!E,A,C] [!4!F,!2!A,!1!D] [!3!G,!2!A,!1!E] [F,A,D] [E,A,C] | [D,A,D] [!5!E,A,C] [!4!F,A,D] [B,,!2!F,B,] [B,,E,B,] [B,,=D,B,] | [E,B,E] [F,B,=D] [!4!G,B,E] [!3!A,B,F] [G,B,E] [F,B,D] | [E,B,E] [!5!F,B,=D] [!4!G,B,E] [C,=G,C] [C,F,C] [C,=E,C] | [F,CF] [!5!=G,C=E] [!4!A,CF] [!3!B,C=G] [A,CF] [G,CE] | [F,CF] [F,!2!_C!1!=D] [!4!_G,B,E] [E,__B,=C] [!4!F,A,_D] [!3!G,!2!_B,] | [A,,A,] [A,,!3!D,A,] [A,,F,A,] [A,,!2!E,A,] [A,,D,A,] [A,,E,A,] | [!3!D,A,] [A,,A,] [F,,F,] [D,,D,] z z |]
+.[D,A,D] .[!5!E,A,C] .[!4!F,!2!A,!1!D] .[!3!G,!2!A,!1!E] .[F,A,D] .[E,A,C] | [D,A,D] [!5!E,A,C] [!4!F,A,D] [B,,!2!F,B,] [B,,E,B,] [B,,=D,B,] | [E,B,E] [F,B,=D] [!4!G,B,E] [!3!A,B,F] [G,B,E] [F,B,D] | [E,B,E] [!5!F,B,=D] [!4!G,B,E] [C,=G,C] [C,F,C] [C,=E,C] | [F,CF] [!5!=G,C=E] [!4!A,CF] [!3!B,C=G] [A,CF] [G,CE] | [F,CF] [F,!2!_C!1!=D] [!4!_G,B,E] [E,__B,=C] [!4!F,A,_D] [!3!G,!2!_B,] | [A,,A,] [A,,!3!D,A,] [A,,F,A,] [A,,!2!E,A,] [A,,D,A,] [A,,E,A,] | .[!3!D,A,] .[A,,A,] .[F,,F,] .[D,,D,] z z |]

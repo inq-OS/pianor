@@ -28,9 +28,10 @@
   ],
   "tags": [
     "czerny-op821",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
-  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 21; the Peters edition of 1920 (IMSLP 242438); typed from the scan and compared with it bar by bar by a second reader",
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 21; the Peters edition of 1920 (IMSLP 242438); typed from the scan and compared with it bar by bar by a second reader. The accent under the tied chord of bar 5 is left out",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
