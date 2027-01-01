@@ -64,7 +64,7 @@ describe('each slip of a Performance run is counted under the stage of its cause
   });
 
   it('ft_1_67.AC6 the right key pressed early while the notes round it keep the pace is counted under Pulse', () => {
-    const c = causes(melody, strict(melody, { at: (ms, i) => (i === 9 ? ms - 400 : ms) }));
+    const c = causes(melody, strict(melody, { at: (ms, i) => (i === 9 ? ms - 440 : ms) }));
     expect(c[9]).toBe('pulse');
     expect(c[8]).toBeNull();
   });

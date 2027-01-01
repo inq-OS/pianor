@@ -87,7 +87,8 @@ interface OpenHold {
  * - Every step has a window around its time: `windowMs` either side, cut to half the gap to the step before and after,
  *   so the windows of neighbouring steps never overlap and a press belongs to exactly one step.
  * - A right key in the window is judged with its timing (early or late, a score); a wrong key in the window is a wrong note
- *   but time goes on; a key outside every window is ignored, except a wrong key while a key of the step before is still
+ *   but time goes on; a key outside every window is ignored, except a right key a moment before its window once the step before
+ *   is played, which is early (`mayComeEarly`), and a wrong key while a key of the step before is still
  *   held, which is a stray of that step and a wrong note of it. The score is scaled to the window as cut (`timingOf`). When a window has passed (`advance`), the notes still not
  *   pressed are missed and the step is over: the piece never waits.
  * - Pitch rules (wrong-note reasons, chords, the together bonus) are those of Wait mode.
@@ -469,6 +470,20 @@ export class TempoMode implements PlayMode {
     return this.lastKey !== event.midi && this.ornamentOpen.keys.has(event.midi) && event.timeMs - this.ornamentOpen.lastMs <= PRESS_RULES.ornamentPauseMs;
   }
 
+  /**
+   * Whether a right key before the window of `step`, which opened at `from`, is that step's note played early. On the following
+   * clock any is. On the strict one it is when it comes only `PRESS_RULES.earlySlackMs` before, and can be nothing else: the
+   * window there is only cut for the step before, and that one is played. So at speed a hand a little ahead is early, not missed.
+   */
+  private mayComeEarly(step: PlayStep, event: NoteEvent, from: number): boolean {
+    if (step.index === 0) return false;
+    if (this.follow) return true;
+    const before = this.steps[step.index - 1]!;
+    return event.timeMs >= Math.max(from - PRESS_RULES.earlySlackMs, this.timeOf(before.index))
+      && !before.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)
+      && !this.isGracePress(event.midi, event.timeMs) && !this.isOrnamentPress(event.midi, event.timeMs);
+  }
+
   /** A key judged against the open step. */
   private press(event: NoteEvent): JudgeEvent[] {
     const events: JudgeEvent[] = [];
@@ -479,7 +494,7 @@ export class TempoMode implements PlayMode {
     // and once the step before is done none is too early either (the count-in before the first step is still no note)
     const rightKey = step.noteIndices.some((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === event.midi);
     this.keepOrnament(event);
-    const early = event.timeMs < from && !(this.follow && step.index > 0 && rightKey); // a wrong key before the window stays no note
+    const early = event.timeMs < from && !(rightKey && this.mayComeEarly(step, event, from)); // a wrong key before the window stays no note
     if (early && !rightKey) {
       const stray = this.strayAfter(event);
       if (stray) return [...events, stray];

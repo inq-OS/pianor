@@ -35,7 +35,7 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'gurlitt-op74', title: 'Gurlitt Op. 74', numbers: 20, missing: [], minor: [2, 4, 13, 18] },
 { book: 'clementi-op36', title: 'Clementi Op. 36', numbers: 6, missing: [], minor: [] },
 { book: 'streabbog-op63', title: 'Streabbog Op. 63', numbers: 12, missing: [], minor: [10] },
-{ book: 'heller-op138', title: 'Heller Op. 138', numbers: 25, missing: [24], minor: [3, 5, 6, 8, 10, 12, 14, 17, 18, 19, 20] },
+{ book: 'heller-op138', title: 'Heller Op. 138', numbers: 25, missing: [], minor: [3, 5, 6, 8, 10, 12, 14, 17, 18, 19, 20] },
 { book: 'bach-anna-magdalena', title: 'Notebook for Anna Magdalena Bach', numbers: 25, missing: [], minor: [3, 9, 10, 11, 12, 14, 16, 20, 25] },
 { book: 'oesten-op61', title: 'Oesten Op. 61', numbers: 25, missing: [], minor: [10] },
 { book: 'scharwenka-op62', title: 'Scharwenka Op. 62', numbers: 12, missing: [], minor: [3, 4, 6, 8, 9, 11, 12] },

@@ -317,7 +317,9 @@
   {"track":"lh","voice":1,"startTick":35520,"endTick":36000}
 ],
 "tuplets": [
+  {"track":"rh","voice":1,"startTick":3360,"endTick":3744,"actual":5,"normal":4},
   {"track":"rh","voice":1,"startTick":9120,"endTick":9440,"actual":3,"normal":2},
+  {"track":"rh","voice":1,"startTick":27840,"endTick":28224,"actual":5,"normal":4},
   {"track":"rh","voice":1,"startTick":33600,"endTick":33920,"actual":3,"normal":2}
 ],
 "range": {"low":46,"high":79}
