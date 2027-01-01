@@ -75,8 +75,8 @@ export function misfitBars(parted: PartedBars): number[] {
  */
 export function leadsOf(parted: PartedBars): number[] {
   const { bars, repeats = [], leadBefore } = parted, { ups, starts } = sides(parted);
-  // two short bars alone, with no sign between them, are a pick-up and the bar that ends the piece
-  const pair = bars.length === 2 && !starts.has(1) && leadBefore === undefined;
+  // two short bars at the start with no sign between them are a pick-up and the bar that ends its part, never a bar cut in two
+  const pair = !starts.has(1) && leadBefore === undefined;
   const second = new Set(repeats.flatMap((r) => (r.endings ? [r.endings.second.startBar] : [])));
   const out: number[] = [];
   bars.forEach(({ length, whole }, i) => {
@@ -85,7 +85,7 @@ export function leadsOf(parted: PartedBars): number[] {
     // the part before it lacks what this one holds, and is no second part itself
     // two bars of one repeat with no sign between them are no halves
     const held = !starts.has(i) && repeats.some((r) => r.startBar < i && r.endBar >= i);
-    const half = before !== undefined && !pair && !held && !second.has(i) && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
+    const half = before !== undefined && !(pair && i === 1) && !held && !second.has(i) && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
     out.push(half || (i > 0 && ups.has(i)) ? whole - length : 0);
   });
   // a first bar cut in two is no pick-up

@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartSchema, type Chart } from '../chart/schema.ts';
+import { heardMs } from '../chart/swing.ts';
 import { compilePiece } from '../piece/compile.ts';
 import { pieceFactsOf, resolveSong, type PieceFacts } from './resolve.ts';
 import { piecesInTwoSongs, songSchema, type Song, type SongNode } from './schema.ts';
@@ -237,6 +238,14 @@ describe('songChart', () => {
     const whole = abc('p1', 'CDEF GABc |]'), eighth = abc('p2', 'C | CDEF GABc | CDEF GAB |]'), quarter = abc('p3', 'CD | CDEF GABc | CDEF GA |]');
     const joined = (...ids: string[]) => songChart(song(ids.map((id) => ({ kind: 'piece', id: `n-${id}`, piece: id }))), lookup([whole, eighth, quarter]))!.chart.swing;
     expect([joined('p1'), joined('p2'), joined('p1', 'p3'), joined('p1', 'p2'), joined('p2', 'p1')]).toEqual([true, true, true, undefined, undefined]);
+  });
+
+  it('core_09.AC80 a song that starts with a one-bar piece after an eighth pick-up swings where that piece does', () => {
+    const swung = (id: string, notes: string) => compilePiece({ abc: `X:1\nT:${id}\nM:4/4\nL:1/8\nQ:1/4=80\nR:swing\nK:C\n${notes}\n`, meta: JSON.stringify({ id, title: id, level: 1, status: 'draft', hands: ['RH'], styles: [], source: 'original', license: 'CC0-1.0', generator: { kind: 'manual' }, phrases: [] }) }).chart!;
+    const short = swung('short', 'G | cdef gab |]'), long = swung('long', 'G | cdef gabc\' | gfed cde |]');
+    const { chart } = songChart(song([short, long].map(({ id }) => ({ kind: 'piece', id: `n-${id}`, piece: id }))), lookup([short, long]))!;
+    expect(chart.swing).toBe(true);
+    expect(short.notes.map((n) => heardMs(chart, n.tick))).toEqual(short.notes.map((n) => heardMs(short, n.tick)));
   });
 
   it("ft_1_36.AC9 a repeat with no name of its own is called as its part is on the song's page", () => {

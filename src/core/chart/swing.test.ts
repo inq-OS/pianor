@@ -42,6 +42,10 @@ describe('the swing map (core_09.AC80)', () => {
     expect(swingPhase(chartOf('c | c2 d2 e2 f2 | g7 |]'))).toBe(240);
   });
 
+  it('core_09.AC80 a pick-up swings as one where a one-bar intro follows it and the music goes on', () => {
+    expect(swingPhase(chartOf('G | cdef gab |: c | cdef gabc\' | gfed cde :|'))).toBe(240);
+  });
+
   it('core_09.AC80 a section swings where the whole piece does, also one that starts with the first half of a bar cut by a repeat sign', () => {
     const chart = chartOf('|: G | cdef gabc\' | gfed cde :: d | cdef gabc\' | gfed cde :|');
     const wrong: string[] = [];
