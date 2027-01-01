@@ -4,6 +4,8 @@ export const PPQ = 480;
 
 /** Ticks of each note length the project names, longest first: the one table of note values. */
 export const NOTE_TICKS = {
+  // a whole bar of 6/4 and 3/2 (core_09.AC124)
+  dottedWhole: 6 * PPQ,
   whole: 4 * PPQ,
   dottedHalf: 3 * PPQ,
   half: 2 * PPQ,
@@ -79,7 +81,8 @@ export const METERS: readonly Meter[] = [
   { num: 4, den: 4 }, { num: 3, den: 4 }, { num: 2, den: 4 }, { num: 2, den: 2 },
   { num: 3, den: 8 }, { num: 6, den: 8 }, { num: 9, den: 8 }, { num: 12, den: 8 },
   { num: 5, den: 4 }, { num: 5, den: 8 }, { num: 7, den: 8 }, { num: 2, den: 8 }, { num: 4, den: 8 },
-  { num: 3, den: 2 }, { num: 1, den: 4 },
+  { num: 3, den: 2 }, { num: 1, den: 4 }, { num: 4, den: 2 },
+  { num: 6, den: 4 }, { num: 9, den: 4 }, { num: 6, den: 16 }, { num: 9, den: 16 }, { num: 12, den: 16 },
 ];
 
 /** The two meters printed as a sign (core_09.AC102), and how ABC writes each. */
@@ -119,10 +122,13 @@ export function meterName(meter: Meter): string {
 /** "7/8", or "(3+2+2)/8" where the chart holds its groups (core_09.AC99), or "C|" where it holds a sign, as ABC writes it. */
 export const meterText = (meter: Meter): string => METER_SIGNS.find((s) => s.meter.sign === meter.sign)?.abc ?? (meter.groups ? `(${meter.groups.join('+')})/${meter.den}` : meterName(meter));
 
-/** A compound meter: its beat is three of its notes (6/8, 9/8, 12/8), never 3/8, which counts its three eighths (d332), nor one in uneven groups (2+2+2+3/8). */
+/** A compound meter: its beat is three of its notes (6/8, 9/8, 12/8, and as well 6/4 and 12/16, core_09.AC123), never 3/8, which counts its three eighths (d332), nor one in uneven groups (2+2+2+3/8). */
 export function isCompound(meter: Meter): boolean {
-  return meter.groups === undefined && meter.num > 3 && meter.num % 3 === 0 && meter.den >= 8;
+  return meter.groups === undefined && meter.num > 3 && meter.num % 3 === 0;
 }
+
+/** Whether a beat is no plain quarter or half that two notes share: a meter in eighths or sixteenths, or one of beats of three (6/4). */
+export const hasNoPairs = (meter: Meter): boolean => meter.den > 4 || isCompound(meter);
 
 /** 2/8 and 4/8: their eighths go in pairs (core_09.AC120). */
 const inEighthPairs = (meter: Meter): boolean => meter.den === 8 && (meter.num === 2 || meter.num === 4) && meter.groups === undefined;
@@ -130,7 +136,7 @@ const inEighthPairs = (meter: Meter): boolean => meter.den === 8 && (meter.num =
 /**
  * The pulse of a meter in ticks (d332): the beat the click, the count-in, the beat lane and a learning run's pace count. The
  * time signature's own note (a quarter in x/4, a half in 2/2, an eighth in 3/8), or three of them in a compound meter (a
- * dotted quarter in 6/8, 9/8 and 12/8). AX-3 provisional: 3/8, 5/8 and 7/8 count eighths, 2/2 and 3/2 halves, 2/8 and 4/8 quarters (so
+ * dotted quarter in 6/8, 9/8 and 12/8, a dotted half in 6/4, a dotted eighth in 12/16). AX-3 provisional: 3/8, 5/8 and 7/8 count eighths, 2/2, 3/2 and 4/2 halves, 2/8 and 4/8 quarters (so
  * the beat stays the same where they stand among bars of 2/4, core_09.AC120).
  */
 export function pulseTicks(meter: Meter, ppq = PPQ): number {
@@ -146,7 +152,7 @@ export function pulsesPerBar(meter: Meter, ppq = PPQ): number {
   return Math.max(1, Math.round(ticksPerBar(meter, ppq) / pulseTicks(meter, ppq)));
 }
 
-/** One pulse in quarter notes, the metronome's `beatQuarters`: 1 in x/4, 2 in 2/2, 0.5 in 3/8, 1.5 in 6/8 (d332). */
+/** One pulse in quarter notes, the metronome's `beatQuarters`: 1 in x/4, 2 in 2/2, 0.5 in 3/8, 1.5 in 6/8, 3 in 6/4, 0.75 in 12/16 (d332). */
 export function beatQuarters(meter: Meter, ppq = PPQ): number {
   return pulseTicks(meter, ppq) / ppq;
 }
@@ -169,7 +175,7 @@ export function inMeterNotes(ticks: number, meter: Meter, ppq = PPQ): string {
 
 /**
  * The beam group of a meter in ticks (d332, core_09.AC71): eighths and shorter notes are beamed inside it. The quarter in x/4
- * and in 2/2 and 3/2 (AX-3 provisional), three eighths in x/8 (3/8, 6/8, 9/8, 12/8), as printed music beams them, two in 2/8 and 4/8. 5/8 and 7/8 have
+ * (6/4 too) and in x/2 (AX-3 provisional), three eighths in x/8 (3/8, 6/8, 9/8, 12/8), three sixteenths in x/16, as printed music beams them, two in 2/8 and 4/8. 5/8 and 7/8 have
  * groups of unlike length instead (`beamStarts`).
  */
 export function beamTicks(meter: Meter, ppq = PPQ): number {

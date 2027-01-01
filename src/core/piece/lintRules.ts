@@ -6,7 +6,7 @@ import type { Diagnostic } from './diagnostics.ts';
 import { checkHeldKeys, checkRubs, checkUnreadFingers } from './lintHands.ts';
 import { costlyFingers, searchedFingers, type CostlyFinger } from '../fingering/chart.ts';
 
-const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond'] as const;
+const ALLOWED_LENGTHS = ['dottedWhole', 'whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond'] as const;
 /** The licences a committed piece may have (anything else is a warning a person reviews). */
 export const KNOWN_LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-3.0', 'CC-BY-SA-4.0', 'CC-BY-SA-3.0', 'public-domain'];
 const MAX_REPORTS_PER_RULE = 8;

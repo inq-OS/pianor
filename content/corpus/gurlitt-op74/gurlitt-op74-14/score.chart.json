@@ -5,7 +5,10 @@
 "title": "Gurlitt, Op. 74 No. 14",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":108}],
+"tempoMap": [
+  {"tick":0,"bpm":108},
+  {"tick":11520,"bpm":60}
+],
 "meterMap": [
   {"tick":0,"num":2,"den":4},
   {"tick":11520,"num":12,"den":16}
