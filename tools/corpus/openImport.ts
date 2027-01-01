@@ -43,6 +43,7 @@ export const OPEN_BOOKS: Readonly<Record<string, OpenBook>> = {
   'burgmuller-op100': { short: 'Burgmüller, Op. 100', work: 'Friedrich Burgmüller, 25 Études faciles et progressives Op. 100', style: 'classical' },
   'czerny-op599': { short: 'Czerny, Op. 599', work: 'Carl Czerny, Op. 599', style: 'exercise' },
   'czerny-op840': { short: 'Czerny, Op. 840', work: 'Carl Czerny, 50 Melodische Übungsstücke Op. 840', style: 'exercise' },
+  'czerny-op792': { short: 'Czerny, Op. 792', work: 'Carl Czerny, 36 Exercices mélodieux et Étude des arpèges Op. 792', style: 'exercise' },
   'czerny-op821': { short: 'Czerny, Op. 821', work: 'Carl Czerny, 160 kurze Übungen Op. 821', style: 'exercise' },
   'duvernoy-op176': { short: 'Duvernoy, Op. 176', work: 'Jean-Baptiste Duvernoy, École primaire Op. 176', style: 'exercise' },
   'gurlitt-op82': { short: 'Gurlitt, Op. 82', work: 'Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82', style: 'exercise' },

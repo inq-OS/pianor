@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 792 No. 33
+M:4/4
+L:1/8
+Q:1/4=120
+K:Cm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!C D/!3!E/ !1!F/G/=A/=B/ c z [G!2!B!4!d] z | [G!3!c!5!e] z [G!2!=B!4!d] z z4 | !1!F G/A/ !4!_B/!1!c/d/=e/ f z [ceg] z | [cgb] z [cfa] z z2 !3!a/g/!1!f/!3!_e/ | !2!d z !5!f/e/d/c/ !1!=B z !5!d/c/B/_A/ | !1!G z !3!A/G/F/!3!E/ D z !5!G/F/E/D/ | C z [CFA] z [CEG] z [D,F,G,=B,] z | [E,G,C]4- [E,G,C] z z2 | G, =A,/!3!=B,/ !1!C/D/=E/^F/ !5!G z [DG=B] z | [_EGc] z [Gce] z [G=Bd] z z2 | G =A/=B/ c/d/=e/^f/ g z [dg=b] z | [_egc'] z [gc'e'] z [g=bd'] z z2 | !3!e'/d'/e'/!5!g'/ f'/e'/d'/!1!c'/ !4!=b/_a/g/!1!f/ !3!e/d/c/!2!=B/ | !1!c/d/!3!e/!1!f/ g/=a/=b/!5!c'/ !4!b/a/g/_a/ g/f/!3!e/!2!d/ | !5!g f/e/ d/!1!c/!3!_B/_A/ G z [DFG=B] z | [EGc]4- [EGc] z z2 |]
+V:LH
+!5!C, D,/E,/ F,/!1!G,/!3!=A,/=B,/ C z [G,D] z | [CE] z [G,D] z z4 | !5!F, G,/A,/ _B,/!1!C/!3!D/=E/ !1!F z [CG] z | [=EG] z [FA] z z2 !2!A/!1!G/F/_E/ | !4!D z !1!F/E/D/C/ !5!=B, z !1!D/C/=B,/_A,/ | !5!G, z !2!A,/!1!G,/F,/E,/ !4!D, z !1!G,/F,/E,/D,/ | !5!C, z F,, z G,, z G,, z | C,3 G,,/E,,/ C,, z z2 | !5!G,, =A,,/=B,,/ C,/!1!D,/!3!=E,/^F,/ G, z =F, z | _E, z C, z G, z z2 | G, =A,/=B,/ C/D/=E/^F/ G z =F z | _E z C z G z z2 | [C,E,G,]4 [D,F,G,]4 | [E,G,C]4 [F,A,CD]4 | [G,CE]4- [G,CE] z G, z | C3 G,/E,/ C, z z2 |]

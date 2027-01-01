@@ -25,6 +25,7 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [], minor: [10, 18, 22, 31, 34, 38, 43] },
 { book: 'czerny-op821', title: 'Czerny Op. 821', numbers: 160, missing: Array.from({ length: 141 }, (_, i) => i + 20), minor: [] },
 { book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, minor: [3, 4, 6, 10, 12, 13, 14, 16, 18, 20, 22, 24, 28, 35, 40, 48] },
+{ book: 'czerny-op792', title: 'Czerny Op. 792', numbers: 36, minor: [24, 28, 30, 33] },
 { book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] },
 // Nos. 33 and 34 are Emma Kodály's, protected in the EU until the end of 2028; No. 41 is printed as one piece with No. 40
 { book: 'bartok-for-children-2', title: 'Bartók, For Children, book 2', numbers: 43, missing: [33, 34, 41], minor: [7, 8, 10, 11, 12, 13, 16, 17, 19, 22, 23, 24, 25, 27, 28, 30, 31, 36, 37, 38, 39, 42, 43] },

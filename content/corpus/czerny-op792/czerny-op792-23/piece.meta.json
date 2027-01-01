@@ -1,0 +1,59 @@
+{
+  "id": "czerny-op792-23",
+  "title": "Czerny, Op. 792 No. 23",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op792",
+    "print-checked"
+  ],
+  "source": "Carl Czerny, 36 Exercices mélodieux et Étude des arpèges Op. 792, No. 23; the Richault edition, Paris 1849, plate 7466 (IMSLP 989919); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op792",
+      "number": 23,
+      "part": 1,
+      "tempoWord": "Allegro",
+      "repeats": "9-16"
+    }
+  }
+}
