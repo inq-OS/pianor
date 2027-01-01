@@ -4,6 +4,7 @@
  */
 import { PIECE_HIGH, PIECE_LOW, spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import type { Chart } from '../chart/schema.ts';
+import { printedNumbers } from '../chart/shortBars.ts';
 
 export interface KeyboardFit {
   chart: Chart;
@@ -67,8 +68,9 @@ const into = (midi: number) => (midi < PIECE_LOW ? Math.ceil((PIECE_LOW - midi) 
  * moves whole by the fewest octaves, so every interval stays. One that no whole octave fits keeps its height, and in each hand
  * the passages with a note outside the keys move by octaves, cut where it hurts least: at a rest, a bar line or a printed leap,
  * never inside a run if there is another way (`passages`). `AX-3 provisional:` whole octaves first, then passages.
+ * `named` are the moves of a number whose cuts a reviewer placed (`namedMoves`): they take the place of both.
  */
-export function fitToKeyboard(chart: Chart): KeyboardFit {
+export function fitToKeyboard(chart: Chart, named?: ReadonlyMap<string, number>): KeyboardFit {
   const none = { chart, octaves: 0, folded: 0, broken: 0 };
   const pitches = [...chart.notes.map((n) => n.midi), ...(chart.graces ?? []).map((g) => g.pitch.midi), ...(chart.ornaments ?? []).flatMap((o) => [o.upper?.midi, o.lower?.midi].filter((m): m is number => m !== undefined))];
   if (!pitches.some(outside)) return none;
@@ -76,9 +78,9 @@ export function fitToKeyboard(chart: Chart): KeyboardFit {
   const high = Math.max(...pitches);
   // the fewest whole octaves that bring every pitch onto the keys, if any do (a span of 61 keys fits only from a C)
   const octaves = low < PIECE_LOW ? into(low) : into(high);
-  if (!outside(low + octaves * OCTAVE) && !outside(high + octaves * OCTAVE)) return { ...none, chart: moved(chart, () => octaves, () => octaves), octaves };
+  if (!named && !outside(low + octaves * OCTAVE) && !outside(high + octaves * OCTAVE)) return { ...none, chart: moved(chart, () => octaves, () => octaves), octaves };
   let folded = 0;
-  const by = passages(chart);
+  const by = named ?? passages(chart);
   // a grace or an ornament's note moves with its main note, so it stays above or below it, and alone only if still outside
   const mains = new Map<string, number>();
   const fold = (midi: number, passage: number): number => {
@@ -92,6 +94,35 @@ export function fitToKeyboard(chart: Chart): KeyboardFit {
   }
   const fitted = moved(chart, (n) => fold(n.midi, by.get(handOf(n)) ?? 0), (m, place) => fold(m, mains.get(place) ?? 0));
   return { chart: refingered(chart, fitted), octaves: 0, folded, broken: brokenSteps(chart, fitted) };
+}
+
+/** What `namedMoves` read: the octaves each strike moves (by hand and tick), or why the text cannot be followed. */
+export type NamedMoves = { ok: true; moves: Map<string, number> } | { ok: false; reason: string };
+const MOVE = /^(RH|LH) (-?[12]) (\d+)(?:\+(\d+(?:\.\d+)?))?-(\d+)(?:\+(\d+(?:\.\d+)?))?$/;
+
+/**
+ * The moves a number's meta names, where no weighing finds the cut a reader would make (ft_1_59 rule 2): `RH -1 13-16, LH -1 15-15`
+ * is the right hand an octave down from printed bar 13 to the end of 16, and the left in bar 15. A place inside a bar is so many
+ * quarters after its start: `0-8+1.5` goes up to, and not including, what is struck there. Refused when a passage holds no note,
+ * lies over another of its hand, or a note stays outside the keys: then the text and the notes do not belong together.
+ */
+export function namedMoves(chart: Chart, text: string): NamedMoves {
+  const moves = new Map<string, number>(), numbers = printedNumbers(chart);
+  for (const part of text.split(',').map((p) => p.trim())) {
+    const [, hand, octaves, first, after, last, before] = MOVE.exec(part) ?? [];
+    const track = chart.tracks.find((t) => t.role === 'play' && t.hand === hand), from = chart.bars[numbers.indexOf(Number(first))], to = chart.bars[numbers.lastIndexOf(Number(last))];
+    if (!track || !from || !to) return { ok: false, reason: `"${part}" is not a hand, its octaves and bars of the number, as in "RH -1 13-16"` };
+    const start = from.startTick + Number(after ?? 0) * chart.ppq;
+    const end = before === undefined ? to.endTick : chart.bars[numbers.indexOf(Number(last))]!.startTick + Number(before) * chart.ppq;
+    const struck = new Set(chart.notes.filter((n) => n.track === track.id && n.tick >= start && n.tick < end).map(handOf));
+    if (struck.size === 0) return { ok: false, reason: `"${part}" holds no note` };
+    for (const strike of struck) {
+      if (moves.has(strike)) return { ok: false, reason: `"${part}" lies over another passage of its hand` };
+      moves.set(strike, Number(octaves));
+    }
+  }
+  const left = chart.notes.find((n) => outside(n.midi + (moves.get(handOf(n)) ?? 0) * OCTAVE));
+  return left ? { ok: false, reason: `a note of printed bar ${numbers[left.bar]} is still outside the keys` } : { ok: true, moves };
 }
 
 /** What a hand plays at one tick. */
