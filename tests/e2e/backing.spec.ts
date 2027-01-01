@@ -256,6 +256,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     await page.keyboard.press('Escape');
     await press(page, 'Play');
     interface Trading { player: { where(): { bar: number } | null }; trade: { now(at: number): { turn: string | null } } | null; tradeAt: number; lines: { chart: { notes: { midi: number }[] } | null; number: { text: string } | null }[] }
+    interface Heard { player: { barOf(songMs: number): number | null; clock: { fromDomTime(domMs: number): number } }; trade: { now(at: number): { turn: string | null } } }
     const see = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('backing') as unknown as Trading;
       return { bar: scene.player.where()?.bar ?? -9, turn: scene.trade!.now(scene.tradeAt).turn, count: scene.lines[1]!.number?.text ?? null, lines: scene.lines.map((l) => l.chart!.notes.map((n) => n.midi)) };
@@ -267,6 +268,12 @@ test.describe('backing tracks (ft_1_81)', () => {
     // the last bar counts the student in
     await expect.poll(async () => (await see()).count, { timeout: 15_000, intervals: [50] }).toBe('2');
     await expect.poll(async () => (await see()).turn, { timeout: 15_000, intervals: [50] }).toBe('player');
+    // a key counts from the moment its bar is heard, which is later than the screen's turn by the sound's output delay
+    await expect.poll(() => page.evaluate(() => {
+      const { player, trade } = window.__game.scene.getScene('backing') as unknown as Heard;
+      const at = player.barOf(player.clock.fromDomTime(performance.now()));
+      return at !== null && trade.now(at).turn === 'player';
+    }), { timeout: 5_000, intervals: [50] }).toBe(true);
     for (const key of [67, 70, 72]) {
       await page.evaluate((midi) => window.__virtualDevice!.press(midi, 80), key);
       await page.waitForTimeout(350);
