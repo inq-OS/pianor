@@ -606,5 +606,16 @@
   {"track":"rh","voice":1,"startTick":38520,"endTick":39360},
   {"track":"rh","voice":1,"startTick":40440,"endTick":44160}
 ],
-"range": {"low":50,"high":103}
+"range": {"low":50,"high":103},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Vivace"},
+  {"track":"rh","kind":"words","startTick":8040,"endTick":8040,"text":"cresc."},
+  {"track":"rh","kind":"8va","startTick":11640,"endTick":13440},
+  {"track":"rh","kind":"words","startTick":19800,"endTick":19800,"text":"cresc."},
+  {"track":"rh","kind":"crescendo","startTick":24960,"endTick":26880},
+  {"track":"rh","kind":"crescendo","startTick":26880,"endTick":28800},
+  {"track":"rh","kind":"8va","startTick":28920,"endTick":30720},
+  {"track":"rh","kind":"crescendo","startTick":42240,"endTick":44160},
+  {"track":"rh","kind":"8va","startTick":42240,"endTick":44640}
+]
 }

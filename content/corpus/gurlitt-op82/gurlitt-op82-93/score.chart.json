@@ -205,7 +205,6 @@
 ],
 "phrases": [],
 "slurs": [
-  {"track":"rh","voice":2,"startTick":0,"endTick":2400},
   {"track":"rh","voice":1,"startTick":120,"endTick":360},
   {"track":"rh","voice":1,"startTick":600,"endTick":840},
   {"track":"rh","voice":1,"startTick":1080,"endTick":1320},
@@ -221,7 +220,6 @@
   {"track":"rh","voice":1,"startTick":5400,"endTick":5640},
   {"track":"rh","voice":1,"startTick":5880,"endTick":6120},
   {"track":"rh","voice":1,"startTick":6360,"endTick":6600},
-  {"track":"rh","voice":2,"startTick":7680,"endTick":10080},
   {"track":"rh","voice":1,"startTick":7800,"endTick":8040},
   {"track":"rh","voice":1,"startTick":8280,"endTick":8520},
   {"track":"rh","voice":1,"startTick":8760,"endTick":9000},
@@ -238,5 +236,10 @@
   {"track":"rh","voice":1,"startTick":13560,"endTick":13800},
   {"track":"rh","voice":1,"startTick":14040,"endTick":14280}
 ],
-"range": {"low":54,"high":78}
+"range": {"low":54,"high":78},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"rh","kind":"handSlur","startTick":0,"endTick":3360},
+  {"track":"rh","kind":"handSlur","startTick":7680,"endTick":11040}
+]
 }

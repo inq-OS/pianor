@@ -313,5 +313,11 @@
   {"track":"rh","voice":1,"startTick":13920,"endTick":14080,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":14160,"endTick":14320,"actual":3,"normal":2}
 ],
-"range": {"low":41,"high":92}
+"range": {"low":41,"high":92},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro con fuoco"},
+  {"track":"rh","kind":"crescendo","startTick":4880,"endTick":5760},
+  {"track":"rh","kind":"8va","startTick":5280,"endTick":5840},
+  {"track":"rh","kind":"crescendo","startTick":12480,"endTick":13440}
+]
 }

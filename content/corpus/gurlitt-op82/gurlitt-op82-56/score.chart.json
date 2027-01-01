@@ -176,5 +176,8 @@
   {"track":"rh","voice":1,"startTick":12240,"endTick":12720},
   {"track":"lh","voice":1,"startTick":12960,"endTick":13440}
 ],
-"range": {"low":45,"high":77}
+"range": {"low":45,"high":77},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andantino"}
+]
 }

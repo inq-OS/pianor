@@ -224,23 +224,7 @@
   {"track":"lh","voice":1,"startTick":3840,"endTick":5600},
   {"track":"lh","voice":1,"startTick":5760,"endTick":7520},
   {"track":"lh","voice":1,"startTick":7680,"endTick":9440},
-  {"track":"lh","voice":1,"startTick":9600,"endTick":11360},
-  {"track":"lh","voice":1,"startTick":11520,"endTick":11840},
-  {"track":"rh","voice":1,"startTick":12000,"endTick":12320},
-  {"track":"lh","voice":1,"startTick":12480,"endTick":12800},
-  {"track":"rh","voice":1,"startTick":12960,"endTick":13280},
-  {"track":"lh","voice":1,"startTick":13440,"endTick":13760},
-  {"track":"rh","voice":1,"startTick":13920,"endTick":14240},
-  {"track":"lh","voice":1,"startTick":14400,"endTick":14720},
-  {"track":"rh","voice":1,"startTick":14880,"endTick":15200},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":15680},
-  {"track":"rh","voice":1,"startTick":15840,"endTick":16160},
-  {"track":"lh","voice":1,"startTick":16320,"endTick":16640},
-  {"track":"rh","voice":1,"startTick":16800,"endTick":17120},
-  {"track":"lh","voice":1,"startTick":17280,"endTick":17600},
-  {"track":"rh","voice":1,"startTick":17760,"endTick":18080},
-  {"track":"lh","voice":1,"startTick":18240,"endTick":18560},
-  {"track":"rh","voice":1,"startTick":18720,"endTick":19040}
+  {"track":"lh","voice":1,"startTick":9600,"endTick":11360}
 ],
 "tuplets": [
   {"track":"rh","voice":1,"startTick":480,"endTick":800,"actual":3,"normal":2},
@@ -290,5 +274,17 @@
   {"track":"lh","voice":1,"startTick":17280,"endTick":17600,"actual":3,"normal":2},
   {"track":"lh","voice":1,"startTick":18240,"endTick":18560,"actual":3,"normal":2}
 ],
-"range": {"low":38,"high":89}
+"range": {"low":38,"high":89},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"},
+  {"track":"lh","kind":"handSlur","startTick":11520,"endTick":12320},
+  {"track":"lh","kind":"handSlur","startTick":12480,"endTick":13280},
+  {"track":"lh","kind":"handSlur","startTick":13440,"endTick":14240},
+  {"track":"lh","kind":"handSlur","startTick":14400,"endTick":15200},
+  {"track":"lh","kind":"handSlur","startTick":15360,"endTick":16160},
+  {"track":"lh","kind":"handSlur","startTick":16320,"endTick":17120},
+  {"track":"lh","kind":"handSlur","startTick":17280,"endTick":18080},
+  {"track":"lh","kind":"handSlur","startTick":18240,"endTick":19040},
+  {"track":"rh","kind":"8va","startTick":18720,"endTick":19200}
+]
 }

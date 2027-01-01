@@ -414,5 +414,16 @@
   {"index":17,"startTick":32640,"endTick":34560}
 ],
 "phrases": [],
-"range": {"low":52,"high":88}
+"range": {"low":52,"high":88},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro molto"},
+  {"track":"rh","kind":"crescendo","startTick":360,"endTick":1920},
+  {"track":"lh","kind":"words","startTick":3840,"endTick":3840,"text":"marcato"},
+  {"track":"rh","kind":"crescendo","startTick":10560,"endTick":13440},
+  {"track":"rh","kind":"8va","startTick":13440,"endTick":13920},
+  {"track":"rh","kind":"crescendo","startTick":15840,"endTick":17280},
+  {"track":"lh","kind":"words","startTick":23040,"endTick":23040,"text":"marcato"},
+  {"track":"rh","kind":"crescendo","startTick":30720,"endTick":32640}
+]
 }

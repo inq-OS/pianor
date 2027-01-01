@@ -215,5 +215,9 @@
   {"index":11,"startTick":10560,"endTick":11520}
 ],
 "phrases": [],
-"range": {"low":43,"high":91}
+"range": {"low":43,"high":91},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Vivace"}
+]
 }

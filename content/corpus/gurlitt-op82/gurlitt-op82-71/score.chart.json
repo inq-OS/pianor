@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 71",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 27840, "bpm": 83.6},{"tick": 28320, "bpm": 79.2},{"tick": 28800, "bpm": 74.8},{"tick": 29280, "bpm": 70.4},{"tick": 29760, "bpm": 66},{"tick": 30240, "bpm": 61.6}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [
@@ -370,5 +370,26 @@
   {"track":"lh","voice":1,"startTick":28800,"endTick":29120,"actual":3,"normal":2},
   {"track":"lh","voice":1,"startTick":29280,"endTick":29600,"actual":3,"normal":2}
 ],
-"range": {"low":45,"high":77}
+"range": {"low":45,"high":77},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"lh","kind":"crescendo","startTick":960,"endTick":1920},
+  {"track":"rh","kind":"words","startTick":1920,"endTick":1920,"text":"espress."},
+  {"track":"lh","kind":"diminuendo","startTick":1920,"endTick":3200},
+  {"track":"lh","kind":"crescendo","startTick":4800,"endTick":5760},
+  {"track":"lh","kind":"diminuendo","startTick":5760,"endTick":7040},
+  {"track":"rh","kind":"crescendo","startTick":6960,"endTick":7680},
+  {"track":"rh","kind":"words","startTick":9600,"endTick":9600,"text":"decresc."},
+  {"track":"rh","kind":"words","startTick":13920,"endTick":13920,"text":"dim."},
+  {"track":"lh","kind":"crescendo","startTick":16320,"endTick":17280},
+  {"track":"lh","kind":"diminuendo","startTick":17280,"endTick":18560},
+  {"track":"rh","kind":"crescendo","startTick":18480,"endTick":19200},
+  {"track":"lh","kind":"crescendo","startTick":20160,"endTick":21120},
+  {"track":"lh","kind":"diminuendo","startTick":21120,"endTick":22400},
+  {"track":"rh","kind":"crescendo","startTick":22320,"endTick":23040},
+  {"track":"rh","kind":"words","startTick":24480,"endTick":24480,"text":"decresc."},
+  {"track":"rh","kind":"crescendo","startTick":26880,"endTick":27840},
+  {"track":"rh","kind":"words","startTick":27840,"endTick":27840,"text":"rit."},
+  {"track":"rh","kind":"diminuendo","startTick":28320,"endTick":28800}
+]
 }
