@@ -23,6 +23,12 @@ export const PRESS_RULES = {
    * AX-3 provisional: grading the grace waits for the EZ-220's measured timing (spike ft_0_01).
    */
   graceEarlyMs: 250,
+  /**
+   * Tempo mode takes a right key this long before its window as its note played early, once the step before is played: at speed the
+   * window is cut to half the gap, which the hands' spread and a beat set a little late after a fermata can use up.
+   * `AX-3 provisional`.
+   */
+  earlySlackMs: 40,
   /** How long a held-back key waits to see whether a bash is forming before it goes to the judge (ft_1_15). */
   bashSettleMs: 80,
 };

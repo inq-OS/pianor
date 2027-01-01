@@ -52,6 +52,28 @@ describe('timingOf scaled to the cut window', () => {
   });
 });
 
+describe('a right key a moment before its window (Tempo mode)', () => {
+  // the first two eighths, the second pressed `ms` before its time; its window opens 125 ms before
+  const second = (ms: number, notes = eighths, more: NoteEvent[] = []) => {
+    const transport = new Transport(notes, { tempoPercent: 100, countInBars: 0 });
+    transport.start(0);
+    const judge = new TempoMode(notes, transport);
+    const midi = notes.notes[1]!.midi;
+    const events = [on(notes.notes[0]!.midi, 0), off(notes.notes[0]!.midi, 60), ...more, on(midi, GAP - ms), off(midi, 2 * GAP - ms)].flatMap((e) => [...judge.advance(e.timeMs), ...judge.handle(e)]);
+    return [...events, ...judge.advance(2 * GAP)].filter((e) => (e.type === 'NoteJudged' || e.type === 'NoteMissed') && e.stepIndex === 1);
+  };
+
+  it('core_01.AC17 is its note played early when the step before is done, not a missed one', () => {
+    for (const ms of [126, 150, 164]) expect(second(ms)).toMatchObject([{ type: 'NoteJudged', verdict: 'correct', timing: { verdict: 'early', score: 0 } }]);
+  });
+
+  it('core_01.AC17 is no note when it comes sooner still, or may be the key of the step before struck again', () => {
+    expect(second(170)).toMatchObject([{ type: 'NoteMissed' }]);
+    const repeated = chartWith([60, 60, 64].map((midi, i) => ({ tick: i * EIGHTH, dur: EIGHTH, midi })));
+    expect(second(150, repeated)).toMatchObject([{ type: 'NoteMissed' }]);
+  });
+});
+
 describe('the following clock: a waited note is late', () => {
   it('core_01.AC12 a note waited for at speed is never on time and scores 0', () => {
     const transport = new Transport(eighths, { countInBars: 0 });
