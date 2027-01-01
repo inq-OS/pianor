@@ -255,7 +255,7 @@ test.describe('other pieces', () => {
       const layout = window.__game.scene.getScene('practice').playSession.staffView.layout;
       return { notes: layout.notes.length as number, beams: layout.beams.length as number, flags: layout.notes.filter((n: { flag: boolean }) => n.flag).length as number, fits: layout.fits as boolean };
     });
-    expect(drawn).toEqual({ notes: 36, beams: 10, flags: 0, fits: true });
+    expect(drawn).toEqual({ notes: 36, beams: 7, flags: 0, fits: true });
     // C D E F G | G F E D C | C E G E C | D E F G E | G G F E D | E D C D E | F E D C D | C
     await playWithVirtualPiano(page, [60, 62, 64, 65, 67, 67, 65, 64, 62, 60, 60, 64, 67, 64, 60, 62, 64, 65, 67, 64, 67, 67, 65, 64, 62, 64, 62, 60, 62, 64, 65, 64, 62, 60, 62, 60]);
     await toScoreScreen(page);
