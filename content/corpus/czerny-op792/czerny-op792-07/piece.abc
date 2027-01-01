@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 792 No. 7
+M:3/4
+L:1/8
+Q:1/4=80
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!3!f2 c2 {fg}(3fef | !4!g2 c4 | !3!g2 c2 {ga}(3gfg | !4!a2 !2!f4 | !5!c'2 !4!a2 {fg}(3!2!f!1!e!2!f | !1!d2 !5!d'4 | (3!5!d'c'b (3a!1!g!2!f (3ebe | (3!2!f!1!c!4!a (3!2!fc'a f2 | [!1!e!3!g]2 [eg]2 [eg]2 | {ag^f}(3!1!ge'c' !1!g7/2 !2!e/ | !4!g2 {fg}(3!3!fef (3!5!agf & !1!d4 d2 | [!1!=B!2!^d]2 [!1!c!3!e]2 z2 | [eg]2 [eg]2 [eg]2 | {ag^f}(3!1!gc'e' g'4 | (3ag'f' (3gf'e' (3ge'd' | (3!3!c'!2!=b!5!d' (3c'ga (3!3!_bde | f2 c2 {fg}(3fef | g2 c4 | g2 c2 {ga}(3gfg | a2 f4 | (3!5!c'=bc' (3!3!a^ga (3!1!f!2!e!3!f | !1!d2 f'4- | (3f'e'd' (3!1!c'!4!b!3!a (3bge | (3!2!f!5!c'!4!a (3!2!f!1!c!4!A !2!F2 |]
+V:LH
+(3!5!F,!3!A,!1!C (3F,A,C (3F,A,C | (3!5!E,!2!B,!1!C (3E,B,C (3E,B,C | (3E,B,C (3E,B,C (3E,B,C | (3F,A,C (3F,A,C (3F,A,C | (3A,,C,F, (3A,,C,F, (3A,,C,F, | (3B,,D,F, (3B,,D,F, (3B,,D,F, | (3C,F,A, (3C,F,A, (3C,G,B, | [F,A,]2 z2 z2 | (3CEG (3CEG (3CEG | (3CEG (3CEG (3CEG | (3=B,DG (3=B,DG (3=B,DG | (3CFG (3CEG (3CEG | (3CEG (3CEG (3CEG | (3E,G,C (3E,G,C (3E,G,C | (3F,A,D (3G,CE (3G,=B,F | [CE]2 z2 z2 | (3F,A,C (3F,A,C (3F,A,C | (3E,B,C (3E,B,C (3E,B,C | (3E,B,C (3E,B,C (3E,B,C | (3F,A,C (3F,A,C (3F,A,C | (3A,,C,F, (3A,,C,F, (3A,,C,F, | (3B,,D,F, (3B,,D,F, (3B,,D,F, | (3C,F,A, (3C,F,A, (3C,G,B, | [F,A,]2 z2 z2 |]
