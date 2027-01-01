@@ -9,13 +9,15 @@ import { laneDots } from '../layout/beatLane';
 import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
 import { pieceFeatures } from '../properties/features';
+import { parseLevels } from '../piece/levelsTable';
 import { Random } from '../random';
 import { hasRhythms, pieceQuestions } from '../rhythm/piece';
 import { tempoMark } from '../text/marks';
 import { songChart } from '../song/songChart';
 import { Transport } from '../transport';
+import levelsJson from '../../../content/curriculum/levels.json';
 import { chartSchema, type Chart } from './schema';
-import { beamStarts, beatQuarters, groupedMeter, groupPulses, helpBeatTicks, isCompound, meterText, pulsesPerBar } from './time';
+import { beamStarts, beatQuarters, groupedMeter, groupPulses, helpBeatTicks, isCompound, meterText, noteLengthOf, pulsesPerBar, ticksPerBar } from './time';
 
 const meta = JSON.stringify({ id: 'x', title: 'X', level: 7, status: 'draft', hands: ['RH'], phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const compile = (meter: string, body: string) => compilePiece({ abc: `X:1\nM:${meter}\nL:1/8\nQ:1/4=100\nK:C\n${body}\n`, meta });
@@ -195,6 +197,13 @@ describe('odd meters (core_09.AC99)', () => {
     };
     expect(written('12/16', 'c3/2 z9/2 | c/d/e/ f z/ z3 | c3/2 z3/2 z/ c/d/e/f |]')).toBe('c3/2 z3/2 z3 | c/2 d/2 e/2 f z/2 z3 | c3/2 z3/2 z/2 c/2 d/2 e/2 f |]');
     expect(written('6/4', 'c2 z10 |]')).toBe('c2 z4 z6 |]');
+  });
+
+  it('core_09.AC124 a level that allows a meter allows the one note that fills its bar, where there is one', () => {
+    for (const { level, meters, noteValues } of parseLevels(JSON.stringify(levelsJson)).levels) for (const meter of meters) {
+      const value = noteLengthOf(ticksPerBar(meter));
+      if (value) expect(noteValues, `level ${level}, ${meterText(meter)}`).toContain(value);
+    }
   });
 
   it('core_09.AC123 a tuplet may fill a dotted-eighth beat, or a dotted-half one', () => {

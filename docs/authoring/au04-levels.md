@@ -23,8 +23,8 @@ The table as the linter reads it (generated from `content/curriculum/levels.json
 | 2 | Left hand, C position, steps | LH | bass | C3 to G3 | whole, dottedHalf, half, quarter | yes | 4/4 | 1 | yes | 4 to 32 |
 | 3 | Right hand, thirds and 3/4 | RH | treble | C4 to G4 | whole, dottedHalf, half, quarter | yes | 4/4, 3/4 | 2 | yes | 4 to 32 |
 | 4 | Both hands | RH, LH | treble, bass | C3 to G4 | whole, dottedHalf, half, quarter | yes | 4/4, 3/4 | 2 | yes | 4 to 32 |
-| 5 | Both hands together, eighth notes | RH, LH | treble, bass | C3 to C5 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8 | 4 | yes | 4 to 32 |
-| 6 | Classics arranged: wider range and leaps | RH, LH | treble, bass | C3 to C6 | whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8 | 7 | yes | 4 to 32 |
+| 5 | Both hands together, eighth notes | RH, LH | treble, bass | C3 to C5 | dottedWhole, whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8 | 4 | yes | 4 to 32 |
+| 6 | Classics arranged: wider range and leaps | RH, LH | treble, bass | C3 to C6 | dottedWhole, whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8 | 7 | yes | 4 to 32 |
 | 7 | Classics as written: the whole keyboard and long pieces | RH, LH | treble, bass | C2 to C7 | dottedWhole, whole, dottedHalf, half, dottedQuarter, quarter, dottedEighth, eighth, sixteenth | yes | 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8, 5/4, 5/8, 7/8, 2/8, 4/8, 3/2, 1/4, 4/2, 6/4, 9/4, 6/16, 9/16, 12/16 | 30 | yes | 4 to 200 |
 <!-- /docs:levels -->
 

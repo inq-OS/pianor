@@ -10,8 +10,8 @@ import { BAR_HANDS, placesTogether, twoHands } from './hands.ts';
 import type { RhythmBars, RhythmHands } from './progress.ts';
 import { askBar, barChart, RHYTHM_STEPS, type BarHand, type RhythmQuestion } from './question.ts';
 
-/** What the one line and the lanes write: a sixteenth to a whole note, dotted ones too, and the triplet eighth. */
-const LENGTHS = new Set([1920, 1440, 960, 720, 480, 360, 240, 180, 120, TRIPLET_EIGHTH]);
+/** What the one line and the lanes write: a sixteenth to a dotted whole note, dotted ones too, and the triplet eighth. */
+const LENGTHS = new Set([2880, 1920, 1440, 960, 720, 480, 360, 240, 180, 120, TRIPLET_EIGHTH]);
 /** Values shorter than an eighth keep to two bars, so the notes stay big. */
 const QUICK = PPQ / 2;
 /** `AX-3 provisional:` a bar with more keys to strike is no question of its rhythm but a run. */

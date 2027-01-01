@@ -133,7 +133,7 @@ function checkKeyAndNotes({ chart, level, playNotes, error }: LintContext): void
     const tuplet = tupletOf(chart, n) !== undefined;
     const value = noteLengthOf(leaning.written.get(e.index) ?? writtenDurOf(chart, n), ALLOWED_LENGTHS);
     if (tuplet && !level.tuplets) error('note-value', `triplets are not allowed at level ${level.level}`, at(e));
-    else if (!value) error('note-value', `a note of ${n.dur} ticks is not a length the staff draws: whole to thirty-second, one dot on a half, quarter, eighth or sixteenth, two on a half, quarter or eighth (triplet lengths outside a triplet are not allowed)`, at(e));
+    else if (!value) error('note-value', `a note of ${n.dur} ticks is not a length the staff draws: whole to thirty-second, one dot on a whole, half, quarter, eighth or sixteenth, two on a half, quarter or eighth (triplet lengths outside a triplet are not allowed)`, at(e));
     else if (!level.noteValues.includes(value)) error('note-value', `${value} notes are not allowed at level ${level.level} (allowed: ${level.noteValues.join(', ')})`, at(e));
     const inKey = keyAlters(keyAt(chart.keyMap, n.tick).fifths)[n.spelling.step];
     if (n.spelling.alter !== inKey && !level.accidentals) error('accidental', `${name(n)} needs an accidental, which level ${level.level} does not use`, at(e));
