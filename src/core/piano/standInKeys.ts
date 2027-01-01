@@ -4,7 +4,8 @@
  * goes by its own plan (`StandInMode`) and awaits the piano's own keys, so nothing changes here for it.
  */
 import type { AwaitedStep } from '../autoplay/player';
-import { EXACT_SOURCES, type NoteEvent } from '../judge/types';
+import { SentTwice } from '../judge/sentTwice';
+import type { NoteEvent } from '../judge/types';
 import { doublePressMs } from '../judge/wait';
 import { keyFor } from './standIn';
 
@@ -14,7 +15,8 @@ type Asked = Pick<AwaitedStep, 'keys' | 'others' | 'strike' | 'gapMs' | 'id'>;
 export class StandInKeys {
   private asked: Asked | null = null;
   /** What each key last pressed was: its release is that too, and so is the same press sent twice. */
-  private readonly last = new Map<number, { notes: readonly number[]; timeMs: number; id: AwaitedStep['id'] }>();
+  private readonly last = new Map<number, { notes: readonly number[]; id: AwaitedStep['id'] }>();
+  private readonly sentTwice = new SentTwice();
 
   awaits(step: Asked | null): void {
     this.asked = step;
@@ -22,14 +24,14 @@ export class StandInKeys {
 
   /** The key as the screens hear it: one press gives every note awaited that lies on it. */
   heard(event: NoteEvent): NoteEvent[] {
-    const { midi: key, timeMs } = event;
+    const { midi: key } = event;
     const last = this.last.get(key);
     if (event.kind === 'off' || event.velocity === 0) return (last?.notes ?? [key]).map((midi) => ({ ...event, midi }));
     const id = this.asked?.id;
     // a key sent twice is the note it was, though the next one is asked by now
-    const twice = last && !EXACT_SOURCES.has(event.source) && timeMs - last.timeMs < doublePressMs(last.id === id ? null : (this.asked?.gapMs ?? null));
-    const notes = twice ? last.notes : this.notesOn(key);
-    if (!twice) this.last.set(key, { notes, timeMs, id });
+    const twice = this.sentTwice.again(event, doublePressMs(last?.id === id ? null : (this.asked?.gapMs ?? null)));
+    const notes = twice && last ? last.notes : this.notesOn(key);
+    if (!twice) this.last.set(key, { notes, id });
     return notes.map((midi) => ({ ...event, midi }));
   }
 
