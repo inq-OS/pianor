@@ -5,6 +5,7 @@ import { chordSymbols, withoutChordSymbols } from '../chart/chordSymbols.ts';
 import { directionsIn, type Direction } from '../chart/directions.ts';
 import { sameKey } from '../chart/key.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
+import { barLeads } from '../chart/shortBars.ts';
 import { swingPhase } from '../chart/swing.ts';
 import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
@@ -264,7 +265,13 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     ...(chords && out.meterMap.length === 1 ? { chords: chords.join(' | ') } : {}),
     range: { low, high },
   };
-  return { chart, parts, folds, songBars };
+  return { chart: ledIn(chart, joined[0]!.chart), parts, folds, songBars };
+}
+
+/** The joined `chart` with what lies before its first bar as its `first` part has it: the bars cannot tell a pick-up and the one bar of that part from a bar cut in two (core_09.AC116). */
+function ledIn(chart: Chart, first: Chart): Chart {
+  const lead = barLeads(first)[0]!;
+  return lead === barLeads(chart)[0] ? chart : { ...chart, leadBefore: lead };
 }
 
 /** A chart swings from end to end on one grid of beats: a song swings where every part does, each with its beats on that grid (core_09.AC80). */

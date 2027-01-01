@@ -43,7 +43,9 @@ describe('the swing map (core_09.AC80)', () => {
   });
 
   it('core_09.AC80 a pick-up swings as one where a one-bar intro follows it and the music goes on', () => {
-    expect(swingPhase(chartOf('G | cdef gab |: c | cdef gabc\' | gfed cde :|'))).toBe(240);
+    const intros = ['G | cdef gab |: c | cdef gabc\' | gfed cde :|', 'GABcd | cde |: c | cdef gabc\' | gfed cde :|', 'GABcdef | g |: c | cdef gabc\' | gfed cde :|'];
+    expect(intros.map((notes) => swingPhase(chartOf(notes)))).toEqual([240, 240, 240]);
+    expect(swingPhase(chartOf('GAB | cde |: GAB | cdefga | cde :|', 'M:3/4\nL:1/8\nQ:1/4=120\nR:swing'))).toBe(240);
   });
 
   it('core_09.AC80 a section swings where the whole piece does, also one that starts with the first half of a bar cut by a repeat sign', () => {

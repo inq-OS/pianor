@@ -240,9 +240,9 @@ describe('songChart', () => {
     expect([joined('p1'), joined('p2'), joined('p1', 'p3'), joined('p1', 'p2'), joined('p2', 'p1')]).toEqual([true, true, true, undefined, undefined]);
   });
 
-  it('core_09.AC80 a song that starts with a one-bar piece after an eighth pick-up swings where that piece does', () => {
-    const swung = (id: string, notes: string) => compilePiece({ abc: `X:1\nT:${id}\nM:4/4\nL:1/8\nQ:1/4=80\nR:swing\nK:C\n${notes}\n`, meta: JSON.stringify({ id, title: id, level: 1, status: 'draft', hands: ['RH'], styles: [], source: 'original', license: 'CC0-1.0', generator: { kind: 'manual' }, phrases: [] }) }).chart!;
-    const short = swung('short', 'G | cdef gab |]'), long = swung('long', 'G | cdef gabc\' | gfed cde |]');
+  it.each([['4/4', 'G | cdef gab |]'], ['4/4', 'GABcd | cde |]'], ['4/4', 'GABcdef | g |]'], ['3/4', 'GAB | cde |]']])('core_09.AC80 a song in %s that starts with the one-bar piece %s swings where that piece does', (meter, notes) => {
+    const swung = (id: string, body: string) => compilePiece({ abc: `X:1\nT:${id}\nM:${meter}\nL:1/8\nQ:1/4=80\nR:swing\nK:C\n${body}\n`, meta: JSON.stringify({ id, title: id, level: 1, status: 'draft', hands: ['RH'], styles: [], source: 'original', license: 'CC0-1.0', generator: { kind: 'manual' }, phrases: [] }) }).chart!;
+    const short = swung('short', notes), long = swung('long', meter === '3/4' ? 'G | cdefga | gfedc |]' : 'G | cdef gabc\' | gfed cde |]');
     const { chart } = songChart(song([short, long].map(({ id }) => ({ kind: 'piece', id: `n-${id}`, piece: id }))), lookup([short, long]))!;
     expect(chart.swing).toBe(true);
     expect(short.notes.map((n) => heardMs(chart, n.tick))).toEqual(short.notes.map((n) => heardMs(short, n.tick)));

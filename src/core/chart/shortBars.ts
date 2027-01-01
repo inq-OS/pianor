@@ -75,9 +75,9 @@ export function misfitBars(parted: PartedBars): number[] {
  */
 export function leadsOf(parted: PartedBars): number[] {
   const { bars, repeats = [], leadBefore } = parted, { ups, starts } = sides(parted);
-  // two short bars at the start with no sign between them: alone, or with the shorter one first, a pick-up and the bar that ends
-  // its part; the longer one first with more after them, a bar cut in two
-  const pair = !starts.has(1) && leadBefore === undefined && (bars.length === 2 || bars[0]!.length < (bars[1]?.length ?? 0));
+  // two short bars at the start with no sign between them are a pick-up and the bar that ends its part where the piece or the part
+  // ends there; with more of the same part after them, a bar cut in two
+  const pair = !starts.has(1) && leadBefore === undefined && (bars.length === 2 || starts.has(2));
   const second = new Set(repeats.flatMap((r) => (r.endings ? [r.endings.second.startBar] : [])));
   const out: number[] = [];
   bars.forEach(({ length, whole }, i) => {
