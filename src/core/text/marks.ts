@@ -114,9 +114,11 @@ export function lapMark(n: number): string {
 /**
  * The note a tempo is marked in (d332, core_09.AC74): the beat of the meter, as printed scores mark it. `beatQuarters` is one
  * beat in quarters (`beatQuarters` of `chart/time`): ♩ a quarter, ♩· a dotted quarter (6/8, 9/8, 12/8), a half note (2/2), ♪ an
- * eighth (3/8).
+ * eighth (3/8), and dotted ones of these (6/4, 12/16).
  */
 export function tempoNote(beatQuarters = 1): string {
+  if (beatQuarters === 3) return '\u{1D15E}·';
+  if (beatQuarters === 0.75) return '♪·';
   if (beatQuarters === 1.5) return `${MARK.tempo}·`;
   if (beatQuarters === 2) return '\u{1D15E}'; // a half note, one code point (the font draws it)
   if (beatQuarters === 0.5) return '♪';

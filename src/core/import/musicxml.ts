@@ -1216,7 +1216,7 @@ function chainedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
     const m = notes[0]!.measure;
     const meter = meterAt(m);
     // in 6/8 or 12/8 three sixteenths are no triplet
-    if (meter.den === 8 && meter.num % 3 === 0) continue;
+    if (meter.den >= 8 && meter.num % 3 === 0) continue;
     const beat = (4 * PPQ) / meter.den;
     const full = (meter.num * 4 * PPQ) / meter.den;
     const rests = r.rests.filter((x) => x.measure === m && x.track === notes[0]!.track && x.xmlVoice === notes[0]!.xmlVoice);

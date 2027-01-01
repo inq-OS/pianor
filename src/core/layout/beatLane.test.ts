@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, liftedY, paceColour, clickWaveTick, waveTick, previewWaves, PREVIEW_LATE_KEY, WAVE_REACH, type LaneDot } from './beatLane';
+import { defaultLaneLook, dotLook, LANE_LIMITS, LANE_STEPS, laneArrow, laneAt, laneDots, laneLift, laneY, liftedY, paceColour, clickedQuarters, clickWaveTick, waveTick, previewWaves, PREVIEW_LATE_KEY, WAVE_REACH, type LaneDot } from './beatLane';
 import { NOTE_COLOURS } from './noteColours';
 import { layoutStaff } from './staff';
 
@@ -238,6 +238,13 @@ describe('clickWaveTick', () => {
   it('core_13.AC9 runs on toward the next beat at the click\'s tempo, reaching it as it sounds', () => {
     expect(clickWaveTick(bar, beat, 500, 10250, 480)).toBe(2640);
     expect(clickWaveTick(bar, beat, 500, 10500, 480)).toBe(2880);
+  });
+
+  it('core_09.AC123 in learning the click of a bar is as long as that bar\'s own beat; the free click keeps the first meter\'s', () => {
+    const meters = [{ tick: 0, num: 2, den: 4 }, { tick: 960, num: 12, den: 16 }];
+    expect([0, 960, 2400].map((startTick) => clickedQuarters(meters, { startTick }, true, 480))).toEqual([1, 0.75, 0.75]);
+    expect([0, 960].map((startTick) => clickedQuarters(meters, { startTick }, false, 480))).toEqual([1, 1]);
+    expect(clickedQuarters(meters, null, true, 480)).toBe(1);
   });
 
   it('core_09.AC70 counts the click heard in the meter\'s pulse: the second dotted quarter of a 6/8 bar', () => {

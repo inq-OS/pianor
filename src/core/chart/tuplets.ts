@@ -1,5 +1,5 @@
 import type { Chart, ChartTuplet } from './schema.ts';
-import { isCompound, PPQ, pulseTicks, type Meter } from './time.ts';
+import { isCompound, NOTE_TICKS, PPQ, pulseTicks, type Meter } from './time.ts';
 
 /** A note or rest of a chart, by what places it in a tuplet. */
 interface Placed {
@@ -22,11 +22,17 @@ export function writtenDurOf(chart: Pick<Chart, 'tuplets'>, e: Placed & { dur: n
   return t ? (e.dur * t.actual) / t.normal : e.dur;
 }
 
+/** The shortest step a tuplet is counted in: half a beat of a quarter, or a sixteenth in a meter of sixteenths (core_09.AC123). */
+const tupletStep = (meter: Meter): number => (meter.den === 16 ? NOTE_TICKS.sixteenth : NOTE_TICKS.eighth);
+
+/** Whether a tuplet `span` ticks long fills half a beat or whole beats; in x/16, any number of its sixteenths, as a dotted-eighth beat is no whole number of eighths. */
+export const fillsTuplet = (span: number, meter: Meter): boolean => Number.isInteger(span) && span % tupletStep(meter) === 0;
+
 /**
  * Whether a tuplet `span` ticks long may start `at` ticks into a bar of `meter` (core_09.AC49, AC81, AC101): on a beat, or
- * half-way through one when it fills half a beat; in a compound meter also on a dotted-quarter beat, and only there when it fills one.
+ * half-way through one when it fills half a beat; in a compound meter also on a beat of it (a dotted quarter in 6/8), and only there when it fills one.
  */
 export function startsTuplet(at: number, span: number, meter: Meter): boolean {
-  const pulse = pulseTicks(meter), quarters = at % Math.min(PPQ, span) === 0;
+  const pulse = pulseTicks(meter), quarters = at % Math.min(PPQ, span, meter.den === 16 ? tupletStep(meter) : PPQ) === 0;
   return isCompound(meter) ? at % pulse === 0 || (span < pulse && quarters) : quarters;
 }

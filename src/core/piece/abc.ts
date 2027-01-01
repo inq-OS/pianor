@@ -2,7 +2,7 @@ import { METERS, METER_SIGNS, PPQ, groupedMeter, inMeterNotes, isCompound, meter
 import { abcOctaveLine, type OctaveLine } from '../chart/octaveLines.ts';
 import { CHORD_SUFFIXES, chordNameOf } from '../chart/chordSymbols.ts';
 import { leadsOf, misfitBars, type PartedBars } from '../chart/shortBars.ts';
-import { startsTuplet } from '../chart/tuplets.ts';
+import { fillsTuplet, startsTuplet } from '../chart/tuplets.ts';
 import { inMode, keyAlters, MODE_COLOURS, sameKey, type KeyName, type ModeName } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
 import { tempoFromWords, wordKind } from '../chart/words.ts';
@@ -1492,7 +1492,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (t.count === t.members) {
       const span = (t.written * t.normal) / t.actual;
       voice.openTuplet = null;
-      if (!Number.isInteger(span) || span % (PPQ / 2) !== 0) {
+      if (!fillsTuplet(span, meterNowOf(voice))) {
         voice.barErrored = true;
         error(t.line, t.column, `a tuplet must fill half a beat or whole beats (${countWord(t.actual)} notes of one length in the time of ${countWord(t.normal)})`);
         return item;
@@ -1770,7 +1770,7 @@ function checkTupletBeats(voice: VoiceState, error: (line: number, column: numbe
   for (const t of voice.tupletStarts) {
     const fromBeat = t.offset + (leads[t.bar] ?? 0);
     if (startsTuplet(fromBeat, t.span, t.meter)) continue;
-    error(t.line, t.column, isCompound(t.meter) ? 'a tuplet must start on a beat (in this meter a beat is three eighths, which the two notes of a "(2" fill)'
+    error(t.line, t.column, isCompound(t.meter) ? `a tuplet must start on a beat (in this meter a beat is ${inMeterNotes(pulseTicks(t.meter), t.meter).replace('3', 'three')}, which the two notes of a "(2" fill)`
       : t.span < PPQ ? 'a tuplet in half a beat must start on a beat or half-way through one (three sixteenths fill an eighth)' : 'a tuplet must start on a beat (three eighths fill one beat, three quarters two)');
   }
 }

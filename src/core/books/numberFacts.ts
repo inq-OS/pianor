@@ -4,7 +4,7 @@
  * compared with the print; its curves, dots and loudness marks are not, so they make no fact. Finer than core_14's
  * `barFacts`, which says what a play is evidence of and takes some of these facts for it. Pure: no DOM, no engine.
  */
-import { diatonicIndex, isCompound, isOctaveLine, meterAt, meterName, pitchClass, PPQ, staffPosition, asPrinted, clefsOf, pickupTicks, fullBarTicks, tieLinks, tieChain, type Chart, type ChartNote, type Meter } from '../chart/index.ts';
+import { diatonicIndex, isCompound, isOctaveLine, meterAt, meterName, pitchClass, PPQ, staffPosition, asPrinted, clefsOf, pickupTicks, pulseTicks, fullBarTicks, tieLinks, tieChain, type Chart, type ChartNote, type Meter } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { lengthKind } from '../difficulty/index.ts';
 
@@ -145,8 +145,8 @@ function lengthFacts({ chart, notes, plays, mark }: Reading): void {
     if (kind === 'plain' && n.dur === PPQ / 4) mark('sixteenths', n.bar);
     if (kind === 'plain' && n.dur < PPQ / 4) mark('thirtySeconds', n.bar);
     if (kind !== 'dotted') continue;
-    // in 6/8 a dotted quarter is the plain beat, and in 3/8 the plain bar
-    const bar = chart.bars[n.bar]!, beat = isCompound(meterAt(chart.meterMap, n.tick)) && n.dur % (1.5 * PPQ) === 0;
+    // in 6/8 a dotted quarter is the plain beat (a dotted half in 6/4, a dotted eighth in 12/16), and in 3/8 the plain bar
+    const bar = chart.bars[n.bar]!, meter = meterAt(chart.meterMap, n.tick), beat = isCompound(meter) && n.dur % pulseTicks(meter) === 0;
     if (beat || n.dur >= bar.endTick - bar.startTick) continue;
     mark(isDoubleDotted(n.dur) ? 'doubleDotted' : n.dur >= 3 * PPQ ? 'dottedHalf' : 'dotted', n.bar);
   }
@@ -173,7 +173,7 @@ function meterFact(meter: Meter): NumberFact | null {
   if (name === '4/4' || name === '1/4') return null; // a lone bar of one beat teaches no meter
   if (['3/4', '2/4', '2/8', '4/8'].includes(name)) return 'twoOrThree';
   if (name === '3/8') return 'threeEight';
-  if (name === '2/2' || name === '3/2') return 'cutTime'; // the half note is the beat
+  if (meter.den === 2) return 'cutTime'; // the half note is the beat
   return isCompound(meter) ? 'compound' : 'oddMeter';
 }
 

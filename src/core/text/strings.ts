@@ -2146,6 +2146,7 @@ export const strings = {
   'feature.handsApart': 'Hands far apart',
   'feature.blackKeys': 'Black keys',
   'feature.rests': 'Rests: quiet beats',
+  'feature.fastest.dottedWhole': 'Fastest: dotted whole notes',
   'feature.fastest.whole': 'Fastest: whole notes',
   'feature.fastest.dottedHalf': 'Fastest: dotted half notes',
   'feature.fastest.half': 'Fastest: half notes',

@@ -35,7 +35,7 @@ const STEP = 2;
 export function sightMeasures(chart: Chart, events: readonly JudgeEvent[]): SightMeasures {
   const steps = buildSteps(chart);
   const meter = chart.meterMap[0];
-  const beatTicks = meter && meter.den === 8 ? helpBeatTicks(meter, chart.ppq) : chart.ppq;
+  const beatTicks = meter && meter.den >= 8 ? helpBeatTicks(meter, chart.ppq) : chart.ppq;
   const beatOf = (stepIndex: number) => Math.floor(steps[stepIndex]!.tick / beatTicks);
 
   const judged = events.filter((e): e is NoteJudged => e.type === 'NoteJudged');
