@@ -62,14 +62,6 @@
   {"index":7,"startTick":13440,"endTick":15360}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":6720},
-  {"track":"lh","voice":1,"startTick":1920,"endTick":3840},
-  {"track":"lh","voice":1,"startTick":4800,"endTick":5760},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":10560},
-  {"track":"lh","voice":1,"startTick":8640,"endTick":11520},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":13440},
-  {"track":"lh","voice":1,"startTick":12480,"endTick":13440}
-],
+"slurs": [],
 "range": {"low":60,"high":91}
 }
