@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 32",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 39120, "bpm": 80},{"tick": 40320, "bpm": 100},{"tick": 48720, "bpm": 80},{"tick": 49920, "bpm": 100},{"tick": 55680, "bpm": 80},{"tick": 57600, "bpm": 100},{"tick": 118080, "bpm": 80},{"tick": 120000, "bpm": 100},{"tick": 120960, "bpm": 92.5},{"tick": 121440, "bpm": 85},{"tick": 121920, "bpm": 77.5},{"tick": 122400, "bpm": 70}],
 "meterMap": [
   {"tick":0,"num":2,"den":4},
   {"tick":122880,"num":4,"den":4}

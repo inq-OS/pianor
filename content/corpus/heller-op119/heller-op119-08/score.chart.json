@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 8",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 29280, "bpm": 112.8},{"tick": 29760, "bpm": 105.6},{"tick": 30240, "bpm": 98.4},{"tick": 30720, "bpm": 91.2},{"tick": 31200, "bpm": 84},{"tick": 31680, "bpm": 120},{"tick": 32160, "bpm": 112.8},{"tick": 32640, "bpm": 105.6},{"tick": 33120, "bpm": 98.4},{"tick": 33600, "bpm": 91.2},{"tick": 34080, "bpm": 84},{"tick": 34560, "bpm": 120},{"tick": 34800, "bpm": 114},{"tick": 35280, "bpm": 108},{"tick": 35760, "bpm": 102},{"tick": 36240, "bpm": 96},{"tick": 36720, "bpm": 90},{"tick": 37200, "bpm": 84},{"tick": 37440, "bpm": 120}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":2,"mode":"minor"}],
 "tracks": [

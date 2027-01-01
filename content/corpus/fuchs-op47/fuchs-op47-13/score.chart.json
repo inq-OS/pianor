@@ -5,7 +5,7 @@
 "title": "Fuchs, Op. 47 No. 13",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":60}],
+"tempoMap": [{"tick": 0, "bpm": 60},{"tick": 31200, "bpm": 54},{"tick": 31680, "bpm": 48},{"tick": 32160, "bpm": 42},{"tick": 32640, "bpm": 60},{"tick": 46080, "bpm": 55.5},{"tick": 46560, "bpm": 51},{"tick": 47040, "bpm": 46.5},{"tick": 47520, "bpm": 42}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":-1,"mode":"minor"},

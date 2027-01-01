@@ -5,7 +5,7 @@
 "title": "Fuchs, Op. 47 No. 4",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":50}],
+"tempoMap": [{"tick": 0, "bpm": 50},{"tick": 36480, "bpm": 47},{"tick": 36960, "bpm": 44},{"tick": 37440, "bpm": 41},{"tick": 37920, "bpm": 38},{"tick": 38400, "bpm": 35},{"tick": 38880, "bpm": 50}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [

@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 11",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":80}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 69600, "bpm": 75.2},{"tick": 70080, "bpm": 70.4},{"tick": 70560, "bpm": 65.6},{"tick": 71040, "bpm": 60.8},{"tick": 71520, "bpm": 56},{"tick": 72000, "bpm": 80}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":-1,"mode":"major"},

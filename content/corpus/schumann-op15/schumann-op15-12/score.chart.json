@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 12",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":76}],
+"tempoMap": [{"tick": 0, "bpm": 76},{"tick": 21360, "bpm": 70.3},{"tick": 21840, "bpm": 64.6},{"tick": 22320, "bpm": 58.9},{"tick": 22800, "bpm": 53.2},{"tick": 23040, "bpm": 76},{"tick": 26040, "bpm": 70.3},{"tick": 26520, "bpm": 64.6},{"tick": 27000, "bpm": 58.9},{"tick": 27480, "bpm": 53.2}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":1,"mode":"minor"},

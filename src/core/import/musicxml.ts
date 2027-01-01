@@ -2033,8 +2033,8 @@ function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], 
   const passing = new Set<number>(), sounding: Direction[] = [];
   for (const { d, kind } of words) {
     const until = words.find((w) => w.d.startTick > d.startTick && (w.kind === 'tempo' || changesTempo(w.kind)))?.d.startTick ?? Infinity;
-    const bar = bars.find((b) => d.startTick < b.endTick)!, way = kind === 'faster' ? 1 : -1;
-    const steps = kind === 'slower' || kind === 'faster' || kind === 'held' ? ownSteps(read, d.startTick, until, way, bar.endTick - bar.startTick, (tick) => !barStarts.has(tick)) : [];
+    const bar = bars.find((b) => d.startTick < b.endTick)!, way = kind === 'faster' || kind === 'quicker' ? 1 : -1;
+    const steps = kind === 'slower' || kind === 'faster' || kind === 'held' || kind === 'quicker' ? ownSteps(read, d.startTick, until, way, bar.endTick - bar.startTick, (tick) => !barStarts.has(tick)) : [];
     for (const tick of steps) passing.add(tick);
     if (steps.length === 0) sounding.push(d);
   }

@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 11",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 7680, "bpm": 105.6},{"tick": 11520, "bpm": 88},{"tick": 19200, "bpm": 105.6},{"tick": 25440, "bpm": 95.04},{"tick": 25920, "bpm": 84.48},{"tick": 26400, "bpm": 73.92},{"tick": 26880, "bpm": 88},{"tick": 34560, "bpm": 105.6},{"tick": 38400, "bpm": 88}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"major"}],
 "tracks": [

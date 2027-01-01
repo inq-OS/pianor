@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 17",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 17280, "bpm": 111},{"tick": 17760, "bpm": 102},{"tick": 18240, "bpm": 93},{"tick": 18720, "bpm": 84},{"tick": 18960, "bpm": 120},{"tick": 21600, "bpm": 114},{"tick": 22080, "bpm": 108},{"tick": 22560, "bpm": 102},{"tick": 23040, "bpm": 96},{"tick": 23520, "bpm": 90},{"tick": 24000, "bpm": 84},{"tick": 24480, "bpm": 120},{"tick": 25920, "bpm": 96},{"tick": 31680, "bpm": 84},{"tick": 43200, "bpm": 120}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"minor"}],
 "tracks": [

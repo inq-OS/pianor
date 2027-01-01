@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 31",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 22080, "bpm": 85},{"tick": 22560, "bpm": 70},{"tick": 23040, "bpm": 100},{"tick": 38160, "bpm": 80},{"tick": 40320, "bpm": 100},{"tick": 46320, "bpm": 80},{"tick": 47520, "bpm": 52},{"tick": 48960, "bpm": 100},{"tick": 59040, "bpm": 94},{"tick": 59520, "bpm": 88},{"tick": 60000, "bpm": 82},{"tick": 60480, "bpm": 76},{"tick": 60960, "bpm": 70},{"tick": 61440, "bpm": 52}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":-5,"mode":"minor"}],
 "tracks": [

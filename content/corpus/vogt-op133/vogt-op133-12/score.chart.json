@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 12",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":80}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 44640, "bpm": 72},{"tick": 45120, "bpm": 64},{"tick": 45600, "bpm": 56},{"tick": 46080, "bpm": 80},{"tick": 60960, "bpm": 86},{"tick": 61440, "bpm": 92},{"tick": 61920, "bpm": 98},{"tick": 62400, "bpm": 104},{"tick": 62880, "bpm": 80},{"tick": 63840, "bpm": 74},{"tick": 64320, "bpm": 68},{"tick": 64800, "bpm": 62},{"tick": 65280, "bpm": 56}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":0,"mode":"minor"},

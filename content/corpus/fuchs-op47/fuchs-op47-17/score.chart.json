@@ -5,7 +5,7 @@
 "title": "Fuchs, Op. 47 No. 17",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":60}],
+"tempoMap": [{"tick": 0, "bpm": 60},{"tick": 35040, "bpm": 54},{"tick": 35520, "bpm": 48},{"tick": 36000, "bpm": 42}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"minor"}],
 "tracks": [

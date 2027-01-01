@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 22",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":80}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 13920, "bpm": 64},{"tick": 15360, "bpm": 80},{"tick": 26640, "bpm": 64},{"tick": 27840, "bpm": 80},{"tick": 29520, "bpm": 64},{"tick": 30720, "bpm": 80},{"tick": 50400, "bpm": 64},{"tick": 51840, "bpm": 80}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":-2,"mode":"major"}],
 "tracks": [
