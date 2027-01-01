@@ -69,7 +69,7 @@ async function menuModes(page: Page): Promise<string[]> {
     await waitForScene(page, 'menu');
     found.push(...(await overflowing(page, 'menu')));
   }
-  await page.evaluate(() => void (window.__game as unknown as { registry: { set(k: string, v: unknown): void } }).registry.set('maker', false));
+  await page.evaluate(() => { (window.__game as unknown as { registry: { set(k: string, v: unknown): void } }).registry.set('maker', false); });
   return found;
 }
 
