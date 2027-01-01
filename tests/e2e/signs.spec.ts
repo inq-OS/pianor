@@ -29,10 +29,10 @@ const loudness = (page: Page) =>
 
 /** Plays every note of the open piece as it sounds, a tied one once, up to the score screen. */
 async function playWritten(page: Page): Promise<void> {
-  const at = await page.evaluate(() => {
+  const at = await page.evaluate((): [number, number][] => {
     const notes = window.__game.scene.getScene('practice').playSession.chart.notes as { midi: number; tick: number; dur: number; track: string; tieNext?: boolean }[];
     const held = new Set(notes.filter((n) => n.tieNext).map((n) => `${n.track} ${n.midi} ${n.tick + n.dur}`));
-    return notes.filter((n) => !held.has(`${n.track} ${n.midi} ${n.tick}`)).map((n) => [n.tick, n.midi]) as [number, number][];
+    return notes.filter((n) => !held.has(`${n.track} ${n.midi} ${n.tick}`)).map((n) => [n.tick, n.midi]);
   });
   for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
   await toScoreScreen(page);
