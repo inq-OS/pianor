@@ -191,7 +191,7 @@ function rhythm(chart: Chart, random: Random): Chart | null {
   });
   if (open.length < 2) return null;
   const first = random.int(0, open.length - 2);
-  return replaced({ ...chart, slurs: undefined }, new Map([...open[first]!, ...open[first + 1]!]));
+  return replaced({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined }, new Map([...open[first]!, ...open[first + 1]!]));
 }
 
 /** The written chords from bar `from` on moved with the notes. */
@@ -231,7 +231,7 @@ export function spoil(kind: SpoilKind, chart: Chart, random: Random, style = 'bo
     case 'drift': return drift(chart, random, style);
     case 'leap': return line(chart) ? breakLeap(chart, 'RH', random) : null;
     case 'shuffle': return shuffle(chart, random);
-    case 'late': return line(chart) ? breakMeter({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined }, 'RH') : null;
+    case 'late': return line(chart) ? breakMeter({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined, tuplets: undefined }, 'RH') : null;
     case 'left': return leftUp(chart);
     case 'bars': return bars(chart, random);
     case 'rhythm': return rhythm(chart, random);

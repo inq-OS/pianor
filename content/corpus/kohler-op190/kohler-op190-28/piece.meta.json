@@ -54,11 +54,13 @@
   "source": "Louis Köhler, Die allerleichtesten Übungsstücke Op. 190, No. 28; A. Gutheil, Moscow (the scan of IMSLP kept by the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "kohler-op190",
       "number": 28,
       "part": 1,
+      "format": "text",
+      "file": "28.txt",
       "repeats": "1-12,13-20"
     }
   }

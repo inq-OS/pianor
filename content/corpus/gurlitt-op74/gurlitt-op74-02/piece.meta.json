@@ -75,11 +75,13 @@
   "source": "Cornelius Gurlitt, Aus der Kinderwelt Op. 74, No. 2, Das arme Kind; Augener, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "gurlitt-op74",
       "number": 2,
       "part": 1,
+      "format": "text",
+      "file": "02.txt",
       "tempoWord": "Langsam und klagend"
     }
   }

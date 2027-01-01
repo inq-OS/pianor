@@ -75,11 +75,13 @@
   "source": "Stephen Heller, Album for the Young Op. 138, No. 15, Ne m'oubliez pas; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "heller-op138",
       "number": 15,
       "part": 1,
+      "format": "text",
+      "file": "15.txt",
       "tempoWord": "Andante quasi Allegretto",
       "metronome": 56
     }

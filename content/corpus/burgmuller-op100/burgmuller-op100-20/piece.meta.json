@@ -138,11 +138,13 @@
   "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 20, La Tarentelle; G. Schirmer, New York, 1903, ed. Louis Oesterle (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "burgmuller-op100",
       "number": 20,
       "part": 1,
+      "format": "text",
+      "file": "20.txt",
       "tempoWord": "Allegro vivo",
       "metronome": 240,
       "repeats": "9-16,17-32,33-48|49,50-57|58"

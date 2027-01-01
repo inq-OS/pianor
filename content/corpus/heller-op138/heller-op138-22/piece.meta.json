@@ -89,11 +89,13 @@
   "source": "Stephen Heller, Album for the Young Op. 138, No. 22, Le cor d'Oberon; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "heller-op138",
       "number": 22,
       "part": 1,
+      "format": "text",
+      "file": "22.txt",
       "tempoWord": "Allegro non troppo",
       "metronome": 76
     }

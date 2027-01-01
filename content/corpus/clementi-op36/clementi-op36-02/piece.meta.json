@@ -124,11 +124,13 @@
   "source": "Muzio Clementi, Six Sonatinas Op. 36, No. 2, Sonatina No. 2, first movement; G. Schirmer, New York, 1904, ed. Louis Köhler (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "clementi-op36",
       "number": 2,
       "part": 1,
+      "format": "text",
+      "file": "02.txt",
       "tempoWord": "Allegretto",
       "repeats": "0-22,22-59"
     }

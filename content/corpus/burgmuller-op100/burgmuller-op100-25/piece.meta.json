@@ -103,11 +103,13 @@
   "source": "Friedrich Burgmüller, 25 Études faciles et progressives Op. 100, No. 25, La Chevaleresque; G. Schirmer, New York, 1903, ed. Louis Oesterle (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "burgmuller-op100",
       "number": 25,
       "part": 1,
+      "format": "text",
+      "file": "25.txt",
       "tempoWord": "Allegro marziale",
       "metronome": 152,
       "repeats": "1-8,9-16,17-24"

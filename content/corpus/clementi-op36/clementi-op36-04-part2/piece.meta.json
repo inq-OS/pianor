@@ -103,11 +103,13 @@
   "source": "Muzio Clementi, Six Sonatinas Op. 36, No. 4, Sonatina No. 4, second movement; G. Schirmer, New York, 1904, ed. Louis Köhler (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "clementi-op36",
       "number": 4,
       "part": 2,
+      "format": "text",
+      "file": "04-2.txt",
       "tempoWord": "Andante con espressione"
     }
   }

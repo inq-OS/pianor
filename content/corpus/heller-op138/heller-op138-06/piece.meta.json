@@ -124,11 +124,13 @@
   "source": "Stephen Heller, Album for the Young Op. 138, No. 6, Etude; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "heller-op138",
       "number": 6,
       "part": 1,
+      "format": "text",
+      "file": "06.txt",
       "tempoWord": "Vivace",
       "metronome": 104
     }

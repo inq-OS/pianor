@@ -145,11 +145,13 @@
   "source": "Stephen Heller, Album for the Young Op. 138, No. 16, Tziganyi 1; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "heller-op138",
       "number": 16,
       "part": 1,
+      "format": "text",
+      "file": "16.txt",
       "tempoWord": "Un poco vivace, ma non troppo",
       "metronome": 138,
       "repeats": "1-8|9"

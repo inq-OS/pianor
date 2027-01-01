@@ -89,11 +89,13 @@
   "source": "Stephen Heller, Album for the Young Op. 138, No. 11, Ses camarades le consolent; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "heller-op138",
       "number": 11,
       "part": 1,
+      "format": "text",
+      "file": "11.txt",
       "tempoWord": "Allegro giocoso",
       "repeats": "1-8"
     }

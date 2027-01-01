@@ -124,11 +124,13 @@
   "source": "Stephen Heller, Album for the Young Op. 138, No. 17, Tziganyi 2; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "heller-op138",
       "number": 17,
       "part": 1,
+      "format": "text",
+      "file": "17.txt",
       "tempoWord": "Molto moderato, largamente",
       "metronome": 46,
       "repeats": "1-6,7-12,13-20"

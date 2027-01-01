@@ -96,11 +96,13 @@
   "source": "Cornelius Gurlitt, Aus der Kinderwelt Op. 74, No. 17, Ringeltanz; Augener, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "gurlitt-op74",
       "number": 17,
       "part": 1,
+      "format": "text",
+      "file": "17.txt",
       "tempoWord": "Nicht zu rasch"
     }
   }

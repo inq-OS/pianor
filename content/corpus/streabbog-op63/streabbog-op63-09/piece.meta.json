@@ -97,11 +97,13 @@
   "source": "L. Streabbog (Jean Louis Gobbaerts), Twelve Melodious Studies Op. 63, No. 9; The John Church Company (the scan of Brigham Young University in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
   "license": "public-domain",
   "generator": {
-    "kind": "manual",
+    "kind": "import",
     "params": {
       "book": "streabbog-op63",
       "number": 9,
       "part": 1,
+      "format": "text",
+      "file": "09.txt",
       "tempoWord": "Adagio"
     }
   }
