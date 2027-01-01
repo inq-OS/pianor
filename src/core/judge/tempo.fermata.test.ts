@@ -90,6 +90,19 @@ describe('a fermata on the clock of Tempo mode (core_09.AC113)', () => {
     expect(transport.timeOfTick(5 * 480)).toBeCloseTo(UNHELD + BEAT, 6);
   });
 
+  it('core_09.AC113 the note under a fermata struck too late to count is not taken for the next one on the same key, so the notes after it stay right', () => {
+    const same = chartFromAbc('C D E !fermata!F | F A B c |');
+    // the fermata note comes past its window, held on; everything after it as late
+    for (const late of [160, 170, BEAT / 2 + 20]) {
+      const keys = buildSteps(same).flatMap((step) => step.noteIndices.flatMap((i) => {
+        const n = same.notes[i]!, on = playedMs(same, step.tick) + late;
+        return [key('on', n.midi, on), key('off', n.midi, playedMs(same, n.tick + n.dur) + late - 20)];
+      }));
+      const events = play(strict(same).mode, keys, 20);
+      expect(rights(events).filter((e) => e.stepIndex >= 4).map((e) => [e.stepIndex, Math.round(e.intervalErrorMs ?? NaN)])).toEqual([[4, 0], [5, 0], [6, 0], [7, 0]]);
+    }
+  });
+
   it('core_09.AC113 the line stands before the next note while the fermata is held', () => {
     const { mode, transport } = strict();
     play(mode, keysHeld(chart, () => 0).filter((k) => k.kind === 'on' && k.timeMs < UNHELD - 1), 16, 0);

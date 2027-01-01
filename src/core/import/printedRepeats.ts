@@ -91,13 +91,16 @@ export function withPrintedFine(chart: Chart, fine: number, segno?: number): Pri
 /** Whether the corpus holds the bars at the repeat signs short already, as a score file with such signs does: a bar of the print in two, or the end of a part that lacks its pick-up. */
 const isCut = (chart: Chart): boolean => partedBars(chart).bars.some((b, i, all) => i > 0 && i < all.length - 1 && b.length < b.whole);
 
+/** A second ending starts right after the first. One bar long it ends there: two endings of half a bar each count as one bar in `numbers`, so its own number may stand at the next part's pick-up. */
+const secondAt = (startBar: number, { from, to }: Pick<Span, 'from' | 'to'>, numbers: readonly number[]) => ({ startBar, endBar: to === from ? startBar : numbers.indexOf(to) });
+
 /** The repeats of a number whose bars are cut already: one that starts at a cut bar starts with its second half, one that ends there, or a second ending, with its first. */
 function signsAtCuts(chart: Chart, spans: readonly Span[], numbers: readonly number[]): PrintedRepeats {
   const range = ({ from, to }: Pick<Span, 'from' | 'to'>) => ({ startBar: numbers.lastIndexOf(from), endBar: numbers.indexOf(to) });
   const repeats: NonNullable<Chart['repeats']> = [];
   for (const s of spans) {
-    const span = range(s), second = s.second && { startBar: numbers.indexOf(s.second.from), endBar: numbers.indexOf(s.second.to) }, before = repeats.at(-1);
-    if (span.startBar < 0 || span.endBar < span.startBar || (second && second.endBar < 0)) return { ok: false, reason: `the repeat "${s.text}" does not fit bars ${numbers[0]!} to ${numbers.at(-1)!}` };
+    const span = range(s), second = s.second && secondAt(span.endBar + 1, s.second, numbers), before = repeats.at(-1);
+    if (span.startBar < 0 || span.endBar < span.startBar || (second && (second.endBar < second.startBar || second.endBar >= numbers.length))) return { ok: false, reason: `the repeat "${s.text}" does not fit bars ${numbers[0]!} to ${numbers.at(-1)!}` };
     if (before && span.startBar <= (before.endings?.second.endBar ?? before.endBar)) return { ok: false, reason: `the repeat "${s.text}" overlaps the one before it` };
     repeats.push({ ...span, ...(second ? { endings: { first: { startBar: s.first === undefined ? span.endBar - (second.endBar - second.startBar) : numbers.indexOf(s.first), endBar: span.endBar }, second } } : {}) });
   }

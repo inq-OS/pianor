@@ -155,3 +155,68 @@ describe('tied notes after a chord with a missed key (Tempo mode)', () => {
     expect(mode.getState().noteProgress.slice(0, 4)).toEqual(['correct', 'missed', 'correct', 'missed']);
   });
 });
+
+describe('a fast note whose key the turn before it uses too', () => {
+  // a dotted eighth D with a turn over triplets, then a sixteenth on the turn's upper key E: its window opens 21 ms before it
+  const base = chartWith([{ tick: 0, dur: 480, midi: 72 }, { tick: 480, dur: 360, midi: 86 }, { tick: 840, dur: 120, midi: 88 }, { tick: 960, dur: 480, midi: 84 },
+    ...[480, 640, 800].map((tick, i) => ({ tick, dur: 160, midi: 55 + 4 * i, track: 'lh' }))], { tempoMap: [{ tick: 0, bpm: 120 }] });
+  const key = (midi: number, step: 'E' | 'C') => ({ midi, spelling: { step, alter: 0, octave: 6 } });
+  const turned = { ...base, ornaments: [{ track: base.notes.find((n) => n.midi === 86)!.track, voice: 1, tick: 480, kind: 'turn' as const, upper: key(88, 'E'), lower: key(84, 'C') }] };
+  const play = (keys: readonly (readonly [midi: number, timeMs: number])[]) => {
+    const transport = new Transport(turned, { countInBars: 0 });
+    transport.start(0);
+    const mode = new TempoMode(turned, transport, { gradeHold: false });
+    return [...keys.flatMap(([midi, at]) => [...mode.advance(at), ...mode.handle(on(midi, at))]), ...mode.advance(9000)];
+  };
+  const PLAIN = [[72, 0], [86, 500], [55, 500], [59, 667], [63, 833]] as const;
+
+  it('core_01.AC17 counts as that note, early, when it comes a little before its window and nothing follows on its key', () => {
+    const events = play([...PLAIN, [88, 845], [84, 1000]]);
+    expect(events.filter((e) => e.type === 'NoteMissed')).toEqual([]);
+    expect(rights(events).find((e) => e.midi === 88)!.intervalErrorMs).toBeCloseTo(-30, 0);
+  });
+
+  it('core_01.AC17 stays the turn when the note itself is played after it, and is judged by its own press then', () => {
+    const events = play([...PLAIN, [88, 816], [86, 860], [88, 900], [84, 1000]]);
+    expect(events.filter((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && e.verdict === 'wrong'))).toEqual([]);
+    expect(rights(events).filter((e) => e.midi === 88).map((e) => Math.round(e.intervalErrorMs ?? NaN))).toEqual([25]);
+  });
+
+  it('core_01.AC17 is held only until the key went up, where it was let go before it counted', () => {
+    const held = (upAt: number) => {
+      const transport = new Transport(turned, { countInBars: 0 });
+      transport.start(0);
+      const mode = new TempoMode(turned, transport);
+      const keys = [...PLAIN.flatMap(([midi, at]) => [on(midi, at), off(midi, at + 40)]), on(88, 845), off(88, upAt), on(84, 1000)].sort((a, b) => a.timeMs - b.timeMs);
+      for (const e of keys) { mode.advance(e.timeMs); mode.handle(e); }
+      mode.advance(9000);
+      return mode.getState().timings![turned.notes.findIndex((n) => n.midi === 88)]!.hold;
+    };
+    expect(held(848)).toBeLessThan(100);
+    expect(held(990)).toBe(100);
+  });
+});
+
+describe('a hand ahead of the beat over uneven notes (core_01.AC17, core_09.AC113)', () => {
+  // at 125 a tick is a millisecond
+  const judged = (chart: ReturnType<typeof chartWith>, presses: readonly (readonly [midi: number, timeMs: number])[]) => {
+    const transport = new Transport(chart, { countInBars: 0 });
+    transport.start(0);
+    const mode = new TempoMode(chart, transport, { gradeHold: false });
+    for (const [midi, at] of presses) { mode.advance(at); mode.handle(on(midi, at)); }
+    mode.advance(9000);
+    return mode.getState().noteProgress;
+  };
+  const at125 = (notes: Parameters<typeof chartWith>[0]) => chartWith(notes, { tempoMap: [{ tick: 0, bpm: 125 }] });
+
+  it('core_01.AC17 a fast note may come before the written time of the one before it, when that one was played early too', () => {
+    const fast = at125([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 40, midi: 62 }, { tick: 520, dur: 40, midi: 64 }, { tick: 560, dur: 400, midi: 65 }]);
+    expect(judged(fast, [[60, 0], [62, 430], [64, 470], [65, 560]])).toEqual(['correct', 'correct', 'correct', 'correct']);
+  });
+
+  it('core_09.AC113 a fermata note missed for coming too early leaves the next press of its key to the next note', () => {
+    const base = at125([{ tick: 0, dur: 120, midi: 60 }, { tick: 120, dur: 250, midi: 65 }, { tick: 370, dur: 480, midi: 65 }, { tick: 850, dur: 480, midi: 69 }]);
+    const held = { ...base, notes: base.notes.map((n, i) => (i === 1 ? { ...n, articulations: ['fermata' as const] } : n)) };
+    expect(judged(held, [[60, 0], [65, 10], [65, 255], [69, 735]])).toEqual(['correct', 'missed', 'correct', 'correct']);
+  });
+});

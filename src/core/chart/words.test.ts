@@ -40,6 +40,7 @@ describe('words along the staff (core_09.AC88)', () => {
     ['sempre piano', 'loudness'], ['poco f', 'loudness'], ['cresc.', 'loudness'], ['poco a poco cresc.', 'loudness'], ['dimin.', 'loudness'], ['dim. e rit.', 'slower'], ['cresc. ed accel.', 'faster'], ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
     ['molto', undefined], ['più tosto', undefined], ['Hello', undefined], ['dolce Hello', undefined], ['Fanfare', 'tempo'], ['Moderato Tempo di marcia', 'tempo'],
     ['poco rallent. e dim.', 'slower'], ['dim. e rallen.', 'slower'], ['smorz.', 'slower'], ['legato e sosten.', 'character'], ['sostenuto il canto', 'character'], ['ben sosten. il basso', 'character'], ['Mouvement de Valse', 'tempo'],
+    ['rallent.', 'slower'], ['Più lento', 'tempo'], ['Un poco più animato', 'quicker'], ['un poco animato', 'character'], ['delicato', 'character'], ['tutto legato', 'character'], ['Minore. Poco sostenuto', 'character'], ['Maggiore', 'character'], ['mfp', 'loudness'], ['sfp', 'loudness'],
   ])('core_09.AC88 %s is %s', (text, kind) => {
     expect(wordKind(text)).toBe(kind);
   });
