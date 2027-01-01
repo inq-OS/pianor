@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 54
+M:3/4
+L:1/4
+Q:1/4=60
+K:A
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+{E}e3/2 d/4c/4 !uppermordent!B/4A/4a3/8g/8 | {g}!turn!f e z | !3!d d/4!3!!turn!d/4!4!e/4!5!f/4 e/4d/4!3!c/4B/4 | !3!A A/4G/4B/4A/4 G/ z/ | !1!B B/4B/4e/4^d/4 !1!e/4f/4g/4e/4 | ^d/4!uppermordent!c/4^B/4c/4 a z/4 f/4[^df]/4[df]/4 | [eg]/4!4!e/4c/4[!2!F!4!A]/4 [EG]3/4[GB]/4 [GB]/4[EG]/4[FA]/4[A,^DF]/4 | [A,^DF] [G,E] z | [!2!G!3!B]3/4[B=d]/4 [Bd]3/2 z/4 [!1!B!3!d]/4 | [!1!A!2!c]/4A/4f/4e/4 {^def}e3/2 z/4 e/4 | {A}a/ a g/4f/4 f/4e/4!3!e/4^d/4 | e3 | [!1!A!3!c]3/2 B/4c/4 e/4d/4c/4B/4 | B/4A/4a3/8=g/8 g z/4 !2!e/4e/4^e/4 | f/4a/4B/4f/4 !4!!turn!A3/4c/4 c/4B/4A/4G/4 | [B,DG] [CA] z |]
+V:LH
+z C/E/ C/!2!F3/8!1!E/8 & z !5!A, A, | D C/ A/ A/A/ & A,3/2 z3/2 | [FA] [FA] z/ [DF]/ | z/ !uppermordent!E/ E, z/4 C/4B,/4A,/4 | G,3/4E/4 G, z/ E,/ | A, F, z/ B,/ | E,/A,/ B, B,, | E,- E,/4E,,/4G,,/4B,,/4 E,, | E z/ E/ E/E/ | A, z/ [!4!A,!2!C]/ [A,C]/[A,C]/ | [F,F] [!2!F!1!A] [B,^DFA] | [EG]3 | A,3/4E/4 A, B,/D/ | C z/ !4!C,/ C,/C,/ | z3/4 D/4 C D/-[B,D]/ & !3!D, E, E, | A,- A,/4A,,/4C,/4E,/4 A,, |]

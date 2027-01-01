@@ -19,7 +19,7 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
   book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 60, 91, 92, 93],
   missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 }, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [], minor: [2, 12, 15, 16, 18, 20] },
-{ book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 60, missing: [], minor: [2, 9, 14, 23, 28, 33, 39, 53, 55] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 15, minor: [6, 15] },
+{ book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 60, missing: [], minor: [2, 9, 14, 23, 28, 33, 39, 53, 55] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 60, missing: [], minor: [6, 15, 22, 29, 31, 35, 52, 56] },
 { book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [], minor: [18] },
 { book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [], minor: [6, 8, 9, 11, 12, 16, 19, 23, 25, 27, 29, 32, 36, 37, 38, 39] },
 { book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [], minor: [10, 18, 22, 31, 34, 38, 43] },
@@ -40,7 +40,7 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Largo: 50, Lento: 50, Grave: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Sehr langsam': 50, 'Ziemlich langsam': 60, 'Ziemlich langsam, leise': 60, 'Lebhaft, doch nicht zu schnell': 108, 'Im Volkston': 80, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120, 'Im mässigen Tempo': 88, 'Etwas agitirt': 108, 'Im klagenden Ton': 80, 'Mit fröhlichem Ausdruck': 120,
-  'Mouvement de Valse': 126, 'Tempo di Valse': 126, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
+  'Mouvement de Valse': 126, 'Tempo di Valse': 126, 'Tempo di Minuetto': 100, 'Tempo di Minuetto e grazioso': 100, Angloise: 100, Gavotta: 120, Polonoise: 88, Choralmäßig: 60, 'Con gravità': 50, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
   'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184, 'Molto moderato': 88, 'Molto rubato, non troppo lento': 60, 'Poco largo': 56,
   Spiritoso: 132, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
   Maestoso: 88, 'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138,

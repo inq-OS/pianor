@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 17
+M:2/8
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!G/!3!c/d/c/ | B B | G/!4!d/e/d/ | c c | G/!2!c/e/g/ | f/e/d/c/ | f/d/e/c/ | d2 | !1!B/g/^f/g/ | c c | d/g/^f/g/ | e e | c/!2!=f/a/c'/ | b/a/g/f/ | !3!e/g/f/d/ | c2 |]
+V:LH
+!2!E z | D z | F z | E z | z !2!C- | C E | !3!B, C | G,2 | !1!G z | !3!A z | B z | c z | z !2!F- | F D | G G, | C2 |]
