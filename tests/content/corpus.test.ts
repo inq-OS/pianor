@@ -66,9 +66,13 @@ describe('content/corpus (core_08.AC23)', () => {
 describe('book numbers in the game (ft_1_59.AC8)', () => {
   const ctx = { levels: loadLevelsFile(join(root, 'content/curriculum/levels.json')).levels, styles: contentStyles };
 
-  it('ft_1_59.AC8 approves a number only when its notes were compared with the print and the check of the books, run on these notes, plays it', () => {
+  // playing every number again takes longer than one test may, so the numbers are shared out
+  const PARTS = 8;
+  it.each(Array.from({ length: PARTS }, (_, i) => i + 1))(`ft_1_59.AC8 approves a number only when its notes were compared with the print and the check of the books, run on these notes, plays it (part %i of ${PARTS})`, (part) => {
     const index = readBookIndex(join(root, 'content/corpus', BOOK_INDEX_FILE));
-    expect(approvedNumbers(join(root, 'content/corpus')).flatMap((piece) => approvalProblems(piece, index, ctx).map((p) => `${piece.folder}: ${p}`))).toEqual([]);
+    const mine = approvedNumbers(join(root, 'content/corpus')).filter((_, i) => i % PARTS === part - 1);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.flatMap((piece) => approvalProblems(piece, index, ctx).map((p) => `${piece.folder}: ${p}`))).toEqual([]);
   });
 
   it('ft_1_59.AC8 has every piece of the piece book that is a number of a corpus book say which one, so no number comes twice', () => {

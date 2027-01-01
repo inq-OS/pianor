@@ -1,0 +1,103 @@
+{
+  "id": "gurlitt-op74-12",
+  "title": "Gurlitt, Op. 74 No. 12",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-38",
+      "bars": [
+        37,
+        38
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "gurlitt-op74",
+    "print-checked"
+  ],
+  "source": "Cornelius Gurlitt, Aus der Kinderwelt Op. 74, No. 12, Unter der Linde; Augener, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "gurlitt-op74",
+      "number": 12,
+      "part": 1,
+      "format": "text",
+      "file": "12.txt",
+      "tempoWord": "Fröhlich",
+      "repeats": "0-8"
+    }
+  }
+}

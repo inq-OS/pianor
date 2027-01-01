@@ -63,6 +63,21 @@ Easy pieces are not few today; what is few is easy pieces that people know. The 
 
 Czerny Op. 599 and Gurlitt Op. 82 come in with the shelf (ft_1_59), the others with the piece book. The rest of Türk (about 90 numbers) exists only as scans; importing scans stays shelved, and the target does not need it.
 
+## The next books, ranked
+
+Books of short real pieces come before books of exercises. All are free in the EU and the US by their year and author; the edition a scan shows is checked again when it is taken. "In the Internet Archive" means a scan was found there and reads well.
+
+| Rank | Book | Why | Source |
+|---|---|---|---|
+| 1 | Notebook for Anna Magdalena Bach (1725), the easy dances | the best-known easy pieces there are; the piece book holds a few | open files (PDMX, CC0) for the minuets; an old print is still wanted |
+| 2 | Gretchaninov, Children's Book Op. 98 (15 pieces) | short, easy, free in the EU from 2027 | a scan is wanted (IMSLP) |
+| 3 | Maykapar, Biryulki Op. 28 (26 pieces) | short pictures at the same level as Tchaikovsky Op. 39 | a scan is wanted (IMSLP) |
+| 4 | Gurlitt Op. 107, Buds and Blossoms (12 pieces) | follows Op. 101 | in the Internet Archive, too coarse (91 dots an inch): a better scan is wanted |
+| 5 | Gurlitt Op. 117 and Op. 140 | the easiest little pieces of Gurlitt | scans are wanted (IMSLP) |
+| 6 | Kuhlau Op. 55, Diabelli Op. 151 and 168, Beethoven's two easy sonatinas | the next step after Clementi Op. 36 | Sonatina Album, Schirmer 1893, in the Internet Archive |
+| 7 | Bach, 23 easy pieces, ed. Mugellini | little preludes and dances | in the Internet Archive; its ornaments are written out above the staff, so typing is slow |
+| 8 | Schytte Op. 108, Reinecke Op. 206, Kunz Op. 14 (canons) | easy reading; more exercise than piece | not looked up yet |
+
 ## The free collections, tried
 
 - **PDMX** (254,077 scores): 36,933 are piano files of 8 to 200 bars, each music once, with no conflict of licence. Of a random 6,751, 42% are for two hands, and half of those go through the importer today. So thousands could be taken, but few should be: about half are hymns nobody here knows, and the free mark is often wrong (film songs marked CC0). Use: search it by title for a tune whose rights we looked up ourselves, never take it in bulk.

@@ -1,0 +1,74 @@
+{
+  "id": "tchaikovsky-op39-01",
+  "title": "Tchaikovsky, Op. 39 No. 1",
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "tchaikovsky-op39",
+    "print-checked"
+  ],
+  "source": "Pyotr Ilyich Tchaikovsky, Album for the Young Op. 39, No. 1, Morning Prayer; an open score file from the PDMX dataset (QmZjz6EuyUKYTfqSDQRc1fds8dnV1vCTPS8yYuHaKaa5bU.mxl), every bar compared with the print of G. Schirmer, 1904, edited by Adolf Ruthardt, and its fingers taken from there",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "tchaikovsky-op39",
+      "number": 1,
+      "part": 1,
+      "format": "musicxml",
+      "file": "QmZjz6EuyUKYTfqSDQRc1fds8dnV1vCTPS8yYuHaKaa5bU.mxl",
+      "tempoWord": "Andante"
+    }
+  }
+}

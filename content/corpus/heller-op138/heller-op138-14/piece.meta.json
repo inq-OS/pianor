@@ -1,0 +1,82 @@
+{
+  "id": "heller-op138-14",
+  "title": "Heller, Op. 138 No. 14",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-27",
+      "bars": [
+        25,
+        27
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "heller-op138",
+    "print-checked"
+  ],
+  "source": "Stephen Heller, Album for the Young Op. 138, No. 14, Scabieuse; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "heller-op138",
+      "number": 14,
+      "part": 1,
+      "format": "text",
+      "file": "14.txt",
+      "tempoWord": "Un poco lento",
+      "metronome": 84
+    }
+  }
+}

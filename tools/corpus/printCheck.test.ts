@@ -18,7 +18,7 @@ interface PrintedBar { number: number; part?: number; bar: number; hand: 'RH' | 
 const BOOKS: { book: string; title: string; numbers: number; missing?: number[]; minor: number[] }[] = [{ book: 'czerny-op599', title: 'Czerny Op. 599', numbers: 100, minor: [] }, { book: 'gurlitt-op82', title: 'Gurlitt Op. 82', numbers: 100, minor: [33, 35, 37, 43, 52, 54, 57, 59, 65, 67, 74, 80, 85, 99, 100] }, {
   book: 'beyer-op101', title: 'Beyer Op. 101', numbers: 109, minor: [41, 42, 43, 60, 91, 92, 93],
   missing: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-}, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [19, 20, 21, 22, 23, 24, 25], minor: [2, 12, 15, 16, 18] },
+}, { book: 'burgmuller-op100', title: 'Burgmüller Op. 100', numbers: 25, missing: [], minor: [2, 12, 15, 16, 18, 20] },
 { book: 'turk-handstuecke-1', title: 'Türk, Handstücke I', numbers: 60, missing: [], minor: [2, 9, 14, 23, 28, 33, 39, 53, 55] }, { book: 'turk-handstuecke-2', title: 'Türk, Handstücke II', numbers: 60, missing: [], minor: [6, 15, 22, 29, 31, 35, 52, 56] },
 { book: 'duvernoy-op176', title: 'Duvernoy Op. 176', numbers: 25, missing: [], minor: [18] },
 { book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [], minor: [6, 8, 9, 11, 12, 16, 19, 23, 25, 27, 29, 32, 36, 37, 38, 39] },
@@ -27,14 +27,23 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 20 }, (_, i) => i + 31), minor: [3, 4, 6, 10, 12, 13, 14, 16, 18, 20, 22, 24, 28] },
 { book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] },
 // Nos. 33 and 34 are Emma Kodály's, protected in the EU until the end of 2028; No. 41 is printed as one piece with No. 40
-{ book: 'bartok-for-children-2', title: 'Bartók, For Children, book 2', numbers: 43, missing: [33, 34, 41], minor: [7, 8, 10, 11, 12, 13, 16, 17, 19, 22, 23, 24, 25, 27, 28, 30, 31, 36, 37, 38, 39, 42, 43] }];
+{ book: 'bartok-for-children-2', title: 'Bartók, For Children, book 2', numbers: 43, missing: [33, 34, 41], minor: [7, 8, 10, 11, 12, 13, 16, 17, 19, 22, 23, 24, 25, 27, 28, 30, 31, 36, 37, 38, 39, 42, 43] },
+{ book: 'tchaikovsky-op39', title: 'Tchaikovsky Op. 39', numbers: 24, missing: [], minor: [2, 6, 7, 10, 16, 20, 24] },
+{ book: 'kohler-op190', title: 'Köhler Op. 190', numbers: 36, missing: [], minor: [31, 34] },
+{ book: 'gurlitt-op101', title: 'Gurlitt Op. 101', numbers: 20, missing: [], minor: [4, 7, 15, 16, 20] },
+{ book: 'gurlitt-op74', title: 'Gurlitt Op. 74', numbers: 20, missing: [], minor: [2, 4, 13, 18] },
+{ book: 'clementi-op36', title: 'Clementi Op. 36', numbers: 6, missing: [], minor: [] },
+{ book: 'streabbog-op63', title: 'Streabbog Op. 63', numbers: 12, missing: [], minor: [10] },
+{ book: 'heller-op138', title: 'Heller Op. 138', numbers: 25, missing: [24], minor: [3, 5, 6, 8, 10, 12, 14, 17, 18, 19, 20] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Largo: 50, Lento: 50, Grave: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Maestoso: 84, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Sehr langsam': 50, 'Ziemlich langsam': 60, 'Ziemlich langsam, leise': 60, 'Lebhaft, doch nicht zu schnell': 108, 'Im Volkston': 80, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120, 'Im mässigen Tempo': 88, 'Etwas agitirt': 108, 'Im klagenden Ton': 80, 'Mit fröhlichem Ausdruck': 120,
   'Mouvement de Valse': 126, 'Tempo di Valse': 126, 'Tempo di Minuetto': 100, 'Tempo di Minuetto e grazioso': 100, Angloise: 100, Gavotta: 120, Polonoise: 88, Choralmäßig: 60, 'Con gravità': 50, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
-  'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184, 'Molto rubato, non troppo lento': 60, 'Poco largo': 56,
+  'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184, 'Molto moderato': 88, 'Molto rubato, non troppo lento': 60, 'Poco largo': 56,
+  Spiritoso: 132, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
+  'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -115,7 +124,7 @@ describe('the hands of a number (core_08.AC44)', () => {
 });
 
 /** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice. */
-const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280'];
+const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560'];
 
 describe('curves that could be read as ties (core_08.AC44)', () => {
   it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {

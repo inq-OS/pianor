@@ -48,6 +48,7 @@ export const OPEN_BOOKS: Readonly<Record<string, OpenBook>> = {
   'gurlitt-op82': { short: 'Gurlitt, Op. 82', work: 'Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82', style: 'exercise' },
   'lemoine-op37': { short: 'Lemoine, Op. 37', work: 'Henry Lemoine, Études enfantines Op. 37', style: 'exercise' },
   'schumann-op68': { short: 'Schumann, Op. 68', work: 'Robert Schumann, Album für die Jugend Op. 68', style: 'classical' },
+  'tchaikovsky-op39': { short: 'Tchaikovsky, Op. 39', work: 'Pyotr Ilyich Tchaikovsky, Album for the Young Op. 39', style: 'classical' },
 };
 
 /** One file to take: which piece of which book it is, and where it is from. */

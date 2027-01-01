@@ -65,7 +65,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "clementi-sonatina-1.xml"
+      "file": "clementi-sonatina-1.xml",
+      "book": "clementi-op36",
+      "number": 1,
+      "part": 1
     }
   }
 }
