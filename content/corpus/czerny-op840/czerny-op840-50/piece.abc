@@ -1,0 +1,16 @@
+X:1
+T:Czerny, Op. 840 No. 50
+M:4/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(3[a!5!a'][c'!5!c''][b!4!b'] (3[a!5!a'][g!5!g'][f!5!f'] (3[ee'][dd'][cc'] (3[B!4!b][A!5!a][G!5!g] | (3[Ff][Aa][Gg] (3[Ff][Ee][Dd] (3[Cc][Dd][Ee] (3[Ff][Gg][Aa] | (3[B!4!b][G!5!g][Aa] (3[B!4!b][c!5!c'][B!4!b] (3[A!5!a][Ff][Gg] (3[Aa][Bb][Aa] | (3[G!5!g][^F!4!^f][A!5!a] (3[Gg][^F^f][Aa] (3[Gg][Aa][=B=b] (3[cc'][dd'][ee'] | (3[=f=f'][gg'][ff'] (3[ee'][dd'][cc'] (3[=B=b][cc'][^c!4!^c'] (3[d!5!d'][ee'][ff'] | (3[gg'][ee'][ff'] (3[gg'][aa'][=b=b'] (3[c'c''][d'd''][bb'] (3[c'c''][d'd''][e'e''] | (3[d'd''][e'e''][f'f''] (3[e'e''][d'd''][c'c''] (3[=b=b'][aa'][gg'] (3[ff'][ee'][dd'] | (3[cc']e!3!g (3!1!c'e'g' c'' z z2 | [ce_b]8 | (3[!2!f!4!a][=B!5!=b][c!5!c'] (3[_B!4!_b][A!5!a][G!5!g] (3[Ff][Gg][Aa] (3[Bb][cc'][dd'] | [fa_e']8 | (3[bd'][ff'][_e_e'] (3[dd'][cc'][Bb] (3[cc'][dd'][ee'] (3[ff'][gg'][aa'] | (3[bb'][c'c''][bb'] (3[aa'][bb'][aa'] (3[gg'][aa'][gg'] (3[ff'][gg'][ff'] | (3[=e=e'][ff'][ee'] (3[dd'][cc'][Bb] (3[Aa][Bb][cc'] (3[dd'][ee'][ff'] | (3[cc'][dd'][ee'] (3[ff'][gg'][aa'] (3[b!4!b'][c'!5!c''][^c'!4!^c''] (3[d'!5!d''][^d'!4!^d''][e'!5!e''] | (3[f'f'']c''a' (3!1!f'!3!c'a f z z2 | 
+K:Fm
+{/A}a z {/c}c' z {/f}f' z {/a}a' z | {/g}g' z !2!C,6 | {/B}b z {/=e}=e' z {/g}g' z {/b}b' z | {/a}a' z !2!F,,6 | {/c}c' z {/f}f' z {/c}c' z {/A}a z | {/A}a z {/G}g z {/G}g z {/G}g z | {/A}a z {/G}g z {/A}a z {/G}g z | [G=eg]6 {/c}c' z | {/B}b z !2!C,4 {/B}b z | {/A}a z !2!C,4 {/A}a z | {/G}g z {/F}f z {/B}b z {/A}a z | [G=eg]8 | {/F}f z {/A}a z {/c}c' z {/f}f' z | {/d}d' z {/_g}_g' z {/b}b' z {/d'}d'' z | {/c'}c'' z {/a}a' z {/g}g' z {/c'}c'' z | [fac'f']2 z2 z4 |]
+V:LH
+[F,A,C] z z2 [C,E,B,] z z2 | [F,A,] z [F,B,] z [F,A,] z z2 | [E,G,C] z z2 [F,A,C] z z2 | [C,E,C] z [C,E,C] z [C,E,C] z z2 | [G,=B,D] z z2 [F,G,B,D] z z2 | [E,G,C] z z2 [A,CE] z z2 | [F,A,D] z [F,A,D] z [G,=B,DF] z [G,B,DF] z | [CE] z C z C, z z2 | (3[!5!G,G][!5!A,A][!5!G,G] (3[F,F][E,E][D,D] (3[C,C][D,D][C,C] (3[!4!B,,B,][!5!A,,A,][!5!G,,G,] | [F,,F,]2 z2 z4 | (3[Cc][Dd][Cc] (3[B,B][A,A][G,G] (3[F,F][G,G][F,F] (3[_E,_E][D,D][C,C] | [B,,B,]2 z2 z4 | [G,,D,] z [A,,D,] z [B,,D,] z [=B,,D,] z | [C,G,] z [=E,G,C] z [F,C] z [B,,F,B,] z | [C,F,A,]4 [C,G,B,]4 | [F,A,] z F, z F,, z z2 | 
+K:Fm
+(3!4!F,A,C (3F,A,C (3F,A,C (3F,A,C | (3!5!=E,G,C (3E,G,C (3E,G,C (3E,G,C | (3=E,G,C (3E,G,C (3E,G,C (3E,G,C | (3F,A,C (3F,A,C (3F,A,C (3F,A,C | (3A,,C,F, (3A,,C,F, (3A,,C,F, (3A,,C,F, | (3B,,D,F, (3B,,D,F, (3B,,D,F, (3B,,D,F, | (3=B,,=D,F, (3B,,D,F, (3B,,D,F, (3B,,D,F, | (3C,=E,G, (3C=B,C C,2 z2 | (3=E,G,C (3E,G,C (3E,G,C (3E,G,C | (3F,A,C (3F,A,C (3F,A,C (3F,A,C | (3=E,B,C (3F,A,C (3E,G,C (3F,A,C | (3z=E,G, (3zE,G, (3zE,G, (3zE,G, & C,2 D,2 C,2 B,,2 | (3zC,F, (3zC,F, (3zC,F, (3zC,F, & A,,2 A,,2 A,,2 A,,2 | (3zD,_G, (3zD,G, (3zD,G, (3zD,G, & B,,2 B,,2 B,,2 B,,2 | (3zF,A, (3zF,A, (3z=E,B, (3zE,B, & C,2 C,2 C,2 C,2 | (3F,CA, (3F,C,A,, F,,2 z2 |]
