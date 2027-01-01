@@ -1,9 +1,5 @@
 import type { Chart } from './schema.ts';
-import { barLeads } from './shortBars.ts';
-import { PPQ, tickToMs } from './time.ts';
-
-/** What tells a chart's bars and where each starts in its meter. */
-type BarChart = Pick<Chart, 'bars' | 'meterMap' | 'ppq' | 'repeats' | 'roadMap' | 'leadBefore'>;
+import { PPQ, pickupTicks, tickToMs } from './time.ts';
 
 /**
  * Swing feel (ft_1_58 rule 5, core_09.AC80): a piece marked swing (`R:swing`, `chart.swing`) is written in even eighths and
@@ -45,11 +41,11 @@ export function unswungTick(heard: number, phase = 0, ppq = PPQ): number {
 }
 
 /**
- * The beat grid of a chart: where its first beat starts, by what its first bar lacks before it (`barLeads`), so a pick-up of an
- * eighth swings too, and a section that starts with the first half of a cut bar, which is as short, swings from its first note.
+ * The beat grid of a chart: its beats start where its first full bar starts, so a pick-up of an eighth swings too. A section
+ * keeps the grid of the piece it is cut from (`swingFrom`): its short first bar may be the first half of a cut bar, no pick-up.
  */
-export function swingPhase(chart: BarChart): number {
-  return (chart.ppq - (barLeads(chart)[0]! % chart.ppq)) % chart.ppq;
+export function swingPhase(chart: Pick<Chart, 'bars' | 'meterMap' | 'ppq' | 'swingFrom'>): number {
+  return chart.swingFrom ?? pickupTicks(chart.bars, chart.meterMap, chart.ppq) % chart.ppq;
 }
 
 /**
@@ -66,7 +62,7 @@ export function straightBeats(chart: Pick<Chart, 'notes' | 'rests' | 'tuplets' |
   return out;
 }
 
-type SwingChart = BarChart & Pick<Chart, 'swing' | 'notes' | 'rests' | 'tuplets'>;
+type SwingChart = Pick<Chart, 'swing' | 'swingFrom' | 'bars' | 'meterMap' | 'ppq' | 'notes' | 'rests' | 'tuplets'>;
 
 /** The written-to-heard and heard-to-written tick maps of a swing chart, or null when the chart is played even. */
 export function swingMaps(chart: SwingChart): { heard: (tick: number) => number; written: (heard: number) => number } | null {
