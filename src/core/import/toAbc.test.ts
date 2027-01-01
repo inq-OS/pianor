@@ -190,6 +190,62 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(signs).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1, what: 'one line of the staff with two signs at once in the two voices' }] });
   });
 
+  it('ft_Y_04.AC71 a held chord with one key struck again by the other voice is written as tied chords, every key held as long', () => {
+    const v = (voice: number, tick: number, dur: number, midi: number, step: 'D' | 'B' | 'G') => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) });
+    const out = chartToAbc({ ...base, notes: [v(1, 0, 1920, 62, 'D'), v(1, 0, 1920, 71, 'B'), ...[0, 240, 480, 720, 1200, 1440, 1680].map((t) => v(2, t, 240, 59, 'B')), v(2, 960, 240, 62, 'D'), v(1, 1920, 1920, 67, 'G')] });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.abc).toContain('[DB-]4 B4 & B, B, B, B, D B, B, B, |');
+    expect(out.warnings.join()).toMatch(/let go when it is struck.*ends? apart is written as tied chords/);
+  });
+
+  it('ft_Y_04.AC72 a held note that a tie takes into the voice of a triplet is no note of the triplet', () => {
+    const c = compile(head() + 'C2 D2 E2 F2 | (3GAB (3GAB c4 |]');
+    const held = (tick: number, dur: number, voice: number, tieNext: boolean) => ({ ...c.notes[0]!, tick, dur, midi: 52, voice, bar: Math.floor(tick / 1920), spelling: { step: 'E' as const, alter: 0, octave: 3 }, ...(tieNext ? { tieNext } : {}) });
+    const first = c.notes.filter((n) => n.bar === 0), rest = c.notes.filter((n) => n.bar === 1);
+    const out = chartToAbc({ ...c, range: { low: 36, high: 96 }, notes: [...first.slice(0, 3), { ...first[3]! }, held(1440, 480, 1, true), ...rest, held(1920, 1920, 2, false)] });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.abc).toMatch(/\(3G ?A ?B \(3G ?A ?B c4 & E,8|E,8 & \(3G ?A ?B/);
+    expect(compile(out.abc).tuplets).toHaveLength(2);
+  });
+
+  it('ft_Y_04.AC72 a held note that a tie takes into the other voice, onto a note of a triplet, keeps its tie', () => {
+    const c = compile(head() + 'C2 D2 E2 F2 | (3GAB (3GAB c4 |]');
+    const held = (tick: number, dur: number) => ({ ...c.notes.find((n) => n.midi === 67)!, tick, dur, voice: 2, tieNext: true as const });
+    for (const parts of [[held(960, 960)], [held(960, 960), held(1920, 480)]]) {
+      const reached = parts.at(-1)!.tick + parts.at(-1)!.dur;
+      const notes = [...c.notes.filter((n) => parts.length === 1 || n.tick !== 1920), ...parts.map((p) => ({ ...p, bar: Math.floor(p.tick / 1920) }))].sort((a, b) => a.tick - b.tick);
+      const out = chartToAbc({ ...c, notes });
+      if (!out.ok) throw new Error(out.reason);
+      const back = compile(out.abc).notes;
+      expect(back.filter((n) => n.midi === 67 && n.tieNext).map((n) => n.tick + n.dur)).toEqual(parts.map((p) => p.tick + p.dur));
+      expect(back.filter((n) => n.midi === 67 && n.tick === reached)).toHaveLength(1);
+    }
+  });
+
+  const heldNote = (voice: number, tick: number, dur: number, midi: number, step: 'D' | 'B' | 'G' | 'F', tieNext = false) => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920), ...(tieNext ? { tieNext: true as const } : {}) });
+
+  it('ft_Y_04.AC71 refuses the bar when a voice strikes a key again that it still holds, so no strike is lost', () => {
+    const notes = [heldNote(1, 0, 1200, 65, 'F'), heldNote(1, 240, 1680, 65, 'F'), heldNote(1, 0, 480, 71, 'B'), heldNote(2, 0, 1920, 55, 'G'), heldNote(1, 1920, 1920, 67, 'G')];
+    expect(chartToAbc({ ...base, notes: notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi) }).ok).toBe(false);
+    // the same where the held note is written in tied parts, one of them from the new strike on
+    for (const dur of [240, 480]) {
+      const parts = [heldNote(1, 0, 1200, 71, 'B'), heldNote(1, 0, 480, 67, 'G'), heldNote(1, 960, dur, 71, 'B'), heldNote(2, 0, 1920, 55, 'G'), heldNote(1, 1920, 1920, 67, 'G')];
+      expect(chartToAbc({ ...base, notes: parts.sort((a, b) => a.tick - b.tick || a.midi - b.midi) }).ok).toBe(false);
+    }
+  });
+
+  it('ft_Y_04.AC71 never drops a tie that comes over the bar line from the other line', () => {
+    // bar 1 is packed: the upper voice's held D goes to the lower line; in bar 2 the D is in a chord that ends apart
+    const notes = [
+      heldNote(1, 0, 1920, 62, 'D', true), heldNote(1, 0, 960, 71, 'B'), heldNote(1, 960, 960, 67, 'G'),
+      heldNote(1, 1920, 1920, 62, 'D'), heldNote(1, 1920, 1920, 71, 'B'),
+      ...[0, 240, 480, 720, 1200, 1440, 1680].map((t) => heldNote(2, 1920 + t, 240, 59, 'B')), heldNote(2, 2880, 240, 62, 'D'),
+    ].sort((a, b) => a.tick - b.tick || a.midi - b.midi);
+    const out = chartToAbc({ ...base, notes });
+    if (out.ok) expect(compile(out.abc).notes.find((n) => n.midi === 62 && n.tick === 0)).toMatchObject({ dur: 1920, tieNext: true });
+    else expect(out.problems[0]).toMatchObject({ bar: 2 });
+  });
+
   it('ft_Y_04.AC10 refuses a bar longer than the meter', () => {
     const three = compile(head() + 'C8 | D8 | E8 |]');
     const long = { ...three, bars: [{ index: 0, startTick: 0, endTick: 2400 }, { index: 1, startTick: 2400, endTick: 3840 }, { index: 2, startTick: 3840, endTick: 5760 }] };
