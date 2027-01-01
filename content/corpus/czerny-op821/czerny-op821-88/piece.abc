@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 88
 M:4/4
 L:1/16
-Q:1/4=120
+Q:"Allegro agitato" 1/4=120
 K:C#m
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-z2 (3CcC z2 (3CcC z2 (3D[cd]D z2 (3D[^Bd]D | z2 (3E[ce]E z2 (3E[ce]E z2 (3F[ef]F z2 (3F[df]F | z2 (3G[eg]G z2 (3G[eg]G z2 (3A[e!5!g]A z2 (3A[d!4!f]A | z2 (3A[d!5!f]A z2 (3!1!^A[!2!c!4!e]A z2 (3[!2!^B!3!d]!1!G!5!g (3!3!f!2!d!1!B (3!4!G!3!F!2!D | (3C[Ec]C z2 (3C[Gc]C z2 (3D[Gcd]D z2 (3D[G^Bd]D z2 | (3E[Gde]E z2 (3E[^A!3!c!5!e]E z2 (3F[Bef]F z2 (3F[B!3!d!5!f]F z2 | (3G[Bfg]G z2 (3G[Beg]G z2 (3A[e!5!g]A z2 (3A[d!4!f]A z2 | (3G[c!5!e]G z2 (3F[G!4!^B!5!d]F z2 (3[!2!E!5!c]GE !1!C2 z4 |]
+z2 (3CcC z2 (3CcC z2 (3D[cd]D z2 (3D[^Bd]D | z2 (3E[ce]E z2 (3E[ce]E z2 (3F[ef]F z2 (3F[df]F | z2 (3G[eg]G z2 (3G[eg]G z2 (3A[e!5!g]A z2 (3A[d!4!f]A | z2 (3"^dimin."A[d!5!f]A z2 (3!1!^A[!2!c!4!e]A z2 (3[!2!^B!3!d]!1!G!5!g (3!3!f!2!d!1!B (3!4!G!3!F!2!D | (3!p!C[Ec]C z2 (3C[Gc]C z2 (3D[Gcd]D z2 (3D[G^Bd]D z2 | (3E[Gde]E z2 (3E[^A!3!c!5!e]E z2 (3!sf!F[Bef]F z2 (3F[B!3!d!5!f]F z2 | (3!f!G[Bfg]G z2 (3G[Beg]G z2 (3!sf!A[e!5!g]A z2 (3A[d!4!f]A z2 | (3G[c!5!e]G z2 (3F[G!4!^B!5!d]F z2 (3([!2!E!5!c]GE !1!C2) z4 |]
 V:LH
-(3C,C,,C, z2 (3E,E,,E, z2 (3G,G,,G, z2 (3G,,G,,,G,, z2 | (3C,C,,C, z2 (3CC,C z2 (3B,B,,B, z2 (3B,,B,,,B,, z2 | (3E,E,,E, z2 (3EE,E z2 (3FF,F z2 (3F,F,,F, z2 | (3FF,F z2 (3^^F^^F,F z2 (3GG,G z2 z4 | z2 (3C,C,,C, z2 (3E,E,,E, z2 (3G,G,,G, z2 (3G,,G,,,G,, | z2 (3C,C,,C, z2 (3F,F,,F, z2 (3B,B,,B, z2 (3B,,B,,,B,, | z2 (3E,E,,E, z2 (3E,,E,,,E,, z2 (3F,,F,,,F,, z2 (3F,F,,F, | z2 (3G,G,,G, z2 (3G,,G,,,G,, z2 (3C,G,,E,, C,,2 z2 |]
+(3"^leggiermente"!p!C,C,,C, z2 (3E,E,,E, z2 (3G,G,,G, z2 (3G,,G,,,G,, z2 | (3"^cresc."C,C,,C, z2 (3CC,C z2 (3B,B,,B, z2 (3B,,B,,,B,, z2 | (3E,E,,E, z2 (3EE,E z2 (3!f!FF,F z2 (3F,F,,F, z2 | (3FF,F z2 (3^^F^^F,F z2 (3GG,G z2 z4 | z2 (3C,C,,C, z2 (3"^cresc."E,E,,E, z2 (3G,G,,G, z2 (3G,,G,,,G,, | z2 (3C,C,,C, z2 (3F,F,,F, z2 (3B,B,,B, z2 (3B,,B,,,B,, | z2 (3E,E,,E, z2 (3E,,E,,,E,, z2 (3F,,F,,,F,, z2 (3F,F,,F, | z2 (3G,G,,G, z2 (3G,,G,,,G,, z2 (3(C,G,,E,, C,,2) z2 |]

@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 111
 M:2/4
 L:1/16
-Q:1/4=138
+Q:"Vivace" 1/4=138
 K:Ab
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-(3[e'e''][c'c''][d'd''] (3[e'e''][f'f''][e'e''] (3[d'd''][bb'][c'c''] (3[d'd''][e'e''][d'd''] | (3[c'c''][=b=b'][c'c''] (3[e'e''][d'd''][_b_b'] (3[aa'][gg'][ff'] (3[ee'][ff'][gg'] | (3[aa'][c'c''][bb'] (3[aa'][gg'][ff'] (3[ee'][ff'][dd'] (3[cc'][ee'][cc'] | (3[Bb][dd'][Bb] (3[Aa][cc'][Aa] (3[Gg][Aa][Bb] (3[Aa][Gg][Ff] | (3[Ee][Gg][Ff] (3[Ee][Ff][Gg] (3[Aa][Gg][Aa] (3[Bb][cc'][dd'] | (3[ee'][gg'][ff'] (3[ee'][ff'][gg'] (3[aa'][gg'][aa'] (3[bb'][c'c''][d'd''] | (3[e'e''][f'f''][e'e''] (3[_g'_g''][f'f''][e'e''] (3[d'd''][f'f''][e'e''] (3[d'd''][c'c''][bb'] | (3[aa'][gg'][ff'] (3[ee'][c'c''][bb'] (3[aa'][ee'][cc'] [Aa]2 |]
+(3!mf![e'e''][c'c''][d'd''] (3[e'e''][f'f''][e'e''] (3[d'd''][bb'][c'c''] (3[d'd''][e'e''][d'd''] | (3[c'c''][=b=b'][c'c''] (3[e'e''][d'd''][_b_b'] (3[aa'][gg'][ff'] (3[ee'][ff'][gg'] | (3[aa'][c'c''][bb'] (3[aa'][gg'][ff'] (3[ee'][ff'][dd'] (3[cc'][ee'][cc'] | (3[Bb][dd'][Bb] (3[Aa][cc'][Aa] (3[Gg][Aa][Bb] (3[Aa][Gg][Ff] | (3[Ee][Gg][Ff] (3"^cresc."[Ee][Ff][Gg] (3[Aa][Gg][Aa] (3[Bb][cc'][dd'] | (3[ee'][gg'][ff'] (3[ee'][ff'][gg'] (3[aa'][gg'][aa'] (3[bb'][c'c''][d'd''] | (3!f![e'e''][f'f''][e'e''] (3[_g'_g''][f'f''][e'e''] (3[d'd''][f'f''][e'e''] (3[d'd''][c'c''][bb'] | (3[aa'][gg'][ff'] (3[ee'][c'c''][bb'] (3[aa'][ee'][cc'] [Aa]2 |]
 V:LH
-z2 [!4!=Af]2 [!3!Bf]2 [!5!Ge]2 | [!4!_Ae]2 [DFB]2 [!3!EB]2 [DEB]2 | [CEA]2 [!4!A,!2!C]2 [G,B,E]2 [A,E]2 | [D,F,B,]2 [=D,F,B,]2 [E,G,B,]2 z2 | [!2!E,!1!B,]4 [E,A,]4 & !3!D,2 B,,2 C,2 A,,2 | [E,B,]4 [E,A,]4 & D,2 B,,2 C,2 A,,2 | [C,F,]4 [B,,F,]2 [D,F,!2!B,]2 & !4!=A,,2 F,,2 z4 | [E,B,D]2 [E,G,D]2 [A,C]2 z2 |]
+z2 .[!4!=Af]2 .[!3!Bf]2 .[!5!Ge]2 | .[!4!_Ae]2 .[DFB]2 .[!3!EB]2 .[DEB]2 | .[CEA]2 .[!4!A,!2!C]2 .[G,B,E]2 .[A,E]2 | .[D,F,B,]2 .[=D,F,B,]2 .[E,G,B,]2 z2 | [!2!E,!1!B,]4 [E,A,]4 & (!3!D,2 B,,2 C,2 A,,2) | [E,B,]4 [E,A,]4 & (D,2 B,,2 C,2 A,,2 | [C,F,]4 .[B,,F,]2 .[D,F,!2!B,]2 & !4!=A,,2 F,,2) z4 | .[E,B,D]2 .[E,G,D]2 .[A,C]2 z2 |]

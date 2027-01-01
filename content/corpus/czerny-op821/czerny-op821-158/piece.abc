@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 158
 M:4/4
 L:1/16
-Q:1/4=120
+Q:"Allegro" 1/4=120
 K:B
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-B, !5!B A, !4!A B, !5!B C !4!c D !5!d C !3!c D !4!d E !5!e | F !5!f ^E !5!^e F !3!f G !4!g A !5!a B b c !4!c' d !5!d' | f !5!f' ^e ^e' =e =e' c !5!c' A !5!a F !4!f G !5!g E e | ^^C ^^c D !4!d E e ^E ^e F !3!f G !4!g =A !5!=a ^A !4!^a | b B !4!a A !5!c' c !5!b B !5!d' d !4!c' c e' e !4!d' d | !5!^b ^B !4!c' c !5!e' e !4!g' g !5!^b' ^b !4!c'' c' e'' e' !4!c'' c' | !5!=b' =b ^e' ^e !4!f' f !5!^^f' ^^f !5!g' g !4!c' c !5!=e' =e !4!a A | !5!c' c !5!b B !5!f F !4!d D [B,B]2 z2 z4 |]
+!f!(B, !5!B A, !4!A B, !5!B C !4!c D !5!d C !3!c D !4!d E !5!e | F) !5!f ^E !5!^e F !3!f G !4!g A !5!a B b c !4!c' d !5!d' | f !5!f' ^e ^e' =e =e' c !5!c' A !5!a F !4!f G !5!g E e | ^^C ^^c D !4!d E e ^E ^e F !3!f G !4!g =A !5!=a ^A !4!^a | b B !4!a A !5!c' c !5!b B !5!d' d !4!c' c e' e !4!d' d | !5!^b ^B !4!c' c !5!e' e !4!g' g !5!^b' ^b !4!c'' c' e'' e' !4!c'' c' | !5!=b' =b ^e' ^e !4!f' f !5!^^f' ^^f !5!g' g !4!c' c !5!=e' =e !4!a A | !5!c' c !5!b B !5!f F !4!d D [B,B]2 z2 z4 |]
 V:LH
-!5!B,,, B,, !5!A,,, A,, !5!B,,, B,, !4!C,, C, !3!D,, D, !4!C,, C, !3!D,, D, !5!E,, E, | !4!F,, F, !5!^E,, ^E, !4!F,, F, !5!G,, G, !4!A,, A, !5!B,, B, !4!C, C !3!D, D | !4!F, F ^E, ^E =E, =E !5!C, C !5!A,, A, !5!F,, F, !4!G,, G, !5!E,, E, | !5!^^C,, ^^C, !4!D,, D, !5!E,, E, !5!^E,, ^E, !4!F,, F, !3!G,, G, !5!=A,, =A, !4!^A,, ^A, | !5!B,, B, !5!A,, A, !4!C, C !5!B,, B, !4!D, D !5!C, C !5!E, E !4!D, D | ^B,, ^B, !4!C, C !5!E, E !4!G, G !5!^B, ^B !4!C c !5!E e !4!C c | =B, =B ^E, ^E !4!F, F !5!^^F, ^^F !4!G, G !5!C, C !4!=E, =E !5!A,, A, | !4!C, C !5!B,, B, !4!F,, F, !5!D,, D, [B,,,B,,]2 z2 z4 |]
+(!5!B,,, B,, !5!A,,, A,, !5!B,,, B,, !4!C,, C, !3!D,, D, !4!C,, C, !3!D,, D, !5!E,, E, | !4!F,,) F, !5!^E,, ^E, !4!F,, F, !5!G,, G, !4!A,, A, !5!B,, B, !4!C, C !3!D, D | !4!F, F ^E, ^E =E, =E !5!C, C !5!A,, A, !5!F,, F, !4!G,, G, !5!E,, E, | !5!^^C,, ^^C, !4!D,, D, !5!E,, E, !5!^E,, ^E, !4!F,, F, !3!G,, G, !5!=A,, =A, !4!^A,, ^A, | !5!B,, B, !5!A,, A, !4!C, C !5!B,, B, !4!D, D !5!C, C !5!E, E !4!D, D | ^B,, ^B, !4!C, C !5!E, E !4!G, G !5!^B, ^B !4!C c !5!E e !4!C c | =B, =B ^E, ^E !4!F, F !5!^^F, ^^F !4!G, G !5!C, C !4!=E, =E !5!A,, A, | !4!C, C !5!B,, B, !4!F,, F, !5!D,, D, [B,,,B,,]2 z2 z4 |]

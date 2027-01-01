@@ -28,9 +28,10 @@
   ],
   "tags": [
     "czerny-op821",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
-  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 73; the Peters edition of 1920 (IMSLP 242438); typed from the scan and compared with it bar by bar by a second reader. The small notes are typed before the note they lead to, those after a shake before the next note",
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 73; the Peters edition of 1920 (IMSLP 242438); typed from the scan and compared with it bar by bar by a second reader. The small notes are typed before the note they lead to, those after a shake before the next note. The curves of bars 1 to 3 from the long note over the small notes to the run are left out",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

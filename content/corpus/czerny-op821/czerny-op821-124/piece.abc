@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 124
 M:4/4
 L:1/16
-Q:1/4=120
+Q:"Allegro con fuoco" 1/4=120
 K:Eb
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!1!G, !5!B !4!G !2!E !1!B, !5!e !3!B !2!G !1!E !5!g !4!e !2!B D f !4!d B | B, e B G E g e B G b g e B e' b g | !1!B, !5!d !4!B F D f !4!d B F a !4!f d E g e B | D f d B F b !3!f d B d' b f d f' d' a | g b' !4!g' e' e g' !4!e' b B e' !3!b g G b !4!g e | c e' c' a A c' a e E a !3!e c C e c A | G, B G E B, g e B D f d B A b !3!f !2!d | !3!e g !4!e B !1!G !4!E B, G, E,2 z2 z4 |]
+!ff!.!1!G, (!5!B !4!G !2!E .!1!B,) (!5!e !3!B !2!G .!1!E) (!5!g !4!e !2!B .D) (f !4!d B | .B,) (e B G .E) (g e B .G) (b g e .B) (e' b g | .!1!B,) (!5!d !4!B F .D) (f !4!d B .F) (a !4!f d .E) (g e B | .D) (f d B .F) (b !3!f d .B) (d' b f .d) (f' d' a | .g) (b' !4!g' e' .e) (g' !4!e' b .B) (e' !3!b g .G) (b !4!g e | .c) (e' c' a .A) (c' a e .E) (a !3!e c .C) (e c A | .G,) (B G E .B,) (g e B .D) (f d B .A) (b !3!f !2!d | (!3!e) g !4!e B !1!G !4!E B, G, E,2) z2 z4 |]
 V:LH
 [E,,G,,B,,E,]12 [B,,,D,,F,,B,,]2 z2 | [E,,G,,B,,E,]16 | [B,,,F,,A,,B,,]12 [E,,G,,B,,E,]2 z2 | [B,,,F,,A,,B,,]16 | [E,,G,,B,,E,]12 [E,G,B,E]2 z2 | [A,,,E,,A,,]12 [A,,C,E,A,]2 z2 | [B,,,B,,]2 z2 [B,,E,G,]2 z2 [B,,,B,,]2 z2 [B,,F,A,B,]2 z2 | [E,,G,,B,,E,]2 !1!E !2!B, !3!G, !1!E, !2!B,, !3!G,, E,,2 z2 z4 |]
