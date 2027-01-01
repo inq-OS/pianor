@@ -739,5 +739,6 @@
   {"track":"rh","voice":1,"tick":35520,"pitch":{"midi":70,"spelling":{"step":"B","alter":-1,"octave":4}},"slash":true},
   {"track":"rh","voice":1,"tick":36240,"pitch":{"midi":70,"spelling":{"step":"B","alter":-1,"octave":4}},"slash":true}
 ],
+"tuplets": [{"track":"rh","voice":1,"startTick":35280,"endTick":35472,"actual":5,"normal":4}],
 "range": {"low":41,"high":91}
 }

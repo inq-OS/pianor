@@ -1,7 +1,7 @@
 // Covers core_01.AC2 and core_01.AC12: the timing score and the waited note are fair at any speed, and a stray key
 // pressed with a right chord is a wrong note.
 import { describe, expect, it } from 'vitest';
-import { chartWith } from '../../../tests/helpers/charts';
+import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_TEMPO_WINDOWS, timingOf } from './timing';
@@ -49,6 +49,36 @@ describe('timingOf scaled to the cut window', () => {
     const late = rights(mode.handle(on(62, 1000 + GAP + 100)));
     expect(late[0]!.timing).toMatchObject({ verdict: 'late' });
     expect(late[0]!.timing!.score).toBeLessThan(40);
+  });
+});
+
+describe('a right key a moment before its window (Tempo mode)', () => {
+  // the first two eighths, the second pressed `ms` before its time; its window opens 125 ms before
+  const second = (ms: number, notes = eighths, more: NoteEvent[] = []) => {
+    const transport = new Transport(notes, { tempoPercent: 100, countInBars: 0 });
+    transport.start(0);
+    const judge = new TempoMode(notes, transport);
+    const midi = notes.notes[1]!.midi;
+    const events = [on(notes.notes[0]!.midi, 0), off(notes.notes[0]!.midi, 60), ...more, on(midi, GAP - ms), off(midi, 2 * GAP - ms)].flatMap((e) => [...judge.advance(e.timeMs), ...judge.handle(e)]);
+    return [...events, ...judge.advance(2 * GAP)].filter((e) => (e.type === 'NoteJudged' || e.type === 'NoteMissed') && e.stepIndex === 1);
+  };
+
+  it('core_01.AC17 is its note played early when the step before is done, not a missed one', () => {
+    for (const ms of [126, 150, 164]) expect(second(ms)).toMatchObject([{ type: 'NoteJudged', verdict: 'correct', timing: { verdict: 'early', score: 0 } }]);
+  });
+
+  it('core_01.AC17 is no note when it comes sooner still, or may be the key of the step before struck again', () => {
+    expect(second(170)).toMatchObject([{ type: 'NoteMissed' }]);
+    const repeated = chartWith([60, 60, 64].map((midi, i) => ({ tick: i * EIGHTH, dur: EIGHTH, midi })));
+    expect(second(150, repeated)).toMatchObject([{ type: 'NoteMissed' }]);
+  });
+
+  it('core_01.AC17 is no note when it may be a grace note before the step or a key of the ornament still running', () => {
+    const notes = [{ tick: 0, dur: EIGHTH, midi: 60 }, { tick: EIGHTH, dur: EIGHTH, midi: 62, track: 'lh' }, { tick: EIGHTH, dur: EIGHTH, midi: 65 }];
+    const taken = (chart: typeof eighths) => rights(second(150, chart)).length;
+    expect(taken(chartWith(notes))).toBe(1);
+    expect(taken(chartWith(notes, { graces: [graceAt(EIGHTH, 62)] }))).toBe(0);
+    expect(taken(chartWith(notes, { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 62).pitch }] }))).toBe(0);
   });
 });
 
