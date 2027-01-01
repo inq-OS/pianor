@@ -57,11 +57,12 @@ export const MAX_STAFF_SPACE = 32;
 export function noteValueOf(dur: number): NoteValue {
   const value = noteLengthOf(dur, DRAWN_VALUES);
   if (value) return value;
-  throw new UnsupportedNotationError(`unsupported note length of ${dur} ticks (the staff draws whole to thirty-second notes, with one or two dots on a half, quarter, eighth or sixteenth)`);
+  throw new UnsupportedNotationError(`unsupported note length of ${dur} ticks (the staff draws whole to thirty-second notes, with one or two dots on a half, quarter, eighth or sixteenth, one on a whole)`);
 }
 
 /** The dotted lengths drawn, each as the value that carries the dots (core_09.AC37, AC41, AC76). */
 const DOTTED: readonly { ticks: number; value: NoteValue; dots: 1 | 2 }[] = [
+  { ticks: NOTE_TICKS.dottedWhole, value: 'whole', dots: 1 },
   { ticks: NOTE_TICKS.dottedHalf, value: 'half', dots: 1 },
   { ticks: NOTE_TICKS.dottedQuarter, value: 'quarter', dots: 1 },
   { ticks: NOTE_TICKS.dottedEighth, value: 'eighth', dots: 1 },
@@ -70,6 +71,9 @@ const DOTTED: readonly { ticks: number; value: NoteValue; dots: 1 | 2 }[] = [
   { ticks: NOTE_TICKS.doubleDottedQuarter, value: 'quarter', dots: 2 },
   { ticks: NOTE_TICKS.doubleDottedEighth, value: 'eighth', dots: 2 },
 ];
+
+/** Whether a note has the wide head of a whole note, dotted or not (core_09.AC124). */
+const isWhole = ({ dur }: { dur: number }): boolean => dur === NOTE_TICKS.whole || dur === NOTE_TICKS.dottedWhole;
 
 /** A note's or rest's drawn shape: its value, whether it carries a dot, and whether a second one (core_09.AC76). */
 export function noteShapeOf(dur: number): { value: NoteValue; dotted: boolean; double: boolean } {
@@ -352,7 +356,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
       const columns = accidentalColumns(positions.map((position, i) => ({ position, alter: alters[i]!, courtesy: courtesy.has(group[i]!.index) })));
       const maxColumn = Math.max(-1, ...columns);
       const first = group[0]!.note;
-      const headRx = first.dur === NOTE_TICKS.whole ? 0.8 : 0.65;
+      const headRx = isWhole(first) ? 0.8 : 0.65;
       // a stem-down second puts a head left of the column
       const downSecond = voiceGroups.some((g) => {
         const ps = g.map((e) => staffPosition(e.note.spelling, s.clefAt(e.note.tick)));
@@ -1559,7 +1563,7 @@ function secondShifts(groups: readonly (readonly { note: ChartNote; index: numbe
     if (pair === undefined) {
       // voices that cross further apart (voice 1's lowest head under voice 2's highest) with a whole note in one: the other's
       // stem would run through the wider whole head, so voice 1 stands right past voice 2's heads
-      const wholes = [one, two].filter((g) => g[0]!.note.dur === NOTE_TICKS.whole).length;
+      const wholes = [one, two].filter((g) => isWhole(g[0]!.note)).length;
       if (wholes === 1 && Math.min(...ps(one)) < Math.max(...ps(two))) {
         const past = (GLYPH.head.rxWhole + GLYPH.head.rx) * S;
         shift.set(one[0]!.index, past);
@@ -1569,7 +1573,7 @@ function secondShifts(groups: readonly (readonly { note: ChartNote; index: numbe
     }
     // the lower head of the second goes right: voice 2 under voice 1 (the stems meet in one line), voice 1 when they cross
     const [moved, stays] = pair > 0 ? [two, one] : [one, two];
-    const rx = moved[0]!.note.dur === NOTE_TICKS.whole ? GLYPH.head.rxWhole : GLYPH.head.rx;
+    const rx = isWhole(moved[0]!.note) ? GLYPH.head.rxWhole : GLYPH.head.rx;
     shift.set(moved[0]!.index, 2 * rx * S);
     // a dot of the head that stays goes past the moved head
     dotPast.set(stays[0]!.index, 2 * rx * S);

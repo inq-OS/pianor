@@ -1,7 +1,7 @@
-// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113, core_09.AC115, core_09.AC116.
+// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113, core_09.AC115, core_09.AC116, core_09.AC123, core_09.AC124.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectNoErrors, openGame, openPiece, playOnTheClock, playWithVirtualPiano, results, toScoreScreen } from './helpers';
+import { expectNoErrors, openGame, openPiece, playOnTheClock, playWithVirtualPiano, results, toScoreScreen, waitForScene } from './helpers';
 
 /** `tests/fixtures/e2e/pieces/sign-sampler`: one bar for each group of signs (synthetic, made for these tests). */
 const PIECE = 'Sign Sampler';
@@ -27,9 +27,13 @@ const loudness = (page: Page) =>
     };
   });
 
-/** Plays every note of the open piece as it sounds, up to the score screen. */
+/** Plays every note of the open piece as it sounds, a tied one once, up to the score screen. */
 async function playWritten(page: Page): Promise<void> {
-  const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+  const at = await page.evaluate((): [number, number][] => {
+    const notes = window.__game.scene.getScene('practice').playSession.chart.notes as { midi: number; tick: number; dur: number; track: string; tieNext?: boolean }[];
+    const held = new Set(notes.filter((n) => n.tieNext).map((n) => `${n.track} ${n.midi} ${n.tick + n.dur}`));
+    return notes.filter((n) => !held.has(`${n.track} ${n.midi} ${n.tick}`)).map((n) => [n.tick, n.midi]);
+  });
   for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
   await toScoreScreen(page);
 }
@@ -70,6 +74,19 @@ test.describe('signs on the staff (core_09)', () => {
     expect(drawn).toEqual(expect.arrayContaining(['Allegro', 'dolce', 'm.s.', 'poco rit.', 'a tempo']));
     expectNoErrors(errors);
   });
+
+  for (const [id, meters] of [['gurlitt-op101-18', ['6/4', '3/2']], ['gurlitt-op74-14', ['2/4', '12/16']]] as const) {
+    test(`(core_09.AC123, core_09.AC124) a book's number in ${meters.join(' and ')} opens on the staff and is played to its end`, async ({ page }) => {
+      const errors = await openGame(page);
+      await page.evaluate((chartId) => { (window.__game.scene.getScene('menu') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('practice', { chartId }); }, id);
+      await waitForScene(page, 'practice');
+      const shown = await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.chart.meterMap as { num: number; den: number }[]).map((m) => `${m.num}/${m.den}`));
+      expect(shown).toEqual(meters);
+      await playWritten(page);
+      expect(await results(page)).toMatchObject({ mistakes: 0 });
+      expectNoErrors(errors);
+    });
+  }
 
   test('(core_09.AC91, core_09.AC92) a D.S. al Coda is drawn, and the virtual player follows it to the end', async ({ page }) => {
     const errors = await openGame(page);

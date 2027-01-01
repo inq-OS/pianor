@@ -2123,6 +2123,7 @@ export const stringsEt: Record<StringKey, string> = {
   'feature.handsApart': 'Käed on kaugel',
   'feature.blackKeys': 'Mustad klahvid',
   'feature.rests': 'Pausid: vaiksed löögid',
+  'feature.fastest.dottedWhole': 'Kiireim: punktiga terved noodid',
   'feature.fastest.whole': 'Kiireim: terved noodid',
   'feature.fastest.dottedHalf': 'Kiireim: punktiga poolnoodid',
   'feature.fastest.half': 'Kiireim: poolnoodid',

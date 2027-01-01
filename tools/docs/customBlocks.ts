@@ -8,7 +8,7 @@ import { renderSchemaVersions } from './schemaVersions.ts';
 type Block = (args: string[]) => string | { error: string };
 
 const LEVELS_FILE = 'content/curriculum/levels.json';
-const LEGAL_NOTE_VALUES = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'];
+const LEGAL_NOTE_VALUES = ['dottedWhole', 'whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'];
 
 const yes = (flag: boolean): string => (flag ? 'yes' : 'no');
 const key = (midi: number): string => noteName(midiToSpelling(midi));

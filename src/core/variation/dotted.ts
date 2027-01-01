@@ -4,7 +4,7 @@
  * melody goes with it. Pure.
  */
 import type { Chart, ChartNote } from '../chart';
-import { meterAt, NOTE_TICKS } from '../chart/time.ts';
+import { hasNoPairs, meterAt, NOTE_TICKS } from '../chart/time.ts';
 import { phrasesOf } from '../phrases/index.ts';
 import { Random } from '../random.ts';
 import type { Change, KnownPhrase, MovedNote, Refusal } from './contract.ts';
@@ -114,7 +114,7 @@ function rhythmOf(chart: Chart, track: string, bar: number): string {
 function pairAt(phrase: KnownPhrase, tune: string, bar: number, offset: number, unit: number): EqualPair[] | null {
   const { chart } = phrase;
   const start = chart.bars[bar]!.startTick + offset;
-  if (meterAt(chart.meterMap, start).den > 4) return null;
+  if (hasNoPairs(meterAt(chart.meterMap, start))) return null;
   const voices = new Map<string, ChartNote[]>();
   for (const n of chart.notes) if (n.bar === bar) voices.set(`${n.track}#${n.voice}`, [...(voices.get(`${n.track}#${n.voice}`) ?? []), n]);
   const pairs: EqualPair[] = [];

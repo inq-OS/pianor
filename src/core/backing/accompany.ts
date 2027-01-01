@@ -39,7 +39,7 @@ interface Room {
 }
 
 /** The lengths a note is written in; a longer one is tied. */
-const LENGTHS = { simple: [1920, 1440, 960, 720, 480, 240], compound: [1440, 720, 480, 240] } as const;
+const LENGTHS = { simple: [1920, 1440, 960, 720, 480, 240], compound: [1440, 720, 480, 360, 240] } as const;
 
 /** Cuts `[from, to)` into lengths a note can be written with. */
 export function cutLengths(from: number, to: number, compound: boolean): [tick: number, dur: number][] {

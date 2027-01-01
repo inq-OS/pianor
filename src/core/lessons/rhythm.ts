@@ -103,7 +103,7 @@ function pickupOf(text: string, before: string | undefined, meter: Meter): { pic
   const pickup = ticksOf(measureLengths(text, before, meter));
   return { pickup, lead: measureLengths(text, before, meter, ticksPerBar(meter) - pickup) };
 }
-const canSwing = (meter: Meter): boolean => meter.den !== 8;
+const canSwing = (meter: Meter): boolean => meter.den < 8 && !isCompound(meter);
 const isOneMeasure = (written: string, pickup: number): boolean => pickup === 0 && !/[+()]/.test(written);
 const isLeftHand = (lengths: readonly RhythmLength[]): boolean => !lengths.some((l) => l.tie) && lengths.some((l) => !l.rest);
 /** Whether a bar can be asked: something to strike, and each tie to a note after it. */

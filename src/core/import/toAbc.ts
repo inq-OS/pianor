@@ -13,14 +13,14 @@
  * sign) is written as a whole bar with rests; each with a warning (ft_Y_04.AC31).
  */
 import { bpmAt, tempoMapWith, wordKind } from '../chart/words.ts';
-import { METERS, PPQ, meterAt, meterName, meterText, ticksPerBar, type Meter } from '../chart/time.ts';
+import { METERS, PPQ, isCompound, meterAt, meterName, meterText, pulseTicks, pulsesPerBar, ticksPerBar, type Meter } from '../chart/time.ts';
 import { misfitBars, partedBars, printedNumbers } from '../chart/shortBars.ts';
 import { printedAccidentals, type KeyEntry } from '../chart/key.ts';
 import { abcPitch, type Clef } from '../chart/pitch.ts';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema.ts';
 import { slidesTo } from '../chart/glissando.ts';
 import { foldLeaning } from '../chart/leaning.ts';
-import { startsTuplet, tupletOf } from '../chart/tuplets.ts';
+import { fillsTuplet, startsTuplet, tupletOf } from '../chart/tuplets.ts';
 import { chordSymbols, isChordSymbol } from '../chart/chordSymbols.ts';
 import { isOctaveLine } from '../chart/octaveLines.ts';
 import { isPedal } from '../chart/pedal.ts';
@@ -53,7 +53,7 @@ export type ChartAbcResult =
 
 /** The note and rest lengths the staff draws (core_09.AC37, AC40), as ABC lengths with `L:1/8`. */
 const ABC_LENGTHS: ReadonlyMap<number, string> = new Map([
-  [PPQ * 4, '8'], [PPQ * 3, '6'], [PPQ * 2, '4'], [PPQ * 1.5, '3'], [PPQ, '2'],
+  [PPQ * 6, '12'], [PPQ * 4, '8'], [PPQ * 3, '6'], [PPQ * 2, '4'], [PPQ * 1.5, '3'], [PPQ, '2'],
   [PPQ * 0.75, '3/2'], [PPQ / 2, ''], [PPQ / 4, '/2'],
   // core_09.AC76: double dots, the dotted sixteenth and the thirty-second
   [PPQ * 3.5, '7'], [PPQ * 1.75, '7/2'], [PPQ * 0.875, '7/4'], [PPQ * 0.375, '3/4'], [PPQ / 8, '/4'],
@@ -338,7 +338,8 @@ function groupsOf(onsets: Onset[], frame: Frame, problem: (o: Onset, what: strin
     const end = Math.max(...members.map((x) => x.tick + x.dur), restAtEnd ? restAtEnd.tick + restAtEnd.dur : 0);
     const start = offsetIn(frame, o.bar, t.startTick);
     const group = { start, span: end - t.startTick, actual: t.actual, normal: t.normal };
-    const fits = group.span % (PPQ / 2) === 0 && startsTuplet(start, group.span, frame.meterOf[o.bar]!) && start + group.span <= frame.bars[o.bar]!.length;
+    const meter = frame.meterOf[o.bar]!;
+    const fits = fillsTuplet(group.span, meter) && startsTuplet(start, group.span, meter) && start + group.span <= frame.bars[o.bar]!.length;
     if (!fits) {
       problem(o, 'a tuplet that does not fill half a beat or whole beats from a beat, or runs past the bar line');
       continue;
@@ -980,6 +981,21 @@ function restsFor(ticks: number): string[] {
   return out;
 }
 
+/**
+ * Rests from `from` to `to` in a bar of a compound meter: the beat begun is filled first, then beat by beat, two in one rest
+ * only from an odd beat of an even bar, so the eye sees where each beat starts.
+ */
+function restsByBeat(from: number, to: number, meter: Meter): string[] {
+  const beat = pulseTicks(meter), two = pulsesPerBar(meter) % 2 === 0 ? 2 * beat : 0;
+  const out: string[] = [];
+  for (let at = from; at < to;) {
+    const next = two > 0 && at % two === 0 && to - at >= two ? at + two : Math.min(to, (Math.floor(at / beat) + 1) * beat);
+    out.push(...restsFor(next - at));
+    at = next;
+  }
+  return out;
+}
+
 /** One onset as ABC: dynamic, slur start, grace, articulation marks, ornament sign, fingerings and accidentals, the length, tie and slur end. */
 function onsetText(o: Onset, marks: () => string): string {
   let grace = '';
@@ -999,11 +1015,12 @@ function onsetText(o: Onset, marks: () => string): string {
 function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => string, before: HandLines['restMarks'] = []): string {
   const bar = frame.bars[b]!;
   const tokens: string[] = [];
+  const meter = frame.meterOf[b]!;
   const said = before.filter((w) => w.tick >= bar.start && w.tick < bar.end).map((w) => ({ at: offsetIn(frame, b, w.tick), mark: w.mark }));
   // the rests from one place of the bar to another, with what is written before them
   const restsTo = (from: number, to: number) => {
     const cuts = [...new Set([from, ...said.map((w) => w.at).filter((w) => w >= from && w < to), to])].sort((x, y) => x - y);
-    return cuts.slice(0, -1).flatMap((cut, i) => [...said.filter((w) => w.at === cut && cut < to).map((w) => w.mark), ...restsFor(cuts[i + 1]! - cut)]);
+    return cuts.slice(0, -1).flatMap((cut, i) => [...said.filter((w) => w.at === cut && cut < to).map((w) => w.mark), ...(isCompound(meter) && meter.den !== 8 ? restsByBeat(cut, cuts[i + 1]!, meter) : restsFor(cuts[i + 1]! - cut))]);
   };
   // what is written over the rest a tuplet begins with stands before the tuplet
   const marksOnRest = (first: Onset, start: number) => (offsetIn(frame, b, first.tick) > start ? said.filter((w) => w.at === start).map((w) => w.mark) : []);
