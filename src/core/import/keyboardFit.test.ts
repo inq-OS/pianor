@@ -220,6 +220,14 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     expect(lh.every((o) => o === 0)).toBe(true);
   });
 
+  it('ft_1_59.AC1 drops a grace the keys lay on its own main note, which would be pressed twice', () => {
+    const chart = chartFromAbc("{E,,,}E,, E,, G,, C, | d''4 |", { length: '1/4' });
+    const fit = fitToKeyboard(chart);
+    expect(fit.chart.notes[0]!.midi).toBe(40);
+    expect(fit.chart.graces).toEqual([]);
+    expect(parseChart(fit.chart).ok).toBe(true);
+  });
+
   it('ft_1_59.AC1 counts a run of graces torn in its middle', () => {
     const { broken } = inBothHands(`${slow}g'4{d''c''}b'4 | ${slow}`, under(33));
     expect(broken).toBe(1);
