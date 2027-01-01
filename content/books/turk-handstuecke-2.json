@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "turk-handstuecke-2",
+  "composer": "Daniel Gottlob Türk",
+  "opus": "Handstücke II",
+  "numbers": 60,
+  "chapters": [
+    { "id": "first", "from": 1 },
+    { "id": "second", "from": 16 },
+    { "id": "third", "from": 31 },
+    { "id": "fourth", "from": 46 }
+  ],
+  "remarks": []
+}

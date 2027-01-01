@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 2",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":76}],
+"tempoMap": [{"tick":0,"bpm":72}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [

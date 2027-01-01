@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 30",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":112}],
+"tempoMap": [{"tick":0,"bpm":120}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-4,"mode":"minor"}],
 "tracks": [

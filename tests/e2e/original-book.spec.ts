@@ -13,9 +13,17 @@ async function toRoom(page: Page): Promise<void> {
   await waitForScene(page, 'profile');
 }
 
-/** From an old book's title page to another one's, through the list of the stack's books. */
-async function toBook(page: Page, name: string, id: string): Promise<void> {
+/** From an old book's title page to another one's, through the list of the stack's books, turned to its `pages` there. */
+async function toBook(page: Page, name: string, id: string, pages?: number): Promise<void> {
   await press(page, 'Other old books');
+  if (pages !== undefined) {
+    const at = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { stackAt: number }).stackAt);
+    for (let now = await at(); now !== pages; now = await at()) {
+      const to = now + Math.sign(pages - now);
+      await page.keyboard.press(pages > now ? 'ArrowRight' : 'ArrowLeft');
+      await expect.poll(at).toBe(to);
+    }
+  }
   await press(page, name);
   await expect.poll(async () => { const at = await book(page); return [at.shownBook, at.stack]; }).toEqual([id, false]);
 }
@@ -330,6 +338,17 @@ test('ft_1_59.AC18 the list of the old books goes on over the page: turned by it
   await expect.poll(at).toBe(1);
   await press(page, 'Robert Schumann, Op. 68');
   await expect.poll(async () => { const now = await book(page); return [now.shownBook, now.stack, now.open]; }).toEqual(['schumann-op68', false, 0]);
+  await press(page, 'Other old books');
+  expect(await at()).toBe(1);
+  // the last pages hold the last book of the stack, in sections or tens as its print has them
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(at).toBe(2);
+  await press(page, 'Carl Czerny, Op. 840');
+  await expect.poll(async () => { const now = await book(page); return [now.shownBook, now.stack, now.open]; }).toEqual(['czerny-op840', false, 0]);
+  await press(page, 'Numbers 41 to 50');
+  await expect.poll(async () => (await book(page)).numbers).toContain(50);
+  await page.keyboard.press('Home');
+  await toBook(page, 'Robert Schumann, Op. 68', 'schumann-op68', 1);
   await press(page, 'Other old books');
   expect(await at()).toBe(1);
   await page.keyboard.press('Escape');

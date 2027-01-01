@@ -57,7 +57,7 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Spiritoso: 132, Veloce: 120, Velocissimo: 120, Agitato: 108, 'Molto vivace ed energico': 138, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
   'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138, 'Molto vivo': 138, 'Tempo di Marcia': 108, Pastorale: 72, 'Sehr ruhig': 50, 'Alla Polacca': 88, Cantabile: 72, Marciale: 108, 'Tempo di Mazurka': 126,
   Lebhaft: 120, Ruhig: 60, 'Zart und innig': 60, 'Sehr zart': 60, Mässig: 88, 'Kräftig, gemessen': 88, 'Keck und lustig': 120, Innig: 60, 'Heiter bewegt': 108, 'Frisch und munter': 120, 'Etwas langsam, zierlich': 60, 'Einfach, zart': 72, 'Sehr langsam, innig': 50, Feurig: 132, 'Piu lento': 50, 'Poco allegro': 108,
-  'Allegretto vivo': 108, 'Allegro caratteristico': 120, 'Allegro, ma non troppo': 112, 'Andante con moto': 76, 'Poco lento': 56, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Andantino con moto': 80, 'Allegro vivace': 132, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
+  'Poco lento': 56, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -137,8 +137,8 @@ describe('the hands of a number (core_08.AC44)', () => {
   });
 });
 
-/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice; Schumann Op. 15 No. 11, three strokes of one key under a curve. */
-const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560', ...[0, 11520, 26880, 38400].map((tick) => `schumann-op15-11 rh ${tick}`)];
+/** Curves the print has so: Bartók No. 15 bar 9, two dotted notes and a third without a dot, no tie; No. 30 bar 38 and book 2 No. 24 bar 19, a phrase whose moving notes are in the other voice; Schumann Op. 15 No. 11, three strokes of one key under a curve; Heller Op. 119 No. 11 bar 30, whose low note is in the other voice, and No. 31 bar 38, one curve over two struck chords. */
+const AS_PRINTED: readonly string[] = ['bartok-for-children-1-15 rh 7680', 'bartok-for-children-1-30 rh 62880', 'bartok-for-children-1-30 lh 62880', 'bartok-for-children-2-24 rh 17280', 'bartok-for-children-2-24 lh 17280', 'tchaikovsky-op39-02 rh 58560', ...[0, 11520, 26880, 38400].map((tick) => `schumann-op15-11 rh ${tick}`), 'heller-op119-11 lh 42120', 'heller-op119-31 rh 53280'];
 
 describe('curves that could be read as ties (core_08.AC44)', () => {
   it.each(BOOKS)('core_08.AC44 $title has no curve over one repeated note without a tie or a dot on it: the print has a dot there, or the curve goes on', ({ book }) => {
