@@ -175,11 +175,16 @@ export function inMeterNotes(ticks: number, meter: Meter, ppq = PPQ): string {
 
 /**
  * The beam group of a meter in ticks (d332, core_09.AC71): eighths and shorter notes are beamed inside it. The quarter in x/4
- * (6/4 too) and in x/2 (AX-3 provisional), three eighths in x/8 (3/8, 6/8, 9/8, 12/8), three sixteenths in x/16, as printed music beams them, two in 2/8 and 4/8. 5/8 and 7/8 have
+ * (6/4 too) and in x/2, where 4/4 and 2/2 join the plain eighths of a half bar (`eighthBeamTicks`), three eighths in x/8 (3/8, 6/8, 9/8, 12/8), three sixteenths in x/16, as printed music beams them, two in 2/8 and 4/8. 5/8 and 7/8 have
  * groups of unlike length instead (`beamStarts`).
  */
 export function beamTicks(meter: Meter, ppq = PPQ): number {
   return meter.den >= 8 && meter.num % 3 === 0 ? (ppq * 4 * 3) / meter.den : meter.den <= 4 || inEighthPairs(meter) ? ppq : (ppq * 4) / meter.den;
+}
+
+/** The half bar whose four plain eighths share one beam, in ticks (core_09.AC40): in 4/4 and 2/2; undefined where eighths stay in their `beamTicks`. */
+export function eighthBeamTicks(meter: Meter, ppq = PPQ): number | undefined {
+  return (meter.num === 4 && meter.den === 4) || (meter.num === 2 && meter.den === 2) ? ppq * 2 : undefined;
 }
 
 /** Where the beam groups of a bar in uneven eighths start, in ticks (core_09.AC99): 0, 480 and 960 in 7/8; undefined where all are `beamTicks` long. */

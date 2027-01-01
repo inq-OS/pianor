@@ -4,8 +4,9 @@
  *
  * - Eighths, dotted eighths and sixteenths (single notes or chords) are beamed in runs inside one beam group of the meter
  *   (`beamTicks`: a quarter in x/4 and 2/2, three eighths in 3/8, 6/8, 9/8 and 12/8, d332; 3+2 in 5/8 and 2+2+3 in 7/8, core_09.AC99), with no rest or longer note
- *   between them; a run of one keeps its flags. AX-3 provisional: beams group by the beat, so every beat the student
- *   counts is one visible group.
+ *   between them; a run of one keeps its flags.
+ * - In 4/4 and 2/2 the four plain eighths of a half bar are one run (`eighthBeamTicks`), as printed music has them; a beat
+ *   with any other length, a triplet or a rest in it stays a group of its own.
  * - One stem direction for the whole run: up when the mean of all its heads is below the middle line, down otherwise
  *   (the rule the beamed pair had before).
  * - A sixteenth carries a second beam and a thirty-second a third (core_09.AC76): each joined to a note beside it in the
@@ -55,6 +56,8 @@ export interface BeamBar {
   beatTicks?: number;
   /** Where the bar's groups start from `beatOrigin` when they are of unlike length (5/8, 7/8, core_09.AC99). */
   starts?: readonly number[] | undefined;
+  /** The half bar whose four plain eighths are one run, in ticks (`eighthBeamTicks`); undefined where eighths stay in their beat. */
+  eighthTicks?: number | undefined;
 }
 
 /** The beam group `offset` ticks into a bar lies in, and where that group starts. */
@@ -93,11 +96,26 @@ export function planBeams(inputs: readonly BeamInput[], beatTicks: number, barOf
     key = here;
   });
   close();
-  return runs.map((members) => {
+  return joinEighths(runs, inputs, barOf).map((members) => {
     const heads = members.flatMap((m) => inputs[m]!.positions);
     const up = heads.reduce((sum, p) => sum + p, 0) / heads.length < 4;
     return { members, up, secondary: secondaryBeams(members, inputs, beatTicks, barOf) };
   });
+}
+
+/** Two beats of a pair of plain eighths each that fill one half bar become one run of four (core_09.AC40). */
+function joinEighths(runs: readonly number[][], inputs: readonly BeamInput[], barOf: (tick: number) => BeamBar): number[][] {
+  const pairAt = (run: readonly number[] | undefined): number | null =>
+    run?.length === 2 && run.every((m) => inputs[m]!.dur === PPQ / 2 && inputs[m]!.written === undefined) ? inputs[run[0]!]!.tick : null;
+  const out: number[][] = [];
+  for (let i = 0; i < runs.length; i++) {
+    const at = pairAt(runs[i]), next = pairAt(runs[i + 1]);
+    const bar = at === null ? undefined : barOf(at);
+    const half = bar?.eighthTicks;
+    const joins = half !== undefined && (at! - bar!.beatOrigin) % half === 0 && next === at! + half / 2 && barOf(next).index === bar!.index;
+    out.push(joins ? [...runs[i]!, ...runs[++i]!] : runs[i]!);
+  }
+  return out;
 }
 
 function secondaryBeams(members: readonly number[], inputs: readonly BeamInput[], beatTicks: number, barOf: (tick: number) => BeamBar): SecondaryBeam[] {

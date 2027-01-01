@@ -673,10 +673,10 @@ describe('sixteenths and beams of a beat (core_09.AC40, core_09.AC41)', () => {
     expect(partial.y).toBeGreaterThan(beam.y); // stems up: the second beam hangs under the first
   });
 
-  it('core_09.AC40 beams four eighths in 4/4 as two pairs of a beat each, and leaves the eighth after a dotted quarter flagged', () => {
-    const pairs = sixteenths([['C', 5], ['D', 5], ['E', 5], ['F', 5], ['G', 4]], [240, 240, 240, 240, 960]);
-    expect(pairs.beams.map((b) => b.notes)).toEqual([[0, 1], [2, 3]]);
-    expect(pairs.beams.every((b) => b.secondary.length === 0)).toBe(true);
+  it('core_09.AC40 beams the four eighths of a half bar of 4/4 together, and leaves the eighth after a dotted quarter flagged', () => {
+    const four = sixteenths([['C', 5], ['D', 5], ['E', 5], ['F', 5], ['G', 4]], [240, 240, 240, 240, 960]);
+    expect(four.beams.map((b) => b.notes)).toEqual([[0, 1, 2, 3]]);
+    expect(four.beams.every((b) => b.secondary.length === 0)).toBe(true);
     const dotted = sixteenths([['C', 5], ['D', 5], ['E', 5]], [720, 240, 960]);
     expect(dotted.beams).toEqual([]);
     expect(dotted.notes[1]).toMatchObject({ flags: 1 });
@@ -852,14 +852,14 @@ describe('chords on one staff (core_09.AC1)', () => {
     expect(without.staffSpace).toBeGreaterThanOrEqual(room.staffSpace);
   });
 
-  it('a chord of eighths is beamed with the rest of its beat like a single note, one stem per chord (core_09.AC1, core_09.AC40)', () => {
+  it('a chord of eighths is beamed with the rest of its half bar like a single note, one stem per chord (core_09.AC1, core_09.AC40)', () => {
     const chart = chartOf({ bars: 1, events: [
       { tick: 0, dur: 240, step: 'C', octave: 4 }, { tick: 0, dur: 240, step: 'E', octave: 4 }, { tick: 240, dur: 240, step: 'G', octave: 4 },
       { tick: 480, dur: 240, step: 'C', octave: 4 }, { tick: 720, dur: 240, step: 'D', octave: 4 },
     ] });
     const layout = lay(chart);
     expect(layout.notes.filter((n) => n.flag)).toHaveLength(0);
-    expect(layout.beams.map((b) => b.notes)).toEqual([[0, 1, 2], [3, 4]]);
+    expect(layout.beams.map((b) => b.notes)).toEqual([[0, 1, 2, 3, 4]]);
     expect(layout.notes.filter((n) => n.stem !== null)).toHaveLength(4);
   });
 
