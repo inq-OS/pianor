@@ -16,7 +16,7 @@
   {"tick":0,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":0,"articulations":["staccato"]},
   {"tick":0,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":0,"articulations":["staccato"]},
   {"tick":0,"dur":240,"midi":59,"spelling":{"step":"B","alter":0,"octave":3},"track":"lh","voice":1,"bar":0,"articulations":["staccato"]},
-  {"tick":0,"dur":120,"midi":71,"spelling":{"step":"B","alter":0,"octave":4},"track":"rh","voice":1,"bar":0},
+  {"tick":0,"dur":120,"midi":71,"spelling":{"step":"B","alter":0,"octave":4},"track":"rh","voice":1,"bar":0,"dynamic":"p"},
   {"tick":120,"dur":120,"midi":76,"spelling":{"step":"E","alter":0,"octave":5},"track":"rh","voice":1,"bar":0},
   {"tick":240,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":0,"articulations":["staccato"]},
   {"tick":240,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":0,"articulations":["staccato"]},
@@ -90,7 +90,7 @@
   {"tick":3840,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
   {"tick":3840,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
   {"tick":3840,"dur":240,"midi":59,"spelling":{"step":"B","alter":0,"octave":3},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
-  {"tick":3840,"dur":120,"midi":71,"spelling":{"step":"B","alter":0,"octave":4},"track":"rh","voice":1,"bar":4,"dynamic":"p"},
+  {"tick":3840,"dur":120,"midi":71,"spelling":{"step":"B","alter":0,"octave":4},"track":"rh","voice":1,"bar":4},
   {"tick":3960,"dur":120,"midi":76,"spelling":{"step":"E","alter":0,"octave":5},"track":"rh","voice":1,"bar":4},
   {"tick":4080,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
   {"tick":4080,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":4,"articulations":["staccato"]},
@@ -195,7 +195,7 @@
   {"tick":9720,"dur":120,"midi":63,"spelling":{"step":"D","alter":1,"octave":4},"track":"rh","voice":1,"bar":10},
   {"tick":9840,"dur":240,"midi":47,"spelling":{"step":"B","alter":0,"octave":2},"track":"lh","voice":1,"bar":10},
   {"tick":9840,"dur":120,"midi":66,"spelling":{"step":"F","alter":1,"octave":4},"track":"rh","voice":1,"bar":10},
-  {"tick":9960,"dur":120,"midi":71,"spelling":{"step":"B","alter":0,"octave":4},"track":"rh","voice":1,"bar":10,"dynamic":"f"},
+  {"tick":9960,"dur":120,"midi":71,"spelling":{"step":"B","alter":0,"octave":4},"track":"rh","voice":1,"bar":10},
   {"tick":10080,"dur":240,"midi":51,"spelling":{"step":"D","alter":1,"octave":3},"track":"lh","voice":1,"bar":10},
   {"tick":10080,"dur":240,"midi":54,"spelling":{"step":"F","alter":1,"octave":3},"track":"lh","voice":1,"bar":10},
   {"tick":10080,"dur":240,"midi":57,"spelling":{"step":"A","alter":0,"octave":3},"track":"lh","voice":1,"bar":10},
@@ -220,7 +220,7 @@
   {"tick":11400,"dur":120,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"rh","voice":1,"bar":11},
   {"tick":11520,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":12,"articulations":["staccato"]},
   {"tick":11520,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":12,"articulations":["staccato"]},
-  {"tick":11520,"dur":120,"midi":59,"spelling":{"step":"B","alter":0,"octave":3},"track":"rh","voice":1,"bar":12,"dynamic":"p"},
+  {"tick":11520,"dur":120,"midi":59,"spelling":{"step":"B","alter":0,"octave":3},"track":"rh","voice":1,"bar":12},
   {"tick":11640,"dur":120,"midi":61,"spelling":{"step":"C","alter":1,"octave":4},"track":"rh","voice":1,"bar":12},
   {"tick":11760,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":12,"articulations":["staccato"]},
   {"tick":11760,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":12,"articulations":["staccato"]},
@@ -280,7 +280,7 @@
   {"tick":14760,"dur":120,"midi":95,"spelling":{"step":"B","alter":0,"octave":6},"track":"rh","voice":1,"bar":15},
   {"tick":14880,"dur":240,"midi":52,"spelling":{"step":"E","alter":0,"octave":3},"track":"lh","voice":1,"bar":15,"articulations":["staccato"]},
   {"tick":14880,"dur":240,"midi":56,"spelling":{"step":"G","alter":1,"octave":3},"track":"lh","voice":1,"bar":15,"articulations":["staccato"]},
-  {"tick":14880,"dur":240,"midi":88,"spelling":{"step":"E","alter":0,"octave":6},"track":"rh","voice":1,"bar":15,"articulations":["staccato"]}
+  {"tick":14880,"dur":240,"midi":88,"spelling":{"step":"E","alter":0,"octave":6},"track":"rh","voice":1,"bar":15}
 ],
 "rests": [
   {"tick":3600,"dur":240,"track":"rh","voice":1,"bar":3},
@@ -307,12 +307,9 @@
   {"index":15,"startTick":14400,"endTick":15360}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":3840,"endTick":6720},
-  {"track":"lh","voice":1,"startTick":7680,"endTick":9360},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":9480},
-  {"track":"lh","voice":1,"startTick":9600,"endTick":11280},
-  {"track":"rh","voice":1,"startTick":9600,"endTick":10440}
-],
-"range": {"low":47,"high":100}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":2880},{"track":"rh","voice":1,"startTick":3840,"endTick":6720},{"track":"rh","voice":1,"startTick":7680,"endTick":11400},{"track":"lh","voice":1,"startTick":7680,"endTick":9360},{"track":"lh","voice":1,"startTick":9600,"endTick":11280},{"track":"rh","voice":1,"startTick":11520,"endTick":14880}],
+"range": {"low":47,"high":100},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"}
+]
 }

@@ -312,14 +312,9 @@
   {"index":15,"startTick":21600,"endTick":23040}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":2400},
-  {"track":"rh","voice":1,"startTick":2880,"endTick":5280},
-  {"track":"rh","voice":1,"startTick":5760,"endTick":11040},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":14280},
-  {"track":"rh","voice":1,"startTick":14400,"endTick":17160},
-  {"track":"rh","voice":1,"startTick":17280,"endTick":21600},
-  {"track":"rh","voice":1,"startTick":21840,"endTick":22800}
-],
-"range": {"low":45,"high":100}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":2400},{"track":"rh","voice":1,"startTick":2880,"endTick":5280},{"track":"rh","voice":1,"startTick":5760,"endTick":11040},{"track":"rh","voice":1,"startTick":11520,"endTick":14280},{"track":"rh","voice":1,"startTick":14400,"endTick":17160},{"track":"rh","voice":1,"startTick":17280,"endTick":21600},{"track":"rh","voice":1,"startTick":21840,"endTick":22800}],
+"range": {"low":45,"high":100},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro vivace"}
+]
 }

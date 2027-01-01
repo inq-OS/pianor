@@ -182,28 +182,7 @@
   {"index":15,"startTick":28800,"endTick":30720}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":1920},
-  {"track":"rh","voice":1,"startTick":3840,"endTick":5760},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":9360},
-  {"track":"rh","voice":1,"startTick":9600,"endTick":9840},
-  {"track":"rh","voice":1,"startTick":10080,"endTick":10320},
-  {"track":"rh","voice":1,"startTick":10560,"endTick":10800},
-  {"track":"rh","voice":1,"startTick":11040,"endTick":11280},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":13440},
-  {"track":"rh","voice":1,"startTick":15360,"endTick":17280},
-  {"track":"rh","voice":1,"startTick":19200,"endTick":21120},
-  {"track":"rh","voice":1,"startTick":23040,"endTick":24720},
-  {"track":"rh","voice":1,"startTick":24960,"endTick":28800},
-  {"track":"lh","voice":1,"startTick":0,"endTick":3360},
-  {"track":"lh","voice":1,"startTick":3840,"endTick":7200},
-  {"track":"lh","voice":1,"startTick":7680,"endTick":11040},
-  {"track":"lh","voice":1,"startTick":11520,"endTick":14400},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":18720},
-  {"track":"lh","voice":1,"startTick":19200,"endTick":22560},
-  {"track":"lh","voice":1,"startTick":23040,"endTick":26400},
-  {"track":"lh","voice":1,"startTick":26880,"endTick":29760}
-],
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":1920},{"track":"lh","voice":1,"startTick":0,"endTick":3360},{"track":"rh","voice":1,"startTick":3840,"endTick":5760},{"track":"lh","voice":1,"startTick":3840,"endTick":7200},{"track":"rh","voice":1,"startTick":7680,"endTick":9360},{"track":"lh","voice":1,"startTick":7680,"endTick":11040},{"track":"rh","voice":1,"startTick":9600,"endTick":9840},{"track":"rh","voice":1,"startTick":10080,"endTick":10320},{"track":"rh","voice":1,"startTick":10560,"endTick":10800},{"track":"rh","voice":1,"startTick":11040,"endTick":11280},{"track":"rh","voice":1,"startTick":11520,"endTick":13440},{"track":"lh","voice":1,"startTick":11520,"endTick":14400},{"track":"rh","voice":1,"startTick":15360,"endTick":17280},{"track":"lh","voice":1,"startTick":15360,"endTick":18720},{"track":"rh","voice":1,"startTick":19200,"endTick":21120},{"track":"lh","voice":1,"startTick":19200,"endTick":22560},{"track":"rh","voice":1,"startTick":23040,"endTick":24720},{"track":"lh","voice":1,"startTick":23040,"endTick":26400},{"track":"rh","voice":1,"startTick":24960,"endTick":28800},{"track":"lh","voice":1,"startTick":26880,"endTick":29760}],
 "graces": [
   {"track":"rh","voice":1,"tick":1920,"pitch":{"midi":71,"spelling":{"step":"B","alter":0,"octave":4}},"slash":false},
   {"track":"rh","voice":1,"tick":1920,"pitch":{"midi":72,"spelling":{"step":"C","alter":0,"octave":5}},"slash":false},
@@ -241,5 +220,11 @@
   {"track":"rh","voice":1,"tick":15360,"kind":"trill","upper":{"midi":81,"spelling":{"step":"A","alter":0,"octave":5}}},
   {"track":"rh","voice":1,"tick":19200,"kind":"trill","upper":{"midi":84,"spelling":{"step":"C","alter":0,"octave":6}}}
 ],
-"range": {"low":52,"high":91}
+"range": {"low":52,"high":91},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andantino"},
+  {"track":"rh","kind":"words","startTick":7680,"endTick":7680,"text":"cresc."},
+  {"track":"rh","kind":"words","startTick":10560,"endTick":10560,"text":"dim."},
+  {"track":"rh","kind":"words","startTick":24960,"endTick":24960,"text":"dim."}
+]
 }

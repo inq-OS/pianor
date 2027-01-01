@@ -347,25 +347,9 @@
   {"index":31,"startTick":22320,"endTick":23040}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":1440},
-  {"track":"rh","voice":1,"startTick":2160,"endTick":2640},
-  {"track":"rh","voice":1,"startTick":2880,"endTick":4320},
-  {"track":"rh","voice":1,"startTick":5040,"endTick":5520},
-  {"track":"rh","voice":1,"startTick":5760,"endTick":6240},
-  {"track":"rh","voice":1,"startTick":6480,"endTick":6960},
-  {"track":"rh","voice":1,"startTick":7200,"endTick":7680},
-  {"track":"rh","voice":1,"startTick":7920,"endTick":8400},
-  {"track":"rh","voice":1,"startTick":8640,"endTick":9120},
-  {"track":"rh","voice":1,"startTick":9360,"endTick":9840},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":12960},
-  {"track":"rh","voice":1,"startTick":14400,"endTick":15840},
-  {"track":"rh","voice":1,"startTick":17280,"endTick":17760},
-  {"track":"rh","voice":1,"startTick":18000,"endTick":18480},
-  {"track":"rh","voice":1,"startTick":18720,"endTick":19200},
-  {"track":"rh","voice":1,"startTick":19440,"endTick":19920},
-  {"track":"rh","voice":1,"startTick":20160,"endTick":20640},
-  {"track":"rh","voice":1,"startTick":20880,"endTick":21360}
-],
-"range": {"low":48,"high":98}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":1440},{"track":"rh","voice":1,"startTick":2160,"endTick":2640},{"track":"rh","voice":1,"startTick":2880,"endTick":4320},{"track":"rh","voice":1,"startTick":5040,"endTick":5520},{"track":"rh","voice":1,"startTick":5760,"endTick":6240},{"track":"rh","voice":1,"startTick":6480,"endTick":6960},{"track":"rh","voice":1,"startTick":7200,"endTick":7680},{"track":"rh","voice":1,"startTick":7920,"endTick":8400},{"track":"rh","voice":1,"startTick":8640,"endTick":9120},{"track":"rh","voice":1,"startTick":9360,"endTick":9840},{"track":"rh","voice":1,"startTick":11520,"endTick":12960},{"track":"rh","voice":1,"startTick":14400,"endTick":15840},{"track":"rh","voice":1,"startTick":17280,"endTick":17760},{"track":"rh","voice":1,"startTick":18000,"endTick":18480},{"track":"rh","voice":1,"startTick":18720,"endTick":19200},{"track":"rh","voice":1,"startTick":19440,"endTick":19920},{"track":"rh","voice":1,"startTick":20160,"endTick":20640},{"track":"rh","voice":1,"startTick":20880,"endTick":21360}],
+"range": {"low":48,"high":98},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"}
+]
 }

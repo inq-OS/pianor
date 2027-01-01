@@ -13,7 +13,7 @@
   {"id":"lh","role":"play","hand":"LH","clef":"treble"}
 ],
 "notes": [
-  {"tick":0,"dur":960,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":0,"dynamic":"ff"},
+  {"tick":0,"dur":960,"midi":60,"spelling":{"step":"C","alter":0,"octave":4},"track":"lh","voice":1,"bar":0},
   {"tick":0,"dur":1920,"midi":72,"spelling":{"step":"C","alter":0,"octave":5},"track":"rh","voice":1,"bar":0},
   {"tick":960,"dur":960,"midi":64,"spelling":{"step":"E","alter":0,"octave":4},"track":"lh","voice":1,"bar":0},
   {"tick":1920,"dur":1920,"midi":67,"spelling":{"step":"G","alter":0,"octave":4},"track":"lh","voice":1,"bar":1},
@@ -85,13 +85,6 @@
   {"index":15,"startTick":28800,"endTick":30720}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"lh","voice":1,"startTick":0,"endTick":1920},
-  {"track":"rh","voice":1,"startTick":0,"endTick":13440},
-  {"track":"lh","voice":1,"startTick":3840,"endTick":5760},
-  {"track":"lh","voice":1,"startTick":7680,"endTick":13440},
-  {"track":"lh","voice":1,"startTick":15360,"endTick":28800},
-  {"track":"rh","voice":1,"startTick":15360,"endTick":28800}
-],
+"slurs": [],
 "range": {"low":60,"high":79}
 }
