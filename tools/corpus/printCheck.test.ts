@@ -24,14 +24,14 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'schumann-op68', title: 'Schumann Op. 68', numbers: 43, missing: [], minor: [6, 8, 9, 11, 12, 16, 19, 23, 25, 27, 29, 32, 36, 37, 38, 39] },
 { book: 'lemoine-op37', title: 'Lemoine Op. 37', numbers: 50, missing: [], minor: [10, 18, 22, 31, 34, 38, 43] },
 { book: 'czerny-op821', title: 'Czerny Op. 821', numbers: 160, missing: Array.from({ length: 141 }, (_, i) => i + 20), minor: [] },
-{ book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 40 }, (_, i) => i + 11), minor: [3, 4, 6, 10] },
+{ book: 'czerny-op840', title: 'Czerny Op. 840', numbers: 50, missing: Array.from({ length: 20 }, (_, i) => i + 31), minor: [3, 4, 6, 10, 12, 13, 14, 16, 18, 20, 22, 24, 28] },
 { book: 'bartok-for-children-1', title: 'Bartók, For Children, book 1', numbers: 42, minor: [3, 6, 8, 10, 13, 14, 16, 17, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41] },
 // Nos. 33 and 34 are Emma Kodály's, protected in the EU until the end of 2028; No. 41 is printed as one piece with No. 40
 { book: 'bartok-for-children-2', title: 'Bartók, For Children, book 2', numbers: 43, missing: [33, 34, 41], minor: [7, 8, 10, 11, 12, 13, 16, 17, 19, 22, 23, 24, 25, 27, 28, 30, 31, 36, 37, 38, 39, 42, 43] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
-  Largo: 50, Lento: 50, Grave: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
+  Largo: 50, Lento: 50, Grave: 50, 'Molto sostenuto': 50, Adagio: 60, Larghetto: 63, Andante: 72, Andantino: 80, Maestoso: 84, Moderato: 88, Comodo: 88, 'Con moto': 92, Allegretto: 100, 'Allegro moderato': 108, Allegro: 120, Vivace: 138, Presto: 160,
   Langsam: 50, 'Sehr langsam': 50, 'Ziemlich langsam': 60, 'Ziemlich langsam, leise': 60, 'Lebhaft, doch nicht zu schnell': 108, 'Im Volkston': 80, 'Nicht schnell': 88, 'Nicht sehr schnell': 100, Schalkhaft: 100, Munter: 120, Frisch: 120, 'Im mässigen Tempo': 88, 'Etwas agitirt': 108, 'Im klagenden Ton': 80, 'Mit fröhlichem Ausdruck': 120,
   'Mouvement de Valse': 126, 'Tempo di Valse': 126, 'Tempo di Minuetto': 100, 'Tempo di Minuetto e grazioso': 100, Angloise: 100, Gavotta: 120, Polonoise: 88, Choralmäßig: 60, 'Con gravità': 50, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
   'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184, 'Molto rubato, non troppo lento': 60, 'Poco largo': 56,
