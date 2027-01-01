@@ -7,6 +7,6 @@ K:F#
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-{cfa}c'2 z2 !2!C2 z2 {Acf}a2 z2 !2!C2 z2 | {FAc}f2 z2 !2!C2 z2 !2!f8 | {ef}g2 z2 !2!C2 z2 !2!g8 | {^^fg}a2 z2 !2!C2 z2 [Ff]8 | {FB}!4!d2 z2 d'2 z2 {FBd}f2 z2 f'2 z2 | [f!3!c']8 [!1!=b!5!e'] !4!d' z2 [!1!g!3!c'] b z2 | [!2!a!5!d'] c' z2 [!1!f!3!b] a z2 [!2!g!5!c'] b z2 [!1!e!4!a] g z2 | f2 z2 [Acfa]2 z2 !2!F,2 z2 z4 |]
+{cfa}c'2 z2 !2!C2 z2 {Acf}a2 z2 !2!C2 z2 | {FAc}f2 z2 !2!C2 z2 !2!!trill!f8 | {ef}g2 z2 !2!C2 z2 !2!!trill!g8 | {^^fg}a2 z2 !2!C2 z2 [F^f]8 | {FB}!4!d2 z2 d'2 z2 {FBd}f2 z2 f'2 z2 | [f!3!c']8 [!1!=b!5!e'] !4!d' z2 [!1!g!3!c'] b z2 | [!2!a!5!d'] c' z2 [!1!f!3!b] a z2 [!2!g!5!c'] b z2 [!1!e!4!a] g z2 | f2 z2 !arpeggio![Acfa]2 z2 !2!F,2 z2 z4 |]
 V:LH
-F,,2 z2 [!4!C,F,A,]2 z2 F,,2 z2 [C,F,A,]2 z2 | F,,2 z2 [C,F,A,]2 z2 F,,2 z2 [C,F,A,]2 z2 | [C,,C,]2 z2 [!4!C,E,B,]2 z2 [C,,C,]2 z2 [C,E,B,]2 z2 | [F,,F,]2 z2 [C,F,A,]2 z2 [F,,F,]2 z2 [C,F,A,]2 z2 | [B,,B,]2 z2 [!4!F,B,D]2 z2 [B,,B,]2 z2 [F,B,D]2 z2 | [A,,F,A,]2 z2 [F,A,C]2 z2 B,,2 z2 [B,DG]2 z2 | C,2 z2 [A,CF]2 z2 C,2 z2 [B,CE]2 z2 | [F,,F,]2 z2 [F,CF]2 z2 [F,,,F,,]2 z2 z4 |]
+F,,2 z2 [!4!C,F,A,]2 z2 F,,2 z2 [C,F,A,]2 z2 | F,,2 z2 [C,F,A,]2 z2 F,,2 z2 [C,F,A,]2 z2 | [C,,C,]2 z2 [!4!C,E,B,]2 z2 [C,,C,]2 z2 [C,E,B,]2 z2 | [F,,F,]2 z2 [C,F,A,]2 z2 [F,,F,]2 z2 [C,F,A,]2 z2 | [B,,B,]2 z2 [!4!F,B,D]2 z2 [B,,B,]2 z2 [F,B,D]2 z2 | [A,,F,A,]2 z2 [F,A,C]2 z2 B,,2 z2 [B,DG]2 z2 | C,2 z2 [A,CF]2 z2 C,2 z2 [B,CE]2 z2 | [F,,F,]2 z2 !arpeggio![F,CF]2 z2 [F,,,F,,]2 z2 z4 |]
