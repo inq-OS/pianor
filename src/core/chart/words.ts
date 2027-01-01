@@ -42,25 +42,25 @@ export function tempoFromWords(text: string): number | undefined {
 }
 
 const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
-  slower: ['rit', 'ritard', 'ritardando', 'rall', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorzando', 'slentando', 'perdendosi'],
+  slower: ['rit', 'ritar', 'ritard', 'ritardando', 'rall', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorzando', 'slentando', 'perdendosi'],
   faster: ['accel', 'accelerando', 'stringendo', 'string', 'più mosso', 'piu mosso'],
   held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer'],
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'legato', 'non legato', 'legatissimo', 'duro', 'leggiero', 'leggero', 'legg', 'grazioso',
-    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'largamente', 'a piacere', 'recit', 'recitativo', 'staccato',
+    'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'espressione', 'legato', 'non legato', 'legatissimo', 'duro', 'leggiero', 'leggero', 'legg', 'grazioso',
+    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'largamente', 'a piacere', 'recit', 'recitativo', 'staccato', 'stacc',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
-    'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
+    'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'leggieramente', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
     'lusingando', 'alla polacca', 'con tenerezza', 'con dolcezza', 'con affetto', 'affettuoso', 'con afflizione', 'con molta espressione', 'con gravità', 'con discrezione', 'ad libitum', 'ten', 'tenuto',
   ],
-  loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo', 'sempre piano', 'sempre forte', 'poco f', 'poco forte', 'rinf', 'rinforzando', 'rfz'],
+  loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo', 'sempre piano', 'sempre forte', 'poco f', 'poco forte', 'sempre f', 'sempre ff', 'sempre p', 'sempre pp', 'più f', 'piu f', 'più p', 'piu p', 'rinf', 'rinforzando', 'rfz'],
   hand: ['m d', 'm s', 'm g', 'r h', 'l h'],
   pedal: ['una corda', 'u c', 'tre corde', 't c', 'tutte le corde'],
 };
 
-/** Words that go with a term and say how much of it. */
-const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'non molto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi', 'più tosto', 'piu tosto', 'ma', 'di'];
+/** Words that go with a term and say how much of it, or which part. */
+const DEGREES = ['poco a poco', 'un poco', 'poco', 'molto', 'assai', 'ma non troppo', 'non troppo', 'ma non tanto', 'non tanto', 'non molto', 'piu', 'più', 'sempre', 'ben', 'e', 'ed', 'quasi', 'più tosto', 'piu tosto', 'ma', 'di', 'il basso'];
 
 const BY_TERM = new Map<string, WordKind | null>([
   ...DEGREES.map((d): [string, null] => [d, null]),

@@ -46,7 +46,10 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'schumann-op15', title: 'Schumann Op. 15', numbers: 13, missing: [], minor: [3, 10, 12] },
 { book: 'heller-op119', title: 'Heller Op. 119', numbers: 32, missing: [], minor: [3, 4, 6, 8, 9, 10, 12, 15, 17, 19, 21, 23, 25, 27, 30, 31] },
 { book: 'hummel-op52', title: 'Hummel Op. 52', numbers: 6, missing: [], minor: [] },
-{ book: 'gade-op36', title: 'Gade Op. 36', numbers: 5, missing: [], minor: [3] }];
+{ book: 'gade-op36', title: 'Gade Op. 36', numbers: 5, missing: [], minor: [3] },
+{ book: 'mendelssohn-op72', title: 'Mendelssohn Op. 72', numbers: 6, missing: [], minor: [5] },
+{ book: 'enckhausen-op76', title: 'Enckhausen Op. 76', numbers: 2, missing: [], minor: [] },
+{ book: 'hiller-op79', title: 'Hiller Op. 79', numbers: 8, missing: [], minor: [2, 4, 7] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -557,6 +560,26 @@ describe('the signs beside the print (ft_1_59)', () => {
     'gade-op36-03': [109, 6, 0, 13, 234],
     'gade-op36-04': [63, 31, 9, 6, 142],
     'gade-op36-05': [90, 27, 3, 17, 123],
+    'enckhausen-op76-01': [0, 8, 1, 11, 0],
+    'enckhausen-op76-01-part2': [12, 2, 1, 2, 1],
+    'enckhausen-op76-01-part3': [99, 4, 10, 15, 18],
+    'enckhausen-op76-02': [94, 24, 5, 19, 3],
+    'enckhausen-op76-02-part2': [68, 9, 4, 9, 3],
+    'enckhausen-op76-02-part3': [133, 21, 15, 18, 40],
+    'hiller-op79-01': [150, 12, 14, 9, 41],
+    'hiller-op79-02': [133, 16, 11, 18, 4],
+    'hiller-op79-03': [76, 9, 7, 20, 418],
+    'hiller-op79-04': [68, 39, 18, 11, 67],
+    'hiller-op79-05': [98, 2, 9, 10, 222],
+    'hiller-op79-06': [227, 47, 16, 17, 191],
+    'hiller-op79-07': [92, 50, 6, 10, 80],
+    'hiller-op79-08': [30, 9, 5, 7, 11],
+    'mendelssohn-op72-01': [48, 0, 6, 12, 85],
+    'mendelssohn-op72-02': [39, 1, 8, 9, 1],
+    'mendelssohn-op72-03': [21, 0, 5, 6, 197],
+    'mendelssohn-op72-04': [58, 1, 10, 11, 44],
+    'mendelssohn-op72-05': [111, 1, 12, 21, 616],
+    'mendelssohn-op72-06': [26, 0, 18, 15, 404],
   };
 
   it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {
