@@ -4,7 +4,7 @@
  *
  * The notes are never changed in silence. What the subset cannot hold in the notes themselves (a tuplet other than an
  * eighth or quarter triplet, a third voice in one hand, a key change inside a bar) refuses the piece, with the bar and beat of every place, so a person
- * can fix the score; nothing is written then. A mark the subset cannot hold where it stands (a grace note before a chord, a
+ * can fix the score; nothing is written then. A mark the subset cannot hold where it stands (an ornament on a chord, a
  * tie with no note after it, a slur across a repeat sign) is left out with a warning that says where. Each bar of a hand
  * is one line of chords when it can be (two voices that move together are that hand's chords); where its voices move
  * apart, the upper voice is voice 1 and the others voice 2 (`&`, d164). A key change at a bar line is a `K:` line in every
@@ -24,7 +24,7 @@ import { fillsTuplet, startsTuplet, tupletOf } from '../chart/tuplets.ts';
 import { chordSymbols, isChordSymbol } from '../chart/chordSymbols.ts';
 import { isOctaveLine } from '../chart/octaveLines.ts';
 import { isPedal } from '../chart/pedal.ts';
-import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions.ts';
+import { ABC_BREATH, ABC_HAND_SLUR, isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions.ts';
 import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
 import { ARTICULATION_DECORATION, isPortato, sortedMarks } from '../chart/articulations.ts';
 import { drawnRestRuns, repeatedBars, type BarRepeat, type RestRun } from '../chart/barSigns.ts';
@@ -708,6 +708,9 @@ function crossesRepeat(frame: Frame, from: number, to: number): boolean {
   return false;
 }
 
+/** Whether a tie out of an onset holds the key `midi` into the next one. */
+const heldFrom = (o: Onset, midi: number): boolean => (o.tie ? o.notes.some((n) => n.midi === midi) : o.tiedKeys?.has(midi) === true);
+
 /** Ties, grace notes, ornament signs and slurs where the subset can hold them; the rest left out, each with a warning. */
 function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[], place: Place, warnings: string[], leans: ReturnType<typeof foldLeaning>['leans']): void {
   const track = frame.tracks.get(hand)!.id;
@@ -734,8 +737,8 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     if (g.track !== track || !holds(i, g.voice)) continue;
     const o = onsets[i]!;
     if (o.graces && o.graces.length >= MAX_GRACE_GROUP) leftOut(o, `a grace note past ${MAX_GRACE_GROUP} on one note is left out`);
-    else if (o.notes.length > 1) leftOut(o, 'a grace note before a chord is left out');
-    else if (onsets[i - 1]?.tie || onsets[i - 1]?.tiedKeys?.has(o.notes[0]!.midi)) leftOut(o, 'a grace note on the second note of a tie is left out');
+    else if (o.tiedInto && o.notes.every((n) => heldFrom(onsets[i - 1]!, n.midi))) leftOut(o, 'a grace note on the second note of a tie is left out');
+    else if (o.graces && o.graces[0]!.voice !== g.voice) leftOut(o, "a grace note of the other voice's on the same chord is left out");
     else if (o.graces?.at(-1)?.pitch.midi === g.pitch.midi) leftOut(o, 'a grace note of the pitch of the grace before it is left out');
     else if (isLastGrace(chart, g) && g.pitch.midi === o.notes[0]!.midi) leftOut(o, "a grace note of its main note's pitch is left out");
     else o.graces = [...(o.graces ?? []), g];
@@ -870,6 +873,34 @@ function placeSpans(chart: Chart, track: string, onsets: Onset[], warnings: stri
     free = last.tick + 1;
   }
   if (leftOut > 0) warnings.push(`${leftOut === 1 ? 'a hairpin' : `${leftOut} hairpins`} with no note of the hand's first voice left out`);
+}
+
+/** The breath marks (core_09.AC127) before the notes they come after, and the slurs from one hand to the other (core_09.AC126) at their two notes; one with no such note, or that starts in another, is left out. */
+function placeBetweenHands(chart: Chart, hands: readonly { track: string; lines: HandLines }[], warnings: string[]): void {
+  const mark = (o: Onset, text: string) => (o.spans = { open: `${o.spans?.open ?? ''}${text}`, close: o.spans?.close ?? '' });
+  const all = (chart.directions ?? []).filter((d) => d.kind === 'breath' || d.kind === 'handSlur').sort((a, b) => a.startTick - b.startTick);
+  let free = 0, slurs = 0, breaths = 0;
+  for (const d of all) {
+    const own = hands.find((h) => h.track === d.track)?.lines.one ?? [], other = hands.find((h) => h.track !== d.track)?.lines.one ?? [];
+    if (d.kind === 'breath') {
+      const ends = own.filter((x) => x.tick + x.dur === d.endTick), o = ends.find((x) => x.tick === d.startTick) ?? ends[0];
+      // one of each voice at one place is one mark of the hand
+      if (o) {
+        if (!o.spans?.open.includes(ABC_BREATH)) mark(o, ABC_BREATH);
+      }
+      else breaths++;
+      continue;
+    }
+    const from = own.find((o) => o.tick === d.startTick), to = other.find((o) => o.tick === d.endTick);
+    if (!from || !to || d.startTick < free) slurs++;
+    else {
+      mark(from, ABC_HAND_SLUR.open);
+      mark(to, ABC_HAND_SLUR.close);
+      free = d.endTick;
+    }
+  }
+  if (slurs > 0) warnings.push(`${slurs === 1 ? 'a slur' : `${slurs} slurs`} from one hand to the other left out`);
+  if (breaths > 0) warnings.push(`${breaths === 1 ? 'a breath mark' : `${breaths} breath marks`} with no note to end left out`);
 }
 
 /** The chord symbols (core_09.AC104), each before the note or rest at its place, in its own hand or else in the other; one that falls inside a held note of both is left out. */
@@ -1191,6 +1222,7 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
   }
   placeRoadSigns(chart, written.get(hands[0]!)!);
   placeChordSymbols(chart, frame, hands.map((hand) => ({ track: frame.tracks.get(hand)!.id, lines: written.get(hand)! })), warnings);
+  placeBetweenHands(chart, hands.map((hand) => ({ track: frame.tracks.get(hand)!.id, lines: written.get(hand)! })), warnings);
   const tempoLines = tempoLinesOf(chart, words, warnings);
   const key = chart.keyMap[0]!;
   const lines = [

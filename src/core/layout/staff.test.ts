@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema, type Chart } from '../chart';
-import { chartWith } from '../../../tests/helpers/charts';
+import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
 import { ACCIDENTAL_BOX, UnsupportedNotationError, accidentalColumns, accidentalRoomAt, layoutStaff, noteShapeOf, noteValueOf, type StaffLayout } from './staff';
 
@@ -1372,6 +1372,16 @@ describe('grace notes (core_09.AC32)', () => {
     const layout = layoutStaff(chart, view);
     expect(layout.ties).toHaveLength(1);
     expect(layout.ties[0]!.x2).toBeCloseTo(layout.graces[0]!.left - 0.2 * S);
+  });
+
+  it('core_09.AC125 a tie that runs clear under the small notes before its chord goes on to the chord', () => {
+    const layout = layoutStaff(chartFromAbc('[E-c] {/dc}[EB] z2 |'), view);
+    expect(layout.ties).toHaveLength(1);
+    const held = layout.notes.find((n) => n.index === layout.ties[0]!.to)!;
+    expect(layout.ties[0]!.x2).toBeCloseTo(held.x - held.headRx * 1.1);
+    // the D written small right over the curve stops it
+    const low = layoutStaff(chartFromAbc('[E-c] {D}[EB] z2 |'), view);
+    expect(low.ties[0]!.x2).toBeCloseTo(low.graces[0]!.left - 0.2 * S);
   });
 
   /** An eighth pair on beat 1, a quarter and a half after it: the pair's second note is chart note 1. */

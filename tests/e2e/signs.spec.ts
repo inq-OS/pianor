@@ -1,4 +1,4 @@
-// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113, core_09.AC115, core_09.AC116, core_09.AC123, core_09.AC124.
+// Covers core_09.AC47, core_09.AC48, core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104, core_09.AC113, core_09.AC115, core_09.AC116, core_09.AC123, core_09.AC124, core_09.AC125, core_09.AC126, core_09.AC127.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, openPiece, playOnTheClock, playWithVirtualPiano, results, toScoreScreen, waitForScene } from './helpers';
@@ -294,6 +294,24 @@ test.describe('signs on the staff (core_09)', () => {
     });
     expect(clefs).toEqual([[0, 'bass'], [1, 'treble']]);
     expect(last).toEqual(['bass', 'treble']);
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC125, core_09.AC126, core_09.AC127) slurs between the hands, small notes before chords and breath marks are on the staff, and the piece plays to its end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Hands Sampler');
+    const signs = await page.evaluate(() => {
+      const { chart, staffView: { layout } } = window.__game.scene.getScene('practice').playSession;
+      const handOf = (i: number | null) => (i === null ? null : (chart.notes as { track: string }[])[i]!.track);
+      return {
+        slurs: (layout.handSlurs as { from: number | null; to: number | null }[]).map((s) => [handOf(s.from), handOf(s.to)]),
+        graces: layout.graces.length as number, breaths: layout.breaths.length as number,
+      };
+    });
+    expect(signs).toEqual({ slurs: [['rh', 'lh'], ['lh', 'rh']], graces: 3, breaths: 2 });
+    if (process.env.HANDS_SHOT) await page.screenshot({ path: process.env.HANDS_SHOT });
+    await playWritten(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
     expectNoErrors(errors);
   });
 });

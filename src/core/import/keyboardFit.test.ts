@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseChart } from '../chart';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { fitToKeyboard } from './keyboardFit';
+import { fitToKeyboard, namedMoves } from './keyboardFit';
 
 const pitches = (chart: ReturnType<typeof chartFromAbc>) => chart.notes.map((n) => n.midi);
 
@@ -255,5 +255,34 @@ describe('fitting a printed number to the keyboard (ft_1_59 rule 2)', () => {
     const start = `z8 | ${"!1!g!2!a!1!g!2!a !1!g!2!a!1!g!2!a | ".repeat(8)}`;
     expect(fingers(`${start}!3!c''!5!d''!4!c''!3!a' !2!f'!1!d'!4!c'!3!a | !2!f!1!d!4!c!3!A !2!F!1!D!2!F!3!A |`)).toEqual([1, 0, 0, 0, 0, 0, 0, 3, 2, 1, 4, 3, 2, 1, 4, 3, 2, 1, 2, 3]);
     expect(fingers(`${start}!1!g4 z4 | !3!c''!5!d''!4!c''!3!b' !4!c''4 | z8 |`)).toEqual([1, 2, 1, 2, 1, 3, 5, 4, 3, 4]);
+  });
+});
+
+describe('the moves a number names itself (ft_1_59 rule 2)', () => {
+  const chart = chartFromAbc("V:RH\nz3 G | c' d' e' g' | a' b' c'' d'' | c4 |]\nV:LH\nz4 | C,4 | C,4 | C,4 |]\n", { length: '1/4' });
+  const right = (text: string) => {
+    const named = namedMoves(chart, text);
+    if (!named.ok) throw new Error(named.reason);
+    return fitToKeyboard(chart, named.moves).chart.notes.filter((n) => n.track === 'rh').map((n, i) => n.midi - chart.notes.filter((m) => m.track === 'rh')[i]!.midi);
+  };
+
+  it('ft_1_59.AC20 move just what they say, whole bars or from and up to a place inside one', () => {
+    expect(right('RH -1 3-3')).toEqual([0, 0, 0, 0, 0, -12, -12, -12, -12, 0]);
+    expect(right('RH -1 2+2-4+0, LH -1 4-4')).toEqual([0, 0, 0, -12, -12, -12, -12, -12, -12, 0]);
+  });
+
+  it('ft_1_59.AC20 are refused with the reason when the text and the notes do not belong together', () => {
+    const reason = (text: string) => {
+      const named = namedMoves(chart, text);
+      return named.ok ? '' : named.reason;
+    };
+    expect(reason('RH -1 2-9')).toMatch(/bars of the number/);
+    expect(reason('right hand down')).toMatch(/is not a hand/);
+    expect(reason('RH -1 4+2-4')).toMatch(/holds no note/);
+    expect(reason('RH -1 2-3, RH -1 3-3')).toMatch(/lies over another/);
+    expect(reason('RH -1 2-2')).toMatch(/printed bar 3 is still outside/);
+    const tied = chartFromAbc("c''4- | c''4 | {d''}c'4 |]", { length: '1/4' });
+    expect(namedMoves(tied, 'RH -1 1-1')).toMatchObject({ ok: false, reason: expect.stringMatching(/tied note of printed bar 1/) });
+    expect(namedMoves(tied, 'RH -1 1-2')).toMatchObject({ ok: false, reason: expect.stringMatching(/printed bar 3 is still outside/) });
   });
 });
