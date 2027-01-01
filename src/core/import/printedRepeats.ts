@@ -100,7 +100,7 @@ function signsAtCuts(chart: Chart, spans: readonly Span[], numbers: readonly num
   const repeats: NonNullable<Chart['repeats']> = [];
   for (const s of spans) {
     const span = range(s), second = s.second && secondAt(span.endBar + 1, s.second, numbers), before = repeats.at(-1);
-    if (span.startBar < 0 || span.endBar < span.startBar || (second && second.endBar < 0)) return { ok: false, reason: `the repeat "${s.text}" does not fit bars ${numbers[0]!} to ${numbers.at(-1)!}` };
+    if (span.startBar < 0 || span.endBar < span.startBar || (second && (second.endBar < second.startBar || second.endBar >= numbers.length))) return { ok: false, reason: `the repeat "${s.text}" does not fit bars ${numbers[0]!} to ${numbers.at(-1)!}` };
     if (before && span.startBar <= (before.endings?.second.endBar ?? before.endBar)) return { ok: false, reason: `the repeat "${s.text}" overlaps the one before it` };
     repeats.push({ ...span, ...(second ? { endings: { first: { startBar: s.first === undefined ? span.endBar - (second.endBar - second.startBar) : numbers.indexOf(s.first), endBar: span.endBar }, second } } : {}) });
   }

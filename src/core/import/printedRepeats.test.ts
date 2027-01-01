@@ -68,9 +68,12 @@ describe('the printed repeats of a book number (ft_1_59 rule 2)', () => {
     const length = [1, 2, 1, 1, 1, 2, 1], notes = ['C', 'DD', 'E', 'F', 'G', 'AA', 'B'];
     let at = 0;
     const bars = length.map((beats, index) => ({ index, startTick: at, endTick: (at += beats * 480) }));
-    const r = done(withPrintedRepeats({ ...base, meterMap: [{ tick: 0, num: 2, den: 4 }], bars, notes: notes.map((name, i) => ({ ...base.notes[i]!, tick: bars[i]!.startTick, dur: length[i]! * 480, bar: i, spelling: { step: name[0] as 'C', alter: 0, octave: 4 }, midi: 60 + [0, 2, 4, 5, 7, 9, 11][i]! })) }, '0-2|3,3-5'));
+    const cut = { ...base, meterMap: [{ tick: 0, num: 2, den: 4 }], bars, notes: notes.map((name, i) => ({ ...base.notes[i]!, tick: bars[i]!.startTick, dur: length[i]! * 480, bar: i, spelling: { step: name[0] as 'C', alter: 0, octave: 4 }, midi: 60 + [0, 2, 4, 5, 7, 9, 11][i]! })) };
+    const r = done(withPrintedRepeats(cut, '0-2|3,3-5'));
     expect(r.chart.repeats).toEqual([{ startBar: 0, endBar: 2, endings: { first: { startBar: 2, endBar: 2 }, second: { startBar: 3, endBar: 3 } } }, { startBar: 4, endBar: 6 }]);
     expect(heard(r)).toBe('CDECDFGABGAB');
+    // no bar is left for a second ending
+    expect(reason(withPrintedRepeats(cut, '3-5|6'))).toContain('does not fit');
   });
 
   it('ft_1_59.AC7 cuts a rest that lies over a sign inside a bar, and refuses a note that does', () => {

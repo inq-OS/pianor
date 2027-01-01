@@ -45,7 +45,7 @@ export function tempoFromWords(text: string): number | undefined {
 const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   slower: ['rit', 'ritar', 'ritard', 'ritardando', 'rall', 'rallent', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorz', 'smorzando', 'slentando', 'perdendosi'],
   faster: ['accel', 'accelerando', 'stringendo', 'string'],
-  held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer', 'più lento', 'piu lento', 'lentamente'],
+  held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer', 'lentamente'],
   quicker: ['più mosso', 'piu mosso', 'più animato', 'piu animato'],
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],

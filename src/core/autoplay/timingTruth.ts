@@ -124,9 +124,9 @@ function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<nu
   ctx.steps.forEach((step, s) => {
     const due = ctx.msOf(step.tick);
     if (ctx.heldFor[s]) {
-      // the note under the fermata played too late to count: on a key of the next note it is that one, early, and the clock goes on from there
-      const before = ctx.steps[s - 1]!.noteIndices.map((i) => ctx.chart.notes[i]!.midi);
-      lost ||= offsetMs > ctx.side(s - 1, 1) - 1 && step.noteIndices.some((i) => before.includes(ctx.chart.notes[i]!.midi));
+      // the note under the fermata played so late that it comes where a next note on its key would, with no hold: it is that one, early
+      const held = ctx.steps[s - 1]!, keysHeld = held.noteIndices.map((i) => ctx.chart.notes[i]!.midi), gap = tickToMs(ctx.chart.tempoMap, step.tick, ctx.chart.ppq) - tickToMs(ctx.chart.tempoMap, held.tick, ctx.chart.ppq);
+      lost ||= offsetMs > ctx.side(s - 1, 1) - 1 && offsetMs > gap - PRESS_RULES.earlySlackMs - 1 && step.noteIndices.some((i) => keysHeld.includes(ctx.chart.notes[i]!.midi));
       offsetMs = Math.min(0, offsetMs);
     }
     const reach = ctx.side(s, offsetMs < 0 ? -1 : 1);

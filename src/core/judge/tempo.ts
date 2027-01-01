@@ -161,6 +161,12 @@ export class TempoMode implements PlayMode {
   private wrongsInStep = 0;
   private missedInStep = 0;
   private lastJudged: NoteJudged | null = null;
+  /** A right key just before its step's window that an ornament may have used: that note after all, early, where no other press comes for it. */
+  private beforeWindow: { step: number; event: NoteEvent } | null = null;
+  /** Per key its last press, where that counted as no right note. */
+  private readonly unused = new Map<number, number>();
+  /** When the last step that was played had its last press. */
+  private stepPlayedMs = Infinity;
   /** The keys of the last ornament sign played, still open (`openOrnament`). */
   private ornamentOpen = NO_ORNAMENT;
   /** Per chart note, the written ticks from the last note on its key (`repeatGapTicks`). */
@@ -385,6 +391,13 @@ export class TempoMode implements PlayMode {
   /** The window of `step` is over: what is still not pressed is missed. */
   private closeStep(step: PlayStep, timeMs: number): JudgeEvent[] {
     const events: JudgeEvent[] = [];
+    // nothing else came for it: a key just before the window that an ornament may have used was this note after all, a little early
+    if (this.beforeWindow?.step === step.index) {
+      const { event } = this.beforeWindow;
+      this.beforeWindow = null;
+      events.push(...this.press(event, true));
+      if (this.stepIndex !== step.index) return events;
+    }
     for (const index of step.noteIndices) {
       if (this.pressed.has(index)) continue;
       this.progress[index] = 'missed';
@@ -416,6 +429,8 @@ export class TempoMode implements PlayMode {
       const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs + rollSlackMs(this.rolls, step.noteIndices);
       this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
     }
+    this.beforeWindow = null;
+    this.stepPlayedMs = this.pressTimes.length > 0 ? Math.max(...this.pressTimes) : Infinity;
     this.stepIndex++;
     this.pressed = new Set();
     this.pressTimes = [];
@@ -453,7 +468,10 @@ export class TempoMode implements PlayMode {
       if (!own) this.perhapsNext = event;
       return events;
     }
-    return events.concat(this.press(event));
+    const judged = this.press(event);
+    if (judged.some((e) => e.type === 'NoteJudged' && e.verdict === 'correct')) this.unused.delete(event.midi);
+    else this.unused.set(event.midi, event.timeMs);
+    return events.concat(judged);
   }
 
   /** The key held back was the note after the fermata: judged at its own time. */
@@ -473,28 +491,47 @@ export class TempoMode implements PlayMode {
   /**
    * Whether a right key before the window of `step`, which opened at `from`, is that step's note played early. On the following
    * clock any is. On the strict one it is when it comes only `PRESS_RULES.earlySlackMs` before, and can be nothing else: the
-   * window there is only cut for the step before, and that one is played. So at speed a hand a little ahead is early, not missed.
+   * window there is only cut for the step before, and that one is played, be it a little early itself. So at speed a hand a little ahead is early, not missed.
    */
   private mayComeEarly(step: PlayStep, event: NoteEvent, from: number): boolean {
+    return (this.follow !== null && step.index > 0) || (this.justBefore(step, event, from) && !this.isOrnamentPress(event.midi, event.timeMs));
+  }
+
+  /** Whether `event` comes as little before the window of `step` as an early hand does, and is no key of the note before or of a grace. */
+  private justBefore(step: PlayStep, event: NoteEvent, from: number): boolean {
     if (step.index === 0) return false;
-    if (this.follow) return true;
     const before = this.steps[step.index - 1]!;
-    return event.timeMs >= Math.max(from - PRESS_RULES.earlySlackMs, this.timeOf(before.index))
+    return event.timeMs >= Math.max(from - PRESS_RULES.earlySlackMs, Math.min(this.timeOf(before.index), this.stepPlayedMs))
       && !before.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)
-      && !this.isGracePress(event.midi, event.timeMs) && !this.isOrnamentPress(event.midi, event.timeMs);
+      && !this.isGracePress(event.midi, event.timeMs);
+  }
+
+  /**
+   * Whether a right key for the note after a fermata is the note under it, struck too late to count: that one was missed on the
+   * same key and not for a press too early, its time is no further back than a window reaches, and the next note's place with no
+   * hold is still further off than a hand comes early. Taken for the next note it would start the clock too soon, and the notes after it would all be missed.
+   */
+  private lateForFermata(step: PlayStep, event: NoteEvent): boolean {
+    if (!this.standsBefore(step.index) || event.timeMs >= this.timeOf(step.index) - this.heldBeforeMs(step.index) - PRESS_RULES.earlySlackMs) return false;
+    const before = this.steps[step.index - 1]!;
+    const heldAt = this.timeOf(before.index), { windowMs } = this.windows;
+    if (event.timeMs > heldAt + windowMs || (this.unused.get(event.midi) ?? -Infinity) > heldAt - windowMs) return false;
+    return before.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi && this.progress[i] === 'missed');
   }
 
   /** A key judged against the open step. */
-  private press(event: NoteEvent): JudgeEvent[] {
+  private press(event: NoteEvent, sure = false): JudgeEvent[] {
     const events: JudgeEvent[] = [];
     const step = this.steps[this.stepIndex];
     if (!step) return events;
     const { from, to } = this.windowOf(step.index);
+    if (this.lateForFermata(step, event)) return events;
     // not for any step: ignored. The following clock keeps the open step's window open, so no key is too late for it,
     // and once the step before is done none is too early either (the count-in before the first step is still no note)
     const rightKey = step.noteIndices.some((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === event.midi);
     this.keepOrnament(event);
-    const early = event.timeMs < from && !(rightKey && this.mayComeEarly(step, event, from)); // a wrong key before the window stays no note
+    const early = !sure && event.timeMs < from && !(rightKey && this.mayComeEarly(step, event, from)); // a wrong key before the window stays no note
+    if (early && rightKey && this.justBefore(step, event, from)) this.beforeWindow = { step: step.index, event };
     if (early && !rightKey) {
       const stray = this.strayAfter(event);
       if (stray) return [...events, stray];

@@ -155,3 +155,30 @@ describe('tied notes after a chord with a missed key (Tempo mode)', () => {
     expect(mode.getState().noteProgress.slice(0, 4)).toEqual(['correct', 'missed', 'correct', 'missed']);
   });
 });
+
+describe('a fast note whose key the turn before it uses too', () => {
+  // a dotted eighth D with a turn over triplets, then a sixteenth on the turn's upper key E: its window opens 21 ms before it
+  const base = chartWith([{ tick: 0, dur: 480, midi: 72 }, { tick: 480, dur: 360, midi: 86 }, { tick: 840, dur: 120, midi: 88 }, { tick: 960, dur: 480, midi: 84 },
+    ...[480, 640, 800].map((tick, i) => ({ tick, dur: 160, midi: 55 + 4 * i, track: 'lh' }))], { tempoMap: [{ tick: 0, bpm: 120 }] });
+  const key = (midi: number, step: 'E' | 'C') => ({ midi, spelling: { step, alter: 0, octave: 6 } });
+  const turned = { ...base, ornaments: [{ track: base.notes.find((n) => n.midi === 86)!.track, voice: 1, tick: 480, kind: 'turn' as const, upper: key(88, 'E'), lower: key(84, 'C') }] };
+  const play = (keys: readonly (readonly [midi: number, timeMs: number])[]) => {
+    const transport = new Transport(turned, { countInBars: 0 });
+    transport.start(0);
+    const mode = new TempoMode(turned, transport, { gradeHold: false });
+    return [...keys.flatMap(([midi, at]) => [...mode.advance(at), ...mode.handle(on(midi, at))]), ...mode.advance(9000)];
+  };
+  const PLAIN = [[72, 0], [86, 500], [55, 500], [59, 667], [63, 833]] as const;
+
+  it('core_01.AC17 counts as that note, early, when it comes a little before its window and nothing follows on its key', () => {
+    const events = play([...PLAIN, [88, 845], [84, 1000]]);
+    expect(events.filter((e) => e.type === 'NoteMissed')).toEqual([]);
+    expect(rights(events).find((e) => e.midi === 88)!.intervalErrorMs).toBeCloseTo(-30, 0);
+  });
+
+  it('core_01.AC17 stays the turn when the note itself is played after it, and is judged by its own press then', () => {
+    const events = play([...PLAIN, [88, 816], [86, 860], [88, 900], [84, 1000]]);
+    expect(events.filter((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && e.verdict === 'wrong'))).toEqual([]);
+    expect(rights(events).filter((e) => e.midi === 88).map((e) => Math.round(e.intervalErrorMs ?? NaN))).toEqual([25]);
+  });
+});

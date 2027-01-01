@@ -5,7 +5,7 @@
 "title": "Sonatinas and Rondos No. 28",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 56400, "bpm": 83.6},{"tick": 56880, "bpm": 79.2},{"tick": 57360, "bpm": 74.8},{"tick": 57840, "bpm": 70.4},{"tick": 58320, "bpm": 66},{"tick": 58800, "bpm": 61.6},{"tick": 59280, "bpm": 88},{"tick": 134160, "bpm": 70.4},{"tick": 137040, "bpm": 88},{"tick": 172800, "bpm": 105.6}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 56400, "bpm": 83.6},{"tick": 56880, "bpm": 79.2},{"tick": 57360, "bpm": 74.8},{"tick": 57840, "bpm": 70.4},{"tick": 58320, "bpm": 66},{"tick": 58800, "bpm": 61.6},{"tick": 134160, "bpm": 62},{"tick": 172800, "bpm": 74.4}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [
   {"tick":0,"fifths":1,"mode":"major"},
