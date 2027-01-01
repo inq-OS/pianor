@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 60",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 14640, "bpm": 81.4},{"tick": 15120, "bpm": 74.8},{"tick": 15600, "bpm": 68.2},{"tick": 16080, "bpm": 61.6},{"tick": 16320, "bpm": 88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 14640, "bpm": 74.8},{"tick": 15120, "bpm": 61.6},{"tick": 15360, "bpm": 88}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

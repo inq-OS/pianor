@@ -1183,6 +1183,11 @@ describe('the signs beside the print (ft_1_59)', () => {
     expect(wrong).toEqual([]);
   });
 
+  it.each([['gurlitt-op82', 60, 17], ['lemoine-op37', 44, 9]])('core_09.AC89 %s No. %i is back in its tempo at bar %i, where the music after the slowing word begins', (book, number, bar) => {
+    const { chart } = readBook(book).find((p) => p.folder === `${book}-${number}`)!, home = chart.bars[bar - 1]!.startTick, first = chart.tempoMap[0]!.bpm;
+    expect([bpmAt(chart.tempoMap, home - 1) < first, bpmAt(chart.tempoMap, home)]).toEqual([true, first]);
+  });
+
   it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {
     const tagged = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).filter((p) => p.tags?.includes('marks-checked'));
     expect(Object.fromEntries(tagged.map((p) => [p.folder, signs(p.chart)]))).toEqual(SIGNS);
