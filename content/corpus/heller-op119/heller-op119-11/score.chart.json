@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 11",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 24480, "bpm": 76},{"tick": 24960, "bpm": 72},{"tick": 25440, "bpm": 68},{"tick": 25920, "bpm": 64},{"tick": 26400, "bpm": 60},{"tick": 26880, "bpm": 56},{"tick": 28800, "bpm": 80},{"tick": 44640, "bpm": 76},{"tick": 45120, "bpm": 72},{"tick": 45600, "bpm": 68},{"tick": 46080, "bpm": 64},{"tick": 46560, "bpm": 60},{"tick": 47040, "bpm": 56}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 24480, "bpm": 75.2},{"tick": 24960, "bpm": 70.4},{"tick": 25440, "bpm": 65.6},{"tick": 25920, "bpm": 60.8},{"tick": 26400, "bpm": 56},{"tick": 26880, "bpm": 52},{"tick": 28800, "bpm": 80},{"tick": 44640, "bpm": 76},{"tick": 45120, "bpm": 72},{"tick": 45600, "bpm": 68},{"tick": 46080, "bpm": 64},{"tick": 46560, "bpm": 60},{"tick": 47040, "bpm": 56}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":3,"mode":"major"}],
 "tracks": [

@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 4",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick": 0, "bpm": 75},{"tick": 30720, "bpm": 120},{"tick": 33120, "bpm": 96},{"tick": 36480, "bpm": 75},{"tick": 37440, "bpm": 71.25},{"tick": 37920, "bpm": 67.5},{"tick": 38400, "bpm": 63.75},{"tick": 38880, "bpm": 60},{"tick": 39360, "bpm": 56.25},{"tick": 39840, "bpm": 52.5}],
+"tempoMap": [{"tick": 0, "bpm": 75},{"tick": 30720, "bpm": 120},{"tick": 33120, "bpm": 96},{"tick": 36480, "bpm": 75},{"tick": 37440, "bpm": 71.25},{"tick": 37920, "bpm": 67.5},{"tick": 38400, "bpm": 63.75},{"tick": 38880, "bpm": 60},{"tick": 39360, "bpm": 56.25},{"tick": 39840, "bpm": 52.5},{"tick": 43200, "bpm": 138}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"minor"}],
 "tracks": [

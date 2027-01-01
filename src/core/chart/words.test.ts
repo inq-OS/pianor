@@ -233,6 +233,7 @@ describe('the tempo follows the words (core_09.AC89)', () => {
     expect(slowed.length).toBeGreaterThan(3);
     expect(slowed.at(-1)).toEqual([3840, 80]);
     expect(read(`${sound(100)}${note}${note}`, `${words('rit.')}${sound(90)}${note}${sound(75)}${note}`, `${words('a tempo')}${note}${note}`)).toEqual([[0, 100], [1920, 90], [2880, 75], [3840, 100]]);
+    expect(read(`${sound(100)}${note}${note}`, `${words('Più mosso')}${sound(120)}${note}${note}`)).toEqual([[0, 100], [1920, 120]]);
     const plain = `${note}${note}`;
     // a number that is no step of the word is a new tempo, which the word starts from
     const hurried = read(`${sound(100)}${plain}`, `${sound(60)}${words('accel.')}${plain}`, plain, `${words('a tempo')}${plain}`);

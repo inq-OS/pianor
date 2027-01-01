@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../../src/core/chart/schema';
-import { wordKind } from '../../src/core/chart/words';
+import { bpmAt, wordKind } from '../../src/core/chart/words';
 import { loadLevelsFile } from '../piece/levels';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
 
@@ -633,9 +633,21 @@ describe('the signs beside the print (ft_1_59)', () => {
     'mendelssohn-op72-06': [26, 0, 18, 15, 404],
   };
 
-  it('core_09.AC89 the tempo of every number follows its words: it changes where a rit., a tempo or più mosso stands', () => {
-    const still = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).filter(({ chart }) => chart.tempoMap.length === 1 && (chart.directions ?? []).some((d) => d.kind === 'words' && ['slower', 'faster', 'held', 'quicker'].includes(wordKind(d.text ?? '') ?? '')));
-    expect(still.map((p) => p.folder)).toEqual([]);
+  it('core_09.AC89 the tempo of every number moves as each of its words says: down at a rit., up at a più mosso, back at an a tempo', () => {
+    const wrong = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).flatMap(({ folder, chart }) => {
+      const map = chart.tempoMap, first = map[0]!.bpm;
+      return (chart.directions ?? []).filter((d) => d.kind === 'words' && d.startTick > 0).flatMap((d) => {
+        const kind = wordKind(d.text ?? ''), before = bpmAt(map, d.startTick - 1), now = bpmAt(map, d.startTick);
+        const reach = chart.bars[chart.bars.findIndex((b) => d.startTick < b.endTick) + 1]?.endTick ?? Infinity;
+        const soon = [now, ...map.filter((t) => t.tick >= d.startTick && t.tick < reach).map((t) => t.bpm)];
+        const moves = kind === 'slower' || kind === 'held' ? Math.min(...soon) < before || now < first
+          : kind === 'faster' || kind === 'quicker' ? Math.max(...soon) > before
+          : kind === 'back' || kind === 'first' ? now === first || now > before
+          : kind !== 'tempo' || now !== before;
+        return moves ? [] : [`${folder} ${d.startTick} ${d.text}`];
+      });
+    });
+    expect(wrong).toEqual([]);
   });
 
   it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {

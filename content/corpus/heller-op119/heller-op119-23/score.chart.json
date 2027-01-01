@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 23",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 50400, "bpm": 114},{"tick": 50880, "bpm": 108},{"tick": 51360, "bpm": 102},{"tick": 51840, "bpm": 96},{"tick": 52320, "bpm": 90},{"tick": 52800, "bpm": 84},{"tick": 53280, "bpm": 120},{"tick": 72960, "bpm": 96},{"tick": 74880, "bpm": 120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 50400, "bpm": 114},{"tick": 50880, "bpm": 108},{"tick": 51360, "bpm": 102},{"tick": 51840, "bpm": 96},{"tick": 52320, "bpm": 90},{"tick": 52800, "bpm": 84},{"tick": 53280, "bpm": 120},{"tick": 72960, "bpm": 96},{"tick": 82080, "bpm": 120}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":-2,"mode":"minor"}],
 "tracks": [

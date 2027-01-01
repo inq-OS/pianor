@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 14",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick": 0, "bpm": 50},{"tick": 32880, "bpm": 42.5},{"tick": 33360, "bpm": 35},{"tick": 33840, "bpm": 42},{"tick": 47520, "bpm": 39.48},{"tick": 48000, "bpm": 36.96},{"tick": 48480, "bpm": 34.44},{"tick": 48960, "bpm": 31.92},{"tick": 49440, "bpm": 29.4},{"tick": 49680, "bpm": 50},{"tick": 74160, "bpm": 47.5},{"tick": 74640, "bpm": 45},{"tick": 75120, "bpm": 42.5},{"tick": 75600, "bpm": 40},{"tick": 76080, "bpm": 37.5},{"tick": 76560, "bpm": 35}],
+"tempoMap": [{"tick": 0, "bpm": 50},{"tick": 32880, "bpm": 42.5},{"tick": 33360, "bpm": 35},{"tick": 33840, "bpm": 60},{"tick": 47520, "bpm": 51},{"tick": 48000, "bpm": 42},{"tick": 48240, "bpm": 50},{"tick": 74160, "bpm": 47.5},{"tick": 74640, "bpm": 45},{"tick": 75120, "bpm": 42.5},{"tick": 75600, "bpm": 40},{"tick": 76080, "bpm": 37.5},{"tick": 76560, "bpm": 35}],
 "meterMap": [
   {"tick":0,"num":6,"den":8},
   {"tick":33840,"num":2,"den":4},
