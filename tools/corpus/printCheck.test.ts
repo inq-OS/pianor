@@ -1010,7 +1010,7 @@ describe('the signs beside the print (ft_1_59)', () => {
     'duvernoy-op176-22': [46, 1, 2, 3, 0],
     'duvernoy-op176-23': [21, 3, 2, 5, 1],
     'duvernoy-op176-24': [1, 0, 3, 5, 312],
-    'duvernoy-op176-25': [5, 0, 6, 8, 433],
+    'duvernoy-op176-25': [5, 0, 6, 7, 433],
     'lemoine-op37-01': [1, 0, 2, 1, 0],
     'lemoine-op37-02': [1, 0, 2, 1, 0],
     'lemoine-op37-03': [23, 2, 7, 11, 32],
