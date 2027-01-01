@@ -1,0 +1,147 @@
+{
+  "id": "vogt-op133-06",
+  "title": "Vogt, Op. 133 No. 6",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    },
+    {
+      "name": "Bars 53-56",
+      "bars": [
+        53,
+        56
+      ]
+    },
+    {
+      "name": "Bars 57-60",
+      "bars": [
+        57,
+        60
+      ]
+    },
+    {
+      "name": "Bars 61-64",
+      "bars": [
+        61,
+        64
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "vogt-op133",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Jean Vogt, Jugend-Album Op. 133, No. 6, Der Zitherspieler; Fr. Kistner, Leipzig, 1877 (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "vogt-op133",
+      "number": 6,
+      "part": 1,
+      "format": "text",
+      "file": "06.txt",
+      "tempoWord": "Con moto",
+      "repeats": "49-64",
+      "fine": 48
+    }
+  }
+}
