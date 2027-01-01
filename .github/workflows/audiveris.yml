@@ -58,7 +58,7 @@ jobs:
         run: npx tsx tools/import/read-pictures-cli.ts --pictures tests/fixtures/import/scans --prefix czerny-599 --print --out "$RUNNER_TEMP/readings/czerny-599"
       - name: Keep the readings
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: audiveris-readings
           path: ${{ runner.temp }}/readings
