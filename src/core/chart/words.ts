@@ -17,6 +17,7 @@ export const TEMPO_WORDS: Readonly<Record<string, number>> = {
   presto: 176,
   vivacissimo: 168,
   vivace: 156,
+  vivo: 156,
   allegro: 132,
   allegretto: 116,
   moderato: 112,
@@ -40,17 +41,17 @@ export function tempoFromWords(text: string): number | undefined {
 }
 
 const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
-  slower: ['rit', 'ritard', 'ritardando', 'rall', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorzando'],
+  slower: ['rit', 'ritard', 'ritardando', 'rall', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorzando', 'slentando', 'perdendosi'],
   faster: ['accel', 'accelerando', 'stringendo', 'string', 'più mosso', 'piu mosso'],
   held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer'],
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'legato', 'leggiero', 'leggero', 'legg', 'grazioso',
-    'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'staccato', 'ten', 'tenuto', 'largamente', 'a piacere', 'recit', 'recitativo',
+    'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'legato', 'legatissimo', 'duro', 'leggiero', 'leggero', 'legg', 'grazioso',
+    'con grazia', 'con dolcezza', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'staccato', 'ten', 'tenuto', 'largamente', 'a piacere', 'recit', 'recitativo',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
   ],
-  loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo'],
+  loudness: ['cresc', 'crescendo', 'dim', 'dimin', 'diminuendo', 'decresc', 'decrescendo', 'rinf', 'rinforzando', 'rfz'],
   hand: ['m d', 'm s', 'm g', 'r h', 'l h'],
   pedal: ['una corda', 'u c', 'tre corde', 't c', 'tutte le corde'],
 };

@@ -1,0 +1,76 @@
+{
+  "id": "heller-op119-26",
+  "title": "Heller, Op. 119 No. 26",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-23",
+      "bars": [
+        21,
+        23
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "heller-op119",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Stephen Heller, 32 Preludes for Mademoiselle Lili Op. 119, No. 26, Prelude; Breitkopf & Härtel, Leipzig (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "heller-op119",
+      "number": 26,
+      "part": 1,
+      "format": "text",
+      "file": "26.txt",
+      "tempoWord": "Moderato",
+      "repeats": "1-23"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "hummel-op52-01",
+  "title": "Hummel, Op. 52 No. 1",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "hummel-op52",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Johann Nepomuk Hummel, Six very easy pieces Op. 52, No. 1, Cadenza; an old print in the Internet Archive; typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "hummel-op52",
+      "number": 1,
+      "part": 1,
+      "format": "text",
+      "file": "01.txt"
+    }
+  }
+}

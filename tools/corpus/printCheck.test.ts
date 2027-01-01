@@ -43,7 +43,10 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'gretchaninov-op98', title: 'Gretchaninov Op. 98', numbers: 15, missing: [], minor: [1, 4, 7, 9, 11, 13] },
 { book: 'fuchs-op47', title: 'Fuchs Op. 47', numbers: 24, missing: [], minor: [2, 5, 8, 10, 13, 15, 17, 18, 22] },
 { book: 'vogt-op133', title: 'Vogt Op. 133', numbers: 15, missing: [], minor: [12, 14] },
-{ book: 'schumann-op15', title: 'Schumann Op. 15', numbers: 13, missing: [], minor: [3, 10, 12] }];
+{ book: 'schumann-op15', title: 'Schumann Op. 15', numbers: 13, missing: [], minor: [3, 10, 12] },
+{ book: 'heller-op119', title: 'Heller Op. 119', numbers: 32, missing: [], minor: [3, 4, 6, 8, 9, 10, 12, 15, 17, 19, 21, 23, 25, 27, 30, 31] },
+{ book: 'hummel-op52', title: 'Hummel Op. 52', numbers: 6, missing: [], minor: [] },
+{ book: 'gade-op36', title: 'Gade Op. 36', numbers: 5, missing: [], minor: [3] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -54,6 +57,7 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Spiritoso: 132, Veloce: 120, Velocissimo: 120, Agitato: 108, 'Molto vivace ed energico': 138, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
   'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138, 'Molto vivo': 138, 'Tempo di Marcia': 108, Pastorale: 72, 'Sehr ruhig': 50, 'Alla Polacca': 88, Cantabile: 72, Marciale: 108, 'Tempo di Mazurka': 126,
   Lebhaft: 120, Ruhig: 60, 'Zart und innig': 60, 'Sehr zart': 60, Mässig: 88, 'Kräftig, gemessen': 88, 'Keck und lustig': 120, Innig: 60, 'Heiter bewegt': 108, 'Frisch und munter': 120, 'Etwas langsam, zierlich': 60, 'Einfach, zart': 72, 'Sehr langsam, innig': 50, Feurig: 132, 'Piu lento': 50, 'Poco allegro': 108,
+  'Allegretto vivo': 108, 'Allegro caratteristico': 120, 'Allegro, ma non troppo': 112, 'Andante con moto': 76, 'Poco lento': 56, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Andantino con moto': 80, 'Allegro vivace': 132, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
@@ -302,6 +306,47 @@ describe('the signs beside the print (ft_1_59)', () => {
     'schumann-op15-09': [4, 0, 0, 3, 60],
     'schumann-op15-10': [53, 8, 13, 1, 39],
     'schumann-op15-12': [43, 6, 3, 4, 11],
+    'heller-op119-01': [24, 3, 7, 14, 183],
+    'heller-op119-02': [19, 0, 2, 6, 10],
+    'heller-op119-03': [24, 2, 2, 2, 98],
+    'heller-op119-04': [19, 1, 6, 7, 80],
+    'heller-op119-05': [16, 6, 2, 8, 90],
+    'heller-op119-06': [34, 2, 5, 13, 27],
+    'heller-op119-07': [51, 8, 8, 12, 98],
+    'heller-op119-08': [28, 1, 9, 16, 74],
+    'heller-op119-09': [10, 2, 0, 7, 22],
+    'heller-op119-10': [18, 6, 6, 18, 202],
+    'heller-op119-11': [31, 6, 6, 9, 60],
+    'heller-op119-12': [47, 3, 12, 13, 76],
+    'heller-op119-14': [70, 1, 15, 50, 231],
+    'heller-op119-15': [11, 1, 1, 8, 6],
+    'heller-op119-17': [16, 13, 12, 11, 61],
+    'heller-op119-18': [37, 0, 3, 10, 346],
+    'heller-op119-19': [29, 2, 9, 7, 37],
+    'heller-op119-20': [55, 1, 1, 5, 79],
+    'heller-op119-21': [52, 0, 2, 3, 26],
+    'heller-op119-22': [63, 4, 7, 8, 13],
+    'heller-op119-23': [33, 0, 6, 16, 326],
+    'heller-op119-24': [31, 1, 11, 9, 106],
+    'heller-op119-25': [33, 1, 1, 2, 108],
+    'heller-op119-26': [29, 0, 2, 9, 37],
+    'heller-op119-27': [48, 5, 2, 17, 124],
+    'heller-op119-28': [35, 3, 7, 10, 26],
+    'heller-op119-29': [39, 8, 4, 7, 44],
+    'heller-op119-30': [28, 5, 9, 11, 199],
+    'heller-op119-31': [63, 4, 11, 12, 167],
+    'heller-op119-32': [51, 14, 10, 35, 231],
+    'hummel-op52-01': [0, 0, 0, 0, 0],
+    'hummel-op52-02': [131, 8, 6, 15, 113],
+    'hummel-op52-03': [49, 8, 6, 13, 32],
+    'hummel-op52-04': [16, 4, 4, 4, 6],
+    'hummel-op52-05': [4, 0, 0, 3, 18],
+    'hummel-op52-06': [98, 7, 9, 29, 265],
+    'gade-op36-01': [61, 23, 2, 9, 120],
+    'gade-op36-02': [95, 11, 1, 13, 305],
+    'gade-op36-03': [109, 6, 0, 13, 234],
+    'gade-op36-04': [63, 31, 9, 6, 142],
+    'gade-op36-05': [90, 27, 3, 17, 123],
   };
 
   it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {
