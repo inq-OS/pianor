@@ -25,7 +25,7 @@ const FROM_C: readonly { letters: number; halfSteps: number }[] = [
 /** A piece in another key, or the bar (from 0) of the first note that has no key on the keyboard (C2 to C7) or no place on the staff there. */
 export type Transposed = { ok: true; piece: EditorPiece } | { ok: false; bar: number };
 
-/** The pitch `letters` staff steps and `halfSteps` away; one that would need a double sharp or flat takes the next letter. */
+/** The pitch `letters` staff steps and `halfSteps` away; one that would need a double sharp or flat takes the next letter, or the one after it (E sharp from C flat to C sharp major is G). */
 function moved(pitch: Pitch, letters: number, halfSteps: number): Pitch {
   const target = soundingMidi(pitch) + halfSteps;
   const at = (place: number): Pitch | null => {
@@ -35,7 +35,7 @@ function moved(pitch: Pitch, letters: number, halfSteps: number): Pitch {
     return Math.abs(alter) <= 1 ? { step, octave, alter: alter as Alter } : null;
   };
   const place = pitch.octave * 7 + LETTERS.indexOf(pitch.step) + letters;
-  return at(place) ?? at(place + 1) ?? at(place - 1)!;
+  return at(place) ?? at(place + 1) ?? at(place - 1) ?? at(place + 2) ?? at(place - 2)!;
 }
 
 /**
