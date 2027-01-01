@@ -32,7 +32,7 @@ export interface PieceRunOptions {
   mode: 'wait' | 'tempo';
   /** The screen's tempo setting (percent of the written tempo, default 100): the Tempo clock runs at it, and in Wait mode the player waits the written gaps at it. */
   tempoPercent?: number;
-  /** Give up after this much song time (ms): a run that never completes is a finding, not a hang. */
+  /** Give up after this much song time (ms), half an hour or `SLOW_STEP_MS` a step if left out: a run that never completes is a finding, not a hang. */
   maxMs?: number;
   /** The judge to play against (the real Wait or Tempo mode by default): the sweep's own test plants a fault through it. */
   judge?: (chart: Chart, transport: Transport | null) => PlayMode;
@@ -41,6 +41,9 @@ export interface PieceRunOptions {
   /** Read after every key with what the judge said of it: true and the screen ends the run there (a learning run at its first wrong key). */
   endsAt?: (judged: readonly JudgeEvent[]) => boolean;
 }
+
+/** A run of a long piece may take this long for each of its steps: the weakest grade needs over half an hour for 1400 of them in Wait mode. */
+const SLOW_STEP_MS = 5000;
 
 /** A clock that stands after a fermata for this long (ms) finds the player playing on: the note they let slip is played after all. */
 const PLAY_ON_MS = 5000;
@@ -62,7 +65,7 @@ export function playPiece(chart: Chart, grade: AbilityGrade, options: PieceRunOp
   const transport = options.mode === 'tempo' ? new Transport(chart, { tempoPercent: options.tempoPercent ?? 100, countInBars: 0 }) : null;
   transport?.start(0);
   const mode: PlayMode = options.judge?.(chart, transport) ?? (transport ? new TempoMode(chart, transport) : new WaitMode(chart));
-  const maxMs = options.maxMs ?? 30 * 60_000;
+  const maxMs = options.maxMs ?? Math.max(30 * 60_000, steps.length * SLOW_STEP_MS);
   const events: JudgeEvent[] = [];
   const keys: NoteEvent[] = [];
   let queue: { atMs: number; order: number; kind: 'on' | 'off'; midi: number; velocity: number }[] = [];

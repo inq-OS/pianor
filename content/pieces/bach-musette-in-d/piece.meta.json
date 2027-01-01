@@ -58,7 +58,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "bach-musette-in-d.xml"
+      "file": "bach-musette-in-d.xml",
+      "book": "bach-anna-magdalena",
+      "number": 18,
+      "part": 1
     }
   }
 }
