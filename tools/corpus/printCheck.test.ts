@@ -50,7 +50,9 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'gade-op36', title: 'Gade Op. 36', numbers: 5, missing: [], minor: [3] },
 { book: 'mendelssohn-op72', title: 'Mendelssohn Op. 72', numbers: 6, missing: [], minor: [5] },
 { book: 'enckhausen-op76', title: 'Enckhausen Op. 76', numbers: 2, missing: [], minor: [] },
-{ book: 'hiller-op79', title: 'Hiller Op. 79', numbers: 8, missing: [], minor: [2, 4, 7] }];
+{ book: 'hiller-op79', title: 'Hiller Op. 79', numbers: 8, missing: [], minor: [2, 4, 7] },
+{ book: 'huber-jugendalbum', title: 'Huber, Jugendalbum', numbers: 16, missing: [], minor: [4, 7, 13, 15] },
+{ book: 'amani-op15', title: 'Amani Op. 15', numbers: 12, missing: [], minor: [2, 4, 6, 9, 11] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -61,7 +63,7 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   Spiritoso: 132, Veloce: 120, Velocissimo: 120, Agitato: 108, 'Molto vivace ed energico': 138, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
   'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138, 'Molto vivo': 138, 'Tempo di Marcia': 108, Pastorale: 72, 'Sehr ruhig': 50, 'Alla Polacca': 88, Cantabile: 72, Marciale: 108, 'Tempo di Mazurka': 126,
   Lebhaft: 120, Ruhig: 60, 'Zart und innig': 60, 'Sehr zart': 60, Mässig: 88, 'Kräftig, gemessen': 88, 'Keck und lustig': 120, Innig: 60, 'Heiter bewegt': 108, 'Frisch und munter': 120, 'Etwas langsam, zierlich': 60, 'Einfach, zart': 72, 'Sehr langsam, innig': 50, Feurig: 132, 'Piu lento': 50, 'Poco allegro': 108,
-  'Poco lento': 56, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
+  'Poco lento': 56, 'Semplice, ma non troppo andante': 72, 'Im Marschtempo': 108, Vivacissimo: 168, 'Tempo risoluto': 108, 'Poco vivo': 120, 'Più moderato': 80, Scherzando: 108, 'Tempo di Menuetto': 100, Romanze: 72, Ecossaise: 108,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */

@@ -45,15 +45,15 @@ export function tempoFromWords(text: string): number | undefined {
 const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   slower: ['rit', 'ritar', 'ritard', 'ritardando', 'rall', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorzando', 'slentando', 'perdendosi'],
   faster: ['accel', 'accelerando', 'stringendo', 'string'],
-  held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer'],
+  held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer', 'lentamente'],
   quicker: ['più mosso', 'piu mosso'],
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
-    'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'con espressione', 'con espress', 'espressione', 'legato', 'non legato', 'legatissimo', 'duro', 'leggiero', 'leggiermente', 'leggero', 'legg', 'grazioso',
+    'dolce', 'dol', 'dolcissimo', 'cantabile', 'cantando', 'maestoso', 'espressivo', 'espress', 'espr', 'con espressione', 'con espress', 'espressione', 'legato', 'non legato', 'legatissimo', 'duro', 'leggiero', 'leggiermente', 'leggero', 'legg', 'grazioso',
     'con grazia', 'con brio', 'con moto', 'con fuoco', 'con anima', 'giocoso', 'scherzando', 'scherzoso', 'marciale', 'veloce', 'en galop', 'tranquillo', 'sostenuto', 'sost', 'marcato', 'marc', 'largamente', 'a piacere', 'recit', 'recitativo', 'staccato', 'stacc',
     'animato', 'semplice', 'agitato', 'mesto', 'energico', 'risoluto', 'pesante', 'teneramente', 'sotto voce', 'mezza voce', 'simile', 'sim', 'rubato', 'robusto', 'ironico', 'parlando', 'allegramente',
-    'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'leggieramente', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
+    'con spirito', 'brillante', 'compiacevole', 'tenero', 'animoso', 'leggiere', 'leggieramente', 'leggierissimo', 'accuratamente', 'dolente', 'innocentemente', 'tranquillamente', 'con allegrezza', 'glissicato', 'patetico', 'vigoroso', 'pomposo', 'serioso',
     'piacevole',
     'lusingando', 'alla polacca', 'con tenerezza', 'con dolcezza', 'con affetto', 'affettuoso', 'con afflizione', 'con molta espressione', 'con gravità', 'con discrezione', 'ad libitum', 'ten', 'tenuto',
   ],
