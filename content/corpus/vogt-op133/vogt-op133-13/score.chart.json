@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 13",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":50}],
+"tempoMap": [{"tick": 0, "bpm": 50},{"tick": 7680, "bpm": 45},{"tick": 8160, "bpm": 40},{"tick": 8640, "bpm": 35},{"tick": 9120, "bpm": 50},{"tick": 29520, "bpm": 45},{"tick": 30000, "bpm": 40},{"tick": 30480, "bpm": 35},{"tick": 30720, "bpm": 50},{"tick": 31200, "bpm": 45},{"tick": 31680, "bpm": 40},{"tick": 32160, "bpm": 35},{"tick": 32640, "bpm": 50},{"tick": 34080, "bpm": 45},{"tick": 34560, "bpm": 40},{"tick": 35040, "bpm": 35}],
 "meterMap": [
   {"tick":0,"num":2,"den":4},
   {"tick":5760,"num":4,"den":4},

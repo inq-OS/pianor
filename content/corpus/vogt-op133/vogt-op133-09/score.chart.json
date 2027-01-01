@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 9",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":80}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 21600, "bpm": 72},{"tick": 22080, "bpm": 64},{"tick": 22560, "bpm": 56},{"tick": 23040, "bpm": 80},{"tick": 71520, "bpm": 74},{"tick": 72000, "bpm": 68},{"tick": 72480, "bpm": 62},{"tick": 72960, "bpm": 56},{"tick": 73440, "bpm": 80}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":1,"mode":"major"},

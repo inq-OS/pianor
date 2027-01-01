@@ -5,7 +5,7 @@
 "title": "Enckhausen, Op. 76 No. 2 (part 3)",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 23280, "bpm": 111},{"tick": 23760, "bpm": 102},{"tick": 24240, "bpm": 93},{"tick": 24720, "bpm": 84},{"tick": 24960, "bpm": 120},{"tick": 100680, "bpm": 108},{"tick": 101160, "bpm": 96},{"tick": 101640, "bpm": 84},{"tick": 102720, "bpm": 120},{"tick": 130800, "bpm": 111},{"tick": 131280, "bpm": 102},{"tick": 131760, "bpm": 93},{"tick": 132240, "bpm": 84},{"tick": 132720, "bpm": 120}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

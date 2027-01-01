@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 13",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":112}],
+"tempoMap": [{"tick": 0, "bpm": 112},{"tick": 17280, "bpm": 107.8},{"tick": 17760, "bpm": 103.6},{"tick": 18240, "bpm": 99.4},{"tick": 18720, "bpm": 95.2},{"tick": 19200, "bpm": 91},{"tick": 19680, "bpm": 86.8},{"tick": 20160, "bpm": 82.6},{"tick": 20640, "bpm": 78.4},{"tick": 21120, "bpm": 107.8},{"tick": 21600, "bpm": 103.6},{"tick": 22080, "bpm": 99.4},{"tick": 22560, "bpm": 95.2},{"tick": 23040, "bpm": 91},{"tick": 23520, "bpm": 86.8},{"tick": 24000, "bpm": 82.6},{"tick": 24480, "bpm": 78.4},{"tick": 24960, "bpm": 112},{"tick": 29440, "bpm": 95.2},{"tick": 29920, "bpm": 78.4},{"tick": 30240, "bpm": 112},{"tick": 39840, "bpm": 107.8},{"tick": 40320, "bpm": 103.6},{"tick": 40800, "bpm": 99.4},{"tick": 41280, "bpm": 95.2},{"tick": 41760, "bpm": 91},{"tick": 42240, "bpm": 86.8},{"tick": 42720, "bpm": 82.6},{"tick": 43200, "bpm": 78.4}],
 "meterMap": [
   {"tick":0,"num":4,"den":4},
   {"tick":28800,"num":3,"den":4},

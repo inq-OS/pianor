@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 7",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":56}],
+"tempoMap": [{"tick": 0, "bpm": 56},{"tick": 14400, "bpm": 50.4},{"tick": 14880, "bpm": 44.8},{"tick": 15360, "bpm": 39.2},{"tick": 15600, "bpm": 56},{"tick": 30720, "bpm": 39.2},{"tick": 31200, "bpm": 56},{"tick": 42000, "bpm": 53.2},{"tick": 42480, "bpm": 50.4},{"tick": 42960, "bpm": 47.6},{"tick": 43440, "bpm": 44.8},{"tick": 43920, "bpm": 42},{"tick": 44400, "bpm": 39.2}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

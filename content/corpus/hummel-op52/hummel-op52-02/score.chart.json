@@ -5,7 +5,7 @@
 "title": "Hummel, Op. 52 No. 2",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 101040, "bpm": 114},{"tick": 101520, "bpm": 108},{"tick": 102000, "bpm": 102},{"tick": 102480, "bpm": 96},{"tick": 102960, "bpm": 90},{"tick": 103440, "bpm": 84},{"tick": 105600, "bpm": 120}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [

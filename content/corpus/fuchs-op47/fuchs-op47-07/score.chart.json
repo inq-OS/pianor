@@ -5,7 +5,7 @@
 "title": "Fuchs, Op. 47 No. 7",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":72}],
+"tempoMap": [{"tick": 0, "bpm": 72},{"tick": 13680, "bpm": 69.3},{"tick": 14160, "bpm": 66.6},{"tick": 14640, "bpm": 63.9},{"tick": 15120, "bpm": 61.2},{"tick": 15600, "bpm": 58.5},{"tick": 16080, "bpm": 55.8},{"tick": 16560, "bpm": 53.1},{"tick": 17040, "bpm": 50.4},{"tick": 17280, "bpm": 72},{"tick": 29040, "bpm": 66.6},{"tick": 29520, "bpm": 61.2},{"tick": 30000, "bpm": 55.8},{"tick": 30480, "bpm": 50.4}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

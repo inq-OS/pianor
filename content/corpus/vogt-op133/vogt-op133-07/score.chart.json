@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 7",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":132}],
+"tempoMap": [{"tick": 0, "bpm": 132},{"tick": 29760, "bpm": 112.2},{"tick": 30240, "bpm": 92.4},{"tick": 30480, "bpm": 73.92}],
 "meterMap": [
   {"tick":0,"num":2,"den":4},
   {"tick":26160,"num":3,"den":4}

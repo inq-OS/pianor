@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 4",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":50}],
+"tempoMap": [{"tick": 0, "bpm": 50},{"tick": 7920, "bpm": 46.25},{"tick": 8400, "bpm": 42.5},{"tick": 8880, "bpm": 38.75},{"tick": 9360, "bpm": 35},{"tick": 9600, "bpm": 50},{"tick": 10080, "bpm": 45},{"tick": 10560, "bpm": 40},{"tick": 11040, "bpm": 35},{"tick": 11520, "bpm": 50},{"tick": 13680, "bpm": 46.25},{"tick": 14160, "bpm": 42.5},{"tick": 14640, "bpm": 38.75},{"tick": 15120, "bpm": 35}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":2,"mode":"major"}],
 "tracks": [

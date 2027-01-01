@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 10",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":54}],
+"tempoMap": [{"tick": 0, "bpm": 54},{"tick": 3120, "bpm": 45.9},{"tick": 3600, "bpm": 37.8},{"tick": 3840, "bpm": 54},{"tick": 6960, "bpm": 45.9},{"tick": 7440, "bpm": 37.8},{"tick": 7680, "bpm": 54},{"tick": 8280, "bpm": 45.9},{"tick": 8760, "bpm": 37.8},{"tick": 10080, "bpm": 54},{"tick": 15600, "bpm": 45.9},{"tick": 16080, "bpm": 37.8},{"tick": 16320, "bpm": 54},{"tick": 19440, "bpm": 45.9},{"tick": 19920, "bpm": 37.8},{"tick": 20280, "bpm": 54},{"tick": 20760, "bpm": 45.9},{"tick": 21240, "bpm": 37.8},{"tick": 22560, "bpm": 54},{"tick": 26040, "bpm": 45.9},{"tick": 26520, "bpm": 37.8}],
 "meterMap": [{"tick":0,"num":2,"den":8}],
 "keyMap": [{"tick":0,"fifths":5,"mode":"minor"}],
 "tracks": [

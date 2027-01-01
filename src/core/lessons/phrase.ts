@@ -67,7 +67,7 @@ export const hasPhraseWriting = (staff: object): boolean => Object.keys(phraseWr
 
 type Written = Pick<StaffWriting, PhraseField | 'chords' | 'ties' | 'rhythm' | 'measure' | 'change' | 'clefs' | 'fifths'>;
 /** What the words over a staff may say: its tempo, how to play, which hand, the left pedal. */
-const WORD_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'faster', 'held', 'back', 'first', 'character', 'loudness', 'hand', 'pedal'];
+const WORD_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'faster', 'held', 'quicker', 'back', 'first', 'character', 'loudness', 'hand', 'pedal'];
 
 /** The lengths of the strikes, a quarter each where none are written. */
 const lengthsOf = (count: number, { beats, chords }: Pick<Written, 'beats' | 'chords'>): readonly number[] => beats ?? Array.from({ length: chords?.length ?? count }, () => 1);
@@ -149,7 +149,7 @@ export function untoldTouch(count: number, { hairpins = [], words: written = [],
   if (words.length === 0) return null;
   const from = [0, ...words.map(([at]) => at), count];
   if (words.some(([, text]) => metronomeOf(text) !== null)) return words[0]![0] > 0 || words.some(([, text]) => metronomeOf(text) === null) || from.slice(2).some((at, i) => at - from[i + 1]! <= FEWEST_TOLD) ? 'a metronome mark beside other words, or over too few notes' : null;
-  return words.some(([, text]) => wordKind(text) === 'tempo' || wordKind(text) === 'held') || from.slice(1).some((at, i) => at - from[i]! < FEWEST_TOLD) ? 'a pace that cannot be told: three notes at least before each word and after it, and no tempo by name' : null;
+  return words.some(([, text]) => wordKind(text) === 'tempo' || wordKind(text) === 'held' || wordKind(text) === 'quicker') || from.slice(1).some((at, i) => at - from[i]! < FEWEST_TOLD) ? 'a pace that cannot be told: three notes at least before each word and after it, and no tempo by name' : null;
 }
 
 /** The place on the staff of the answer's note `at`. */

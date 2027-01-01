@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 19",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 3840, "bpm": 111},{"tick": 4320, "bpm": 102},{"tick": 4800, "bpm": 93},{"tick": 5280, "bpm": 84},{"tick": 5760, "bpm": 120},{"tick": 7920, "bpm": 102},{"tick": 8400, "bpm": 84},{"tick": 8640, "bpm": 120},{"tick": 10800, "bpm": 102},{"tick": 11280, "bpm": 84},{"tick": 11520, "bpm": 120},{"tick": 46800, "bpm": 112.8},{"tick": 47280, "bpm": 105.6},{"tick": 47760, "bpm": 98.4},{"tick": 48240, "bpm": 91.2},{"tick": 48720, "bpm": 84},{"tick": 48960, "bpm": 120},{"tick": 52560, "bpm": 112.8},{"tick": 53040, "bpm": 105.6},{"tick": 53520, "bpm": 98.4},{"tick": 54000, "bpm": 91.2},{"tick": 54480, "bpm": 84}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"minor"}],
 "tracks": [

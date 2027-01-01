@@ -9,7 +9,7 @@ import { PPQ, type BarSpan, type TempoChange } from './time.ts';
  * `slower`, `faster`, `held`, `back`, `first`: what the music does to its tempo from there; `character`: how to play;
  * `loudness`: slowly louder or softer, where the print writes *cresc.* or *dim.* for a hairpin, or a loudness in words (*sempre piano*, and *poco f*, which old prints write *pf*) (shown, no sound of its own yet); `hand`: which hand takes the note; `pedal`: the left pedal.
  */
-export type WordKind = 'tempo' | 'slower' | 'faster' | 'held' | 'back' | 'first' | 'character' | 'loudness' | 'hand' | 'pedal';
+export type WordKind = 'tempo' | 'slower' | 'faster' | 'held' | 'quicker' | 'back' | 'first' | 'character' | 'loudness' | 'hand' | 'pedal';
 
 /** The quarter-note tempo each tempo word stands for where the score writes no number. `AX-3 provisional:` */
 export const TEMPO_WORDS: Readonly<Record<string, number>> = {
@@ -44,8 +44,9 @@ export function tempoFromWords(text: string): number | undefined {
 
 const TERMS: Readonly<Record<Exclude<WordKind, 'tempo'>, readonly string[]>> = {
   slower: ['rit', 'ritar', 'ritard', 'ritardando', 'rall', 'rallentando', 'allarg', 'allargando', 'calando', 'morendo', 'smorzando', 'slentando', 'perdendosi'],
-  faster: ['accel', 'accelerando', 'stringendo', 'string', 'più mosso', 'piu mosso'],
+  faster: ['accel', 'accelerando', 'stringendo', 'string'],
   held: ['riten', 'ritenuto', 'meno mosso', 'etwas langsamer'],
+  quicker: ['più mosso', 'piu mosso'],
   back: ['a tempo', 'in tempo'],
   first: ['tempo i', 'tempo primo'],
   character: [
@@ -99,26 +100,26 @@ export function wordKind(text: string): WordKind | undefined {
 export const isStaffWord = (text: string): boolean => /^\S+( \S+)*$/.test(text) && ![undefined, 'tempo'].includes(wordKind(text));
 
 /** What a word does to the tempo, for the words that do something. */
-export const changesTempo = (kind: WordKind | undefined): kind is 'slower' | 'faster' | 'held' | 'back' | 'first' =>
-  kind === 'slower' || kind === 'faster' || kind === 'held' || kind === 'back' || kind === 'first';
+export const changesTempo = (kind: WordKind | undefined): kind is 'slower' | 'faster' | 'held' | 'quicker' | 'back' | 'first' =>
+  kind === 'slower' || kind === 'faster' || kind === 'held' || kind === 'quicker' || kind === 'back' || kind === 'first';
 
 /**
  * How far the words move the tempo, as shares of the tempo they start from. `AX-3 provisional:` all of them. A *rit.* or
- * *accel.* gets there step by step, a step a quarter, over at most `bars` bars or to the next change; *ritenuto* at once.
+ * *accel.* gets there step by step, a step a quarter, over at most `bars` bars or to the next change; *ritenuto* and *più mosso* at once.
  */
-export const TEMPO_CHANGE = { slower: 0.7, faster: 1.3, held: 0.8, bars: 2 } as const;
+export const TEMPO_CHANGE = { slower: 0.7, faster: 1.3, held: 0.8, quicker: 1.2, bars: 2 } as const;
 
 const rounded = (bpm: number) => Math.round(bpm * 100) / 100;
 
 /** A tempo a score writes; `passing` for a step of a change it writes out itself, which *a tempo* does not go back to. */
 export type WrittenTempo = TempoChange & { passing?: true };
-type WordEvent = { tick: number; track: string; kind: 'slower' | 'faster' | 'held' | 'back' | 'first' };
+type WordEvent = { tick: number; track: string; kind: 'slower' | 'faster' | 'held' | 'quicker' | 'back' | 'first' };
 /** What happens to the tempo at one tick: a written tempo or a way back first, then at most one change from there. */
 interface TempoEvent {
   tick: number;
   written?: WrittenTempo;
   back?: 'back' | 'first';
-  change?: 'slower' | 'faster' | 'held';
+  change?: 'slower' | 'faster' | 'held' | 'quicker';
   /** The player leaves here for a place further on: `keep` the tempo before what is skipped, `restore` it at that place, each way by its number. */
   keep?: number[];
   restore?: number;
@@ -131,7 +132,7 @@ function wordEvents(directions: readonly Pick<Direction, 'kind' | 'track' | 'sta
     const kind = d.kind === 'words' ? wordKind(d.text ?? '') : undefined;
     if (!changesTempo(kind)) continue;
     const last = out.at(-1);
-    if (last && last.kind === kind && last.track !== d.track && d.startTick < (kind === 'held' ? last.tick + 1 : endOf(last.tick)) && !stops.some((s) => s > last.tick && s <= d.startTick)) continue;
+    if (last && last.kind === kind && last.track !== d.track && d.startTick < (kind === 'held' || kind === 'quicker' ? last.tick + 1 : endOf(last.tick)) && !stops.some((s) => s > last.tick && s <= d.startTick)) continue;
     out.push({ tick: d.startTick, track: d.track, kind });
   }
   return out;
@@ -197,7 +198,7 @@ export function tempoMapWith(written: readonly WrittenTempo[], directions: reado
       now = own.bpm;
       if (!own.passing) steady = now;
     } else if (back) now = steady = back === 'first' ? first : steady;
-    if (change === 'held') now *= TEMPO_CHANGE.held;
+    if (change === 'held' || change === 'quicker') now *= TEMPO_CHANGE[change];
     push(tick, now);
     if (change !== 'slower' && change !== 'faster') return;
     const from = now, goal = now * TEMPO_CHANGE[change];
