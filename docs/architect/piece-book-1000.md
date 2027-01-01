@@ -74,7 +74,7 @@ Books of short real pieces come before books of exercises. All are free in the E
 | 3 | Gurlitt Op. 117 and Op. 140 | the easiest little pieces of Gurlitt | not in the Internet Archive whole; scans are wanted (IMSLP) |
 | 4 | Diabelli Op. 151 and 168, Beethoven's two easy sonatinas | beside Clementi and Kuhlau | Sonatina Album, Schirmer 1893, in the Internet Archive |
 | 5 | Bach, 23 easy pieces, ed. Mugellini | little preludes and dances | in the Internet Archive; its ornaments are written out above the staff, so typing is slow |
-| 6 | Amani Op. 15 (12), Huber's Jugendalbum (16), Korganov Op. 21 (10), MacDowell Op. 51 (10), Jensen Op. 33 (20) | short pieces in the middle grades, hard above the easy books | in the Internet Archive |
+| 6 | Korganov Op. 21 (10), MacDowell Op. 51 (10), Jensen Op. 33 (20) | short pieces in the middle grades, hard above the easy books | in the Internet Archive |
 | 7 | Schytte Op. 108, Reinecke Op. 206, Kunz Op. 14 (canons) | easy reading; more exercise than piece | Reinecke is not in the Internet Archive; the others not looked up yet |
 
 ## The free collections, tried

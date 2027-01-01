@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 24
 M:4/4
 L:1/16
-Q:1/4=120
+Q:"Allegro" 1/4=120
 K:Bb
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!2!B, !1!C D E !1!F G A B !1!c d e !1!f g a b !1!c' | d' e' f' e' d' c' !4!b a g f !3!e d c !4!B A G | F2 z2 !3!d' f f' f !4!e' f d' f !5!e' f !4!c' f | !3!b f a f b f d' f c'2 !1!c' d' e' !4!f' !1!g' a' | !3!b' c'' d'' c'' b' a' !1!g' !4!f' e' d' !1!c' !4!b a g !1!f !3!e | !2!d !3!e !1!=e !3!f !4!g f _e d !4!c B A G !3!F !4!G E F | D2 !4!b a g f !3!e d c2 !5!g' f' e' d' c' !2!b | a c' !3!e' !1!f' !2!a' !4!c'' e'' a' b'2 z2 z4 |]
+!f!!2!B, !1!C D E !1!F G A B !1!c d e !1!f g a b !1!c' | d' e' f' e' d' c' !4!b a g f !3!e d c !4!B A G | F2 z2 !p!!3!d' f f' f !4!e' f d' f !5!e' f !4!c' f | !3!b f a f b f d' f c'2 !<(!!1!c' d' e' !4!f' !1!g' a'!<)! | !f!!3!b' c'' d'' c'' b' a' !1!g' !4!f' e' d' !1!c' !4!b a g !1!f !3!e | !2!d !3!e !1!=e !3!f !4!g f _e d !4!c B A G !3!F !4!G E F | .D2 "^dolce"!p!(!4!b a g f !3!e d .c2) (!5!g' f' e' d' c' !2!b | (a) c' !3!e' !1!f' !2!a' !4!c'' e'' a' b'2) z2 z4 |]
 V:LH
-!3!B,, C, D, !4!E, F, G, A, !3!B, C D !4!E F G A !3!B c | d !3!e f e !1!d c B !1!A G F E !1!D C B, !1!A, G, | F,2 z2 [F,B,D]2 z2 [F,A,C]2 z2 [F,A,E]2 z2 | [F,B,D]2 z2 [F,B,D]2 z2 [F,A,C]2 z2 z4 | !3!b c' d' c' b !1!a g f e !1!d c B !1!A G F !4!E | !5!D !3!E =E F !2!G !3!F _E !1!D C B, !1!A, G, F,2 E,2 | D,2 z2 [D,F,B,]2 z2 [E,G,C]2 z2 [E,G,C]2 z2 | [F,CE]2 z2 [F,CE]2 z2 [B,D]2 z2 z4 |]
+!3!B,, C, D, !4!E, F, G, A, !3!B, C D !4!E F G A !3!B c | d !3!e f e !1!d c B !1!A G F E !1!D C B, !1!A, G, | F,2 z2 [F,B,D]2 z2 [F,A,C]2 z2 [F,A,E]2 z2 | [F,B,D]2 z2 [F,B,D]2 z2 [F,A,C]2 z2 z4 | !3!b c' d' c' b !1!a g f e !1!d c B !1!A G F !4!E | !5!D !3!E =E F !2!G !3!F _E !1!D C B, !1!A, G, .F,2 .E,2 | .D,2 z2 [D,F,B,]2 z2 [E,G,C]2 z2 [E,G,C]2 z2 | [F,CE]2 z2 [F,CE]2 z2 [B,D]2 z2 z4 |]

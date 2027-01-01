@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 87
 M:4/4
 L:1/16
-Q:1/4=120
+Q:"Allegro vivace" 1/4=120
 K:E
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!5!b' g' !4!a' f' !3!g' e' !4!f' d' !3!e' c' !4!d' b !3!c' a !5!b g | !4!a f !3!g e !4!f d !3!e c !4!d B !3!c A !5!B G !4!A F | !3!G E !4!A !2!F !5!B !1!G !4!c !2!A !5!d !1!B !4!e !2!c !5!f !1!d !4!g !2!e | !5!a !1!f !4!b !2!g !5!c' !1!a !4!d' !2!b !5!e' !1!c' !4!f' !2!d' !5!g' !1!e' !4!a' !2!f' | !3!g'4 [bb']4 [bb']4 [bb']4 | [bb']8- [bb']2 a'2 g'2 f'2 | !3!e' b g' b !2!c' !1!a f' a !2!g !3!b e' g !1!f !3!b d' f | !2!g e e' !3!b g e !3!B !2!G E2 z2 z4 |]
+!p!!5!b' g' !4!a' f' !3!g' e' !4!f' d' !3!e' c' !4!d' b !3!c' a !5!b g | !4!a f !3!g e !4!f d !3!e c !4!d B !3!c A !5!B G !4!A F | "^cresc."!3!G E !4!A !2!F !5!B !1!G !4!c !2!A !5!d !1!B !4!e !2!c !5!f !1!d !4!g !2!e | !5!a !1!f !4!b !2!g !5!c' !1!a !4!d' !2!b !5!e' !1!c' !4!f' !2!d' !5!g' !1!e' !4!a' !2!f' | !f!(!3!g'4 [bb']4) [bb']4 [bb']4 | !sf![bb']8- ([bb']2 a'2) .g'2 .f'2 | !3!e' b g' b !2!c' !1!a f' a !2!g !3!b e' g !1!f !3!b d' f | !2!g e e' !3!b g e !3!B !2!G E2 z2 z4 |]
 V:LH
-E,2 z2 B,4 [EG]4 B,4 | D,4 [B,F]4 B,,4 [B,D]4 | z4 !1!B,12- & !5!E,4 z4 !2!G,4 !3!E,4 | B,4 B,12 & !4!D,4 !2!F,4 !3!D,4 B,,4 | !5!E,, G,, !4!F,, A,, !3!G,, B,, !4!A,, C, !3!B,, D, !4!C, E, !3!D, F, !4!E, G, | !3!F, A, !4!G, B, !3!A, C !4!B, D !3!C E !4!D F !3!E G !4!F A | !3!G2 z2 [A,CF]2 z2 [B,EG]2 z2 [B,FA]2 z2 | [EG]2 z2 [E,E]2 z2 [E,,E,]2 z2 z4 |]
+E,2 z2 (B,4 [EG]4 B,4) | D,4 [B,F]4 B,,4 [B,D]4 | z4 !1!B,12- & !5!E,4 z4 !2!G,4 !3!E,4 | B,4 B,12 & !4!D,4 !2!F,4 !3!D,4 B,,4 | !5!E,, G,, !4!F,, A,, !3!G,, B,, !4!A,, C, !3!B,, D, !4!C, E, !3!D, F, !4!E, G, | !3!F, A, !4!G, B, !3!A, C !4!B, D !3!C E !4!D F !3!E G !4!F A | !3!G2 z2 [A,CF]2 z2 [B,EG]2 z2 [B,FA]2 z2 | [EG]2 z2 [E,E]2 z2 [E,,E,]2 z2 z4 |]

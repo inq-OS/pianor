@@ -2,11 +2,11 @@ X:1
 T:Czerny, Op. 821 No. 82
 M:6/8
 L:1/16
-Q:3/8=80
+Q:"Allegro" 3/8=80
 K:Ebm
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-[Ee]6 [!1!=D!3!B]6 | [Ee]6 [=DB]6 | [Ee]6 {/f}!4!e2 !3!=d2 !4!e2 & z6 !2!B6 | [Ff]6 [=G=g]6 | [Aa]6 [!1!=G!3!e]6 | [Aa]6 [=Ge]6 | a6 !4!f2 _g2 f2 & A6 A6 | [G!3!e]12 |]
+"^dolce"!p!([Ee]6 [!1!=D!3!B]6 | [Ee]6 [=DB]6 | [Ee]6 "^cresc."{/f}!4!e2 !3!=d2 !4!e2 & z6 !2!B6 | [Ff]6 [=G=g]6 | !f!([Aa]6) [!1!=G!3!e]6 | [Aa]6 [=Ge]6 | !sf!a6 !4!f2 _g2 f2 & A6 A6 | !p![G!3!e]12) |]
 V:LH
-!5!E, !3!G, !4!F, !2!A, !3!G, !1!B, F, A, G, B, F, A, | E, G, F, A, G, B, F, A, G, B, F, A, | E, G, F, A, G, B, G, B, !4!F, !2!A, !5!E, !2!G, | !5!B,, !3!=D, !2!F, !1!B, !2!=D !3!B, !5!E, !3!B, !2!_D E D !4!B, | !5!A, !3!C !4!B, !2!D !3!C !1!E B, D C E B, D | A, C B, D C E B, D C E B, D | A, C B, D C E !4!B, !1!=D B,, D !3!B, D | E, E !2!B, E G, B, E,6 |]
+!5!E, !3!G, !4!F, !2!A, !3!G, !1!B, F, A, G, B, F, A, | E, G, F, A, G, B, F, A, G, B, F, A, | E, G, F, A, G, B, G, B, !4!F, !2!A, !5!E, !2!G, | !5!B,, !3!=D, !2!F, !1!B, !2!=D !3!B, !5!E, !3!B, !2!_D E D !4!B, | !5!A, !3!C !4!B, !2!D !3!C !1!E B, D C E B, D | A, C B, D C E B, D C E B, D | A, C B, "^dimin."D C E !4!B, !1!=D B,, D !3!B, D | E, E !2!B, E G, B, E,6 |]

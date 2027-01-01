@@ -35,6 +35,7 @@ describe('words along the staff (core_09.AC88)', () => {
     ['sempre f e stacc.', 'loudness'], ['più f', 'loudness'], ['ritar.', 'slower'], ['staccato ed un poco marcato il basso', 'character'], ['il basso', undefined],
     ['Più mosso', 'quicker'], ['Piu mosso', 'quicker'], ['slentando', 'slower'], ['Etwas langsamer', 'held'],
     ['espr.', 'character'], ['leggierissimo e molto accuratamente', 'character'], ['dolente', 'character'], ['lentamente', 'held'],
+    ['leggierissimo', 'character'], ['dolce leggierm.', 'character'], ['e delicatamente', 'character'], ['marcatissimo', 'character'], ['martellato', 'character'], ['sempre stacc.', 'character'], ['tenute', 'character'], ['Velocissimo', 'character'], ['Allegro con bravura', 'tempo'],
     ['rinf.', 'loudness'], ['perdendosi', 'slower'], ['vivo', 'tempo'], ['legatissimo', 'character'],
     ['sempre piano', 'loudness'], ['poco f', 'loudness'], ['cresc.', 'loudness'], ['poco a poco cresc.', 'loudness'], ['dimin.', 'loudness'], ['dim. e rit.', 'slower'], ['cresc. ed accel.', 'faster'], ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
     ['molto', undefined], ['più tosto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
