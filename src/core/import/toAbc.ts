@@ -628,7 +628,9 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
     }
     // a note the bar before ties on from its other line would lose the tie here
     const tieLost = written.get(notes[0]!.bar - 1)?.two && notes.some((n) => (tiedLine.get(`${n.midi} ${n.tick}`) ?? (n.voice === upper ? 0 : 1)) !== (n.voice === upper ? 0 : 1));
-    const cut = tieLost ? undefined : cutWhereApart(notes);
+    // a held note already in tied parts (`tiedLengths`) hides a new strike of its key where a part starts
+    const struckAgain = inBar.some((n, i) => inBar.some((o, j) => j > i && o.midi === n.midi && o.tick === n.tick && o.voice === n.voice));
+    const cut = tieLost || struckAgain ? undefined : cutWhereApart(notes);
     const cutLines = cut && twoLines(cut.filter((n) => n.voice === upper), cut.filter((n) => n.voice !== upper), ONE_VOICE, []);
     if (cutLines) {
       if (!tiedOn) warnings.push(problemLabel(place(hand, notes[0]!.bar, notes[0]!.tick, 'a chord whose notes end apart is written as tied chords (and more such places)')));

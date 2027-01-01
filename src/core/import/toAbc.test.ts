@@ -227,6 +227,11 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
   it('ft_Y_04.AC71 refuses the bar when a voice strikes a key again that it still holds, so no strike is lost', () => {
     const notes = [heldNote(1, 0, 1200, 65, 'F'), heldNote(1, 240, 1680, 65, 'F'), heldNote(1, 0, 480, 71, 'B'), heldNote(2, 0, 1920, 55, 'G'), heldNote(1, 1920, 1920, 67, 'G')];
     expect(chartToAbc({ ...base, notes: notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi) }).ok).toBe(false);
+    // the same where the held note is written in tied parts, one of them from the new strike on
+    for (const dur of [240, 480]) {
+      const parts = [heldNote(1, 0, 1200, 71, 'B'), heldNote(1, 0, 480, 67, 'G'), heldNote(1, 960, dur, 71, 'B'), heldNote(2, 0, 1920, 55, 'G'), heldNote(1, 1920, 1920, 67, 'G')];
+      expect(chartToAbc({ ...base, notes: parts.sort((a, b) => a.tick - b.tick || a.midi - b.midi) }).ok).toBe(false);
+    }
   });
 
   it('ft_Y_04.AC71 never drops a tie that comes over the bar line from the other line', () => {
