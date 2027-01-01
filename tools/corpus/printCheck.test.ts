@@ -34,7 +34,10 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'gurlitt-op74', title: 'Gurlitt Op. 74', numbers: 20, missing: [], minor: [2, 4, 13, 18] },
 { book: 'clementi-op36', title: 'Clementi Op. 36', numbers: 6, missing: [], minor: [] },
 { book: 'streabbog-op63', title: 'Streabbog Op. 63', numbers: 12, missing: [], minor: [10] },
-{ book: 'heller-op138', title: 'Heller Op. 138', numbers: 25, missing: [24], minor: [3, 5, 6, 8, 10, 12, 14, 17, 18, 19, 20] }];
+{ book: 'heller-op138', title: 'Heller Op. 138', numbers: 25, missing: [24], minor: [3, 5, 6, 8, 10, 12, 14, 17, 18, 19, 20] },
+{ book: 'bach-anna-magdalena', title: 'Notebook for Anna Magdalena Bach', numbers: 25, missing: [], minor: [3, 9, 10, 11, 12, 14, 16, 20, 25] },
+{ book: 'oesten-op61', title: 'Oesten Op. 61', numbers: 25, missing: [], minor: [10] },
+{ book: 'scharwenka-op62', title: 'Scharwenka Op. 62', numbers: 12, missing: [], minor: [3, 4, 6, 8, 9, 11, 12] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
@@ -43,7 +46,7 @@ const WORD_TEMPOS: Readonly<Record<string, number>> = {
   'Mouvement de Valse': 126, 'Tempo di Valse': 126, 'Tempo di Minuetto': 100, 'Tempo di Minuetto e grazioso': 100, Angloise: 100, Gavotta: 120, Polonoise: 88, Choralmäßig: 60, 'Con gravità': 50, Parlando: 72, Allegramente: 120, 'Poco vivace': 138, 'Molto vivace': 138,
   'Poco andante': 72, 'Molto andante': 60, 'Molto tranquillo': 60, 'Assai lento': 75, 'Molto allegro': 138, Prestissimo: 184, 'Molto moderato': 88, 'Molto rubato, non troppo lento': 60, 'Poco largo': 56,
   Spiritoso: 132, 'Con spirito': 132, 'Un poco adagio': 60, 'Etwas bewegt': 100, 'Langsam und klagend': 50, Wiegend: 72, 'Ziemlich bewegt, etwas gedrückt': 100, 'Sanft wiegend': 72, 'Sehr munter': 132, 'Mit sanftem, kindlich frommen Ausdruck': 72, Lustig: 120, Marschbewegung: 112, 'Sehr markirt und ritterlich': 108, 'Nicht zu schnell, aber fröhlich': 108, Fröhlich: 120, 'Sanft klagend': 66, 'Ziemlich bewegt': 108, 'Ziemlich rasch': 120, 'Nicht zu rasch': 108, 'Langsam und feierlich': 50, 'In mässig langsamer Bewegung': 72,
-  'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138,
+  'Moderato, quasi Allegretto': 88, 'Andante con espressione': 72, 'Vivace ma non troppo': 138, 'Molto vivo': 138, 'Tempo di Marcia': 108, Pastorale: 72, 'Sehr ruhig': 50,
 };
 const NO_WORD = 80;
 /** No number asks one hand for more notes a second than this: its tempo is brought down to it. */
