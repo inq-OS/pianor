@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "turk-handstuecke-1",
+  "composer": "Daniel Gottlob Türk",
+  "opus": "Handstücke I",
+  "numbers": 60,
+  "chapters": [
+    { "id": "first", "from": 1 },
+    { "id": "second", "from": 16 },
+    { "id": "third", "from": 31 },
+    { "id": "fourth", "from": 40 }
+  ],
+  "remarks": []
+}
