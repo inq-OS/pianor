@@ -34,7 +34,7 @@ const BOOKS: { book: string; title: string; numbers: number; missing?: number[];
 { book: 'gurlitt-op74', title: 'Gurlitt Op. 74', numbers: 20, missing: [], minor: [2, 4, 13, 18] },
 { book: 'clementi-op36', title: 'Clementi Op. 36', numbers: 6, missing: [], minor: [] },
 { book: 'streabbog-op63', title: 'Streabbog Op. 63', numbers: 12, missing: [], minor: [10] },
-{ book: 'heller-op138', title: 'Heller Op. 138', numbers: 25, missing: [], minor: [3, 5, 6, 8, 10, 12, 14, 17, 18, 19, 20] }];
+{ book: 'heller-op138', title: 'Heller Op. 138', numbers: 25, missing: [24], minor: [3, 5, 6, 8, 10, 12, 14, 17, 18, 19, 20] }];
 
 /** The quarter-note tempo of a printed tempo word (core_08 rule 19), and the one of a number with no word. */
 const WORD_TEMPOS: Readonly<Record<string, number>> = {
