@@ -5,7 +5,7 @@
 "title": "Beyer, Op. 101 No. 99",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 13920, "bpm": 94},{"tick": 14400, "bpm": 88},{"tick": 14880, "bpm": 82},{"tick": 15360, "bpm": 76},{"tick": 15840, "bpm": 70}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

@@ -5,7 +5,7 @@
 "title": "Fuchs, Op. 47 No. 8",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 14400, "bpm": 79.2},{"tick": 14880, "bpm": 70.4},{"tick": 15360, "bpm": 61.6},{"tick": 15840, "bpm": 88},{"tick": 22320, "bpm": 74.8},{"tick": 22800, "bpm": 61.6},{"tick": 23040, "bpm": 49.28},{"tick": 29760, "bpm": 41.89},{"tick": 30240, "bpm": 34.5}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [
   {"tick":0,"fifths":-1,"mode":"minor"},

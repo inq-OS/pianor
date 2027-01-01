@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 10",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 57600, "bpm": 84.7},{"tick": 58080, "bpm": 81.4},{"tick": 58560, "bpm": 78.1},{"tick": 59040, "bpm": 74.8},{"tick": 59520, "bpm": 71.5},{"tick": 60000, "bpm": 68.2},{"tick": 60480, "bpm": 64.9},{"tick": 60960, "bpm": 61.6}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":2,"mode":"minor"}],
 "tracks": [

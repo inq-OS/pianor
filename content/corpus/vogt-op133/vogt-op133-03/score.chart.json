@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 3",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":120}],
+"tempoMap": [{"tick": 0, "bpm": 120},{"tick": 75360, "bpm": 114.86},{"tick": 75840, "bpm": 109.71},{"tick": 76320, "bpm": 104.57},{"tick": 76800, "bpm": 99.43},{"tick": 77280, "bpm": 94.29},{"tick": 77760, "bpm": 89.14},{"tick": 78240, "bpm": 84},{"tick": 78720, "bpm": 120}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

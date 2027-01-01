@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 28",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 14560, "bpm": 80},{"tick": 16320, "bpm": 100},{"tick": 36000, "bpm": 80},{"tick": 37440, "bpm": 100},{"tick": 66000, "bpm": 90},{"tick": 66480, "bpm": 80},{"tick": 66960, "bpm": 70}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [

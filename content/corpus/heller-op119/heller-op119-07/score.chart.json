@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 7",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":100}],
+"tempoMap": [{"tick": 0, "bpm": 100},{"tick": 12480, "bpm": 94},{"tick": 12960, "bpm": 88},{"tick": 13440, "bpm": 82},{"tick": 13920, "bpm": 76},{"tick": 14400, "bpm": 70},{"tick": 14640, "bpm": 100},{"tick": 17280, "bpm": 90},{"tick": 17760, "bpm": 80},{"tick": 18240, "bpm": 70},{"tick": 18480, "bpm": 100},{"tick": 29280, "bpm": 80},{"tick": 34560, "bpm": 100},{"tick": 39360, "bpm": 95},{"tick": 39840, "bpm": 90},{"tick": 40320, "bpm": 85},{"tick": 40800, "bpm": 80},{"tick": 41280, "bpm": 75},{"tick": 41760, "bpm": 70}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":2,"mode":"major"}],
 "tracks": [

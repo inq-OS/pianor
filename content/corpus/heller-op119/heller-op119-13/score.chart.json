@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 13",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":80}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 31680, "bpm": 64},{"tick": 33120, "bpm": 80}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":4,"mode":"major"}],
 "tracks": [

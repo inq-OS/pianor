@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 26",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 30360, "bpm": 81.4},{"tick": 30840, "bpm": 74.8},{"tick": 31320, "bpm": 68.2},{"tick": 31800, "bpm": 61.6}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":-3,"mode":"major"}],
 "tracks": [

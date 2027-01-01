@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 8",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":104}],
+"tempoMap": [{"tick": 0, "bpm": 104},{"tick": 14640, "bpm": 96.2},{"tick": 15120, "bpm": 88.4},{"tick": 15600, "bpm": 80.6},{"tick": 16080, "bpm": 72.8},{"tick": 16560, "bpm": 104},{"tick": 20640, "bpm": 96.2},{"tick": 21120, "bpm": 88.4},{"tick": 21600, "bpm": 80.6},{"tick": 22080, "bpm": 72.8},{"tick": 22320, "bpm": 104},{"tick": 30000, "bpm": 96.2},{"tick": 30480, "bpm": 88.4},{"tick": 30960, "bpm": 80.6},{"tick": 31440, "bpm": 72.8}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [

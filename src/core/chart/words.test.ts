@@ -33,6 +33,7 @@ describe('words along the staff (core_09.AC88)', () => {
     ['Allegro, più tosto Presto', 'tempo'], ['Presto e con allegrezza', 'tempo'], ['Tempo di Minuetto e grazioso', 'tempo'], ['Allegro di molto', 'tempo'], ['Con gravità', 'character'], ['ten.', 'character'], ['ad libitum', 'character'],
     ['Allegro commodo', 'tempo'], ['Allegro marciale', 'tempo'], ['Allegro veloce', 'tempo'], ['Allegro en Galop', 'tempo'], ['Allegretto scherzoso', 'tempo'], ['Marcia. Maestoso', 'tempo'], ['Vivace Tempo di Valze', 'tempo'], ['leggiermente', 'character'],
     ['sempre f e stacc.', 'loudness'], ['più f', 'loudness'], ['ritar.', 'slower'], ['leggieramente', 'character'], ['staccato ed un poco marcato il basso', 'character'], ['il basso', undefined],
+    ['Più mosso', 'quicker'], ['Piu mosso', 'quicker'], ['slentando', 'slower'], ['Etwas langsamer', 'held'],
     ['rinf.', 'loudness'], ['perdendosi', 'slower'], ['vivo', 'tempo'], ['legatissimo', 'character'],
     ['sempre piano', 'loudness'], ['poco f', 'loudness'], ['cresc.', 'loudness'], ['poco a poco cresc.', 'loudness'], ['dimin.', 'loudness'], ['dim. e rit.', 'slower'], ['cresc. ed accel.', 'faster'], ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
     ['molto', undefined], ['più tosto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
@@ -151,9 +152,10 @@ describe('the tempo follows the words (core_09.AC89)', () => {
     expect(at[8]! - at[7]!).toBeGreaterThan(at[1]! - at[0]!);
   });
 
-  it('core_09.AC89 accel. hurries, ritenuto holds back at once, Tempo I takes the first tempo again', () => {
+  it('core_09.AC89 accel. hurries, ritenuto holds back and più mosso hurries at once, Tempo I takes the first tempo again', () => {
     expect(chartOf('"^accel."C D E F | C4 |]').tempoMap.at(-1)!.bpm).toBe(100 * TEMPO_CHANGE.faster);
     expect(bpms(chartOf('C2 "^ritenuto"D2 | "^a tempo"C4 |]'))).toEqual([[0, 100], [960, 100 * TEMPO_CHANGE.held], [1920, 100]]);
+    expect(bpms(chartOf('C2 "^Più mosso"D2 | "^Tempo I"C4 |]'))).toEqual([[0, 100], [960, 100 * TEMPO_CHANGE.quicker], [1920, 100]]);
     expect(bpms(chartOf('C4 |\nQ:"Lento" 1/4=50\nC4 | "^Tempo I"C4 |]'))).toEqual([[0, 100], [1920, 50], [3840, 100]]);
   });
 

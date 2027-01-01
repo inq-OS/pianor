@@ -5,7 +5,7 @@
 "title": "Tchaikovsky, Op. 39 No. 7",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":60}],
+"tempoMap": [{"tick": 0, "bpm": 60}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":-3,"mode":"minor"}],
 "tracks": [

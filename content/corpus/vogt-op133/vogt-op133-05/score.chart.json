@@ -5,7 +5,7 @@
 "title": "Vogt, Op. 133 No. 5",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 44160, "bpm": 81.4},{"tick": 44640, "bpm": 74.8},{"tick": 45120, "bpm": 68.2},{"tick": 45600, "bpm": 61.6},{"tick": 46080, "bpm": 88},{"tick": 59040, "bpm": 82.72},{"tick": 59520, "bpm": 77.44},{"tick": 60000, "bpm": 72.16},{"tick": 60480, "bpm": 66.88},{"tick": 60960, "bpm": 61.6}],
 "meterMap": [{"tick":0,"num":4,"den":4}],
 "keyMap": [{"tick":0,"fifths":1,"mode":"major"}],
 "tracks": [

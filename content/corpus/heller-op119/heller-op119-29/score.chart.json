@@ -5,7 +5,7 @@
 "title": "Heller, Op. 119 No. 29",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":80}],
+"tempoMap": [{"tick": 0, "bpm": 80},{"tick": 60480, "bpm": 72},{"tick": 60960, "bpm": 64},{"tick": 61440, "bpm": 56},{"tick": 61920, "bpm": 80},{"tick": 75360, "bpm": 75.2},{"tick": 75840, "bpm": 70.4},{"tick": 76320, "bpm": 65.6},{"tick": 76800, "bpm": 60.8},{"tick": 77280, "bpm": 56}],
 "meterMap": [{"tick":0,"num":6,"den":8}],
 "keyMap": [{"tick":0,"fifths":-4,"mode":"major"}],
 "tracks": [

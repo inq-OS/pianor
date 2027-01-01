@@ -1,8 +1,9 @@
-// Covers core_08.AC44.
+// Covers core_08.AC44 and core_09.AC89.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../../src/core/chart/schema';
+import { wordKind } from '../../src/core/chart/words';
 import { loadLevelsFile } from '../piece/levels';
 import { corpusLevels, listCorpus, readCorpusPiece } from './corpus';
 
@@ -631,6 +632,11 @@ describe('the signs beside the print (ft_1_59)', () => {
     'mendelssohn-op72-05': [111, 1, 12, 21, 616],
     'mendelssohn-op72-06': [26, 0, 18, 15, 404],
   };
+
+  it('core_09.AC89 the tempo of every number follows its words: it changes where a rit., a tempo or più mosso stands', () => {
+    const still = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).filter(({ chart }) => chart.tempoMap.length === 1 && (chart.directions ?? []).some((d) => d.kind === 'words' && ['slower', 'faster', 'held', 'quicker'].includes(wordKind(d.text ?? '') ?? '')));
+    expect(still.map((p) => p.folder)).toEqual([]);
+  });
 
   it('every number tagged marks-checked keeps the slurs, hairpins, words, loudness letters and marks its print has', () => {
     const tagged = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).filter((p) => p.tags?.includes('marks-checked'));

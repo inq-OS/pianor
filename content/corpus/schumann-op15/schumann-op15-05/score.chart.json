@@ -5,7 +5,7 @@
 "title": "Schumann, Op. 15 No. 5",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":132}],
+"tempoMap": [{"tick": 0, "bpm": 132},{"tick": 6720, "bpm": 112.2},{"tick": 7200, "bpm": 92.4},{"tick": 7680, "bpm": 132},{"tick": 14400, "bpm": 112.2},{"tick": 14880, "bpm": 92.4},{"tick": 15360, "bpm": 132},{"tick": 21840, "bpm": 118.8},{"tick": 22320, "bpm": 105.6},{"tick": 22800, "bpm": 92.4}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":2,"mode":"major"}],
 "tracks": [
