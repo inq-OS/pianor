@@ -259,5 +259,8 @@ describe('the moves a number names itself (ft_1_59 rule 2)', () => {
     expect(reason('RH -1 4+2-4')).toMatch(/holds no note/);
     expect(reason('RH -1 2-3, RH -1 3-3')).toMatch(/lies over another/);
     expect(reason('RH -1 2-2')).toMatch(/printed bar 3 is still outside/);
+    const tied = chartFromAbc("c''4- | c''4 | {d''}c'4 |]", { length: '1/4' });
+    expect(namedMoves(tied, 'RH -1 1-1')).toMatchObject({ ok: false, reason: expect.stringMatching(/tied note of printed bar 1/) });
+    expect(namedMoves(tied, 'RH -1 1-2')).toMatchObject({ ok: false, reason: expect.stringMatching(/printed bar 3 is still outside/) });
   });
 });

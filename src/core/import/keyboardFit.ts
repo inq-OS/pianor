@@ -104,7 +104,7 @@ const MOVE = /^(RH|LH) (-?[12]) (\d+)(?:\+(\d+(?:\.\d+)?))?-(\d+)(?:\+(\d+(?:\.\
  * The moves a number's meta names, where no weighing finds the cut a reader would make (ft_1_59 rule 2): `RH -1 13-16, LH -1 15-15`
  * is the right hand an octave down from printed bar 13 to the end of 16, and the left in bar 15. A place inside a bar is so many
  * quarters after its start: `0-8+1.5` goes up to, and not including, what is struck there. Refused when a passage holds no note,
- * lies over another of its hand, or a note stays outside the keys: then the text and the notes do not belong together.
+ * lies over another of its hand, a tied note would be torn, or a note, grace or ornament stays outside the keys: then the text and the notes do not belong together.
  */
 export function namedMoves(chart: Chart, text: string): NamedMoves {
   const moves = new Map<string, number>(), numbers = printedNumbers(chart);
@@ -121,8 +121,13 @@ export function namedMoves(chart: Chart, text: string): NamedMoves {
       moves.set(strike, Number(octaves));
     }
   }
-  const left = chart.notes.find((n) => outside(n.midi + (moves.get(handOf(n)) ?? 0) * OCTAVE));
-  return left ? { ok: false, reason: `a note of printed bar ${numbers[left.bar]} is still outside the keys` } : { ok: true, moves };
+  const by = (n: { track: string; tick: number }) => moves.get(handOf(n)) ?? 0;
+  const barOf = (tick: number) => numbers[chart.bars.filter((b) => b.startTick <= tick).length - 1];
+  const torn = chart.notes.find((n) => n.tieNext && by(n) !== by({ track: n.track, tick: n.tick + n.dur }));
+  if (torn) return { ok: false, reason: `a tied note of printed bar ${barOf(torn.tick)} is torn` };
+  const places = [...chart.notes, ...(chart.graces ?? []).map((g) => ({ ...g, midi: g.pitch.midi })), ...(chart.ornaments ?? []).flatMap((o) => [o.upper, o.lower].flatMap((p) => (p ? [{ ...o, midi: p.midi }] : [])))];
+  const left = places.find((n) => outside(n.midi + by(n) * OCTAVE));
+  return left ? { ok: false, reason: `a note of printed bar ${barOf(left.tick)} is still outside the keys` } : { ok: true, moves };
 }
 
 /** What a hand plays at one tick. */
