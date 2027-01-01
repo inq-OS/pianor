@@ -1,6 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartSchema, type Chart } from '../chart/schema.ts';
+import { sliceChart } from '../chart/section.ts';
+import { heardMs } from '../chart/swing.ts';
 import { compilePiece } from '../piece/compile.ts';
 import { pieceFactsOf, resolveSong, type PieceFacts } from './resolve.ts';
 import { piecesInTwoSongs, songSchema, type Song, type SongNode } from './schema.ts';
@@ -237,6 +239,21 @@ describe('songChart', () => {
     const whole = abc('p1', 'CDEF GABc |]'), eighth = abc('p2', 'C | CDEF GABc | CDEF GAB |]'), quarter = abc('p3', 'CD | CDEF GABc | CDEF GA |]');
     const joined = (...ids: string[]) => songChart(song(ids.map((id) => ({ kind: 'piece', id: `n-${id}`, piece: id }))), lookup([whole, eighth, quarter]))!.chart.swing;
     expect([joined('p1'), joined('p2'), joined('p1', 'p3'), joined('p1', 'p2'), joined('p2', 'p1')]).toEqual([true, true, true, undefined, undefined]);
+  });
+
+  it('core_09.AC80 a piece of a swing song, played as a section of it, swings as it does alone', () => {
+    const swung = (id: string, body: string, meter = '4/4') => compilePiece({ abc: `X:1\nT:${id}\nM:${meter}\nL:1/8\nQ:1/4=80\nR:swing\nK:C\n${body}\n`, meta: JSON.stringify({ id, title: id, level: 1, status: 'draft', hands: ['RH'], styles: [], source: 'original', license: 'CC0-1.0', generator: { kind: 'manual' }, phrases: [] }) }).chart!;
+    const songs = [
+      [swung('one-bar', 'G | cdef gab |]'), swung('long', 'G | cdef gabc\' | gfed cde |]')],
+      [swung('eighth', 'G | cdef gabc\' | gfed cde |]'), swung('three', 'GAB | cdef gabc\' | gfed c |]')],
+      [swung('four', 'G | cdef gabc\' | gfed cde |]'), swung('waltz', 'GAB | cdefga | gfe |]', '3/4')],
+    ];
+    for (const pieces of songs) {
+      const { chart, parts } = songChart(song(pieces.map(({ id }) => ({ kind: 'piece', id: `n-${id}`, piece: id }))), lookup(pieces))!;
+      expect(chart.swing).toBe(true);
+      const times = (c: Chart) => c.notes.map((n) => Math.round(heardMs(c, n.tick) - heardMs(c, 0)));
+      for (const [i, piece] of pieces.entries()) expect(times(sliceChart(chart, parts[i]!.startBar, parts[i]!.endBar)), piece.id).toEqual(times(piece));
+    }
   });
 
   it("ft_1_36.AC9 a repeat with no name of its own is called as its part is on the song's page", () => {
