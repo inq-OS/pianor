@@ -825,4 +825,9 @@ describe('the signs beside the print (ft_1_59)', () => {
     const tagged = [...new Set(corpus.map((p) => p.book))].flatMap(readBook).filter((p) => p.tags?.includes('marks-checked'));
     expect(Object.fromEntries(tagged.map((p) => [p.folder, signs(p.chart)]))).toEqual(SIGNS);
   });
+
+  it.each([[68, 4, 0], [85, 2, 0], [73, 0, 2], [121, 0, 1], [156, 0, 15]])('Czerny Op. 821 No. %i keeps its %i slurs from hand to hand and %i pedal signs', (number, slurs, pedals) => {
+    const { directions = [] } = readBook('czerny-op821').find((p) => p.number === number)!.chart;
+    expect([directions.filter((d) => d.kind === 'handSlur').length, directions.filter((d) => d.kind === 'pedal').length]).toEqual([slurs, pedals]);
+  });
 });
