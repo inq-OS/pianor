@@ -99,7 +99,8 @@
   "tags": [
     "lemoine-op37",
     "open-file",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Henry Lemoine, Études enfantines Op. 37, No. 26; an open score file from the PDMX dataset (QmSSpxWJcGsVEFHcm8NUh7DFF2hTc8ffu6kcRsFzY8NNqq.mxl), read by the game's reader; compared bar by bar with the Schirmer edition of 1893 (IMSLP 16929), and put right where the print differs",
   "license": "CC0-1.0",
