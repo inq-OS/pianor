@@ -58,10 +58,10 @@
       ]
     },
     {
-      "name": "Bars 29-33",
+      "name": "Bars 29-32",
       "bars": [
         29,
-        33
+        32
       ]
     }
   ],
@@ -72,7 +72,7 @@
     "czerny-op840",
     "print-checked"
   ],
-  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 44; the edition of plate 13572 (IMSLP 419703); typed from the scan and compared with it bar by bar by a second reader",
+  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 44; the edition of plate 13572 (IMSLP 419703); typed from the scan and compared with it bar by bar by a second reader. The second ending, which only leads back to the start (three short chords), is left out: the signs stand inside the bars and the game cannot play both",
   "license": "public-domain",
   "generator": {
     "kind": "manual",
@@ -81,7 +81,7 @@
       "number": 44,
       "part": 1,
       "tempoWord": "Allegretto grazioso",
-      "repeats": "0-8,8-16,16-24,24-32|33",
+      "repeats": "0-8,8-16,16-24,24-32",
       "fine": 16
     }
   }
