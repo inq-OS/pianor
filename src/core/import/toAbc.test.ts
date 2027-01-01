@@ -190,6 +190,24 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(signs).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1, what: 'one line of the staff with two signs at once in the two voices' }] });
   });
 
+  it('ft_Y_04.AC71 a held chord with one key struck again by the other voice is written as tied chords, every key held as long', () => {
+    const v = (voice: number, tick: number, dur: number, midi: number, step: 'D' | 'B' | 'G') => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) });
+    const out = chartToAbc({ ...base, notes: [v(1, 0, 1920, 62, 'D'), v(1, 0, 1920, 71, 'B'), ...[0, 240, 480, 720, 1200, 1440, 1680].map((t) => v(2, t, 240, 59, 'B')), v(2, 960, 240, 62, 'D'), v(1, 1920, 1920, 67, 'G')] });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.abc).toContain('[DB-]4 B4 & B, B, B, B, D B, B, B, |');
+    expect(out.warnings.join()).toMatch(/let go when it is struck.*ends? apart is written as tied chords/);
+  });
+
+  it('ft_Y_04.AC72 a held note that a tie takes into the voice of a triplet is no note of the triplet', () => {
+    const c = compile(head() + 'C2 D2 E2 F2 | (3GAB (3GAB c4 |]');
+    const held = (tick: number, dur: number, voice: number, tieNext: boolean) => ({ ...c.notes[0]!, tick, dur, midi: 52, voice, bar: Math.floor(tick / 1920), spelling: { step: 'E' as const, alter: 0, octave: 3 }, ...(tieNext ? { tieNext } : {}) });
+    const first = c.notes.filter((n) => n.bar === 0), rest = c.notes.filter((n) => n.bar === 1);
+    const out = chartToAbc({ ...c, range: { low: 36, high: 96 }, notes: [...first.slice(0, 3), { ...first[3]! }, held(1440, 480, 1, true), ...rest, held(1920, 1920, 2, false)] });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.abc).toMatch(/\(3G ?A ?B \(3G ?A ?B c4 & E,8|E,8 & \(3G ?A ?B/);
+    expect(compile(out.abc).tuplets).toHaveLength(2);
+  });
+
   it('ft_Y_04.AC10 refuses a bar longer than the meter', () => {
     const three = compile(head() + 'C8 | D8 | E8 |]');
     const long = { ...three, bars: [{ index: 0, startTick: 0, endTick: 2400 }, { index: 1, startTick: 2400, endTick: 3840 }, { index: 2, startTick: 3840, endTick: 5760 }] };

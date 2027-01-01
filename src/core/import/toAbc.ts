@@ -302,7 +302,7 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
     const at = byTick.get(tick)!.sort((a, b) => a.midi - b.midi);
     const first = at[0]!;
     const problem = (what: string) => problems.push(place(hand, first.bar, tick, what));
-    const marked = at.some((n) => tupletOf(frame, n) !== undefined);
+    const marked = at.some((n) => ownTuplet(frame, n) !== undefined);
     if (tick < soundingUntil) problem(words.overlap);
     else if (at.some((x) => x.dur !== first.dur)) problem(words.apart);
     else if (marked) {
@@ -318,6 +318,12 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
   return { onsets, unison };
 }
 
+/** A note of a hand's lines; `home` is the voice the score has it in, when a tie took it to the other one. */
+type VoicedNote = ChartNote & { home?: number };
+
+/** The tuplet a note is in: that of its own voice in the score, also where a tie took the note to the other voice. */
+const ownTuplet = (frame: Pick<Frame, 'tuplets'>, n: VoicedNote) => tupletOf(frame, n.home === undefined ? n : { ...n, voice: n.home });
+
 /** A played length inside a tuplet of `actual` in the time of `normal`, as written. */
 const writtenIn = (g: Pick<Group, 'actual' | 'normal'>, ticks: number) => (ticks * g.actual) / g.normal;
 
@@ -330,10 +336,10 @@ const writtenIn = (g: Pick<Group, 'actual' | 'normal'>, ticks: number) => (ticks
 function groupsOf(onsets: Onset[], frame: Frame, problem: (o: Onset, what: string) => void): void {
   const seen = new Set<ChartTuplet>();
   for (const o of onsets) {
-    const t = o.notes.map((n) => tupletOf(frame, n)).find((x) => x !== undefined);
+    const t = o.notes.map((n) => ownTuplet(frame, n)).find((x) => x !== undefined);
     if (!t || seen.has(t)) continue;
     seen.add(t);
-    const members = onsets.filter((x) => x.notes.some((n) => tupletOf(frame, n) === t));
+    const members = onsets.filter((x) => x.notes.some((n) => ownTuplet(frame, n) === t));
     const restAtEnd = frame.rests.find((r) => r.track === t.track && r.voice === t.voice && r.tick === t.endTick);
     const end = Math.max(...members.map((x) => x.tick + x.dur), restAtEnd ? restAtEnd.tick + restAtEnd.dur : 0);
     const start = offsetIn(frame, o.bar, t.startTick);
@@ -452,6 +458,16 @@ function pianoKeys(notes: readonly ChartNote[], hand: EditorHand, place: Place, 
   return [...cut, ...alike.filter((n) => cut.some((k) => k.tick === n.tick && k.midi === n.midi && k.dur === n.dur))].sort((a, b) => a.tick - b.tick || a.voice - b.voice || a.midi - b.midi);
 }
 
+/** The note from `tick` for `dur` ticks as a part of a held one: all but the first part carry no mark of their own. */
+function partOf(n: ChartNote, tick: number, dur: number): ChartNote {
+  const part: ChartNote = { ...n, tick, dur };
+  const last = tick + dur === n.tick + n.dur;
+  if (tick !== n.tick) for (const mark of ['finger', 'dynamic', 'sudden', 'articulations', 'rolled', 'courtesy'] as const) delete part[mark];
+  if (!last) delete part.gliss; // a glissando leaves from the last part
+  if (!last) part.tieNext = true;
+  return part;
+}
+
 /**
  * Notes of a length no one note is written with (two and a half beats, a held key let go early) as tied notes of
  * lengths it is written with, longest first, so the key is still held as long. Lengths off the sixteenth grid are left
@@ -463,25 +479,25 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
     const parts: ChartNote[] = [];
     for (let at = n.tick, left = n.dur; left > 0; ) {
       const len = REST_LENGTHS.find((l) => l <= left)!;
-      const part: ChartNote = { ...n, tick: at, dur: len, tieNext: true };
-      if (at !== n.tick) {
-        delete part.finger;
-        delete part.dynamic;
-        delete part.sudden;
-        delete part.articulations;
-        delete part.rolled;
-        delete part.courtesy;
-      }
-      if (left > len) delete part.gliss; // a glissando leaves from the last part
-      parts.push(part);
+      parts.push(partOf(n, at, len));
       at += len;
       left -= len;
     }
-    const last = parts.at(-1)!;
-    if (n.tieNext) last.tieNext = true;
-    else delete last.tieNext;
     return parts;
   });
+}
+
+/**
+ * The notes of each voice cut wherever another of its notes starts or ends, the parts tied: a chord whose keys are not let go
+ * together (one of them is struck again by the other voice) is then chords of one length, and every key is still held as long.
+ */
+function cutWhereApart(notes: readonly ChartNote[]): ChartNote[] {
+  return tiedLengths(notes.flatMap((n) => {
+    const inside = (t: number) => t > n.tick && t < n.tick + n.dur;
+    const places = notes.filter((o) => o.voice === n.voice).flatMap((o) => [o.tick, o.tick + o.dur]).filter(inside);
+    const cuts = [n.tick, ...[...new Set(places)].sort((a, b) => a - b), n.tick + n.dur];
+    return cuts.slice(0, -1).map((at, i) => partOf(n, at, cuts[i + 1]! - at));
+  }));
 }
 
 /** The places where the two voices of a bar ask what the subset refuses: one key in both, or one line with two signs. */
@@ -524,7 +540,7 @@ function tiesInOneVoice(notes: readonly ChartNote[], hand: EditorHand, place: Pl
     if (!n.tieNext) continue;
     const j = out.findIndex((o) => o.midi === n.midi && o.tick === n.tick + n.dur);
     if (j < 0 || out.some((o) => o.midi === n.midi && o.tick === n.tick + n.dur && o.voice === n.voice) || out[j]!.voice === n.voice) continue;
-    const moved = { ...out[j]!, voice: n.voice };
+    const moved: VoicedNote = { ...out[j]!, voice: n.voice, home: (out[j]! as VoicedNote).home ?? out[j]!.voice };
     out[j] = moved;
     if (!said) warnings.push(problemLabel(place(hand, moved.bar, moved.tick, 'a note a tie from the other voice ends on is written in the voice the tie starts in (and more such places)')));
     said = true;
@@ -578,6 +594,7 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
   for (const n of notes) byBar.set(n.bar, [...(byBar.get(n.bar) ?? []), n]);
   let sharedAlike = false;
   let repacked = false;
+  let tiedOn = false;
   // the line each tie of the bars written so far goes on in, by key and tick: a note packed there continues it
   const tiedLine = new Map<string, 0 | 1>();
   const noteTies = (line: readonly Onset[], at: 0 | 1) => {
@@ -605,6 +622,12 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
       if (!repacked) warnings.push(problemLabel(place(hand, notes[0]!.bar, notes[0]!.tick, 'notes of a third voice, or of one voice ending apart, are written in the other voice (and more such places)')));
       repacked = true;
       return moved;
+    }
+    const cut = cutWhereApart(notes), cutLines = twoLines(cut.filter((n) => n.voice === upper), cut.filter((n) => n.voice !== upper), ONE_VOICE, []);
+    if (cutLines) {
+      if (!tiedOn) warnings.push(problemLabel(place(hand, notes[0]!.bar, notes[0]!.tick, 'a chord whose notes end apart is written as tied chords (and more such places)')));
+      tiedOn = true;
+      return cutLines;
     }
     found.push(...asVoices);
     return undefined;

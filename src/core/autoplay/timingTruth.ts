@@ -174,7 +174,7 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
   const shared = (i: number, e: Expected) => {
     const at = ctx.msOf(ctx.steps[e.step]!.tick);
     const [from, to] = [at - ctx.side(e.step, -1), at + play.offsetMs - e.offsetMs + ctx.side(e.step, 1)];
-    return presses.filter((k) => k.midi === ctx.chart.notes[i]!.midi && k.at > from - 1 && k.at < to + 1).length !== (e.inside ? 1 : 0);
+    return presses.filter((k) => k.midi === ctx.chart.notes[i]!.midi && k.at > from - PRESS_RULES.earlySlackMs - 1 && k.at < to + 1).length !== (e.inside ? 1 : 0);
   };
   for (const [i, e] of expect) {
     if (e.pressMs < 0 || ctx.optional(e.step) || shared(i, e)) {
