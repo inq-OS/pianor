@@ -50,10 +50,10 @@ describe('a meter change on the staff (core_09.AC78)', () => {
     expect(layout.rests[0]!.value).toBe('whole');
   });
 
-  it('core_09.AC78 eighths are beamed by the meter of their bar: by the quarter in 4/4, in threes in 6/8', () => {
+  it('core_09.AC78 eighths are beamed by the meter of their bar: by the half bar in 4/4, in threes in 6/8', () => {
     const layout = lay(chartOf('cdef gfed |\nM:6/8\ncde fed |]'));
     const sizes = layout.beams.map((b) => b.notes.length);
-    expect(sizes).toEqual([2, 2, 2, 2, 3, 3]);
+    expect(sizes).toEqual([4, 4, 3, 3]);
   });
 
   it('core_09.AC78 every staff of a grand staff shows the change', () => {
