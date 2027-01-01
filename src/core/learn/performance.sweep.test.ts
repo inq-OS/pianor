@@ -97,7 +97,10 @@ describe('the student\'s own steady offset over every bundled piece (ft_1_67 rul
       const runs = settledRuns(() => lag);
       // without it many of the Fantaisie-Impromptu's runs miss gold; a share of its own runs, so that easy pieces added to the book do not thin it
       const fantaisie = runs.filter((r) => r.id.startsWith('chopin-fantaisie-impromptu-'));
-      expect(fantaisie.filter((r) => r.live !== 'gold').length).toBeGreaterThan(fantaisie.length * 0.25);
+      // (a late hand's: an early one's notes count as judged live already, core_01.AC17)
+      const missLive = fantaisie.filter((r) => r.live !== 'gold').length;
+      if (lag > 0) expect(missLive).toBeGreaterThan(fantaisie.length * 0.25);
+      else if (lag < 0) expect(missLive).toBe(0);
       expect(runs.filter((r) => r.settled !== 'gold').length).toBeLessThanOrEqual(3);
     });
   }
