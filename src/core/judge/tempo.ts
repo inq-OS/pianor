@@ -162,7 +162,7 @@ export class TempoMode implements PlayMode {
   private missedInStep = 0;
   private lastJudged: NoteJudged | null = null;
   /** A right key just before its step's window that an ornament may have used: that note after all, early, where no other press comes for it. */
-  private beforeWindow: { step: number; event: NoteEvent } | null = null;
+  private beforeWindow: { step: number; event: NoteEvent; releasedMs?: number } | null = null;
   /** Per key its last press, where that counted as no right note. */
   private readonly unused = new Map<number, number>();
   /** When the last step that was played had its last press. */
@@ -393,9 +393,12 @@ export class TempoMode implements PlayMode {
     const events: JudgeEvent[] = [];
     // nothing else came for it: a key just before the window that an ornament may have used was this note after all, a little early
     if (this.beforeWindow?.step === step.index) {
-      const { event } = this.beforeWindow;
+      const { event, releasedMs } = this.beforeWindow;
       this.beforeWindow = null;
       events.push(...this.press(event, true));
+      // let go before it counted: held until then
+      const open = releasedMs === undefined ? undefined : this.openHolds.get(event.midi);
+      if (open) events.push(...this.decideHold(open, releasedMs!, false));
       if (this.stepIndex !== step.index) return events;
     }
     for (const index of step.noteIndices) {
@@ -446,6 +449,7 @@ export class TempoMode implements PlayMode {
       this.held.delete(event.midi);
       if (!this.gradeHold || !this.transport.started) return []; // without hold grading a release changes nothing
       const events = this.advance(event.timeMs);
+      if (this.beforeWindow?.event.midi === event.midi) this.beforeWindow.releasedMs = event.timeMs;
       const open = this.openHolds.get(event.midi);
       return open ? events.concat(this.decideHold(open, event.timeMs, false)) : events;
     }

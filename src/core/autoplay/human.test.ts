@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
 import { WaitMode, type JudgeEvent, type PlayMode } from '../judge';
+import { PRESS_RULES } from '../judge/pressRules';
 import { humanRuns } from './human';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
@@ -38,6 +39,19 @@ describe('the likely ways of playing right, over any piece (d349, ft_1_57 testin
       ornaments: [1920, 2880, 3840, 4800].map((tick) => ({ track: base.notes[0]!.track, voice: 1, tick, kind: 'turn' as const, upper: pitch(88, 'E'), lower: pitch(84, 'C') })),
     };
     expect(humanRuns('turns after fermatas', chart, 12)).toEqual([]);
+  });
+
+  it('ft_1_57.AC8 lets a left hand that lags come in first after a fermata, the right hand a little ahead of it: a judge with no room for an early hand is found', () => {
+    // at 125 a tick is a millisecond: the left hand alone after the fermata, then the right hand fast
+    const base = chartWith([{ tick: 0, dur: 480, midi: 72 }, { tick: 480, dur: 480, midi: 48, track: 'lh' },
+      ...[0, 50, 100, 150, 200].map((t, i) => ({ tick: 680 + t, dur: 50, midi: 72 + i })), { tick: 960, dur: 480, midi: 79 }], { tempoMap: [{ tick: 0, bpm: 125 }] });
+    const chart = { ...base, notes: base.notes.map((n, i) => (i === 0 ? { ...n, articulations: ['fermata' as const] } : n)) };
+    expect(humanRuns('lagging left hand', chart, 3)).toEqual([]);
+    const rules = PRESS_RULES as { earlySlackMs: number }, slack = rules.earlySlackMs;
+    try {
+      rules.earlySlackMs = 0;
+      expect(humanRuns('lagging left hand', chart, 3).map((f) => f.detail)).not.toEqual([]);
+    } finally { rules.earlySlackMs = slack; }
   });
 
   it('ft_1_57.AC8 finds a judge that takes a fast repeated note for a key sent twice', () => {
