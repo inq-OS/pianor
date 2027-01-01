@@ -14,6 +14,7 @@ import { parseAbc } from '../piece/abc';
 import { compilePiece } from '../piece/compile';
 import { Transport } from '../transport';
 import { playbackNotes } from './playback';
+import { sliceChart } from './section';
 import { heardMs, swingPhase, swungTick, unswungTick } from './swing';
 import { tickToMs } from './time';
 
@@ -39,6 +40,23 @@ describe('the swing map (core_09.AC80)', () => {
 
   it('core_09.AC80 swings by the beats of the first full bar, so an eighth pick-up is the beat\'s second eighth', () => {
     expect(swingPhase(chartOf('c | c2 d2 e2 f2 | g7 |]'))).toBe(240);
+  });
+
+  it('core_09.AC80 a pick-up swings as one where a one-bar intro follows it and the music goes on', () => {
+    const intros = ['G | cdef gab |: c | cdef gabc\' | gfed cde :|', 'GABcd | cde |: c | cdef gabc\' | gfed cde :|', 'GABcdef | g |: c | cdef gabc\' | gfed cde :|'];
+    expect(intros.map((notes) => swingPhase(chartOf(notes)))).toEqual([240, 240, 240]);
+    expect(swingPhase(chartOf('GAB | cde |: GAB | cdefga | cde :|', 'M:3/4\nL:1/8\nQ:1/4=120\nR:swing'))).toBe(240);
+  });
+
+  it('core_09.AC80 a section swings where the whole piece does, also one that starts with the first half of a bar cut by a repeat sign', () => {
+    const chart = chartOf('|: G | cdef gabc\' | gfed cde :: d | cdef gabc\' | gfed cde :|');
+    const wrong: string[] = [];
+    for (let first = 0; first < chart.bars.length; first++) for (let last = first; last < chart.bars.length; last++) {
+      const section = sliceChart(chart, first, last), from = chart.bars[first]!.startTick;
+      const inPiece = (tick: number) => heardMs(chart, tick + from) - heardMs(chart, from);
+      if (section.notes.some((n) => Math.abs(heardMs(section, n.tick) - heardMs(section, 0) - inPiece(n.tick)) > 1e-6)) wrong.push(`${first}-${last}`);
+    }
+    expect(wrong).toEqual([]);
   });
 });
 

@@ -182,6 +182,8 @@ export const chartSchema = z
     dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
     /** In a section, the ticks of its meter before its first bar, where the section's bars alone say something else (core_09.AC116): it starts or ends inside a printed bar cut by a repeat sign. Absent means the bars tell; no schema version change. */
     leadBefore: z.int().nonnegative().optional(),
+    /** Where the first beat of a swing piece's grid starts, in a section whose own bars would put it elsewhere (`swingPhase`, core_09.AC80). Absent means the bars tell; no schema version change. */
+    swingFrom: z.int().nonnegative().optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
     slurs: z.array(slurSchema).optional(),
     /** Grace notes (core_09.AC31, d121). Absent means none; no schema version change. */

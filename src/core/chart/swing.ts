@@ -40,9 +40,12 @@ export function unswungTick(heard: number, phase = 0, ppq = PPQ): number {
   return phase + beat * ppq + written;
 }
 
-/** The beat grid of a chart: its beats start where its first full bar starts, so a pick-up of an eighth swings too. */
-export function swingPhase(chart: Pick<Chart, 'bars' | 'meterMap' | 'ppq'>): number {
-  return pickupTicks(chart.bars, chart.meterMap, chart.ppq) % chart.ppq;
+/**
+ * The beat grid of a chart: its beats start where its first full bar starts, so a pick-up of an eighth swings too. A section
+ * keeps the grid of the piece it is cut from (`swingFrom`): its short first bar may be the first half of a cut bar, no pick-up.
+ */
+export function swingPhase(chart: Pick<Chart, 'bars' | 'meterMap' | 'ppq' | 'swingFrom'>): number {
+  return chart.swingFrom ?? pickupTicks(chart.bars, chart.meterMap, chart.ppq) % chart.ppq;
 }
 
 /**
@@ -59,7 +62,7 @@ export function straightBeats(chart: Pick<Chart, 'notes' | 'rests' | 'tuplets' |
   return out;
 }
 
-type SwingChart = Pick<Chart, 'swing' | 'bars' | 'meterMap' | 'ppq' | 'notes' | 'rests' | 'tuplets'>;
+type SwingChart = Pick<Chart, 'swing' | 'swingFrom' | 'bars' | 'meterMap' | 'ppq' | 'notes' | 'rests' | 'tuplets'>;
 
 /** The written-to-heard and heard-to-written tick maps of a swing chart, or null when the chart is played even. */
 export function swingMaps(chart: SwingChart): { heard: (tick: number) => number; written: (heard: number) => number } | null {
