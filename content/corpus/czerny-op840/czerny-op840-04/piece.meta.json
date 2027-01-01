@@ -2,7 +2,7 @@
   "id": "czerny-op840-04",
   "title": "Czerny, Op. 840 No. 4",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -141,7 +141,8 @@
       "file": "czerny-op840-4.xml",
       "tempoWord": "Allegro vivace",
       "repeats": "0-16,16-32,32-48,48-64",
-      "fine": 32
+      "fine": 32,
+      "moves": "RH -1 53-56+2"
     }
   }
 }

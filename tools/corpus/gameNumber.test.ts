@@ -100,6 +100,14 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
     expect(gameNumber(listCorpus(join(tmp, 'odd'))[0]!, ctx)).toMatchObject({ ok: false, refusal: 'read', reasons: [expect.stringMatching(/^repeats: .*1-99/)] });
   });
 
+  it('ft_1_59.AC20 moves the passages its meta names, and is refused with the reason when they do not fit its notes', () => {
+    const params = { book: 'czerny-op599', number: 94, part: 1 };
+    copied('moved', 'czerny-op599-94', { generator: { kind: 'manual', params: { ...params, moves: 'RH -1 13-16' } } });
+    expect(gameNumber(listCorpus(join(tmp, 'moved'))[0]!, ctx)).toMatchObject({ ok: true, fit: { octaves: 0, folded: 29 } });
+    copied('left', 'czerny-op599-94', { generator: { kind: 'manual', params: { ...params, moves: 'RH -1 13-14' } } });
+    expect(gameNumber(listCorpus(join(tmp, 'left'))[0]!, ctx)).toMatchObject({ ok: false, refusal: 'read', reasons: [expect.stringMatching(/^moves: .*bar 15/)] });
+  });
+
   it('ft_1_59.AC8 takes the lowest level that holds it, and its place from how hard it is', () => {
     const piece = listCorpus(join(root, 'content/corpus')).find((p) => p.folder === 'czerny-op599-90')!, made = gameNumber(piece, ctx);
     if (!made.ok) throw new Error(made.reasons.join());

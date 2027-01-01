@@ -2,7 +2,7 @@
   "id": "czerny-op599-55",
   "title": "Czerny, Op. 599 No. 55",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -72,7 +72,8 @@
       "file": "czerny-op599-chunk-08.pdf",
       "reader": "Audiveris",
       "tempoWord": "Allegretto",
-      "repeats": "0-8,8-24"
+      "repeats": "0-8,8-24",
+      "moves": "RH -1 0-8+1, LH -1 1-8"
     }
   }
 }
