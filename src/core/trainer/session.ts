@@ -45,6 +45,8 @@ export class TrainerSession {
   private firstTries = 0;
   private xp = 0;
   private run = 0;
+  /** The run as it stood before the open item's first miss, for a miss that is taken back. */
+  private runBefore = 0;
   private bestRun = 0;
   /** The open item was missed: it counts once, whenever it is answered. */
   private itemMissed = false;
@@ -54,14 +56,18 @@ export class TrainerSession {
 
   /** A wrong answer to the open item: it is no longer a first try, and the run ends. */
   miss(): void {
-    if (!this.itemMissed) this.items += 1;
+    if (!this.itemMissed) {
+      this.items += 1;
+      this.runBefore = this.run;
+    }
     this.itemMissed = true;
     this.run = 0;
   }
 
-  /** The open item was answered right, and paid `xp`. `firstTry` overrides what the misses say (keys pressed together). */
+  /** The open item was answered right, and paid `xp`. `firstTry` overrides what the misses say: a wrong key pressed together with the right one is taken back, and the run goes on. */
   right(xp: number, firstTry = !this.itemMissed): void {
     if (!this.itemMissed) this.items += 1;
+    else if (firstTry) this.run = this.runBefore;
     this.itemMissed = false;
     this.xp += Math.max(0, Math.round(xp));
     if (firstTry) {
