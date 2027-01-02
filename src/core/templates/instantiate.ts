@@ -23,7 +23,7 @@ import { Random } from '../random.ts';
 import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts';
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
-import { bandFor, type FoundLoads } from './bands.ts';
+import { BAND_LEAST, BAND_TRIES, bandFor, type FoundLoads } from './bands.ts';
 import { DRAFTS, IdeaComposer, MORE_DRAFTS, ideaMemory, type IdeaNotes, type IdeaRequest } from './ideas.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
 import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
@@ -2206,7 +2206,10 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     }
     const load = scorer.load(chart);
     if (band && (load < band.low || load > band.high)) {
-      refuse('load outside the band');
+      refuse(OUTSIDE_BAND);
+      const judged = pairs.length + refused.get(OUTSIDE_BAND)!;
+      // the books' band is given up where hardly any tune can be in it, or the search would go on for half a minute and end with none
+      if (!context.band && judged >= BAND_TRIES && pairs.length < judged * BAND_LEAST) return poolFor(request, withoutFound(context));
       continue;
     }
     seen.add(signature);
@@ -2273,6 +2276,14 @@ function focusesFor(request: PoolRequest, context: PoolContext, levels: Readonly
   if (focuses.length < 2) return focuses;
   const start = Random.derive(request.seed, 'made-focus', request.ladder, request.level).int(0, focuses.length - 1);
   return [...focuses.slice(start), ...focuses.slice(0, start)];
+}
+
+const OUTSIDE_BAND = 'load outside the band';
+
+/** The context with no books' band (rule 25): its pairs hold their own (rule 27). */
+export function withoutFound(context: PoolContext): PoolContext {
+  const { found: _, ...rest } = context;
+  return rest;
 }
 
 /** The band a pair's load must fall in: the one given, else the books' at its level and levels (rule 25), else none. */

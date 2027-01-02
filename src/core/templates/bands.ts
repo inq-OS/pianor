@@ -12,6 +12,10 @@ export const MIN_FOUND = 20;
 /** The percentiles the band is cut at (4.5). */
 export const BAND_LOW = 0.1;
 export const BAND_HIGH = 0.9;
+/** `AX-3 provisional:` after this many pairs that pass every other check, a books' band is judged by how many it let in. */
+export const BAND_TRIES = 30;
+/** `AX-3 provisional:` the least share of them a band lets in; below it the books' phrases there are another kind of music than a made tune. */
+export const BAND_LEAST = 1 / 15;
 
 const foundLoadsSchema = z.object({
   schemaVersion: z.literal(FOUND_LOADS_SCHEMA_VERSION),
