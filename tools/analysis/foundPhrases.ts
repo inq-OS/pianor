@@ -1,6 +1,6 @@
 /**
  * Phrases found in the old books (core_21 rule 25, program-difficulty 4.5, ft_1_59 slice 6): every sure pair of core_18
- * in a corpus number, as the game plays it (fitted to the 61 keys), with both hands and with each hand alone, and the
+ * in a corpus number, as the game plays it (fitted to the 61 keys), with both hands and with each hand alone that plays a tune, and the
  * demand and load of each. Their loads give the band that holds a made pair (`bandFor`).
  */
 import { sliceChart, type Chart, type LevelDefinition } from '../../src/core/chart/index.ts';
@@ -9,6 +9,7 @@ import { difficultyOf, profileOf } from '../../src/core/difficulty/index.ts';
 import { fittedChart } from '../corpus/fittedNumber.ts';
 import { handChart, handsOf } from '../../src/core/learn/plan.ts';
 import { pairsForPlay } from '../../src/core/phrases/index.ts';
+import { dullProblem, standsStill } from '../../src/core/templates/index.ts';
 import { handNotes, type TonalNote } from '../../src/core/templates/tonal.ts';
 import { corpusLevels, readCorpusPiece, type CorpusPiece } from '../corpus/corpus.ts';
 
@@ -22,6 +23,31 @@ export interface FoundPhrase {
   load: number;
 }
 
+/** `AX-3 provisional:` a left hand that strikes more of its onsets than this as chords only accompanies. */
+const CHORD_SHARE = 1 / 4;
+/** `AX-3 provisional:` a hand that moves by a third or more in more of its moves than this breaks chords. */
+const LEAP_SHARE = 3 / 4;
+/** The readable notes the dull checks are held to: a book's phrase has the whole staff. */
+const READABLE = 7;
+
+/**
+ * Whether a hand of a found pair, played alone, is a tune as a made pair is one (core_21 rule 25): it passes the checks that
+ * refuse a dull made tune, and is neither a row of chords under the other hand nor broken chords. Another hand only
+ * accompanies, which is far easier than a tune of the same demand, and so says nothing of how hard a made tune may be.
+ */
+export function carriesTune(passage: Chart, hand: 'RH' | 'LH'): boolean {
+  const bars = passage.bars.map(() => new Map<number, number[]>());
+  for (const n of handNotes(passage, hand) as Chart['notes']) bars[n.bar]!.set(n.tick, [...(bars[n.bar]!.get(n.tick) ?? []), n.midi]);
+  const onsets = bars.map((bar) => [...bar].sort(([a], [b]) => a - b).map(([, midis]) => midis));
+  const struck = onsets.flat();
+  if (hand === 'LH' && struck.filter((o) => o.length > 1).length > struck.length * CHORD_SHARE) return false;
+  const tops = onsets.map((bar) => bar.map((o) => Math.max(...o)));
+  if (standsStill(tops.map((bar) => bar.length)) || dullProblem(tops, READABLE)) return false;
+  const line = tops.flat();
+  const moves = line.slice(1).map((midi, i) => Math.abs(midi - line[i]!)).filter((move) => move > 0);
+  return moves.filter((move) => move >= 3).length <= moves.length * LEAP_SHARE;
+}
+
 export function foundPhrases(pieces: readonly CorpusPiece[], ctx: { ladders: readonly Ladder[]; levels: readonly LevelDefinition[] }): FoundPhrase[] {
   const levels = corpusLevels(ctx.levels);
   return pieces.flatMap((piece) => {
@@ -32,7 +58,7 @@ export function foundPhrases(pieces: readonly CorpusPiece[], ctx: { ladders: rea
       const bars: [number, number] = [pair.question.bars.from, pair.answer.bars.to];
       const passage = sliceChart(chart, bars[0], bars[1]);
       const hands = handsOf(passage);
-      return [undefined, ...(hands.length === 2 ? hands : [])].map((hand): FoundPhrase => {
+      return [undefined, ...(hands.length === 2 ? hands.filter((hand) => carriesTune(passage, hand)) : [])].map((hand): FoundPhrase => {
         const played = handChart(passage, hand);
         return { piece: piece.folder, bars, hands: hand ?? 'both', demand: { ...profileOf(played, ctx.ladders).demand }, load: difficultyOf(played).points };
       });
