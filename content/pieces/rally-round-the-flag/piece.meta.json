@@ -1,8 +1,8 @@
 {
-  "id": "battle-cry-of-freedom",
-  "title": "Battle Cry of Freedom",
+  "id": "rally-round-the-flag",
+  "title": "Rally Round the Flag",
   "titles": {
-    "et": "Vabaduse hüüd"
+    "et": "Kogunege lipu alla"
   },
   "composer": "George Frederick Root",
   "level": 7,
@@ -56,7 +56,7 @@
     "loud-and-soft",
     "two-hands"
   ],
-  "source": "George Frederick Root (1820-1895), song of 1862, public domain; the tune from a free score of the PDMX collection, the top line alone; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "source": "George Frederick Root (1820-1895), song of 1862, public domain; public domain; the tune from a free score of the PDMX collection, the top line alone; the key, the left hand, the finger numbers and the loud and soft marks ours",
   "license": "public-domain",
   "generator": {
     "kind": "manual"
