@@ -16,6 +16,7 @@ const teacherPage = (page: Page) => page.evaluate(async () => {
   (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('teacherSight', { player: context.profiles.profile.id });
 });
 type Trainer = { passage: { seed: string; chart: { notes: { midi: number }[] } }; focus: { kind: string; widest: number }; result: unknown; setFrame(change: object): void };
+type Signed = { chart: { slurs?: unknown[]; directions?: unknown[] } };
 const trainer = (page: Page) => page.evaluate(() => {
   const s = window.__game.scene.getScene('firstSight') as unknown as Trainer;
   return { notes: s.passage.chart.notes.map((n) => n.midi), kind: s.focus.kind, widest: s.focus.widest, done: s.result !== null };
@@ -97,6 +98,12 @@ test('ft_1_49.AC11 ft_1_49.AC12 the teacher asks intervals up to 3 once a day; t
   // the passage is written once the frame settles, on the game's own clock: later on a busy machine
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('firstSight') as unknown as { settle: unknown }).settle)).toBeNull();
   const { notes } = await trainer(page);
+  const signsOf = (key: string) => page.evaluate((k) => {
+    const scene = window.__game.scene.getScene(k) as unknown as { passage?: Signed; shown?: { passage: Signed } };
+    const { chart } = scene.shown?.passage ?? scene.passage!;
+    return { slurs: chart.slurs ?? [], directions: chart.directions ?? [] };
+  }, key);
+  const signs = await signsOf('firstSight');
   await playWithVirtualPiano(page, [60]);
   await expect.poll(() => trainer(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
   await expect.poll(() => sceneTexts(page, 'firstSight')).toContain('1/1');
@@ -114,6 +121,9 @@ test('ft_1_49.AC11 ft_1_49.AC12 the teacher asks intervals up to 3 once a day; t
   });
   const shown = () => page.evaluate(() => (window.__game.scene.getScene('teacherSight') as unknown as { shown: { passage: { chart: { notes: { midi: number }[] } } | null } | null }).shown?.passage?.chart.notes.map((n) => n.midi));
   await expect.poll(shown).toEqual(notes);
+  // with the slurs and swells it was read with (core_21.AC48)
+  expect(signs.slurs.length).toBeGreaterThan(0);
+  expect(await signsOf('teacherSight')).toEqual(signs);
   await shoot(page, 'passage');
   await press(page, 'teacherSight', 'Listen');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherSight') as unknown as { listening: { isPlaying: boolean } | null }).listening?.isPlaying)).toBe(true);

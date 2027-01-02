@@ -2,6 +2,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
+import { hairpinsOver } from './staffGap';
 import { chartSchema, type Chart } from '../chart';
 import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
@@ -316,6 +317,40 @@ describe('slurs (core_09.AC27)', () => {
     const tops = Array.from({ length: 41 }, (_, i) => curveY(s, s.x1 + (i / 40) * (s.x2 - s.x1)));
     expect(highest - Math.min(...tops)).toBeLessThanOrEqual(2.6 * S);
     for (const n of layout.notes.slice(1, -1)) expect(curveY(s, n.x)).toBeLessThan(n.y - n.headRy);
+  });
+
+  it('core_09.AC131 on a staff that never shows names a slur under the notes stays close to them, and a hairpin stands under it', () => {
+    const c = chartOf({ bars: 2, events: (['E', 'D', 'C', 'D', 'E', 'D', 'C'] as const).map((step, i) => ({ tick: i * 480, dur: 480, step, octave: 4 })) });
+    c.slurs = [{ track: 't', voice: 1, startTick: 0, endTick: 6 * 480 }];
+    c.directions = [{ track: 't', kind: 'diminuendo', startTick: 0, endTick: 3 * 480 }];
+    const size = { viewport: { width: 1000, height: 400 } };
+    const layout = layoutStaff(c, { ...size, unnamed: true }), named = layoutStaff(c, size);
+    const lowest = (l: StaffLayout) => Math.max(...Array.from({ length: 41 }, (_, i) => curveY(l.slurs[0]!, l.slurs[0]!.x1 + (i / 40) * (l.slurs[0]!.x2 - l.slurs[0]!.x1))));
+    const S = layout.staffSpace, heads = Math.max(...layout.notes.map((n) => n.y + n.headRy));
+    expect(layout.slurs[0]!.up).toBe(false);
+    for (const n of layout.notes.slice(1, -1)) expect(curveY(layout.slurs[0]!, n.x)).toBeGreaterThan(n.y + n.headRy);
+    expect(lowest(layout) - heads).toBeLessThan(1.7 * S);
+    expect(lowest(layout)).toBeLessThan(layout.hairpins![0]!.y - layout.hairpins![0]!.open1 / 2);
+    expect(lowest(named) - heads).toBeGreaterThan(2 * S);
+  });
+
+  it('core_09.AC131 on a staff that never shows names a slur over two close notes bows less, one over a bar as before', () => {
+    const depth = (c: Chart, unnamed: boolean) => {
+      const l = layoutStaff(c, { viewport: { width: 1000, height: 400 }, barsPerLine: 4, keepBarWidth: true, unnamed }), s = l.slurs[0]!;
+      return Math.abs(s.controlY - (s.y1 + s.y2) / 2) / l.staffSpace;
+    };
+    const close = slurred([['E', 5], ['D', 5]]), long = slurred([['E', 5], ['D', 5], ['C', 5], ['D', 5]]);
+    expect(depth(close, true)).toBeLessThan(0.8 * depth(close, false));
+    expect(depth(long, true)).toBeCloseTo(depth(long, false), 6);
+  });
+
+  it('core_09.AC86 a hairpin whose notes are all hidden is not drawn, one with a note shown is', () => {
+    const c = quarters([['E', 4], ['D', 4], ['C', 4], ['D', 4]]);
+    c.directions = [{ track: 't', kind: 'diminuendo', startTick: 0, endTick: 960 }, { track: 't', kind: 'crescendo', startTick: 960, endTick: 1920 }];
+    const layout = lay(c), kinds = (hidden: number[]) => hairpinsOver(layout, new Set(hidden)).map((p) => p.kind);
+    expect(kinds([])).toEqual(['diminuendo', 'crescendo']);
+    expect(kinds([2, 3])).toEqual(['diminuendo']);
+    expect(kinds([1, 2])).toEqual(['diminuendo', 'crescendo']);
   });
 
   it('splits a slur across a line break into two halves, as a tie is (core_09.AC27)', () => {

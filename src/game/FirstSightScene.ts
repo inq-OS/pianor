@@ -42,6 +42,7 @@ import { TOOL_ICONS, valueIcon } from './ui/pixel/toolArt';
 import { slipRow } from './ui/sharp/slipShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import type { KeriScreen } from './visit/islandVisit';
+import { signedPassage } from './madeSigns';
 
 const LEVELS = levelsFileSchema.parse(levelsJson).levels;
 const MAX_LEVEL = Math.max(...LEVELS.map((l) => l.level));
@@ -244,7 +245,7 @@ export class FirstSightScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
     // the whole passage in view, to look through before the first key (rule 3)
     const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = profiles;
-    this.session.drawStaff({ top, width: this.scale.width, height }, { staffSettings: { ...profiles.staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels });
+    this.session.drawStaff({ top, width: this.scale.width, height }, { staffSettings: { ...profiles.staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels, unnamed: true, loudnessRoom: true });
     const waits = this.session.transport?.countAhead ?? null;
     if (waits !== null) this.session.staffView?.setSectionMarks({ tint: [], letters: [], start: waits });
     if (!this.session.transport?.started) this.session.breatheCursor(true);
@@ -365,13 +366,13 @@ export class FirstSightScene extends PixelScene {
   private newPassage(draw = true): void {
     this.settle?.remove();
     this.settle = null;
-    const { pieces } = contextOf(this);
+    const { pieces, profiles } = contextOf(this);
     const focus = this.baseline ? { kind: 'any' as const } : this.passageFocus();
     // a length only the focus before had is left with it
     this.frame = heldFrame(this.frame, this.rules);
     this.seeds += 1;
     const seed = `${Date.now().toString(36)}-${this.seeds}`;
-    this.passage = composePassage({ seed, frame: this.playFrame, focus }, passageContext(pieces.handWrittenCharts()));
+    this.passage = signedPassage(composePassage({ seed, frame: this.playFrame, focus }, passageContext(pieces.handWrittenCharts())), profiles.learnSettings);
     this.again = false;
     this.play(draw);
   }

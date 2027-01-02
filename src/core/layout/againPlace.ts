@@ -23,7 +23,26 @@ export interface PlaceBox {
   bottom: number;
 }
 
-/** Everything drawn on the given lines that a pill may not cover, in layout pixels. */
+/** How many boxes stand for a slur, each round a part of its curve. */
+const SLUR_PARTS = 8;
+
+/** The slurs and hairpins of the given lines, in layout pixels: covered only where the paper has no other room, for they name no note. */
+function signBoxes(layout: StaffLayout, lines: ReadonlySet<number>): PlaceBox[] {
+  const slurs = layout.slurs.filter((s) => lines.has(s.system)).flatMap((s) => {
+    const at = (i: number) => {
+      const t = i / SLUR_PARTS;
+      return { x: s.x1 + t * (s.x2 - s.x1), y: (1 - t) * (1 - t) * s.y1 + 2 * (1 - t) * t * s.controlY + t * t * s.y2 };
+    };
+    return Array.from({ length: SLUR_PARTS }, (_, i) => {
+      const a = at(i), b = at(i + 1);
+      return { left: a.x, right: b.x, top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y) };
+    });
+  });
+  const pins = (layout.hairpins ?? []).filter((p) => lines.has(p.system)).map((p) => ({ left: p.x1, right: p.x2, top: p.y - Math.max(p.open1, p.open2) / 2, bottom: p.y + Math.max(p.open1, p.open2) / 2 }));
+  return [...slurs, ...pins];
+}
+
+/** Everything else drawn on the given lines that a pill may not cover, in layout pixels. */
 function inkBoxes(layout: StaffLayout, lines: ReadonlySet<number>): PlaceBox[] {
   const S = layout.staffSpace;
   const here = (g: { system: number }) => lines.has(g.system);
@@ -42,7 +61,6 @@ function inkBoxes(layout: StaffLayout, lines: ReadonlySet<number>): PlaceBox[] {
     ...layout.notes.filter(here).flatMap((n) => (n.accidental ? [{ left: n.accidentalLeft ?? n.accidental.x, right: n.x, top: n.accidental.y - 1.4 * S, bottom: n.accidental.y + 1.4 * S }] : [])),
     ...layout.ties.filter(here).map((t) => ({ left: t.x1, right: t.x2, top: t.up ? t.y - t.height : t.y, bottom: t.up ? t.y : t.y + t.height })),
     ...layout.beams.filter(here).map((b) => ({ left: b.x1, right: b.x2, top: b.y - 0.5 * S, bottom: b.y + 0.5 * S })),
-    ...layout.slurs.filter(here).map((s) => ({ left: s.x1, right: s.x2, top: Math.min(s.y1, s.y2, s.controlY), bottom: Math.max(s.y1, s.y2, s.controlY) })),
     ...layout.tuplets.filter(here).map((t) => ({ ...box(t.number.x, t.number.y, S, 0), top: t.top, bottom: t.bottom })),
     ...[...(layout.articulations ?? []), ...(layout.ornaments ?? [])].filter(here).map((a) => box(a.x, a.y, a.width / 2, a.height / 2)),
     ...(layout.endings ?? []).filter(here).map((e) => ({ left: e.x1, right: e.x2, top: e.y, bottom: e.y + 1.2 * S })),
@@ -82,8 +100,8 @@ function placeAmong(boxes: readonly PlaceBox[], line: SystemLayout, from: number
 
 /**
  * The pill of a picture `ratio` times as wide as high, by the first note at column `from` of line `system`: at the biggest
- * height with room, in the gap nearest that line's staves. A page with no free paper there gives it the room of its other lines,
- * whose bars are not next; the run's own line is never covered, and null when that alone leaves none.
+ * height with room, in the gap nearest that line's staves. A page with no free paper there gives it the room of its slurs
+ * and hairpins, then of its other lines, whose bars are not next; the run's own line is never covered, and null when that alone leaves none.
  * `dots`: the beat lane's; `avoid`: whatever else stands there (a loop's frame, a run's mark, the mistake rings); `view`: the sheet's height.
  */
 export function againPlace(layout: StaffLayout, at: { system: number; from: number }, ratio: number, dots: readonly { system: number; y: number }[], avoid: readonly PlaceBox[], view: number): AgainPlace | null {
@@ -91,9 +109,10 @@ export function againPlace(layout: StaffLayout, at: { system: number; from: numb
   const line = layout.systems[at.system];
   if (!line) return null;
   const page = layout.systems.filter((s) => s.page === line.page).map((s) => s.index);
-  for (const lines of [new Set(page), new Set([line.index])]) {
+  const all = new Set(page), own = new Set([line.index]);
+  for (const [lines, signs] of [[all, all], [all, null], [own, own], [own, null]] as const) {
     const boxes = [
-      ...inkBoxes(layout, lines), ...avoid,
+      ...inkBoxes(layout, lines), ...(signs ? signBoxes(layout, signs) : []), ...avoid,
       ...dots.filter((d) => lines.has(d.system)).map((d) => ({ left: 0, right: layout.width, top: d.y - 0.25 * S, bottom: d.y + 0.25 * S })),
     ];
     const place = placeAmong(boxes, line, at.from, ratio, S, view);

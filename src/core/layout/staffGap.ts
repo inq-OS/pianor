@@ -236,6 +236,14 @@ export function layoutHairpins(
   return out;
 }
 
+/** The hairpins to draw while some notes are `hidden`: one over hidden notes alone would tell which way a line not shown yet goes. */
+export function hairpinsOver(layout: Pick<StaffLayout, 'hairpins' | 'notes'>, hidden: ReadonlySet<number>): readonly HairpinGlyph[] {
+  return (layout.hairpins ?? []).filter((pin) => {
+    const under = layout.notes.filter((n) => n.system === pin.system && n.staff === pin.staff && n.column >= pin.x1 && n.column <= pin.x2);
+    return under.length === 0 || under.some((n) => !hidden.has(n.index));
+  });
+}
+
 /** Half the length and half the height of a hand-shift arrow (ft_1_30 rule 4), in staff spaces, as the view draws it. */
 export const SHIFT_ARROW = { half: 0.9, tall: 0.45 } as const;
 /** How far over its staff or its note a shift arrow stands, in staff spaces. */

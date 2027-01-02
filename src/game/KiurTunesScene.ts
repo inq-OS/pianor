@@ -17,6 +17,7 @@ import { panelBitmap } from './ui/pixel/frames';
 import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
 import { KIUR_SIZE } from './ui/pixel/kiur/kiurModel';
 import { PixelImage } from './ui/pixel/PixelObjects';
+import { signed } from './madeSigns';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -137,7 +138,7 @@ export class KiurTunesScene extends PixelScene {
     this.judged = [];
     this.shownAt = this.playNow();
     this.session = new PlaySession(this, {
-      chart: tune.tune.chart,
+      chart: signed(tune.tune.chart, contextOf(this).profiles.learnSettings),
       keyboard: contextOf(this).keyboard,
       hints: { noteNames: false, fingers: false },
       // what was read goes to the practice record like any other playing (rule 1)
@@ -242,7 +243,7 @@ export class KiurTunesScene extends PixelScene {
     const { profiles } = contextOf(this);
     const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = profiles;
     // the whole tune in view, to look through before the first key
-    this.session.drawStaff({ top, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, { staffSettings: { ...profiles.staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels });
+    this.session.drawStaff({ top, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, { staffSettings: { ...profiles.staffSettings, lines: 'all' }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels, unnamed: true, loudnessRoom: true });
   }
 
   /** Each ladder that rose: its symbol or its branch's note, the level, and a dot for each level read, the found ones half gold; not how many are left (AX-2.1). */

@@ -81,6 +81,20 @@ test.describe('First sight (ft_1_49)', () => {
     expectNoErrors(errors);
   });
 
+  test('core_21.AC48 a passage shows the slurs of its tune, and none once the teacher switched them off for the player', async ({ page }) => {
+    await openSight(page);
+    const signs = () => page.evaluate((key) => {
+      const { chart } = (window.__game.scene.getScene(key) as unknown as { passage: { chart: { slurs?: unknown[]; directions?: unknown[] } } }).passage;
+      return (chart.slurs?.length ?? 0) + (chart.directions?.length ?? 0);
+    }, SCENE);
+    expect(await signs()).toBeGreaterThan(0);
+    await page.evaluate(() => (window.__game.registry.get('context') as unknown as { profiles: { updateLearnSettings(c: unknown): Promise<unknown> } }).profiles.updateLearnSettings({ madeSigns: false }));
+    const before = (await snap(page)).seed;
+    await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as View).setFrame({ bars: 8 }), SCENE);
+    await expect.poll(() => snap(page).then((x) => x.seed)).not.toBe(before);
+    expect(await signs()).toBe(0);
+  });
+
   test('ft_1_58.AC14 the focus menu offers jazz manouche, cool jazz and a blues: the passage is swung, or a waltz, and counts as read in that style', async ({ page }) => {
     const errors = await openSight(page);
     const { seed } = await snap(page);

@@ -75,6 +75,13 @@ describe('the teacher\'s Learn help page', () => {
     expect(setLearnHelp(off, 'waitSign', true)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
+  it('core_21.AC48 made tunes carry slurs and swells unless the teacher turns them off for the player', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'madeSigns')).toBe(true);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'madeSigns', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, madeSigns: false });
+    expect(setLearnHelp(off, 'madeSigns', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_32.AC31 a new piece is heard once unless the teacher turns it off for the player', () => {
     expect(helpOn(DEFAULT_LEARN_SETTINGS, 'hearFirst')).toBe(true);
     const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'hearFirst', false);
@@ -279,12 +286,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'counts', 'book', 'stand', 'playing', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers']);
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'counts', 'book', 'made', 'stand', 'playing', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers']);
     // Performance's lowest counting medal has a page of its own, as Pulse's two aids leave no room for its words (ft_1_67 rule 5)
     expect(learnHelpPages(20)[2]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'counts', 'book', 'stand', 'playing', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(12).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'counts', 'book', 'made', 'stand', 'playing', 'rhythm', 'band', 'laps', 'piano', 'keys', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(13).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });

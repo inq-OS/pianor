@@ -81,6 +81,8 @@ test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they w
   await press(page, 'profile', 'New tunes');
   await waitForScene(page, 'kiurTunes');
   await expect.poll(() => tune(page), { timeout: 20_000 }).not.toBeNull();
+  // the tune carries its slurs (core_21.AC48)
+  expect(await page.evaluate(() => (window.__game.scene.getScene('kiurTunes') as unknown as { session: { layout: { slurs: unknown[] } } }).session.layout.slurs.length)).toBeGreaterThan(0);
   await shot(page, 'tune');
   // a page turned is turned back
   const first = (await tune(page))!.id;
