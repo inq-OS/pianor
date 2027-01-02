@@ -88,7 +88,7 @@ const PLAIN_PAIRS = 15;
  */
 export function voicedPool(request: PoolRequest, context: PoolContext, voiced: PoolContext): PoolResult {
   const plain = poolFor({ ...request, count: PLAIN_PAIRS }, { ...context, selfBand: false });
-  return poolFor(request, plain.held === 'none' ? { ...withoutFound(voiced), near: loadsOf(plain.pairs) } : voiced);
+  return poolFor(request, { ...(plain.held === 'none' ? withoutFound(voiced) : voiced), near: loadsOf(plain.pairs) });
 }
 
 /**

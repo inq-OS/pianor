@@ -28,15 +28,20 @@ const context = generatorContext();
 const source = voicedSource(context, SHIPPED_VOICES);
 const unheld = voicedSource(withoutFound(context), SHIPPED_VOICES);
 
+/** What the concept characters ask for a student at these levels, where the books give a band. */
+const banded = (levels: Readonly<Record<string, number>>) => CONCEPTS.flatMap(({ concept: file, voice }) => {
+  const concept = parseConcept(file);
+  const asks = conceptClimbs(concept, GENERATOR_LADDERS, levels)!;
+  return madeRequests({ concept, ...asks, rules: EXCHANGE_RULES, seed: 'student', levels: companyOf(levels), ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}) })
+    .filter((request) => bandFor(context.found!, request.ladder, request.level, raisedLevels(request, GENERATOR_LADDERS)));
+});
+
 describe('the made questions of the concept characters', () => {
   it.each(Object.entries(STUDENTS))('core_21.AC45 the books\' bands cost no student a made question: %s', (_, levels) => {
-    for (const { concept: file, voice } of CONCEPTS) {
-      const concept = parseConcept(file);
-      const asks = conceptClimbs(concept, GENERATOR_LADDERS, levels)!;
-      for (const request of madeRequests({ concept, ...asks, rules: EXCHANGE_RULES, seed: 'student', levels: companyOf(levels), ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}) })) {
-        if (!bandFor(context.found!, request.ladder, request.level, raisedLevels(request, GENERATOR_LADDERS))) continue;
-        expect(source(request).length, `${request.ladder} ${request.level}`).toBe(unheld(request).length);
-      }
-    }
+    for (const request of banded(levels)) expect(source(request).length, `${request.ladder} ${request.level}`).toBe(unheld(request).length);
   }, 60_000);
+
+  it('the students above do meet bands of the books', () => {
+    expect(Object.values(STUDENTS).flatMap(banded).length).toBeGreaterThan(0);
+  });
 });

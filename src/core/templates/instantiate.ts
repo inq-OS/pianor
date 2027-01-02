@@ -2207,9 +2207,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     const load = scorer.load(chart);
     if (band && (load < band.low || load > band.high)) {
       refuse(OUTSIDE_BAND);
-      const judged = pairs.length + refused.get(OUTSIDE_BAND)!;
-      // the books' band is given up where hardly any tune can be in it, or the search would go on for half a minute and end with none
-      if (!context.band && judged >= BAND_TRIES && pairs.length < judged * BAND_LEAST) return poolFor(request, withoutFound(context));
+      if (outOfReach(context, pairs.length, refused.get(OUTSIDE_BAND)!)) return poolFor(request, withoutFound(context));
       continue;
     }
     seen.add(signature);
@@ -2280,9 +2278,14 @@ function focusesFor(request: PoolRequest, context: PoolContext, levels: Readonly
 
 const OUTSIDE_BAND = 'load outside the band';
 
+/** Whether the books' band is given up (rule 25): hardly any tune falls in it, so the search would go on for half a minute and end with none. A band the caller gives never is. */
+const outOfReach = (context: PoolContext, inside: number, outside: number): boolean =>
+  !context.band && inside + outside >= BAND_TRIES && inside < (inside + outside) * BAND_LEAST;
+
 /** The context with no books' band (rule 25): its pairs hold their own (rule 27). */
 export function withoutFound(context: PoolContext): PoolContext {
-  const { found: _, ...rest } = context;
+  const rest: { found?: FoundLoads } & Omit<PoolContext, 'found'> = { ...context };
+  delete rest.found;
   return rest;
 }
 
