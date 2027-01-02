@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "checked": "c3be7b9a8ce098130c8eac73e7a707d8467898ca",
+  "checkedAt": "2027-01-02T17:58:16.322Z",
+  "red": [
+    {
+      "area": "menu",
+      "file": "tests/e2e/piano-setup.spec.ts",
+      "title": "ft_1_89.AC4 a piano that sends our notes back is found out, and gets nothing",
+      "error": "Test timeout of 180000ms exceeded.",
+      "kind": "sometimes",
+      "among": [
+        {
+          "sha": "c3be7b9a8ce098130c8eac73e7a707d8467898ca",
+          "subject": "Piece book: 28 known songs, dances and themes for both hands (#1605)"
+        }
+      ]
+    }
+  ]
+}
