@@ -110,6 +110,18 @@ describe('a chord struck a moment before its window (core_01.AC17)', () => {
   });
 });
 
+describe('the following clock: a chord begun before its window', () => {
+  it('core_01.AC17 leaves a grace alone that comes after the other hand, sooner than a grace reaches', () => {
+    // quarters at 80% of 120 bpm; the second step is C3 and F4 with the grace E4, whose keys come 350 ms early
+    const notes = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 48, track: 'lh' }, { tick: 480, dur: 480, midi: 65 }], { graces: [graceAt(480, 64)] });
+    const transport = new Transport(notes, { tempoPercent: 80, countInBars: 0 });
+    transport.start(0);
+    const judge = new TempoMode(notes, transport, { follow: DEFAULT_FOLLOW_RULES });
+    const events = [on(60, 0), off(60, 100), on(48, 270), on(64, 275), on(65, 310)].flatMap((e) => [...judge.advance(e.timeMs), ...judge.handle(e)]);
+    expect(events.filter((e) => e.type === 'NoteJudged')).toMatchObject([{ midi: 60 }, { midi: 48, verdict: 'correct' }, { midi: 65, verdict: 'correct', firstTry: true }]);
+  });
+});
+
 describe('the following clock: a waited note is late', () => {
   it('core_01.AC12 a note waited for at speed is never on time and scores 0', () => {
     const transport = new Transport(eighths, { countInBars: 0 });

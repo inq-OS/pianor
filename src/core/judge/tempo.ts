@@ -502,11 +502,12 @@ export class TempoMode implements PlayMode {
   }
 
   /**
-   * Whether a key before the window of `step` belongs to that step because another of its keys came early already: a chord
+   * Whether, on the strict clock, a key before the window of `step` belongs to that step because another of its keys came early already: a chord
    * is one strike, so its other keys, the wrong ones too, are judged with it. A grace's or an ornament's key, and one only the step before has, stay no note.
+   * The following clock may begin a step long before its time, where a wrong key or a grace is not to be told from play on the way.
    */
   private goesWithBegun(step: PlayStep, event: NoteEvent, rightKey: boolean): boolean {
-    if (this.pressed.size === 0 || this.isGracePress(event.midi, event.timeMs) || this.isOrnamentPress(event.midi, event.timeMs)) return false;
+    if (this.follow !== null || this.pressed.size === 0 || this.isGracePress(event.midi, event.timeMs) || this.isOrnamentPress(event.midi, event.timeMs)) return false;
     return rightKey || !this.steps[step.index - 1]?.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi);
   }
 
