@@ -1,7 +1,7 @@
 // The loads of the phrases found in the books, which hold the made pairs (core_21 rule 25, ft_1_59 slice 6). Usage:
 //   npx tsx tools/analysis/found-loads-cli.ts [--made 10] [--seed bands] [--company reading-c4=7,reading-c3=5,values=8]
 // Cuts every sure pair of the corpus numbers the book check plays (content/corpus/books.index.json), with both hands and
-// each hand alone, writes their demand and load to content/bank/found-loads.json, and prints for every level of the made
+// with each hand alone that has the tune, writes their demand and load to content/bank/found-loads.json, and prints for every level of the made
 // ladders the band at the given company (the default company when none is given) and how many of `--made` pairs the
 // generator makes there fall below, inside or above it, and so are dropped now.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ const repo = loadRepository('content/templates');
 const lines = [
   '# The made pairs held to the books',
   '',
-  `${phrases.length} phrases found in ${pieces.length} numbers the book check plays (every sure pair, both hands and each hand alone), written to ${FOUND_LOADS_FILE}. A band: the 10th to 90th percentile of the load (the estimator's points) of the found phrases at the level and at or below the company (${Object.entries({ ...DEFAULT_COMPANY, ...company }).map(([k, v]) => `${k} ${v}`).join(', ')}), where at least 20 are found. Made pairs: ${made} a level at that company with no band, seed ${seed}.`,
+  `${phrases.length} phrases found in ${pieces.length} numbers the book check plays (every sure pair, both hands and each hand alone that has the tune), written to ${FOUND_LOADS_FILE}. A band: the 10th to 90th percentile of the load (the estimator's points) of the found phrases at the level and at or below the company (${Object.entries({ ...DEFAULT_COMPANY, ...company }).map(([k, v]) => `${k} ${v}`).join(', ')}), where at least 20 are found. Made pairs: ${made} a level at that company with no band, seed ${seed}.`,
   '',
   '| ladder | level | band (found) | made below / inside / above |',
   '| --- | --- | --- | --- |',
