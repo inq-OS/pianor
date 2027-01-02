@@ -1,0 +1,72 @@
+{
+  "id": "the-entertainer",
+  "title": "The Entertainer",
+  "titles": {
+    "et": "Meelelahutaja"
+  },
+  "composer": "Scott Joplin",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "A little early",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Up and round",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "And again",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "The last trick",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "ragtime",
+    "syncopation",
+    "eighths",
+    "pick-up",
+    "accidentals",
+    "chords",
+    "tie",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scott Joplin (1868-1917), the first strain of his rag of 1902, public domain; the tune from a free score of the PDMX collection, its top line in notes twice as long, the answers of the high octave moved down; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

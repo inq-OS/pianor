@@ -1,0 +1,54 @@
+{
+  "id": "see-the-conquering-hero",
+  "title": "See the Conquering Hero Comes",
+  "titles": {
+    "et": "Vaata, võitja tuleb"
+  },
+  "composer": "George Frideric Handel",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Trumpets far away",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The crowd is quiet",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The drums",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "dotted-quarter",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "George Frideric Handel (1685-1759), from Joshua and Judas Maccabaeus (1747), public domain; the tune from a free score of the PDMX collection, written in notes twice as long, the quick dotted notes written even; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

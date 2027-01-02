@@ -1,0 +1,76 @@
+{
+  "id": "papagenos-song",
+  "title": "The Birdcatcher's Song",
+  "titles": {
+    "et": "Linnupüüdja laul"
+  },
+  "composer": "Wolfgang Amadeus Mozart",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The birdcatcher comes",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Merry all day long",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Nets and cages",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The pipe",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Up and up",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Off again",
+      "bars": [
+        21,
+        22
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Wolfgang Amadeus Mozart (1756-1791), Papageno's first song in The Magic Flute (1791), public domain; the tune from a free score of the PDMX collection; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

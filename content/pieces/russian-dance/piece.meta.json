@@ -1,0 +1,67 @@
+{
+  "id": "russian-dance",
+  "title": "Russian Dance (Trepak)",
+  "titles": {
+    "et": "Vene tants (trepakk)"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The big jump",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Quick feet",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Another jump",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Quicker feet",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Out of breath",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Pyotr Tchaikovsky (1840-1893), from The Nutcracker (1892), public domain; the tune from a free score of the PDMX collection, its top line, in notes twice as long; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

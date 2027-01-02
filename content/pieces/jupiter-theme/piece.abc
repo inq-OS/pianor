@@ -1,0 +1,23 @@
+X:467
+T:Theme from Jupiter
+M:3/4
+L:1/8
+Q:1/4=72
+K:C
+% The biggest planet has the broadest tune: play it like a hymn and let it climb to the very top.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!E!2!G | A3cB3/2!1!G/ | cdc2B2 | A!4!BA2G2 | !1!E4EG |
+A3cB3/2!1!G/ | !2!cde2e2 | ed!1!c2d2 | c4!mf!ge |
+!2!d2d2c!4!e | d2!1!G2!5!g!3!e | !1!d2d2eg | a4!3!ab |
+!f!c'2b2a2 | g2c'2!1!e2 | !2!dcd2e2 | g4!p!!1!E!2!G |
+!3!A3cB3/2!1!G/ | cdc2B2 | A!4!BA2G2 | !1!E4EG |
+A3cB3/2!1!G/ | !2!cde2e2 | ed!1!c2d2 | c4 |]
+V:LH
+z2 | !5!F,4G,2 | A,4G,2 | F,4G,2 | A,4z2 |
+F,4G,2 | A,4C2 | !2!F,4!1!G,2 | !5!C,4z2 |
+!4!G,4C2 | B,4C2 | !2!G,4!5!C,2 | !3!F,4F,2 |
+F,2G,2A,2 | !3!E,4C,2 | G,4G,2 | G,4z2 |
+!3!F,2A,2G,2 | A,2E,2G,2 | F,2A,2G,2 | A,2E,2A,2 |
+F,2A,2G,2 | A,2G,2!1!C2 | !3!F,2A,2G,2 | !5!C,4 |]

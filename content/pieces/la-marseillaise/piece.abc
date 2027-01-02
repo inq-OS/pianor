@@ -1,0 +1,25 @@
+X:460
+T:La Marseillaise
+M:4/4
+L:1/8
+Q:1/4=108
+K:F
+% A drum calls once, and the whole street marches: the left hand is the drum and the heavy feet.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z4z3/2!f!!1!C/C3/2C/ | F2F2G2!2!G2 | c3AF3/2F/!4!A3/2F/ | !1!D2!4!B4G3/2!1!E/ |
+F4z2!1!F3/2G/ | A2A2A2B3/2A/ | A2G2z2G3/2A/ | B2B2B2c3/2B/ |
+A4z2c3/2c/ | c2A3/2!2!F/c2A3/2F/ | !1!C4z3/2C/C3/2E/ | !4!G4!5!B2G3/2!3!E/ |
+!5!G2F2_E4 | D2F3/2F/F2E3/2F/ | G6!2!G2 | !p!_A3AAABc |
+G6_AG | F3FF!4!_AGF | F2E4z3/2!f!!5!c/ | !5!c4-c3/2c/A3/2!1!F/ |
+G6z3/2c/ | c4-c3/2c/A3/2F/ | G4z2!1!C2 | F6!1!G2 |
+!2!A6z2 | B4c2d2 | G4z2d2 | c4-c3/2A/B3/2!2!G/ | F4z4 |]
+V:LH
+!2!F,2F,F,F,2z2 | F,4C,4 | F,4F,4 | !5!B,,4C,4 |
+!2!F,4z4 | !2!F,4F,4 | C,4C,4 | C,4E,4 |
+F,4z4 | F,4F,4 | F,4z4 | !5!C,4C,4 |
+!1!F,4!5!A,,4 | B,,4B,,4 | C,6z2 | !2!F,4F,4 |
+C,4C,4 | F,4F,4 | C,6z2 | !2!F,2F,2F,2F,2 |
+C,2C,2C,2z2 | F,2F,2F,2F,2 | C,4C,2z2 | !4!F,2A,2!1!C2!5!C,2 |
+!2!F,2!1!A,2F,2z2 | !1!B,2F,2!3!D,2B,,2 | C,4C,2B,,2 | C,4C,4 | !1!F,2!2!C,2!5!F,,4 |]

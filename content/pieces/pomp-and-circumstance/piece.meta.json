@@ -1,0 +1,55 @@
+{
+  "id": "pomp-and-circumstance",
+  "title": "Pomp and Circumstance",
+  "titles": {
+    "et": "Pidulik marss"
+  },
+  "composer": "Edward Elgar",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Like a hymn",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Walking along",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The last line",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "march",
+    "eighths",
+    "accidentals",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Edward Elgar (1857-1934), the middle tune of the first Pomp and Circumstance March (1901), public domain; the tune from a free score of the PDMX collection, its top line; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
