@@ -104,6 +104,7 @@ import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
+import { keepLastBook } from './bookNumber';
 import { bandOf, goBackFrom, originalOf, placeOf, withoutChords, withoutLead, withoutOut, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
@@ -839,6 +840,13 @@ export class PracticeScene extends PixelScene {
     return found;
   }
 
+  /** A number of an old book, from wherever it was opened, makes its book the one read last (ft_1_59 rule 8); bars of it asked as an errand or by a helper do not. */
+  private keepBook({ preview, snippet, helper, fromSong }: PracticeData): void {
+    if (preview || snippet || helper) return;
+    const context = contextOf(this), book = originalOf(fromSong)?.original ?? context.pieces.shelvedAt(this.fullChart.id)?.book;
+    if (book !== undefined) keepLastBook(context, book);
+  }
+
   init(start: PracticeData): void {
     let data = start;
     this.startData = data;
@@ -856,6 +864,7 @@ export class PracticeScene extends PixelScene {
     this.returnTo = data.returnTo ?? 'preview';
     this.readLesson(data);
     this.fullChart = this.chartToPlay(data);
+    this.keepBook(data);
     this.takeLearning(data);
     data = this.takeTurns(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)

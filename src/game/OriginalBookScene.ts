@@ -19,7 +19,7 @@ import { drawChoicesSlip, type SlipTool } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
 import { openBookNumber } from './bookNumber';
 import { LESSONS } from './lessonContent';
-import { bookStanding, keepLastBook, learnedNumbers, type BookStanding } from './bookStanding';
+import { bookStanding, learnedNumbers, type BookStanding } from './bookStanding';
 import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
 import { watchKeyBash } from './practice/bashDoor';
@@ -107,6 +107,10 @@ export class OriginalBookScene extends PixelScene {
   private slipOf: number | 'lessons' | null = null;
   /** The student's medals by lesson id, for the slips; empty until they are read. */
   private medals: Readonly<Record<string, Medal>> = {};
+  /** The book was picked in the list and no page of it is turned yet: Back shows the list again. */
+  private picked = false;
+  /** The list is shown by Back from such a book: Back again goes to the room. */
+  private listIsBack = false;
   /** The number pressed last that the game has not yet. */
   private notHere: number | null = null;
   private notHereTimer: Phaser.Time.TimerEvent | null = null;
@@ -132,7 +136,6 @@ export class OriginalBookScene extends PixelScene {
 
   init(data: OriginalBookData): void {
     this.book = originalBook(data.book) ?? ORIGINAL_BOOKS[0]!;
-    keepLastBook(contextOf(this), this.book.id);
     this.partOf.clear();
     this.spreads = numberSpreads(this.book);
     this.standing = bookStanding(contextOf(this), this.book);
@@ -140,6 +143,8 @@ export class OriginalBookScene extends PixelScene {
     const at = data.title ? null : data.number ?? (learned.size > 0 ? next : null);
     this.open = at === null ? 0 : spreadOf(this.book, at);
     this.stack = false;
+    this.picked = data.title === true;
+    this.listIsBack = false;
     this.slipOf = null;
     this.notHere = null;
   }
@@ -164,9 +169,14 @@ export class OriginalBookScene extends PixelScene {
     this.slipButtons = [];
   }
 
-  /** Back closes the open choices or the list of books first, then goes to the room. */
+  /** Back closes the open choices or the list of books first, and leads from a book just picked in the list to the list; then it goes to the room. */
   protected override back(): void {
-    if (this.stack) return this.showStack(false);
+    if (this.stack) return this.listIsBack ? this.leave() : this.showStack(false);
+    if (this.slipOf === null && this.picked) {
+      this.showStack(true);
+      this.listIsBack = true;
+      return;
+    }
     if (this.slipOf === null) return this.leave();
     this.slipOf = null;
     this.redraw();
@@ -261,6 +271,7 @@ export class OriginalBookScene extends PixelScene {
   /** The list of books, open at the pages the open book stands on, or back to that book. */
   private showStack(shown: boolean): void {
     this.stack = shown;
+    this.listIsBack = false;
     this.stackAt = Math.floor(ORIGINAL_BOOKS.indexOf(this.book) / BOOKS_A_SPREAD);
     this.hideFocus();
     this.redraw();
@@ -540,7 +551,10 @@ export class OriginalBookScene extends PixelScene {
     const to = Math.max(0, Math.min(this.stack ? STACK_SPREADS - 1 : this.spreads.length, page));
     if (to === this.openAt) return;
     if (this.stack) this.stackAt = to;
-    else this.open = to;
+    else {
+      this.open = to;
+      this.picked = false;
+    }
     this.slipOf = null;
     this.notHere = null;
     this.hideFocus();
