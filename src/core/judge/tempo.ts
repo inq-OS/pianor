@@ -501,6 +501,16 @@ export class TempoMode implements PlayMode {
     return (this.follow !== null && step.index > 0) || (this.justBefore(step, event, from) && !this.isOrnamentPress(event.midi, event.timeMs));
   }
 
+  /**
+   * Whether, on the strict clock, a key before the window of `step` belongs to that step because another of its keys came early already: a chord
+   * is one strike, so its other keys, the wrong ones too, are judged with it. A grace's or an ornament's key, and one only the step before has, stay no note.
+   * The following clock may begin a step long before its time, where a wrong key or a grace is not to be told from play on the way.
+   */
+  private goesWithBegun(step: PlayStep, event: NoteEvent, rightKey: boolean): boolean {
+    if (this.follow !== null || this.pressed.size === 0 || this.isGracePress(event.midi, event.timeMs) || this.isOrnamentPress(event.midi, event.timeMs)) return false;
+    return rightKey || !this.steps[step.index - 1]?.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi);
+  }
+
   /** Whether `event` comes as little before the window of `step` as an early hand does, and is no key of the note before or of a grace. */
   private justBefore(step: PlayStep, event: NoteEvent, from: number): boolean {
     if (step.index === 0) return false;
@@ -534,7 +544,7 @@ export class TempoMode implements PlayMode {
     // and once the step before is done none is too early either (the count-in before the first step is still no note)
     const rightKey = step.noteIndices.some((i) => !this.pressed.has(i) && this.chart.notes[i]!.midi === event.midi);
     this.keepOrnament(event);
-    const early = !sure && event.timeMs < from && !(rightKey && this.mayComeEarly(step, event, from)); // a wrong key before the window stays no note
+    const early = !sure && event.timeMs < from && !this.goesWithBegun(step, event, rightKey) && !(rightKey && this.mayComeEarly(step, event, from)); // a wrong key before the window stays no note
     if (early && rightKey && this.justBefore(step, event, from)) this.beforeWindow = { step: step.index, event };
     if (early && !rightKey) {
       const stray = this.strayAfter(event);
