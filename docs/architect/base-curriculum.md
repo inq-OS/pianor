@@ -23,7 +23,7 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 
 - A published piano curriculum of a public Estonian arts school: two stages (younger, middle), an individual lesson one to four times a week, 35 weeks a year, ongoing spoken feedback, and one concert appearance with two pieces to finish the younger stage.
 - The order of its strands is checked against exam boards, method books and studies in [beginner-course-order.md](../knowledge/beginner-course-order.md).
-- TODO(R3): check it against the current national framework curriculum for hobby schools, and against the school plan the maintainer's family follows, if the maintainer names one.
+- IDEA: check it against the current national framework curriculum for hobby schools.
 - Open licences were searched: no CC BY multi-year piano course exists; open theory texts (CC BY-SA, CC BY-NC-SA) are not copied.
 
 ## 2. The skeleton (year 1 = the MVP)

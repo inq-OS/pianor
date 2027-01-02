@@ -54,4 +54,3 @@ Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets ke
 
 - TODO(R2): the note at the top right of the admin page after a press on the late key light button wraps to three lines (four in Estonian) and runs behind the first row of buttons: shorten it or give it room.
 - TODO(painter, R2): show the student on the island in the look chosen, walking on the map first.
-- TODO(R3): gameplay numbers on the admin hub: accuracy per difficulty, the door's tempo share, XP values, hint costs (the key-light hint at half cost), time-window multipliers; overrides over the content defaults in the per-device admin record (v2 with a tested migration), the rules in `src/core` still take plain numbers.

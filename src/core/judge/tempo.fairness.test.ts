@@ -82,6 +82,34 @@ describe('a right key a moment before its window (Tempo mode)', () => {
   });
 });
 
+describe('a chord struck a moment before its window (core_01.AC17)', () => {
+  // C and E, then F and C, in eighths; the second chord's window opens 125 ms before its time
+  const chords = chartWith([[60, 64], [60, 65]].flatMap((keys, i) => keys.map((midi) => ({ tick: i * EIGHTH, dur: EIGHTH, midi }))));
+  /** What is judged after the first chord, which is let go at `up`, when `keys` come 2 ms apart from 140 ms before the second. */
+  const early = (keys: readonly number[], up: number) => {
+    const transport = new Transport(chords, { tempoPercent: 100, countInBars: 0 });
+    transport.start(0);
+    const judge = new TempoMode(chords, transport);
+    const played = [on(60, 0), on(64, 0), off(60, up), off(64, up), ...keys.map((midi, i) => on(midi, GAP - 140 + 2 * i))].sort((a, b) => a.timeMs - b.timeMs);
+    return [...played.flatMap((e) => [...judge.advance(e.timeMs), ...judge.handle(e)]), ...judge.advance(4 * GAP)]
+      .filter((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && (e.stepIndex === 1 || e.verdict === 'wrong')));
+  };
+
+  it('core_01.AC17 a wrong key right after a right key of the chord is a wrong note of that chord, whether the chord before is let go or not', () => {
+    for (const up of [60, GAP - 139]) expect(early([65, 62], up)).toMatchObject([
+      { type: 'NoteJudged', verdict: 'correct', midi: 65, stepIndex: 1 }, { type: 'NoteJudged', verdict: 'wrong', midi: 62, stepIndex: 1 }, { type: 'NoteMissed', stepIndex: 1 },
+    ]);
+  });
+
+  it('core_01.AC17 a key the chord shares with the one before counts once another key of the chord came', () => {
+    expect(early([65, 60], 60)).toMatchObject([{ verdict: 'correct', midi: 65 }, { verdict: 'correct', midi: 60, timing: { verdict: 'early', score: 0 } }]);
+  });
+
+  it('core_01.AC17 a key of the chord before alone, struck again, stays no note', () => {
+    expect(early([65, 64], 60)).toMatchObject([{ verdict: 'correct', midi: 65 }, { type: 'NoteMissed' }]);
+  });
+});
+
 describe('the following clock: a waited note is late', () => {
   it('core_01.AC12 a note waited for at speed is never on time and scores 0', () => {
     const transport = new Transport(eighths, { countInBars: 0 });
