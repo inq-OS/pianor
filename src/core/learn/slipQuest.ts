@@ -177,9 +177,9 @@ export function slipRound(chart: Chart, step: SlipStep, seed: string, last?: str
 /** A slip in time on the bars cut out of the piece at `first`. */
 const moved = (slip: TimeSlip, first: number): TimeSlip => ({ ...slip, note: { ...slip.note, tick: slip.note.tick - first }, next: { ...slip.next, tick: slip.next.tick - first } });
 
-/** When each key of `bars` is struck, a note tied on from the one before left out. */
+/** When each key of `bars` is struck as they are played by themselves: a note tied on from one before in them is left out, one tied into them from the bar before is struck. */
 function onsets(chart: Chart, { from, to }: Bars): number[] {
-  const tiedOn = (n: ChartNote) => chart.notes.some((o) => o.tieNext && o.track === n.track && o.voice === n.voice && o.midi === n.midi && o.tick + o.dur === n.tick);
+  const tiedOn = (n: ChartNote) => chart.notes.some((o) => o.tieNext && o.bar >= from && o.track === n.track && o.voice === n.voice && o.midi === n.midi && o.tick + o.dur === n.tick);
   const ticks = new Set(notesIn(chart, from, to).filter((n) => !tiedOn(n)).map((n) => n.tick));
   return [...ticks].sort((a, b) => a - b).map((t) => tickToMs(chart.tempoMap, t, chart.ppq));
 }

@@ -194,6 +194,20 @@ describe('a slip in time (ft_1_68 rule 4)', () => {
     expect(afterBar(time, heard, 1)).toEqual({ offRhythm: false, over: true });
   });
 
+  it('ft_1_68.AC12 a bar that begins with a note tied over from the bar before is asked its rhythm too: that note is struck when the bar is played by itself', () => {
+    const tied = chartFromAbc('C D E2- | E E F G | A G F E | D C D2- | D D E F | G F E D |]');
+    const key = (round: NonNullable<ReturnType<typeof slipRound>>) => round.written.bars[round.places[round.place]!.from]!;
+    const open = seeds.flatMap((seed) => slipRound(tied, 'held', seed) ?? []).filter((r) => r.written.notes.some((n) => n.tieNext && n.tick + n.dur === key(r).startTick));
+    expect(open.length).toBeGreaterThan(0);
+    for (const { time, written, places, place } of open) {
+      const struck = new Set(written.notes.filter((n) => n.bar === places[place]!.from).map((n) => n.tick)).size;
+      expect([time!.onsets.written.length, time!.onsets.heard.length]).toEqual([struck, struck]);
+      expect([playedAsWritten(time!, time!.onsets.written), playedAsWritten(time!, time!.onsets.heard)]).toEqual([true, false]);
+    }
+    // within the bars of the place a note tied on is still not struck again
+    expect(slipRound(chartFromAbc('C D E2 | F E D2 | E F G2 | G F C2 |]'), 'held', 's')!.time!.onsets.written).toHaveLength(3);
+  });
+
   it('ft_1_68.AC12 asks no bar with a run too fast to play back, no dotted first note, and beside its printed twin only the note held too long', () => {
     // sixteenths at 80 a minute last 188 ms
     const run = 'C/4D/4E/4F/4 G D2 | F/4E/4D/4C/4 D E2 | E/4F/4G/4F/4 E G2 | G/4F/4E/4D/4 F C2 |]';
