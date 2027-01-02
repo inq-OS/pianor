@@ -3,7 +3,7 @@ import { ART_DETAIL } from '../../../core/layout/frame';
 import type { VoiceInstrument } from '../../../core/sound/sceneVoices';
 import type { SharpIcon } from '../sharp/shapes';
 import { instrumentShape, kindShape, WISH_BOX, wishBox } from '../sharp/wishShapes';
-import { blit, createBitmap, type Bitmap } from './bitmap';
+import { blit, createBitmap, zoomed, type Bitmap } from './bitmap';
 import { renderMarks } from './font';
 import { panelBitmap } from './frames';
 import { C } from './palette';
@@ -22,12 +22,6 @@ const PAD = 7;
 const GAP = 8;
 const LEAF = { w: 30, h: 36, head: 9, zoom: 3 } as const;
 const PICTURE = { w: WISH_BOX.w * ART_DETAIL, h: WISH_BOX.h * ART_DETAIL } as const;
-
-function zoomed(bitmap: Bitmap, zoom: number): Bitmap {
-  const big = createBitmap(bitmap.width * zoom, bitmap.height * zoom);
-  for (let y = 0; y < big.height; y++) for (let x = 0; x < big.width; x++) big.pixels[y * big.width + x] = bitmap.pixels[Math.floor(y / zoom) * bitmap.width + Math.floor(x / zoom)]!;
-  return big;
-}
 
 /** A leaf of a calendar with the number of days on it. */
 function leaf(days: number): Bitmap {

@@ -1,7 +1,7 @@
 // What the tests of an exchange on the knoll share (ft_1_21.AC26): a student with learned pieces, the talk that leads to it, what it shows.
 import { type Page } from '@playwright/test';
 import { expect } from './fixtures';
-import { letGameRun, waitForScene } from './helpers';
+import { clickButton, letGameRun, sceneButton, waitForScene } from './helpers';
 
 export interface ExchangeView { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null; made: 'level' | 'next' | null; level: number | null; warmUp: 'plain' | 'changed' | 'echo' | null; move: string | null; replaying: boolean; choice: 'right' | 'other' | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -51,4 +51,16 @@ export async function openExchange(page: Page, shown = true, learnedPieces: read
   await seedStudent(page, shown, learnedPieces, levels);
   await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
   await askForExchange(page);
+}
+
+/** What is asked once a character's game is over (ft_1_22.AC24). */
+export interface WhatNow { who: string; result: { right: number; of: number } | null; gave: { xp: number; item: string | null }; learned: { sign: string; level: number; from?: number } | null; again: boolean }
+export const whatNow = (page: Page, scene = knoll) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { whatNowState: WhatNow | null }).whatNowState, scene);
+
+/** Waits until it is asked, and picks one of its cards with the mouse. */
+export async function pickNext(page: Page, card: 'Play again' | 'Something else' | 'Leave', scene = knoll): Promise<void> {
+  await expect.poll(() => whatNow(page, scene)).not.toBeNull();
+  // a press sooner after it showed is a double tap
+  await page.waitForTimeout(1300);
+  await clickButton(page, scene, await sceneButton(page, scene, card));
 }

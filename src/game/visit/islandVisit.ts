@@ -45,6 +45,8 @@ export interface VisitData {
   solved?: string;
   /** Back from what a musician asked (ft_1_83): it speaks as the student comes back; `played` when it was its part, played to it to the end. */
   band?: { character: string; played?: true; /** The evening it asked the band to begins (ft_1_83, "Events"). */ evening?: { readonly hour: SkyPhase; /** Who of the band comes along. */ readonly with: readonly string[] } };
+  /** The character whose tune the student has just learned (ft_1_22.AC24): it speaks as they come back. */
+  taught?: string;
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
   /** Back from a tune of the phrase book (ft_1_22.AC18): the book opens again at these pages. */

@@ -39,7 +39,10 @@ async function openTeach(page: Page, learn = false): Promise<PageErrors> {
   await letGameRun(page, 3, 50);
   expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
   for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
-  await page.keyboard.press('2'); // "Teach me a tune!" (after "Who are you?", ft_1_22.AC10)
+  await page.keyboard.press('1'); // what he knows and teaches comes first (ft_1_22.AC10)
+  for (let i = 0; i < 6 && (await talk(page))?.node !== 'who'; i++) await page.keyboard.press('Space');
+  for (let i = 0; i < 6 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+  await page.keyboard.press('1'); // "Teach me a tune!"
   for (let i = 0; i < 6 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
   if (!learn) expect(await talk(page)).toBeNull();
   return errors;
@@ -172,12 +175,13 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
       const pick = async () => {
         for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
         const { node } = (await talk(page))!;
-        await page.keyboard.press('2'); // "Teach me a tune!", or "Something else." while he wants something himself (ft_1_73), as on some days
+        // "Teach me a tune!", or "Something else." while he wants something himself (ft_1_73), as on some days
+        await page.keyboard.press(node === 'menu' ? '1' : '2');
         await page.keyboard.press('Space');
         return node;
       };
       // what he opens with differs by day: anything but his menu leads there by its second choice
-      for (let i = 0; i < 3 && !['ask', 'menu'].includes(await pick()); i++);
+      for (let i = 0; i < 3 && (await pick()) !== 'menu'; i++);
       await expect.poll(async () => (await talk(page))?.node).toBe('teach');
       const { line } = (await talk(page))!;
       for (let i = 0; i < 20 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');

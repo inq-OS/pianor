@@ -97,6 +97,8 @@ export interface ClefFlight {
   after: LearnMedal;
   from: Box;
   then?: KeriScreen | 'profile' | 'pieceMap';
+  /** The character on Keri who taught it, and speaks as the student comes back (ft_1_22.AC24). */
+  taught?: string;
   /** Pulse won (ft_1_64 rule 9): the piece's own time signature comes instead of the clef, onto its own sign; the medals are its. */
   signature?: { num: number; den: number };
   /** Tempo won (ft_1_35 rule 13): the piece's metronome mark (♩ = `bpm`) comes instead, onto its own sign; the medals are its. */
@@ -182,6 +184,7 @@ export class MenuScene extends BookScene {
   private flyer: Phaser.GameObjects.Graphics | null = null;
   /** Where the screen goes on after the clef lands (a character, or the room where Kiur waits); Back goes there at once. */
   private goOnTo: KeriScreen | 'profile' | 'pieceMap' | null = null;
+  private taughtBy: string | undefined;
   /** Each card's difficulty stars (ft_1_12 rule 7, d157), by piece id: a press opens the piece's details screen. */
   protected starsButtons = new Map<string, PixelButton>();
   /** An own piece's pencil, which opens it in the piece maker (ft_1_12), by piece id. */
@@ -331,6 +334,7 @@ export class MenuScene extends BookScene {
     this.flight = this.maker ? null : (data?.clefFlight ?? null);
     this.flyer = null;
     this.goOnTo = this.flight?.then ?? null;
+    this.taughtBy = this.flight?.taught;
     // the book opens at the page of the piece whose clef is coming
     if (this.flight) this.page = Number.POSITIVE_INFINITY;
     // the piece maker saves nothing for a player: the toolbar shows no name, level or settings
@@ -985,7 +989,7 @@ export class MenuScene extends BookScene {
     const to = this.goOnTo;
     if (!to || !this.scene.isActive()) return;
     this.goOnTo = null;
-    startScene(this, to, {});
+    startScene(this, to, this.taughtBy === undefined ? {} : { taught: this.taughtBy });
   }
 
   /**

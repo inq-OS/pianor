@@ -591,6 +591,16 @@
           "setFlag": "met-traveller"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.askKnow",
+          "next": "who"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "ask"
     },
     "ask": {
@@ -601,12 +611,8 @@
       },
       "choices": [
         {
-          "text": "talk.traveller.askWho",
+          "text": "talk.askKnow",
           "next": "who"
-        },
-        {
-          "text": "talk.traveller.askTeach",
-          "next": "teach"
         },
         {
           "text": "talk.traveller.askLater",
@@ -618,12 +624,33 @@
     },
     "who": {
       "speaker": "character",
-      "line": "talk.traveller.who",
+      "line": "talk.traveller.knows",
       "effects": [
         {
           "setFlag": "known-traveller"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.traveller.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.traveller.askExchange",
+          "next": "exchange",
+          "when": {
+            "exchange": true
+          }
+        },
+        {
+          "text": "talk.askMore",
+          "next": "story"
+        }
+      ]
+    },
+    "story": {
+      "speaker": "character",
+      "line": "talk.traveller.who",
       "choices": [
         {
           "text": "talk.traveller.askTeach",
@@ -827,7 +854,7 @@
         },
         {
           "text": "talk.traveller.askOther",
-          "next": "ask"
+          "next": "menu"
         },
         {
           "text": "talk.traveller.askLater",

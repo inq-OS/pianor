@@ -152,9 +152,9 @@ describe('the pace, the glow and what counts (ft_1_87.AC3)', () => {
     expect(emberStepAfter([{ ...good, step: 'by-ear' }, { ...good, kind: 'boat-round', step: 'waits' }])).toBe(byEar);
   });
 
-  it('ft_1_87.AC4 the first one the student has met asks, whoever else is at the fire; among strangers the first', () => {
-    expect(askerOf(['guard', 'fiddler', 'spirit'], ['spirit', 'fiddler', 'scholar'])).toBe('fiddler');
-    expect(askerOf(['guard', 'fiddler'], ['spirit'])).toBe('guard');
-    expect(askerOf([], ['spirit'])).toBeUndefined();
+  it('ft_1_87.AC4 the first one the student has asked what it knows asks, whoever else is at the fire; among strangers the first', () => {
+    expect(askerOf(['guard', 'fiddler', 'spirit'], (who) => who !== 'guard')).toBe('fiddler');
+    expect(askerOf(['guard', 'fiddler'], () => false)).toBe('guard');
+    expect(askerOf([], () => true)).toBeUndefined();
   });
 });

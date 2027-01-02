@@ -67,8 +67,8 @@ export interface TradeInput extends SheetInput {
 export interface TradeHandlers {
   /** The character plays (true) or listens (false). */
   playing(on: boolean): void;
-  /** It is over, or was left: whether the form was held to the end; null where it was not asked, or the trade was left before that. */
-  ended(held: boolean | null): void;
+  /** It is over, or was left (`over` false): whether the form was held to the end; null where it was not asked, or the trade was left before that. */
+  ended(held: boolean | null, over: boolean): void;
 }
 
 type Phase = 'ready' | 'trade' | 'over';
@@ -295,7 +295,8 @@ export class TradeView extends SheetGame {
     this.halt();
     this.clear();
     this.tell(false);
-    this.handlers.ended(this.input.form && this.phase === 'over' ? formHeld(this.form.slice(0, this.bars / (2 * TRADE_BARS))) : null);
+    const over = this.phase === 'over';
+    this.handlers.ended(this.input.form && over ? formHeld(this.form.slice(0, this.bars / (2 * TRADE_BARS))) : null, over);
   }
 
   protected draw(): void {

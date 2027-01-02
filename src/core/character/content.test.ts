@@ -168,10 +168,10 @@ describe("Puuvaim, the first character", () => {
       return seen;
     };
     const first = startTalk(conv, facts)!;
-    // the first talk: his greeting and his music tie, then his menu: who he is, teach or leave; no taking turns before he taught (ft_1_22.AC1, AC10)
-    expect(lines(first, [1])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.menu', 'piece.both-hands.about']);
-    // asked who he is, he answers and offers his menu again
-    expect(lines(startTalk(conv, facts), [0, 0])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.menu', 'talk.puuvaim.who', 'piece.both-hands.about']);
+    // the first talk: his greeting and his music tie, and with it the question: what he knows and teaches, or leave (ft_1_22.AC1, AC10)
+    expect(lines(first, [1])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.bye']);
+    // asked, he answers, and then he teaches
+    expect(lines(startTalk(conv, facts), [0, 0])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.knows', 'piece.both-hands.about']);
     expect(lines(startTalk(conv, { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] }), [2])).toEqual(['talk.puuvaim.menu', 'talk.puuvaim.bye']);
     // the first talk after teaching: his taught line, and he leaves
     const after = startTalk(conv, { ...facts, flags: ['met-puuvaim'], taught: ['both-hands'] })!;

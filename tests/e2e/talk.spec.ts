@@ -1,6 +1,7 @@
 // Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { readdirSync } from 'node:fs';
 import { type Page } from '@playwright/test';
+import { pickNext } from './exchanges';
 import { expect, test } from './fixtures';
 import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, pressOf, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
@@ -23,6 +24,16 @@ async function openKnoll(page: Page): Promise<PageErrors> {
   await letGameRun(page, 3, 50);
   return errors;
 }
+
+const shot = async (page: Page, name: string) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); } };
+interface Box { x: number; y: number; width: number; height: number }
+/** Where `name` is drawn in the picture; null: nowhere. */
+const boxOf = (page: Page, name: string) => page.evaluate((name) => {
+  type Item = { name: string; list?: Item[]; getBounds(): Box };
+  const all = (items: Item[]): Item[] => items.flatMap((o) => [o, ...all(o.list ?? [])]);
+  const at = all((window.__game.scene.getScene('knoll') as unknown as { children: { list: Item[] } }).children.list).find((o) => o.name === name)?.getBounds();
+  return at ? { x: at.x, y: at.y, width: at.width, height: at.height } : null;
+}, name);
 
 /** How many of those on the knoll the student has not asked who they are. */
 const strangers = (page: Page) => page.evaluate(() =>
@@ -47,17 +58,15 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await clickButton(page, 'knoll', spirit);
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello', line: 'talk.puuvaim.hello' });
     await pressToChoices(page);
-    // before his phrase is taught he offers no taking turns (learn before show, ft_1_22.AC3)
-    expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'ask', choices: ['talk.puuvaim.askWho', 'talk.puuvaim.askTeach', 'talk.puuvaim.askLater'], lit: 0 });
+    // he teaches and plays only once asked what he knows and teaches (ft_1_22.AC10)
+    expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'tie', choices: ['talk.askKnow', 'talk.puuvaim.askLater'], lit: 0 });
     // the arrows move the lit choice, and wrap round
     await page.keyboard.press('ArrowDown');
     expect((await talk(page))!.lit).toBe(1);
     await page.keyboard.press('ArrowDown');
-    expect((await talk(page))!.lit).toBe(2);
-    await page.keyboard.press('ArrowDown');
     expect((await talk(page))!.lit).toBe(0);
     await page.keyboard.press('ArrowUp');
-    expect((await talk(page))!.lit).toBe(2);
+    expect((await talk(page))!.lit).toBe(1);
     // Enter picks the lit "I will come later" (a number key picks too), and the student says it first
     await page.keyboard.press('Enter');
     expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.puuvaim.askLater' });
@@ -75,30 +84,56 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
+  test('ft_1_22.AC10 asked what he knows and teaches, he says it in short and his name and his skill show from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
     const before = await strangers(page);
     await clickButton(page, 'knoll', await pressOf(page, 'knoll', 'puuvaim'));
     await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
-    await page.keyboard.press('1'); // "Who are you?"
-    expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.puuvaim.askWho' });
+    // what he teaches is not shown before he has said it (ft_1_22.AC25)
+    expect(await boxOf(page, 'talkPlate')).toBeNull();
+    await shot(page, 'first-question');
+    await page.keyboard.press('1'); // "What do you know and teach?"
+    expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.askKnow' });
     await page.keyboard.press('Space');
-    await expect.poll(() => talk(page)).toMatchObject({ node: 'who-new', line: 'talk.puuvaim.who' });
+    await expect.poll(() => talk(page)).toMatchObject({ node: 'who', line: 'talk.puuvaim.knows' });
+    // what he teaches stands with it, clear of his words
+    const plate = (await boxOf(page, 'talkPlate'))!, words = (await boxOf(page, 'talkLine'))!;
+    expect(plate.y >= words.y + words.height || words.y >= plate.y + plate.height || plate.x >= words.x + words.width || words.x >= plate.x + plate.width).toBe(true);
+    await shot(page, 'first-answer');
     // his name is on him at once, and kept in the world
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
     expect(before).toBeGreaterThan(1);
     expect(await strangers(page)).toBe(before - 1); // the others beside him are still strangers
     await expect.poll(async () => (await world(page)).flags).toContain('known-puuvaim');
+    await pressToChoices(page);
+    expect((await talk(page))!.choices).toEqual(['talk.puuvaim.askTeach', 'talk.puuvaim.askPlay', 'talk.askMore']);
+    await shot(page, 'first-choices');
     await page.keyboard.press('Escape');
     expect(await talk(page)).toBeNull();
-    // the next visit: named as soon as the world is read, and his menu has no "Who are you?"
+    // the next visit: named as soon as the world is read, and his menu does not ask it again
     await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('knoll'); });
     await waitForScene(page, 'knoll');
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'))).toBe(true);
     await pressToChoices(page);
     expect(await talk(page)).toMatchObject({ node: 'menu', choices: ['talk.puuvaim.askTeach', 'talk.puuvaim.askPlay', 'talk.puuvaim.askLater'] });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC10 among strangers a press on the fire opens the first talk; once one of them was asked, the next press asks to pass the ember', async ({ page }) => {
+    const errors = await openKnoll(page);
+    const fire = async () => clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Fire place'));
+    await fire();
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello' });
+    await pressToChoices(page);
+    await page.keyboard.press('1'); // "What do you know and teach?"
+    await pressToChoices(page);
+    expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'who' });
+    await page.keyboard.press('Escape');
+    await expect.poll(() => talk(page)).toBeNull();
+    await fire();
+    await expect.poll(() => talk(page)).toMatchObject({ node: 'ask', line: 'talk.fire.ask' });
     expectNoErrors(errors);
   });
 
@@ -131,10 +166,10 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.mouse.click(canvas.x + canvas.width * 0.7, canvas.y + canvas.height * 0.3);
     await letGameRun(page, 3, 50);
     expect(await talk(page)).toMatchObject({ showing: 'choices' });
-    // click the third choice (later) on the board: its words are drawn there
+    // click the second choice (later) on the board: its words are drawn there
     const at = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('knoll') as unknown as { children: { list: { list?: { name: string; getBounds(): { x: number; y: number; width: number; height: number } }[] }[] } };
-      const words = scene.children.list.flatMap((c) => c.list ?? []).find((o) => o.name === 'talkChoice:2');
+      const words = scene.children.list.flatMap((c) => c.list ?? []).find((o) => o.name === 'talkChoice:1');
       if (!words) return null;
       const b = words.getBounds();
       const canvas = document.querySelector('canvas')!;
@@ -148,7 +183,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect(await talk(page)).toBeNull();
     await letGameRun(page, 3, 50);
     expect(await activeScenes(page)).toContain('knoll');
-    // met before: the greeting is skipped, the talk opens on his menu (still with "Who are you?", AC10)
+    // met before: the greeting is skipped, the talk opens on his menu (still with what he knows and teaches, AC10)
     expect(await open()).toBe(true);
     expect(await talk(page)).toMatchObject({ node: 'ask' });
     expectNoErrors(errors);
@@ -242,6 +277,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page), { timeout: 15000 }).toMatchObject({ node: 'tune-whole', words: { total: LITTLE_STEPS.length } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-heard.png` });
     await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
+    // ft_1_22.AC24: heard out it is asked what comes now
+    await pickNext(page, 'Leave');
     // played, he asks for nothing more that day, though he misses his other tune too
     await press('menu');
     expectNoErrors(errors);

@@ -2855,15 +2855,16 @@ export class PracticeScene extends PixelScene {
     // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character, the place on Keri it was opened in, or the room
     const then = teacher ? teacher.scene : place ? place.place : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
     // a musician's part has no card in the book to drop the clef onto
-    if (this.clefFlight && !teacher?.musician && !contextOf(this).pieces.shelvedAt(this.fullChart.id)) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
-    else if (teacher) this.backToTeacher(teacher);
+    if (this.clefFlight && !teacher?.musician && !contextOf(this).pieces.shelvedAt(this.fullChart.id)) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}), ...(teacher?.character ? { taught: teacher.character } : {}) } });
+    else if (teacher) this.backToTeacher(teacher, true);
     else if (place) goBackFrom(this, place);
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
     else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true });
   }
 
-  private backToTeacher({ scene, character, musician }: NonNullable<PracticeData['teacher']>): void {
-    startScene(this, scene, musician && character !== undefined ? { band: { character } } : {});
+  /** To the character's place on Keri; `learned`: its tune is, and it speaks of that. */
+  private backToTeacher({ scene, character, musician }: NonNullable<PracticeData['teacher']>, learned = false): void {
+    startScene(this, scene, character === undefined ? {} : musician ? { band: { character } } : learned ? { taught: character } : {});
   }
 
   /** With the following clock a pass counts at the pace really played (core_01.AC14), else at the tempo chosen. */

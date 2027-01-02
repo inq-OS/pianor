@@ -196,6 +196,7 @@ const NAMED_AREAS: E2eArea[] = [
       'pass-the-ember',
       'trading-bars',
       'two-halves',
+      'what-now',
     ],
     sources: [
       'content/conversations/',

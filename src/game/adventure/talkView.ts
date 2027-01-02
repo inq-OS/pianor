@@ -15,6 +15,8 @@ import { LINE_HEIGHT } from '../ui/pixel/font';
 import { ART_DETAIL, BOARD_ROWS } from '../../core/layout/frame';
 import type { Bitmap } from '../ui/pixel/bitmap';
 
+/** From the plate to the edge of the screen: inside the picture, past its frame. */
+const PLATE_EDGE = 48;
 /** Between the card and the line beside it, or the edge of the picture. */
 const CARD_GAP = 6;
 
@@ -25,6 +27,8 @@ export interface TalkPlace {
   readonly head: Point;
   /** What it speaks of as a picture, in fine pixels, shown while the talk is open. */
   readonly card?: Bitmap;
+  /** What is learned with the character (`learnPlate`), in the picture's upper corner while the talk is open. */
+  readonly plate?: Bitmap;
 }
 
 export interface TalkHandlers {
@@ -34,8 +38,8 @@ export interface TalkHandlers {
   remembered(line: StringKey): void;
   /** The character speaks (true) or listens (false): its figure shows its state. */
   speaking(on: boolean): void;
-  /** The talk is over; the outcome of its last node, if it had one (`teach`, `exchange`, `checkup` start playing). */
-  ended(outcome: Outcome | undefined): void;
+  /** The talk is over; the outcome of its last node, if it had one (`teach`, `exchange`, `checkup` start playing); `heardOut`: its last line was heard and no choice was made on the way. */
+  ended(outcome: Outcome | undefined, heardOut: boolean): void;
 }
 
 /** The words of a line, a page at a time (the game's font), for `talkFlow`. */
@@ -50,6 +54,7 @@ const pagesOf = (key: StringKey, words?: TalkStep['words']): number => spokenPag
 export class TalkView {
   private flow: TalkFlow | null;
   private lit = 0;
+  private chose = false;
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   /** While choosing: for each choice, show it lit (true) or dim. */
   private lights: ((on: boolean) => void)[] = [];
@@ -63,7 +68,7 @@ export class TalkView {
     private layer: Phaser.GameObjects.Container,
     private readonly conversation: Conversation,
     private readonly character: CharacterDef,
-    private readonly place: TalkPlace,
+    private place: TalkPlace,
     private readonly handlers: TalkHandlers,
     flow: TalkFlow,
   ) {
@@ -115,6 +120,7 @@ export class TalkView {
   choose(index: number): void {
     const f = this.flow;
     if (!f || f.showing !== 'choices' || index < 0 || index >= f.step.choices.length) return;
+    this.chose = true;
     this.flow = chooseInTalk(f, index, pagesOf);
     this.draw();
   }
@@ -133,7 +139,7 @@ export class TalkView {
     this.flow = null;
     this.clear();
     this.handlers.speaking(false);
-    this.handlers.ended(undefined);
+    this.handlers.ended(undefined, false);
   }
 
   /**
@@ -180,12 +186,17 @@ export class TalkView {
     this.draw();
   }
 
+  /** What the character teaches, from the line on that says so; drawn with that line. */
+  showPlate(plate: Bitmap | undefined): void {
+    if (plate) this.place = { ...this.place, plate };
+  }
+
   private advance(next: TalkFlow | null, outcome: Outcome | undefined): void {
     this.flow = next;
     if (!next) {
       this.clear();
       this.handlers.speaking(false);
-      this.handlers.ended(outcome);
+      this.handlers.ended(outcome, !this.chose);
       return;
     }
     this.shown();
@@ -217,7 +228,10 @@ export class TalkView {
     catcher.on('pointerup', () => { if (this.flow?.showing !== 'choices') this.press(); });
     const characterSpeaks = f.showing === 'line' && f.step.speaker === 'character';
     this.handlers.speaking(characterSpeaks);
-    if (f.showing === 'choices') return this.drawChoices(f);
+    if (f.showing === 'choices') {
+      this.drawPlate();
+      return this.drawChoices(f);
+    }
     const student = f.showing === 'student' || f.step.speaker === 'student';
     const text = f.said ? lineText(f.said) : lineText(f.step.line, f.step.words);
     const pages = spokenPages(text);
@@ -227,9 +241,19 @@ export class TalkView {
     const words = spokenLine(rows, colour, f.page + 1 < pages.length);
     const head = student ? studentHead(area) : this.place.head;
     const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area });
+    this.drawPlate({ ...spot, w: words.width, h: words.height });
     this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('talkLine'));
     this.places = [{ x: spot.x, y: spot.y, width: words.width, height: words.height }];
     if (!student) this.drawCard({ ...spot, w: words.width, h: words.height });
+  }
+
+  /** The plate stands in the upper corner on the side the character does not stand on, under the corner buttons; where `line` needs that room, lower, just over where the choices come. A talk that speaks of a picture shows that alone. */
+  private drawPlate(line?: Rect): void {
+    const { area, head, plate } = this.place;
+    if (!plate || this.place.card) return;
+    const x = head.x > area.w / 2 ? PLATE_EDGE : area.w - plate.width - PLATE_EDGE, top = (area.corners?.rows ?? 0) + CARD_GAP;
+    const meets = line && line.x < x + plate.width && line.x + line.w > x && line.y < top + plate.height && line.y + line.h > top;
+    this.add(new PixelImage(this.scene, x, meets ? area.h - BOARD_ROWS - plate.height - CARD_GAP : top, plate).setName('talkPlate'));
   }
 
   /** The card stands beside the line that speaks of it, on the side with more room; without a line, or with no room there, over the choices, on the side the character does not stand on. */

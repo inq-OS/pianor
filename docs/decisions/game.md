@@ -257,7 +257,7 @@ Check: untestable: product rule on what stays hidden, judged by the maintainer
 
 **Characters on Keri carry names from folklore, and asking one who it is is a short lesson of its own; the teacher alone keeps the generic name Õpetaja.** Features: ft_1_21, ft_1_22.
 
-Until the student asks, the name stays hidden (d169); the answer gives the name and a lesson in folklore, science or philosophy. Each character's tunes are public domain (traditional, or by a composer dead more than 70 years, in an own transcription), fit the character's spirit, and the character tells about each piece and where it comes from before teaching it. The cast is in `docs/architect/cast-and-phrases.md`.
+Until the student asks what it knows and teaches, the name stays hidden (d169) and the character teaches and plays nothing; the answer is short: who it is, what it knows, what it teaches. Asked for more, it gives a lesson in folklore, science or philosophy. Each character's tunes are public domain (traditional, or by a composer dead more than 70 years, in an own transcription), fit the character's spirit, and the character tells about each piece and where it comes from before teaching it. The cast is in `docs/architect/cast-and-phrases.md`.
 
 Check: untestable: naming and the content of the characters' answers, judged by the maintainer reading `docs/architect/cast-and-phrases.md`
 
