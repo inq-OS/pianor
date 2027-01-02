@@ -1,7 +1,7 @@
 // Covers ft_1_83.AC1: the accordionist, who heard the student's band, is won by the chords kept going under their dance.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, pressOf, waitForScene } from './helpers';
 
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
@@ -21,7 +21,7 @@ const world = (page: Page) => page.evaluate(async () => {
 });
 
 async function meet(page: Page): Promise<void> {
-  const label = async () => Math.max(await sceneButton(page, 'knoll', 'Accordionist'), await sceneButton(page, 'knoll', '???'));
+  const label = () => pressOf(page, 'knoll', 'accordionist');
   await expect.poll(label).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'knoll', await label());
   await expect.poll(() => talk(page)).not.toBeNull();
@@ -75,9 +75,12 @@ test.describe('The accordionist (ft_1_83)', () => {
     await shot(page, 'dance-1-hello');
     for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
     await shot(page, 'dance-2-menu');
-    // may the student learn a song? Then the waltz taught, and the next talk is of the band
-    await choose(page, 2);
-    await sayOn(page);
+    // asked what they know and teach (ft_1_22.AC10), and left; then the waltz taught, and the next talk is of the band
+    await choose(page, 1);
+    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => talk(page)).toBeNull();
+    await expect.poll(async () => (await world(page)).flags).toContain('known-accordionist');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, saved = (await profiles.worldOf(id))!;
       await profiles.saveWorld(id, { ...saved, flags: [...saved.flags, 'accordionist-taught-said'], met: { ...saved.met, accordionist: { ...saved.met.accordionist, taught: ['accordionist-1'] } } });
