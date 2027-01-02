@@ -36,6 +36,12 @@ function without(facts: TalkFacts, kind: AskedKind): TalkFacts {
 }
 
 /**
+ * The facts of a talk with a character nobody has asked yet what it knows and teaches (ft_1_22.AC10): it asks for nothing, so its
+ * talk opens on that question. An answer to what the student has just done stays.
+ */
+export const beforeAsked = (facts: TalkFacts): TalkFacts => (answers(facts) ? facts : ASKINGS.filter((kind) => ASKS[kind](facts)).reduce(without, facts));
+
+/**
  * The facts a talk opens with once those of `asked`, the askings of the last presses, are held back, and the askings to
  * remember for the next press. Once each has had its turn the first comes again.
  */

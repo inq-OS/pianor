@@ -173,7 +173,7 @@ import { Random } from '../../core/random';
 import { phraseBook } from '../../core/exchange/phraseBook';
 import { agreeToCarry, carriedHeard, tuneUnderWay } from '../../core/island/carriedTunes';
 import { carriedFrom, carryFacts, characterName, sentTo, tuneOnItsWay } from './carriedTune';
-import { turnAbout, type AskedKind } from '../../core/dialogue/turnAbout';
+import { beforeAsked, turnAbout, type AskedKind } from '../../core/dialogue/turnAbout';
 import { tuneMissed } from '../../core/exchange/tuneMissed';
 import { songQuestions, songRules } from '../../core/exchange/songRound';
 import { songIdOfChart } from '../../core/song/chartId';
@@ -1916,6 +1916,16 @@ export class AdventureScene extends PixelScene {
     return [this.talk, this.teach, this.exchange, this.book, this.evening].filter((view) => view !== null);
   }
 
+  /** Whether `id` is a character the student has not asked yet what it knows and teaches (ft_1_22.AC10); a wanderer has no such question. */
+  private notAskedYet(id: string): boolean {
+    return CHARACTERS.has(id) && !characterKnown(this.world?.flags ?? [], id);
+  }
+
+  /** What the talk with `id` opens on: nothing it asks for before it was asked itself (ft_1_22.AC10), then its askings turn about (AC21). */
+  private askingNow(id: string, facts: TalkFacts): ReturnType<typeof turnAbout> {
+    return turnAbout(this.notAskedYet(id) ? beforeAsked(facts) : facts, this.askedLast.get(id) ?? []);
+  }
+
   /** Opens `def`'s conversation over the scene (ft_1_22.AC1): the student has met it; its world is read once a visit. `after`: it speaks of what was just played, so once its last line is heard it is asked what comes now. */
   async openTalk(def: CharacterDef, head: { x: number; y: number }, about = def.conversation, after: After = false): Promise<boolean> {
     // one talk at a time: a second press while the world is read opens nothing; nor does one while the view pans or is
@@ -1948,7 +1958,7 @@ export class AdventureScene extends PixelScene {
     const tune = this.tuneToTeach(def, before);
     const conversation = tune === null ? written : talkTeaching(written, { piece: tune, line: storyOf(tune) });
     const all = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), wholeSong: this.wholeSongOf(def, before) !== null, ...this.carryFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
-    const { facts, asked } = turnAbout(all, this.askedLast.get(def.id) ?? []);
+    const { facts, asked } = this.askingNow(def.id, all);
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.partner = def.id;
@@ -2130,13 +2140,13 @@ export class AdventureScene extends PixelScene {
     });
   }
 
-  /** The fire pressed while somebody is there: the first of them the student has met asks to pass the ember round, for a stranger would only say hello. False: nobody is, or something is open. */
+  /** The fire pressed while somebody is there: the first of them the student has asked what it knows asks to pass the ember round; a stranger has its first talk instead (ft_1_22.AC10). False: nobody is, or something is open. */
   openFire(): boolean {
     // pressed twice: the talk is on its way
     if (this.opening) return true;
-    const near = this.fireside, asks = askerOf(near.map(({ def }) => def.id), Object.keys(this.world?.met ?? {})), first = near.find(({ def }) => def.id === asks);
+    const near = this.fireside, asks = askerOf(near.map(({ def }) => def.id), (id) => !this.notAskedYet(id)), first = near.find(({ def }) => def.id === asks);
     if (!first || !this.free) return false;
-    void this.openTalk(first.def, first.head, 'fire');
+    void this.openTalk(first.def, first.head, this.notAskedYet(first.def.id) ? undefined : 'fire');
     return true;
   }
 

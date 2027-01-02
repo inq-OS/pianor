@@ -247,10 +247,10 @@ export class TalkView {
     if (!student) this.drawCard({ ...spot, w: words.width, h: words.height });
   }
 
-  /** The plate stands in the upper corner on the side the character does not stand on, under the corner buttons; where `line` needs that room, lower, just over where the choices come. */
+  /** The plate stands in the upper corner on the side the character does not stand on, under the corner buttons; where `line` needs that room, lower, just over where the choices come. A talk that speaks of a picture shows that alone. */
   private drawPlate(line?: Rect): void {
     const { area, head, plate } = this.place;
-    if (!plate) return;
+    if (!plate || this.place.card) return;
     const x = head.x > area.w / 2 ? PLATE_EDGE : area.w - plate.width - PLATE_EDGE, top = (area.corners?.rows ?? 0) + CARD_GAP;
     const meets = line && line.x < x + plate.width && line.x + line.w > x && line.y < top + plate.height && line.y + line.h > top;
     this.add(new PixelImage(this.scene, x, meets ? area.h - BOARD_ROWS - plate.height - CARD_GAP : top, plate).setName('talkPlate'));

@@ -121,6 +121,22 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_22.AC10 among strangers a press on the fire opens the first talk; once one of them was asked, the next press asks to pass the ember', async ({ page }) => {
+    const errors = await openKnoll(page);
+    const fire = async () => clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Fire place'));
+    await fire();
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello' });
+    await pressToChoices(page);
+    await page.keyboard.press('1'); // "What do you know and teach?"
+    await pressToChoices(page);
+    expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'who' });
+    await page.keyboard.press('Escape');
+    await expect.poll(() => talk(page)).toBeNull();
+    await fire();
+    await expect.poll(() => talk(page)).toMatchObject({ node: 'ask', line: 'talk.fire.ask' });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_22.AC1 the talk\'s choices board stands inside the screen, along its foot', async ({ page }) => {
     const errors = await openKnoll(page);
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'))).toBe(true);

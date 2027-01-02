@@ -3,6 +3,8 @@ import placeholderConversation from '../../../tests/fixtures/contracts/placehold
 import { strings } from '../text/strings';
 import { conversationSchema, type Conversation, type ConversationNode } from './conversation';
 import { conditionHolds, continueTalk, lintConversation, startTalk, talkTeaching, type TalkFacts, type TalkStep } from './talk';
+import { BAND_MOMENTS } from '../band/evening';
+import { beforeAsked } from './turnAbout';
 
 const facts: TalkFacts = { flags: [], items: [], met: [], taught: [], knowledge: false };
 
@@ -672,9 +674,13 @@ describe('what a character knows and teaches is asked first', async () => {
   };
 
   it.each(talks)('ft_1_22.AC10 $id teaches and plays nothing before it was asked, on the first visit and the next', ({ id, talk }) => {
-    for (const flags of [[], [`met-${id}`]]) {
-      const all = ends(talk, { ...facts, flags, met: flags.length > 0 ? [id] : [], exchange: true });
-      const plays = all.filter(({ outcome }) => outcome !== undefined && !('leave' in outcome));
+    const taught = { ...facts, flags: [`met-${id}`, `${id}-taught-said`], met: [id], taught: [`${id}-1`], exchange: true };
+    const askings: TalkFacts[] = [
+      {}, { unwell: true }, { pleasure: true }, { tuneMissed: 'x' }, ...BAND_MOMENTS.map((band) => ({ band })),
+      ...(['asks', 'arrives'] as const).map((moment) => ({ carry: { moment, tune: { piece: 'x', from: 'a', to: 'b' }, words: {} } })),
+    ].map((asks) => beforeAsked({ ...taught, ...asks } as TalkFacts));
+    for (const first of [{ ...facts, exchange: true }, ...askings.filter(({ band }) => band === undefined)]) {
+      const plays = ends(talk, first).filter(({ outcome }) => outcome !== undefined && !('leave' in outcome));
       expect(plays.length).toBeGreaterThan(0);
       expect(plays.filter((step) => !step.facts.flags.includes(`known-${id}`)).map((step) => step.node)).toEqual([]);
     }
