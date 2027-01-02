@@ -6,7 +6,7 @@ import { loadLadders } from '../piece/ladders';
 import { loadLevelsFile } from '../piece/levels';
 import { listCorpus } from '../corpus/corpus';
 import { compilePiece } from '../../src/core/piece/compile';
-import { carriesTune, foundPassages, foundPhrases, foundTunes } from './foundPhrases';
+import { foundPassages, foundPhrases, foundTunes, tuneHands } from './foundPhrases';
 
 const root = join(import.meta.dirname, '../..');
 const ladders = loadLadders(join(root, 'content/ladders'));
@@ -27,15 +27,26 @@ describe('phrases found in the books (core_21 rule 25)', () => {
     ['chords', '[C,E,G,]2 [B,,D,G,]2 | [C,E,G,]2 [A,,C,F,]2 | [D,F,A,]2 [B,,D,G,]2 | [C,E,G,]4 |]'],
     ['broken chords', 'C, G, E, G, | C, A, F, A, | B,, G, D, G, | C, E, G, C |]'],
     ['two notes by turns', 'C, G, C, G, | D, G, D, G, | C, G, C, G, | C, G, C,2 |]'],
-  ])('core_21.AC46 a left hand of %s only accompanies and holds no band', (_, left) => {
-    expect(carriesTune(overLeft(left), 'LH')).toBe(false);
-    expect(carriesTune(overLeft(left), 'RH')).toBe(true);
+  ])('core_21.AC46 a left hand of %s does not count alone, the tune over it does', (_, left) => {
+    expect(tuneHands(overLeft(left))).toEqual(['RH']);
+  });
+
+  it('core_21.AC46 a plain tune in the right hand counts, though no made tune may be so plain', () => {
+    expect(tuneHands(overLeft('C,4 | G,4 | G,4 | C,4 |]', 'E E E2 | E E E2 | E E E2 | D D C2 |]'))).toEqual(['RH']);
   });
 
   it('core_21.AC46 a left hand with a tune of its own counts, and a right hand that holds notes over it does not', () => {
-    const chart = overLeft('C, D, E, F, | G,2 E,2 | F, E, D, F, | E,2 C,2 |]', 'c4 | B4 | B4 | c4 |]');
-    expect(carriesTune(chart, 'LH')).toBe(true);
-    expect(carriesTune(chart, 'RH')).toBe(false);
+    const tune = 'C, D, E, F, | G,2 E,2 | F, E, D, F, | E,2 C,2 |]';
+    expect(tuneHands(overLeft(tune))).toEqual(['RH', 'LH']);
+    expect(tuneHands(overLeft(tune, 'c4 | B4 | B4 | c4 |]'))).toEqual(['LH']);
+  });
+
+  it('core_21.AC46 a number of the books gives both hands of every pair and only the hands that have its tune', () => {
+    const found = foundPhrases(gurlitt7, { ladders, levels });
+    const pairs = foundPassages(gurlitt7, { levels });
+    const alone = pairs.flatMap((p) => tuneHands(p.chart));
+    expect(found.filter((f) => f.hands === 'both')).toHaveLength(pairs.length);
+    expect(found.filter((f) => f.hands !== 'both').map((f) => f.hands)).toEqual(alone);
   });
 
   it('core_21.AC28 cuts every sure pair of a number, played with both hands and with each hand alone that plays a tune, each with its demand and load', () => {

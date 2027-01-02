@@ -1,7 +1,7 @@
 /**
  * Phrases found in the old books (core_21 rule 25, program-difficulty 4.5, ft_1_59 slice 6): every sure pair of core_18
- * in a corpus number, as the game plays it (fitted to the 61 keys), with both hands and with each hand alone that plays a tune, and the
- * demand and load of each. Their loads give the band that holds a made pair (`bandFor`).
+ * in a corpus number, as the game plays it (fitted to the 61 keys), with both hands and with each hand alone that has the
+ * tune (`tuneHands`), and the demand and load of each. Their loads give the band that holds a made pair (`bandFor`).
  */
 import { sliceChart, type Chart, type LevelDefinition } from '../../src/core/chart/index.ts';
 import type { Ladder } from '../../src/core/concepts/index.ts';
@@ -31,11 +31,10 @@ const LEAP_SHARE = 3 / 4;
 const READABLE = 7;
 
 /**
- * Whether a hand of a found pair, played alone, is a tune as a made pair is one (core_21 rule 25): it passes the checks that
- * refuse a dull made tune, and is neither a row of chords under the other hand nor broken chords. Another hand only
- * accompanies, which is far easier than a tune of the same demand, and so says nothing of how hard a made tune may be.
+ * Whether a hand of a found pair would pass, played alone, as a made tune: not refused by the checks that refuse a dull made
+ * one, and neither a row of chords under the other hand nor broken chords. A plain tune of the books may fail it too.
  */
-export function carriesTune(passage: Chart, hand: 'RH' | 'LH'): boolean {
+function carriesTune(passage: Chart, hand: 'RH' | 'LH'): boolean {
   const bars = passage.bars.map(() => new Map<number, number[]>());
   for (const n of handNotes(passage, hand) as Chart['notes']) bars[n.bar]!.set(n.tick, [...(bars[n.bar]!.get(n.tick) ?? []), n.midi]);
   const onsets = bars.map((bar) => [...bar].sort(([a], [b]) => a - b).map(([, midis]) => midis));
@@ -48,6 +47,16 @@ export function carriesTune(passage: Chart, hand: 'RH' | 'LH'): boolean {
   return moves.filter((move) => move >= 3).length <= moves.length * LEAP_SHARE;
 }
 
+/**
+ * The hands of a found pair that count alone (core_21 rule 25). A hand that only accompanies is far easier than a tune of the
+ * same demand, and so says nothing of how hard a made tune may be. The left hand mostly does, so it counts when it would
+ * pass as a made tune; the right hand mostly has the tune, however plain, so it is left out only when it fails that and the left passes.
+ */
+export function tuneHands(passage: Chart): ('RH' | 'LH')[] {
+  const left = carriesTune(passage, 'LH');
+  return [...(carriesTune(passage, 'RH') || !left ? ['RH' as const] : []), ...(left ? ['LH' as const] : [])];
+}
+
 export function foundPhrases(pieces: readonly CorpusPiece[], ctx: { ladders: readonly Ladder[]; levels: readonly LevelDefinition[] }): FoundPhrase[] {
   const levels = corpusLevels(ctx.levels);
   return pieces.flatMap((piece) => {
@@ -58,7 +67,7 @@ export function foundPhrases(pieces: readonly CorpusPiece[], ctx: { ladders: rea
       const bars: [number, number] = [pair.question.bars.from, pair.answer.bars.to];
       const passage = sliceChart(chart, bars[0], bars[1]);
       const hands = handsOf(passage);
-      return [undefined, ...(hands.length === 2 ? hands.filter((hand) => carriesTune(passage, hand)) : [])].map((hand): FoundPhrase => {
+      return [undefined, ...(hands.length === 2 ? tuneHands(passage) : [])].map((hand): FoundPhrase => {
         const played = handChart(passage, hand);
         return { piece: piece.folder, bars, hands: hand ?? 'both', demand: { ...profileOf(played, ctx.ladders).demand }, load: difficultyOf(played).points };
       });
