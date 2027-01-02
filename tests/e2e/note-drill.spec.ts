@@ -239,6 +239,20 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
       return Object.values((await profiles.practiceRecordOf()).items['ear:up7']?.days ?? {});
     });
     await expect.poll(asked).toEqual([[1, 1]]);
+    // ft_1_10.AC13: a step chosen asks its own questions at once and the drill is over, a card missed in it reviewed (ft_1_51 rule 4)
+    await expect.poll(async () => (await ear()).done).toBe(true);
+    await page.evaluate(() => { (window.__game.scene.getScene('earTrainer') as unknown as { nextQuestion(): void }).nextQuestion(); });
+    expect((await ear()).notes).toEqual([65]);
+    await playWithVirtualPiano(page, [66]);
+    await page.evaluate(() => { (window.__game.scene.getScene('earTrainer') as unknown as { chooseStep(step: number): void }).chooseStep(1); });
+    const stepped = await ear();
+    expect(stepped.queue).toBeNull();
+    expect(stepped.notes).toHaveLength(1);
+    expect([60, 64, 67]).toContain(stepped.notes[0]);
+    await expect.poll(() => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { practiceRecordOf(): Promise<{ drill: { item: string; fsrs: { reps: number } }[] }> } };
+      return (await profiles.practiceRecordOf()).drill.map((c) => c.fsrs.reps);
+    })).toEqual([1, 1]);
     expectNoErrors(errors);
   });
 

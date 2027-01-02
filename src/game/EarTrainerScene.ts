@@ -319,13 +319,21 @@ export class EarTrainerScene extends PixelScene {
     return contextOf(this).profiles.keepAnswers(answers, drill).then(() => this.readBook());
   }
 
+  /** A step or a session the student chose ends the drill (ft_1_10.AC13): what was answered in it is kept as its cards' reviews. */
+  private endDrill(): void {
+    if (this.drill === null) return;
+    this.asked.hide();
+    void this.keepAsked(true);
+    this.drill = null;
+  }
+
   /** A new ear drill (ft_1_51 rule 5): the due cards, then the weakest; its questions come before the step's again. */
   private startDrill(): void {
     if (this.drillPending) return;
     this.drillPending = true;
-    // the question left for the drill is the step's: what it holds is kept as such, and later presses are no one's
+    // the question left for the drill is the step's, or the drill's that is started over: what it holds is kept as such, and later presses are no one's
     this.asked.hide();
-    void this.keepAsked(false).then(() => this.readBook()).finally(() => {
+    void this.keepAsked(this.drill !== null).then(() => this.readBook()).finally(() => {
       this.drillPending = false;
     }).then(() => {
       if (!this.scene.isActive() || !this.book) return;
@@ -349,10 +357,12 @@ export class EarTrainerScene extends PixelScene {
   private async openSession(): Promise<void> {
     const outcome = await openOverlay(this, 'earSession', { session: this.session ?? contextOf(this).profiles.earSession });
     if (outcome === 'start') {
+      this.endDrill();
       this.session = contextOf(this).profiles.earSession;
       this.good = 0;
       this.nextQuestion();
     } else if (outcome === 'steps' && this.session !== null) {
+      this.endDrill();
       this.session = null;
       this.nextQuestion();
     }
@@ -360,6 +370,7 @@ export class EarTrainerScene extends PixelScene {
 
   /** A new step starts a new question from its row; the one reached follows the points again. */
   private chooseStep(step: number): void {
+    this.endDrill();
     this.session = null;
     this.chosenStep = chooseEarStep(step, this.level, table.length);
     this.nextQuestion();
