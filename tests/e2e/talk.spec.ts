@@ -26,12 +26,14 @@ async function openKnoll(page: Page): Promise<PageErrors> {
 }
 
 const shot = async (page: Page, name: string) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); } };
-/** The plate with what the character teaches stands in the picture. */
-const plate = (page: Page) => page.evaluate(() => {
-  type Item = { name: string; list?: Item[] };
+interface Box { x: number; y: number; width: number; height: number }
+/** Where `name` is drawn in the picture; null: nowhere. */
+const boxOf = (page: Page, name: string) => page.evaluate((name) => {
+  type Item = { name: string; list?: Item[]; getBounds(): Box };
   const all = (items: Item[]): Item[] => items.flatMap((o) => [o, ...all(o.list ?? [])]);
-  return all((window.__game.scene.getScene('knoll') as unknown as { children: { list: Item[] } }).children.list).some((o) => o.name === 'talkPlate');
-});
+  const at = all((window.__game.scene.getScene('knoll') as unknown as { children: { list: Item[] } }).children.list).find((o) => o.name === name)?.getBounds();
+  return at ? { x: at.x, y: at.y, width: at.width, height: at.height } : null;
+}, name);
 
 /** How many of those on the knoll the student has not asked who they are. */
 const strangers = (page: Page) => page.evaluate(() =>
@@ -89,13 +91,15 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
     // what he teaches is not shown before he has said it (ft_1_22.AC25)
-    expect(await plate(page)).toBe(false);
+    expect(await boxOf(page, 'talkPlate')).toBeNull();
     await shot(page, 'first-question');
     await page.keyboard.press('1'); // "What do you know and teach?"
     expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.askKnow' });
     await page.keyboard.press('Space');
     await expect.poll(() => talk(page)).toMatchObject({ node: 'who', line: 'talk.puuvaim.knows' });
-    expect(await plate(page)).toBe(true);
+    // what he teaches stands with it, clear of his words
+    const plate = (await boxOf(page, 'talkPlate'))!, words = (await boxOf(page, 'talkLine'))!;
+    expect(plate.y >= words.y + words.height || words.y >= plate.y + plate.height || plate.x >= words.x + words.width || words.x >= plate.x + plate.width).toBe(true);
     await shot(page, 'first-answer');
     // his name is on him at once, and kept in the world
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
@@ -146,10 +150,10 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.mouse.click(canvas.x + canvas.width * 0.7, canvas.y + canvas.height * 0.3);
     await letGameRun(page, 3, 50);
     expect(await talk(page)).toMatchObject({ showing: 'choices' });
-    // click the third choice (later) on the board: its words are drawn there
+    // click the second choice (later) on the board: its words are drawn there
     const at = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('knoll') as unknown as { children: { list: { list?: { name: string; getBounds(): { x: number; y: number; width: number; height: number } }[] }[] } };
-      const words = scene.children.list.flatMap((c) => c.list ?? []).find((o) => o.name === 'talkChoice:2');
+      const words = scene.children.list.flatMap((c) => c.list ?? []).find((o) => o.name === 'talkChoice:1');
       if (!words) return null;
       const b = words.getBounds();
       const canvas = document.querySelector('canvas')!;

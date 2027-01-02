@@ -228,8 +228,10 @@ export class TalkView {
     catcher.on('pointerup', () => { if (this.flow?.showing !== 'choices') this.press(); });
     const characterSpeaks = f.showing === 'line' && f.step.speaker === 'character';
     this.handlers.speaking(characterSpeaks);
-    this.drawPlate();
-    if (f.showing === 'choices') return this.drawChoices(f);
+    if (f.showing === 'choices') {
+      this.drawPlate();
+      return this.drawChoices(f);
+    }
     const student = f.showing === 'student' || f.step.speaker === 'student';
     const text = f.said ? lineText(f.said) : lineText(f.step.line, f.step.words);
     const pages = spokenPages(text);
@@ -239,17 +241,19 @@ export class TalkView {
     const words = spokenLine(rows, colour, f.page + 1 < pages.length);
     const head = student ? studentHead(area) : this.place.head;
     const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area });
+    this.drawPlate({ ...spot, w: words.width, h: words.height });
     this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('talkLine'));
     this.places = [{ x: spot.x, y: spot.y, width: words.width, height: words.height }];
     if (!student) this.drawCard({ ...spot, w: words.width, h: words.height });
   }
 
-  /** The plate stands in the upper corner on the side the character does not stand on, under the corner buttons. */
-  private drawPlate(): void {
+  /** The plate stands in the upper corner on the side the character does not stand on, under the corner buttons; where `line` needs that room, lower, just over where the choices come. */
+  private drawPlate(line?: Rect): void {
     const { area, head, plate } = this.place;
     if (!plate) return;
-    const x = head.x > area.w / 2 ? PLATE_EDGE : area.w - plate.width - PLATE_EDGE;
-    this.add(new PixelImage(this.scene, x, (area.corners?.rows ?? 0) + CARD_GAP, plate).setName('talkPlate'));
+    const x = head.x > area.w / 2 ? PLATE_EDGE : area.w - plate.width - PLATE_EDGE, top = (area.corners?.rows ?? 0) + CARD_GAP;
+    const meets = line && line.x < x + plate.width && line.x + line.w > x && line.y < top + plate.height && line.y + line.h > top;
+    this.add(new PixelImage(this.scene, x, meets ? area.h - BOARD_ROWS - plate.height - CARD_GAP : top, plate).setName('talkPlate'));
   }
 
   /** The card stands beside the line that speaks of it, on the side with more room; without a line, or with no room there, over the choices, on the side the character does not stand on. */
