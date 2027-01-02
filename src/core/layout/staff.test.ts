@@ -334,6 +334,16 @@ describe('slurs (core_09.AC27)', () => {
     expect(lowest(named) - heads).toBeGreaterThan(2 * S);
   });
 
+  it('core_09.AC131 on a staff that never shows names a slur over two close notes bows less, one over a bar as before', () => {
+    const depth = (c: Chart, unnamed: boolean) => {
+      const l = layoutStaff(c, { viewport: { width: 1000, height: 400 }, barsPerLine: 4, keepBarWidth: true, unnamed }), s = l.slurs[0]!;
+      return Math.abs(s.controlY - (s.y1 + s.y2) / 2) / l.staffSpace;
+    };
+    const close = slurred([['E', 5], ['D', 5]]), long = slurred([['E', 5], ['D', 5], ['C', 5], ['D', 5]]);
+    expect(depth(close, true)).toBeLessThan(0.8 * depth(close, false));
+    expect(depth(long, true)).toBeCloseTo(depth(long, false), 6);
+  });
+
   it('core_09.AC86 a hairpin whose notes are all hidden is not drawn, one with a note shown is', () => {
     const c = quarters([['E', 4], ['D', 4], ['C', 4], ['D', 4]]);
     c.directions = [{ track: 't', kind: 'diminuendo', startTick: 0, endTick: 960 }, { track: 't', kind: 'crescendo', startTick: 960, endTick: 1920 }];
