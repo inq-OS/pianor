@@ -112,6 +112,7 @@ import { ExerciseLight } from '../young/ExerciseLight';
 import { backpackOf, keptEntries, toolsCarried, tunePages } from './backpack';
 import { TeachView } from './teachView';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
+import { signed } from '../madeSigns';
 import { madeQuestionsHere } from './madeQuestions';
 import { askerOf, circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
@@ -2963,7 +2964,7 @@ export class AdventureScene extends PixelScene {
     if (!asked) return null;
     const byId = new Map(askable.map((p) => [p.pair.id, p]));
     const questions = asked.map((q): ExchangeQuestion => {
-      if (q.kind === 'made') return { pair: q.made.id, turn: turnCharts(q.made.chart, q.made.pair), made: q.next ? 'next' : 'level' };
+      if (q.kind === 'made') return { pair: q.made.id, turn: turnCharts(signed(q.made.chart, profiles.learnSettings), q.made.pair), made: q.next ? 'next' : 'level' };
       const { chart, pair } = byId.get(q.id)!;
       return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
@@ -3375,7 +3376,7 @@ export class AdventureScene extends PixelScene {
       devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, metronome: audio.metronome, naming: profiles.noteNaming },
       page: (page, rect) => this.pageStaff(page, rect),
       line: (line, rect) => {
-        const layout = answerLineLayout(line, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, chordRoom: true });
+        const layout = answerLineLayout(line, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, chordRoom: true, unnamed: true });
         return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout };
       },
       ...(door ? { door } : {}),
@@ -3412,7 +3413,7 @@ export class AdventureScene extends PixelScene {
   /** A whole page in its rectangle, four bars a line or as many as said. */
   private pageStaff(chart: Chart, rect: Rect, barsPerLine = 4): ExchangeStaff {
     const { profiles } = contextOf(this);
-    const layout = layoutStaff(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, barsPerLine });
+    const layout = layoutStaff(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, barsPerLine, unnamed: true });
     return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout, area: rect };
   }
 

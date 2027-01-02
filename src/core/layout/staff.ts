@@ -1876,7 +1876,7 @@ interface SlurPoint {
 }
 
 /** The points a note's ink puts in the way of a slur on the side it bows to (core_09.AC27). */
-function slurPointsOf(g: NoteGlyph, up: boolean, S: number): SlurPoint[] {
+function slurPointsOf(g: NoteGlyph, up: boolean, S: number, unnamed: boolean): SlurPoint[] {
   const clear = SLUR_CLEAR * S;
   if (up) {
     const points: SlurPoint[] = [{ x: g.x, y: g.y - g.headRy - clear }];
@@ -1884,7 +1884,8 @@ function slurPointsOf(g: NoteGlyph, up: boolean, S: number): SlurPoint[] {
     return points;
   }
   // below: the heads, the note name under the head, a dynamic mark under that, and a stem that points down
-  const points: SlurPoint[] = [{ x: g.x, y: g.y + g.headRy + clear }, { x: g.column, y: g.labelY + ((g.labelLines - 1) * LABEL_LINE + LABEL_HALF) * S + clear }];
+  const points: SlurPoint[] = [{ x: g.x, y: g.y + g.headRy + clear }];
+  if (!unnamed) points.push({ x: g.column, y: g.labelY + ((g.labelLines - 1) * LABEL_LINE + LABEL_HALF) * S + clear });
   if (g.stem && !g.stem.up) points.push({ x: g.stem.x, y: g.stem.y2 + clear });
   if (g.dynamic) points.push({ x: g.dynamic.x, y: g.dynamic.y + LABEL_HALF * S + clear });
   return points;
@@ -1940,7 +1941,7 @@ function slurCurve(ends: { x1: number; x2: number; y1: number; y2: number }, poi
  * one way (above the notes when they point both ways or there are none and the notes lie above the middle line). A slur that
  * crosses a line break becomes two half curves, one per line.
  */
-function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, notes: readonly NoteGlyph[], overLine: (slur: { startTick: number; endTick: number }) => boolean): SlurGlyph[] {
+function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, notes: readonly NoteGlyph[], overLine: (slur: { startTick: number; endTick: number }) => boolean, unnamed: boolean): SlurGlyph[] {
   const { S, chart } = p;
   const trackSlurs = (chart.slurs ?? []).filter((s) => s.track === staffSpec.track.id);
   if (trackSlurs.length === 0) return [];
@@ -1974,7 +1975,7 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
       return stem ? { x: stem.x, y: stem.y2 - SLUR_STEM_GAP * S } : { x: g.x + side * g.headRx * 1.1, y: g.y + (up ? -1 : 1) * g.headRy * 1.2 };
     };
     const { x: startX, y: startY } = endOf(starts, a, 1), { x: endX, y: endY } = endOf(ends, b, -1);
-    const pointsOn = (system: number) => between.filter((g) => g.system === system).flatMap((g) => slurPointsOf(g, up, S));
+    const pointsOn = (system: number) => between.filter((g) => g.system === system).flatMap((g) => slurPointsOf(g, up, S, unnamed));
     const halves = a.system === b.system
       ? [{ system: a.system, from: a.index, to: b.index, x1: startX, x2: endX, y1: startY, y2: endY }]
       : [
@@ -2123,7 +2124,7 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const restGlyphs = perStaff.flatMap((st) => st.rests).sort((a, b) => a.index - b.index);
   const ties = perStaff.flatMap((st) => st.ties);
   const trackIds = staves.map((s) => s.track.id);
-  const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes, (s) => hasInnerOctave(chart, trackIds, s.startTick, s.endTick)));
+  const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes, (s) => hasInnerOctave(chart, trackIds, s.startTick, s.endTick), options.unnamed === true));
   const tuplets = perStaff.flatMap((st) => st.tuplets).sort((a, b) => a.index - b.index);
   const waves = layoutWaves(chart, noteGlyphs, graceGlyphs, placed.bars, S);
   const octavesOf = (slurs: SlurGlyph[], hairpins: HairpinGlyph[], inner: boolean) =>

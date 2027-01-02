@@ -42,9 +42,12 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
   await press(page, 'teacherLearnHelp', 'Next');
   for (const note of ['Performance: counts from', 'student chooses']) await expect.poll(book).toContain(note);
-  // the book's and the oak spirit's on the next
+  // the book's and the room's on the next
   await press(page, 'teacherLearnHelp', 'Next');
-  for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);
+  for (const note of ['Book: tidy card', 'offers to tidy', 'the student picks']) await expect.poll(book).toContain(note);
+  // the tunes the game makes: the characters', and their slurs and swells (core_21.AC48)
+  await press(page, 'teacherLearnHelp', 'Next');
+  for (const note of ['Tunes the game makes', 'phrase book only', 'louder and softer']) await expect.poll(book).toContain(note);
   // the stand's exercises
   await press(page, 'teacherLearnHelp', 'Next');
   for (const note of ['Exercises on the board', 'Transpose', 'in another key']) await expect.poll(book).toContain(note);

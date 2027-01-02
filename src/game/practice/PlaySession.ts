@@ -120,6 +120,10 @@ export interface StaffPrefs {
   readonly helperInk?: HelperInk;
   /** The lines hold the same bars, so their notes stand one under the other. */
   readonly aligned?: boolean;
+  /** No note name is ever shown on this staff. */
+  readonly unnamed?: boolean;
+  /** The lowest staff keeps room under it for its loudness signs, clear of the cursor's arrow and the sheet's edge. */
+  readonly loudnessRoom?: boolean;
 }
 
 export interface PlaySessionOptions {
@@ -916,7 +920,7 @@ export class PlaySession {
   private layoutOptions(area: { width: number; height: number }, prefs: StaffPrefs, chordRoom: boolean) {
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, markRoom: this.options.section !== undefined || this.options.shown !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, markRoom: this.options.section !== undefined || this.options.shown !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, unnamed: prefs.unnamed === true, dynamicRoom: prefs.loudnessRoom === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
   }
 
   /** The numbers over the bars, as printed: a piece's pick-up is bar 0 (core_09.AC25). A learning run draws the whole piece, numbered from its first bar, a page of a piece as in the piece. */

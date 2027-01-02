@@ -15,7 +15,7 @@ export function rectStaff(scene: Phaser.Scene, chart: Chart, rect: Rect, perLine
 /** Staves each fitted into its rectangle, their top lines at one height, so the same note stands as high on each. */
 export function levelStaves(scene: Phaser.Scene, charts: readonly Chart[], rects: readonly Rect[], perLine: readonly number[] = []): ExchangeStaff[] {
   const { profiles } = contextOf(scene);
-  const layouts = charts.map((chart, i) => layoutInRect(chart, { viewport: { width: rects[i]!.w, height: rects[i]!.h }, ...staffSpaceLimits(scene.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, perLine));
+  const layouts = charts.map((chart, i) => layoutInRect(chart, { viewport: { width: rects[i]!.w, height: rects[i]!.h }, ...staffSpaceLimits(scene.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, unnamed: true }, perLine));
   const lowest = Math.max(...layouts.map((layout) => layout.systems[0]!.topLineY));
   return layouts.map((own, i) => {
     // moved down as a whole on the same parchment

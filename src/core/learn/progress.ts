@@ -298,6 +298,8 @@ export const learnSettingsSchema = z.object({
   joined: z.boolean().optional(),
   /** The note trainer's sign of the key a reading level waits for (core_22 rule 23), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   waitSign: z.boolean().optional(),
+  /** Slurs and swells on the tunes the game makes (core_21 rule 44), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  madeSigns: z.boolean().optional(),
   /** The slow-pace trainer on the stand (ft_1_96 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   slow: z.boolean().optional(),
   /** The notes-by-ear trainer on the stand (ft_1_92 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
@@ -435,6 +437,11 @@ export function waitSignOn(settings: { readonly waitSign?: boolean | undefined }
 /** Whether the joining-notes trainer stands among the stand's pictures (ft_1_91 rule 7): on unless the teacher switched it off. */
 export function joinedOn(settings: { readonly joined?: boolean | undefined }): boolean {
   return settings.joined !== false;
+}
+
+/** Whether the tunes the game makes carry slurs and swells (core_21 rule 44): on unless the teacher switched it off. */
+export function madeSignsOn(settings: { readonly madeSigns?: boolean | undefined }): boolean {
+  return settings.madeSigns !== false;
 }
 
 /** Whether the slow-pace trainer stands among the stand's pictures (ft_1_96 rule 7): on unless the teacher switched it off. */

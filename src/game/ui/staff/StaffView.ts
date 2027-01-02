@@ -7,7 +7,7 @@ import type { PlaySettings } from '../../../core/judge/playSettings';
 import { rollPoints, slidePoints } from '../../../core/layout/rolls';
 import { ACCIDENTAL_BOX } from '../../../core/layout/accidentals';
 import { partBracket } from '../../../core/layout/partBracket';
-import { SHIFT_ARROW, shiftPlaces } from '../../../core/layout/staffGap';
+import { SHIFT_ARROW, hairpinsOver, shiftPlaces } from '../../../core/layout/staffGap';
 import { HELPER_INK_SHARE, type HelperInk } from '../../../core/layout/helperInk';
 import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layout/barNumbers';
 import type { Playhead } from '../../../core/layout/playhead';
@@ -2417,7 +2417,7 @@ export class StaffView {
     this.drawWaves(shown);
     for (const pedal of layout.pedals ?? []) if (this.onPage(pedal.system)) this.drawPedal(pedal);
     for (const line of layout.octaves ?? []) if (this.onPage(line.system)) this.drawOctaveLine(line);
-    for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
+    for (const pin of hairpinsOver(layout, this.hidden)) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);

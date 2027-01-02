@@ -14,7 +14,7 @@ const HINTS = { noteNames: false, fingers: false };
 
 const optionsOf = (scene: Phaser.Scene, viewport: { width: number; height: number }) => {
   const { profiles } = contextOf(scene);
-  return { viewport, ...staffSpaceLimits(scene.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+  return { viewport, ...staffSpaceLimits(scene.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, unnamed: true };
 };
 
 /** The lower half of the main area, in screen pixels. */

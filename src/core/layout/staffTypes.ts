@@ -84,6 +84,8 @@ export interface StaffLayoutOptions {
   staffGap?: 'wide' | 'short';
   /** The names of the notes are what is taught (ft_1_39): one row of bigger letters clear of the staff lines (`nameRow.ts`), each staff's on its outer side, with room kept for it. */
   nameRow?: boolean;
+  /** No note name is ever shown here: a slur under the notes passes close to their heads, not under the room of their names (core_09.AC131). */
+  unnamed?: boolean;
   /** How a hint label names a note: B or H (`noteLabel`). Default B. */
   noteNaming?: NoteNaming;
   /**

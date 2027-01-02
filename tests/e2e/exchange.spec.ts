@@ -45,6 +45,10 @@ const staffTop = (page: Page): Promise<number> =>
     return staff.view.origin.y + staff.layout.systems[0]!.topLineY;
   }, knoll);
 
+/** How many slurs the exchange's staff shows. */
+const slursShown = (page: Page): Promise<number> =>
+  page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { exchange: { staff: { layout: { slurs?: unknown[] } } } }).exchange.staff.layout.slurs?.length ?? 0, knoll);
+
 /** The day's warm-up (ft_1_52 rule 4): the pair as written, then changed, both cut short; the changed half echoed with a wrong key first. */
 async function warmUp(page: Page): Promise<void> {
   const tops: number[] = [];
@@ -622,6 +626,8 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
       expect(level).toBe(3);
       expect(await loudnessesOf(page, knoll, 'exchange')).toBeGreaterThan(1);
       expect(made !== null).toBe(pair!.startsWith('made-values-'));
+      // a made question carries the slurs of its tune (core_21.AC48)
+      if (made !== null) expect(await slursShown(page)).toBeGreaterThan(0);
       seen.push(made);
       await turn(page, wrong);
     }
