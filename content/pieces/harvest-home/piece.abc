@@ -1,0 +1,19 @@
+X:488
+T:Harvest Home
+M:4/4
+L:1/8
+Q:1/4=96
+K:D
+% The last cart is in and the barn is swept: heavy boots for the left hand, quick feet for the right.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!4!A!2!F | !1!D!4!A!2!F!4!A!1!D!4!A!2!F!4!A | !1!d!2!e!3!f!2!e!1!d!3!c!2!B!1!A | !4!e!1!A!5!f!1!A!5!g!1!A!5!f!1!A | !4!e!3!d!2!c!1!B!3!A!2!G!1!F!2!E |
+!1!D!4!A!2!F!4!A!1!D!4!A!2!F!4!A | !1!d!2!e!3!f!2!e!1!d!3!c!2!B!1!A | !4!e!1!A!5!f!1!A!5!g!3!e!2!c!4!e | !3!d2!5!f2!3!d2!2!c!3!d |
+!f!!4!e!1!A(3AAA!5!f!1!A(3AAA | !5!g!1!A(3AAA!5!f!1!A(3AAA | !4!e!1!A!5!f!1!A!5!g!1!A!5!f!1!A | !4!e!3!d!2!c!1!B!3!A!2!G!1!F!2!E |
+!1!D!4!A!2!F!4!A!1!D!4!A!2!F!4!A | !1!d!2!e!3!f!2!e!1!d!3!c!2!B!1!A | !4!e!1!A!5!f!1!A!5!g!3!e!2!c!4!e | !3!d2!5!f2!3!d2 |]
+V:LH
+z2 | !5!D,4!2!A,4 | !5!D,4!3!F,4 | !4!E,4!5!A,,4 | !1!G,4!5!A,,4 |
+!4!D,4!1!A,4 | !5!D,4!3!F,4 | !1!A,4!5!A,,4 | !1!D,2!2!A,,2!1!D,2z2 |
+!5!A,,2[!2!E,!1!A,]2!5!D,2[!3!F,!1!A,]2 | !5!C,2[!3!E,!1!A,]2!5!D,2[!3!F,!1!A,]2 | !5!A,,2[!2!E,!1!A,]2!5!A,,2[E,A,]2 | !1!G,4!5!A,,4 |
+!4!D,4!1!A,4 | !5!D,4!3!F,4 | !1!A,4!5!A,,4 | !1!D,2!2!A,,2!1!D,2 |]

@@ -1,0 +1,69 @@
+{
+  "id": "the-swan",
+  "title": "The Swan",
+  "titles": {
+    "et": "Luik"
+  },
+  "composer": "Camille Saint-Saëns",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "It glides",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Under the willow",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Out on the lake",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The head goes under",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Rings on the water",
+      "bars": [
+        29,
+        34
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "tie",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Camille Saint-Saëns (1835-1921), from The Carnival of the Animals (1886), public domain; the tune from a free score of the PDMX collection, written with two bars for one, its middle left out; the key, the left hand simpler than his",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

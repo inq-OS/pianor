@@ -1,0 +1,75 @@
+{
+  "id": "sugar-plum-fairy",
+  "title": "Sugar Plum Fairy",
+  "titles": {
+    "et": "Suhkruploomihaldjas"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "On the tips of her toes",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Drops of glass",
+      "bars": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "The same, lower",
+      "bars": [
+        7,
+        10
+      ]
+    },
+    {
+      "name": "Drops of glass again",
+      "bars": [
+        11,
+        14
+      ]
+    },
+    {
+      "name": "She steps down",
+      "bars": [
+        15,
+        18
+      ]
+    },
+    {
+      "name": "Gone",
+      "bars": [
+        19,
+        23
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "e-minor",
+    "sixteenths",
+    "chords",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Pyotr Tchaikovsky (1840-1893), from The Nutcracker (1892), public domain; the tune from a free score of the PDMX collection, its top line an octave lower, simpler chords under it; the step down and the end made shorter by us",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

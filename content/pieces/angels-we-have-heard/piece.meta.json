@@ -1,0 +1,61 @@
+{
+  "id": "angels-we-have-heard",
+  "title": "Angels We Have Heard on High",
+  "titles": {
+    "et": "Ingleid kuulsime"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "On the hill",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The shepherds ask",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The snowball",
+      "bars": [
+        9,
+        14
+      ]
+    },
+    {
+      "name": "Once more, bigger",
+      "bars": [
+        15,
+        21
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "carol",
+    "eighths",
+    "dotted-quarter",
+    "sequence",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "French carol, printed in 1855, the writer unknown, public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

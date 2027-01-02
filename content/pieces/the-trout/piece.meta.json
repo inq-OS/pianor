@@ -1,0 +1,69 @@
+{
+  "id": "the-trout",
+  "title": "The Trout",
+  "titles": {
+    "et": "Forell"
+  },
+  "composer": "Franz Schubert",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The clear brook",
+      "bars": [
+        1,
+        5
+      ]
+    },
+    {
+      "name": "The quick fish",
+      "bars": [
+        6,
+        9
+      ]
+    },
+    {
+      "name": "In the sun",
+      "bars": [
+        10,
+        13
+      ]
+    },
+    {
+      "name": "The man with the rod",
+      "bars": [
+        14,
+        17
+      ]
+    },
+    {
+      "name": "It got away",
+      "bars": [
+        18,
+        21
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "sixteenths",
+    "dotted-eighth",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Franz Schubert (1797-1828), the song Die Forelle (1817), public domain; the tune from a free score of the PDMX collection, one verse; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

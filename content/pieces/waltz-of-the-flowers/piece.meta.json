@@ -1,0 +1,70 @@
+{
+  "id": "waltz-of-the-flowers",
+  "title": "Waltz of the Flowers",
+  "titles": {
+    "et": "Lillede valss"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The horns",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The flowers whisper",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Everybody dances",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Round once more",
+      "bars": [
+        25,
+        32
+      ]
+    },
+    {
+      "name": "A deep bow",
+      "bars": [
+        33,
+        36
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "waltz",
+    "three-beats",
+    "chords",
+    "accidentals",
+    "tie",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Pyotr Tchaikovsky (1840-1893), from The Nutcracker (1892), public domain; the tune from a free score of the PDMX collection, two of its tunes, the whispered answer an octave higher; the key, bar 16, a shortening in bars 29 to 32 and the last four bars, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

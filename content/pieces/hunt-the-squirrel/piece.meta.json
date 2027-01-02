@@ -1,0 +1,54 @@
+{
+  "id": "hunt-the-squirrel",
+  "title": "Hunt the Squirrel",
+  "titles": {
+    "et": "Oravajaht"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Up the trunk",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Along the branch",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Down the other side",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "jig",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English country dance, printed by Playford's house about 1700, the writer unknown, public domain; the tune from the Nottingham Music Database, its repeats left out; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

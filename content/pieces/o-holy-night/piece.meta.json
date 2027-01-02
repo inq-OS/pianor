@@ -1,0 +1,77 @@
+{
+  "id": "o-holy-night",
+  "title": "O Holy Night",
+  "titles": {
+    "et": "Oo püha öö"
+  },
+  "composer": "Adolphe Adam",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The quiet night",
+      "bars": [
+        1,
+        9
+      ]
+    },
+    {
+      "name": "The long wait",
+      "bars": [
+        10,
+        18
+      ]
+    },
+    {
+      "name": "A thrill of hope",
+      "bars": [
+        19,
+        26
+      ]
+    },
+    {
+      "name": "Fall on your knees",
+      "bars": [
+        27,
+        34
+      ]
+    },
+    {
+      "name": "Up to the star",
+      "bars": [
+        35,
+        42
+      ]
+    },
+    {
+      "name": "The last breath",
+      "bars": [
+        43,
+        50
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "six-eight",
+    "carol",
+    "eighths",
+    "tie",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Adolphe Adam (1803-1856), Cantique de Noël (1847), public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "trumpet-voluntary",
+  "title": "Trumpet Voluntary",
+  "titles": {
+    "et": "Trompetilugu"
+  },
+  "composer": "Jeremiah Clarke",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The trumpet on the stairs",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The ladies curtsey",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The drums join in",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "march",
+    "eighths",
+    "dotted-quarter",
+    "sixteenths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Jeremiah Clarke (about 1674-1707), known as the Prince of Denmark's March (about 1700), public domain; the tune from a free score of the PDMX collection, the order of its parts and the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
