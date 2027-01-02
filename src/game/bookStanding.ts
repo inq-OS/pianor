@@ -1,6 +1,6 @@
 import { bookToOpen, nextNumber, partToOpen, type OriginalBook } from '../core/books/originalBook';
 import type { GameContext } from './context';
-import { learnedBy } from './bookNumber';
+import { lastBookOf, learnedBy } from './bookNumber';
 import { ORIGINAL_BOOKS } from './originalBooks';
 import type { Piece } from './pieceList';
 import { demandOn } from './pieceMap/demand';
@@ -42,15 +42,11 @@ export function learnedNumbers(player: Player, book: string): number {
   return [...player.pieces.bookNumbers(book).values()].filter((parts) => partsOn(player, parts).every((p) => learnedBy(player, p))).length;
 }
 
-/** The book open last in this visit and whose it was: another player on the same device does not get it. */
-let last: { readonly player: string; readonly book: string } | null = null;
-export const keepLastBook = ({ profiles }: Player, book: string): void => void (last = { player: profiles.profile.id, book });
-
 /** The book a press on the stack opens (`bookToOpen`). */
 export function bookOnTop(player: Player): string {
   const books = ORIGINAL_BOOKS.map(({ id }) => {
     const pieces = [...player.pieces.bookNumbers(id).values()].flat();
     return { id, inHand: pieces.some((p) => p.chart.id === player.profiles.chosenInHand), learned: pieces.filter((p) => learnedBy(player, p)).length };
   });
-  return bookToOpen(books, last?.player === player.profiles.profile.id ? last.book : undefined)!;
+  return bookToOpen(books, lastBookOf(player))!;
 }

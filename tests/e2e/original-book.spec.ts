@@ -13,6 +13,13 @@ async function toRoom(page: Page): Promise<void> {
   await waitForScene(page, 'profile');
 }
 
+/** From a page of an old book, by way of its title page, to another book's. */
+async function toBookFromPage(page: Page, name: string, id: string): Promise<void> {
+  await page.keyboard.press('Home');
+  await expect.poll(async () => (await book(page)).open).toBe(0);
+  await toBook(page, name, id);
+}
+
 /** From an old book's title page to another one's, through the list of the stack's books, turned to its `pages` there. */
 async function toBook(page: Page, name: string, id: string, pages?: number): Promise<void> {
   await press(page, 'Other old books');
@@ -265,10 +272,27 @@ test('ft_1_59.AC14 ft_1_59.AC18 the title page leads to the list of the other bo
   expect(await activeScenes(page)).toContain('originalBook');
   await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
   expect(await book(page)).toMatchObject({ open: 0, next: 1 });
-  await page.keyboard.press('Escape');
-  await waitForScene(page, 'profile');
-  await press(page, 'Old piano books', 'profile');
+  // Back from a book only looked at shows the list it was picked from, Back again the room; the student's own book stays on top
+  const lookedAt = async () => {
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await book(page)).stack).toBe(true);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    await press(page, 'Old piano books', 'profile');
+    await waitForScene(page, 'originalBook');
+  };
+  await lookedAt();
+  expect((await book(page)).shownBook).toBe('beyer-op101');
+  // a number opened makes its book the one read last; its page turned, Back goes to the room
+  await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+  await press(page, 'Number 1');
+  await waitForScene(page, 'practice');
+  await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('originalBook', { book: 'gurlitt-op82', number: 1 }); });
   await waitForScene(page, 'originalBook');
+  await toBookFromPage(page, 'Ferdinand Beyer, Op. 101', 'beyer-op101');
+  await lookedAt();
   expect((await book(page)).shownBook).toBe('gurlitt-op82');
 
   const opens = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { standing: { held: Map<number, { chart: { id: string } }> } }).standing.held.get(25)!.chart.id);
