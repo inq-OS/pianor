@@ -850,6 +850,20 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     }
   });
 
+  it('core_21.AC36 a step wider than the treble notes read is asked of the left hand where the bass notes read hold it, and refused before any draw where neither does', () => {
+    const asked = (level: number, levels: Record<string, number>) => poolFor({ ladder: 'intervals', level, levels: { values: 5, hands: 11, ...levels }, count: 2, seed: 'wide' }, withHands);
+    // C4 to G4 is a fifth; C3 to C4 an octave
+    for (const level of [6, 7]) {
+      const { pairs } = asked(level, { 'reading-c4': 10, 'reading-c3': 6 });
+      expect(pairs.map((p) => p.derivation.hand)).toEqual(['LH', 'LH']);
+    }
+    expect(asked(5, { 'reading-c4': 10, 'reading-c3': 6 }).pairs.map((p) => p.derivation.hand)).toEqual(['RH', 'RH']);
+    expect(asked(6, { 'reading-c4': 10, 'reading-g4': 1 }).pairs.map((p) => p.derivation.hand)).toEqual(['RH', 'RH']);
+    expect(asked(6, { 'reading-c4': 6 })).toMatchObject({ pairs: [], refused: [{ reason: 'the notes read hold no step that wide', count: 1 }] });
+    // a student who plays no left hand yet is given none
+    expect(asked(6, { 'reading-c4': 10, 'reading-c3': 6, hands: 1 })).toMatchObject({ pairs: [], refused: [{ count: 1 }] });
+  });
+
   it('core_21.AC31 the hands level sets the textures drawn, and the chords hold three notes under every bar and end on the home chord', () => {
     expect(texturesAllowed(withHands.ladders, { hands: 4 })).toEqual(new Set(['hands-by-turns', 'unison']));
     expect(texturesAllowed(withHands.ladders, { hands: 8 }).has('chords')).toBe(true);

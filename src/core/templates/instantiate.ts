@@ -382,6 +382,12 @@ function handFor(ladders: readonly Ladder[], request: PoolRequest): 'RH' | 'LH' 
   return treble.size === 0 && bass.size > 0 ? 'LH' : 'RH';
 }
 
+/** Whether two notes the hand reads stand as far apart as a step an intervals level adds; true at a level of another ladder. */
+function holdsStep(context: PoolContext, levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fresh: NewThing): boolean {
+  if (fresh.steps.size === 0) return true;
+  return keysAt(context.ladders, levels, hand, fresh, context.keys ?? MADE_KEYS, KEY_NOTES, coloursOf(context.taste)).some(({ notes }) => notes.some((d) => [...fresh.steps].some((s) => notes.includes(d + s))));
+}
+
 /** The thing a hands level asks (core_22 rule 18), or null for another ladder. */
 function handsThingOf(ladders: readonly Ladder[], request: PoolRequest): HandsThing | null {
   const rule = levelOf(ladders, request.ladder).levels.find((l) => l.level === request.level)?.rule;
@@ -399,13 +405,13 @@ function forcedTexture(ladders: readonly Ladder[], request: PoolRequest): Textur
  * its thing (`forced`); `never` says why no draw can serve the request (the student's levels
  * leave out the hand or the staff it needs), `noTexture` why one draw got no second hand.
  */
-function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Readonly<Record<string, number>>): { forced: TextureKind | null; oneHand: boolean; never: string | null; noTexture: string } {
+function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH'): { forced: TextureKind | null; oneHand: boolean; never: string | null; noTexture: string } {
   const asked = handsThingOf(ladders, request);
   const forced = forcedTexture(ladders, request);
   const oneHand = asked === 'right hand' || asked === 'left hand';
   const neverServed = () => {
     const hands = ladders.find((l) => l.kind === 'hands');
-    if (hands && handFor(ladders, request) === 'LH' && (levelsByThing(hands).get('left hand') ?? 0) > (levels[hands.id] ?? 0)) return 'the hands level plays no left hand';
+    if (hands && hand === 'LH' && (levelsByThing(hands).get('left hand') ?? 0) > (levels[hands.id] ?? 0)) return 'the hands level plays no left hand';
     const reads = allowedAt(ladders, levels, 'RH');
     if ((asked === 'hands two rhythms' || asked === 'two voices') && !reads.lengths.has(NOTE_TICKS.half)) return 'the note values read hold no note while the other hand plays';
     if (asked === 'two voices' && !reads.steps.has(3)) return 'the steps read are too narrow for a second voice over a held note';
@@ -2135,12 +2141,15 @@ function pairSignature(drawn: Draw, { kind, held, turnAt }: Hands): string {
 export function poolFor(request: PoolRequest, context: PoolContext): PoolResult {
   checkRequest(request, context.ladders);
   const levels = raisedLevels(request, context.ladders);
-  const hand = handFor(context.ladders, request);
+  const fresh = newThingOf(context.ladders, request);
+  const own = handFor(context.ladders, request), holds = (side: 'RH' | 'LH') => holdsStep(context, levels, side, fresh);
+  // a step the treble notes read are too few to hold is asked of the left hand, where its notes hold it (rule 34)
+  const hand = !holds(own) && holds('LH') ? 'LH' : own;
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
   const band = bandOf(context, request, levels, scorer.id);
-  const fresh = newThingOf(context.ladders, request);
-  const { forced, oneHand, never, noTexture } = handsPlan(context.ladders, request, levels);
+  const { forced, oneHand, noTexture, ...plan } = handsPlan(context.ladders, request, levels, hand);
+  const never = plan.never ?? (holds(hand) ? null : 'the notes read hold no step that wide');
   if (never) return { pairs: [], held: 'none', refused: [{ reason: never, count: 1 }] };
   const focuses = focusesFor(request, context, levels, hand, fresh);
   const bothAllowed = hand === 'RH' && readingAllowed(readingBranches(context.ladders), levels).bothStaves;
