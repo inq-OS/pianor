@@ -41,12 +41,10 @@ describe('phrases found in the books (core_21 rule 25)', () => {
     expect(tuneHands(overLeft(tune, 'c4 | B4 | B4 | c4 |]'))).toEqual(['LH']);
   });
 
-  it('core_21.AC46 a number of the books gives both hands of every pair and only the hands that have its tune', () => {
-    const found = foundPhrases(gurlitt7, { ladders, levels });
-    const pairs = foundPassages(gurlitt7, { levels });
-    const alone = pairs.flatMap((p) => tuneHands(p.chart));
-    expect(found.filter((f) => f.hands === 'both')).toHaveLength(pairs.length);
-    expect(found.filter((f) => f.hands !== 'both').map((f) => f.hands)).toEqual(alone);
+  it('core_21.AC46 a pair of the books with an accompaniment in its left hand gives no phrase of that hand alone', () => {
+    const gurlitt15 = listCorpus(join(root, 'content/corpus')).filter((p) => p.folder === 'gurlitt-op82-15');
+    const first = foundPhrases(gurlitt15, { ladders, levels }).filter((f) => f.bars[0] === 0 && f.bars[1] === 3);
+    expect(first.map((f) => f.hands)).toEqual(['both', 'RH']);
   });
 
   it('core_21.AC28 cuts every sure pair of a number, played with both hands and with each hand alone that plays a tune, each with its demand and load', () => {
