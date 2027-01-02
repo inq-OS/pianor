@@ -18,7 +18,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { cellWeight, closingWeight, insideWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, remake, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type MadePair, type PoolContext, type RhythmCell } from './index';
+import { BAND_TRIES, cellWeight, closingWeight, insideWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, remake, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type MadePair, type PoolContext, type RhythmCell } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -391,6 +391,22 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     expect(none.refused.map((r) => r.reason)).toContain('load outside the band');
     // loads read with another scorer hold nothing
     expect(poolFor({ ladder: 'reading-c4', level: 3, count: 1, seed: 'ac28' }, { ...context, found: found(Array.from({ length: 20 }, () => 1000)), maxAttempts: 20 }).pairs.length).toBe(1);
+  }, 90_000);
+
+  it('core_21.AC45 a books\' band that refuses nearly every pair is given up soon: the pairs are those of a level without one', () => {
+    let read = 0;
+    const scorer = { id: 'notes', fitted: false, load: (chart: { notes: readonly unknown[] }) => (read++, chart.notes.length) };
+    const found = { schemaVersion: 1 as const, scorer: 'notes', phrases: Array.from({ length: 20 }, () => ({ demand: { 'reading-c4': 3, values: 3, intervals: 3 }, load: 1000 })) };
+    const request = { ladder: 'reading-c4', level: 3, count: 2, seed: 'ac45' };
+    const free = poolFor(request, { ...context, scorer });
+    const readFree = read;
+    read = 0;
+    const made = poolFor(request, { ...context, scorer, found });
+    expect(made.pairs.map((p) => p.abc)).toEqual(free.pairs.map((p) => p.abc));
+    expect([made.pairs.length, made.held]).toEqual([2, 'self']);
+    expect(read).toBe(readFree + BAND_TRIES);
+    // a band given by the caller is a demand, never given up
+    expect(poolFor(request, { ...context, scorer, band: { low: 1000, high: 1000 }, maxAttempts: 60 }).pairs).toEqual([]);
   }, 90_000);
 
   it('core_21.AC12 refuses a ladder it cannot make pairs for, and names what is missing where a level cannot be served', () => {

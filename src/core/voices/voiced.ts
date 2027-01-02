@@ -5,7 +5,7 @@
  * so it too waits for its levels. Pure.
  */
 import {
-  cadenceIdOf, cellIdOf, figureIdOf, formIdOf, loadsOf, madeSource, poolFor, thingsOfCell, thingsOfFigure,
+  cadenceIdOf, cellIdOf, figureIdOf, formIdOf, loadsOf, madeSource, poolFor, thingsOfCell, thingsOfFigure, withoutFound,
   type MadeRequest, type MadeSource, type MakingRepository, type PoolContext, type PoolRequest, type PoolResult,
 } from '../templates/index.ts';
 import { modeShares, type VoicePack, type Voices } from './pack.ts';
@@ -88,7 +88,7 @@ const PLAIN_PAIRS = 15;
  */
 export function voicedPool(request: PoolRequest, context: PoolContext, voiced: PoolContext): PoolResult {
   const plain = poolFor({ ...request, count: PLAIN_PAIRS }, { ...context, selfBand: false });
-  return poolFor(request, plain.held === 'none' ? { ...voiced, near: loadsOf(plain.pairs) } : voiced);
+  return poolFor(request, { ...(plain.held === 'none' ? withoutFound(voiced) : voiced), near: loadsOf(plain.pairs) });
 }
 
 /**
