@@ -256,6 +256,59 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_10.AC13 the ear drill ends with what is chosen in the session box, and started over it keeps a missed card as its review', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
+      await profiles.addDrillItems(['ear:65', 'ear:67']);
+      window.__game.scene.start('earTrainer');
+    });
+    await waitForScene(page, 'earTrainer');
+    type EarView = { drill: { queue: string[] } | null; drillPending: boolean; session: unknown; startDrill(): void; openSession(): Promise<void>; chooseStep(step: number): void };
+    const ear = () => page.evaluate(() => {
+      const { drill, drillPending, session } = window.__game.scene.getScene('earTrainer') as unknown as EarView;
+      return { queue: drill?.queue ?? null, pending: drillPending, session: session !== null };
+    });
+    const startDrill = async () => {
+      await clickButton(page, 'earTrainer', await sceneButton(page, 'earTrainer', EAR_CARDS));
+      await expect.poll(async () => (await ear()).pending).toBe(false);
+    };
+    const reps = () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as unknown as { profiles: { practiceRecordOf(): Promise<{ drill: { fsrs: { reps: number } }[] }> } };
+      return (await profiles.practiceRecordOf()).drill.map((c) => c.fsrs.reps);
+    });
+    const choose = async (button: string) => {
+      await page.evaluate(() => { void (window.__game.scene.getScene('earTrainer') as unknown as EarView).openSession(); });
+      await waitForScene(page, 'earSession');
+      await clickButton(page, 'earSession', await sceneButton(page, 'earSession', button));
+    };
+    await expect.poll(() => sceneButton(page, 'earTrainer', EAR_CARDS)).toBeGreaterThan(-1);
+    await startDrill();
+    expect((await ear()).queue).toEqual(['ear:65', 'ear:67']);
+    // missed, then the drill pressed again: the card was reviewed
+    await playWithVirtualPiano(page, [66]);
+    await startDrill();
+    expect((await ear()).queue).toHaveLength(2);
+    expect(await reps()).toEqual([1, 0]);
+    // the box's Steps, with no session playing, and its Start
+    await choose('Steps');
+    await expect.poll(ear).toEqual({ queue: null, pending: false, session: false });
+    await startDrill();
+    await choose('Start');
+    await expect.poll(ear).toEqual({ queue: null, pending: false, session: true });
+    // a step chosen while a drill is still being made wins
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('earTrainer') as unknown as EarView;
+      scene.startDrill();
+      scene.chooseStep(1);
+    });
+    await page.waitForTimeout(500);
+    expect(await ear()).toEqual({ queue: null, pending: false, session: false });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_51.AC10 the scale trainer\'s drill plays its card\'s scale, and the teacher\'s page lists ear and scale items', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));

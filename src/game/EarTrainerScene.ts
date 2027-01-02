@@ -321,6 +321,8 @@ export class EarTrainerScene extends PixelScene {
 
   /** A step or a session the student chose ends the drill (ft_1_10.AC13): what was answered in it is kept as its cards' reviews. */
   private endDrill(): void {
+    // one still being made is not wanted any more
+    this.drillPending = false;
     if (this.drill === null) return;
     this.asked.hide();
     void this.keepAsked(true);
@@ -333,14 +335,14 @@ export class EarTrainerScene extends PixelScene {
     this.drillPending = true;
     // the question left for the drill is the step's, or the drill's that is started over: what it holds is kept as such, and later presses are no one's
     this.asked.hide();
-    void this.keepAsked(this.drill !== null).then(() => this.readBook()).finally(() => {
-      this.drillPending = false;
-    }).then(() => {
-      if (!this.scene.isActive() || !this.book) return;
+    void this.keepAsked(this.drill !== null).then(() => this.readBook()).then(() => {
+      if (!this.drillPending || !this.scene.isActive() || !this.book) return;
       const queue = createQueue(this.book, 'ear', new Date().toISOString(), dayOf);
       if (queue.queue.length === 0) return;
       this.drill = queue;
       this.nextQuestion();
+    }).finally(() => {
+      this.drillPending = false;
     });
   }
 
@@ -361,7 +363,7 @@ export class EarTrainerScene extends PixelScene {
       this.session = contextOf(this).profiles.earSession;
       this.good = 0;
       this.nextQuestion();
-    } else if (outcome === 'steps' && this.session !== null) {
+    } else if (outcome === 'steps' && (this.session !== null || this.drill !== null)) {
       this.endDrill();
       this.session = null;
       this.nextQuestion();
