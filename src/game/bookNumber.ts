@@ -13,6 +13,11 @@ type Player = Pick<GameContext, 'pieces' | 'profiles'>;
 
 export const learnedBy = ({ profiles }: Pick<Player, 'profiles'>, { chart }: Piece): boolean => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings);
 
+/** The book a number was played of last in this visit, and whose it was: another player on the same device does not get it. A look at a book's pages is not enough, so the student's own stays on top of the stack (ft_1_59 rule 8). */
+let last: { readonly player: string; readonly book: string } | null = null;
+export const keepLastBook = ({ profiles }: Pick<Player, 'profiles'>, book: string): void => void (last = { player: profiles.profile.id, book });
+export const lastBookOf = ({ profiles }: Pick<Player, 'profiles'>): string | undefined => (last?.player === profiles.profile.id ? last.book : undefined);
+
 /** A number of an old book opened from it or from a lesson: one not learned yet is learned bar by bar, and is the piece in hand from then on; a learned one is played. The way back is its page. */
 export function openBookNumber(scene: Phaser.Scene, { chart }: Piece, back: OriginalBookReturn, learned: boolean): void {
   const learn = contextOf(scene).flags.learn && !learned;
