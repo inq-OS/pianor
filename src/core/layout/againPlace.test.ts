@@ -1,7 +1,8 @@
 // Covers ft_1_32.AC32: the sign of why a run is asked again stands by the run's first note and covers nothing.
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
-import { chartSchema } from '../chart';
+import { chartFromAbc } from '../../../tests/helpers/charts';
+import { chartSchema, type Chart } from '../chart';
 import { AGAIN_PLACE, againPlace } from './againPlace';
 import { laneDots } from './beatLane';
 import { layoutStaff } from './staff';
@@ -39,6 +40,17 @@ describe('the place of the sign of a run asked again (ft_1_32 rule 22)', () => {
     if (moved) expect(moved.y >= mark.bottom || moved.y + moved.h <= mark.top).toBe(true);
     expect(againPlace(layout, at, RATIO, [], [{ left: 0, right: layout.width, top: 0, bottom: 600 }], 600)).toBeNull();
     expect(free.x).toBeCloseTo(first.column + AGAIN_PLACE.past * S, 6);
+  });
+
+  it('ft_1_32.AC32 covers a slur rather than a note of the line under it, and neither where there is room', () => {
+    // two lines of two bars with a tall slur over each, as First sight shows a made tune
+    const slurred: Chart = chartFromAbc('e c g e | c e g f | f a f a | g4 |]');
+    slurred.slurs = [[0, 7], [8, 12]].map(([a, b]) => ({ track: slurred.notes[0]!.track, voice: 1, startTick: slurred.notes[a!]!.tick, endTick: slurred.notes[b!]!.tick }));
+    for (const height of [420, 480, 560, 700, 900]) {
+      const own = layoutStaff(slurred, { viewport: { width: 1366, height }, barsPerLine: 2, unnamed: true }), first = own.notes[0]!;
+      const place = againPlace(own, { system: 0, from: first.column }, RATIO, [], [], height);
+      if (place) for (const n of own.notes) expect(n.x + n.headRx > place.x && n.x - n.headRx < place.x + place.w && n.y + n.headRy > place.y && n.y - n.headRy < place.y + place.h).toBe(false);
+    }
   });
 
   it('ft_1_32.AC32 covers no accidental, tie or mistake ring near the first note', () => {

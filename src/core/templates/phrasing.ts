@@ -75,13 +75,15 @@ export function swellsOf(groups: readonly (readonly LineNote[])[], barTicks: num
   ];
 }
 
-/** A made pair's chart with its tune's signs; the tune is the right hand's, or the one hand's, and goes over to the other hand where that one rests. */
+/** A made pair's chart with its tune's signs; the tune is the right hand's, or the one hand's; where the hands take turns, bar by bar, it goes over to the other. */
 export function withSigns(chart: Chart): Chart {
   const tracks = chart.tracks.filter((t) => t.role === 'play');
   const plays = (track: string, bar: number) => chart.notes.some((n) => n.track === track && n.bar === bar);
   const main = tracks.find((t) => t.hand === 'RH') ?? tracks[0];
   if (!main) return chart;
-  const carrier = chart.bars.map((b) => (plays(main.id, b.index) ? main.id : tracks.find((t) => t !== main && plays(t.id, b.index))?.id ?? main.id));
+  // a hand that plays under the tune in any bar only accompanies, also where the tune rests
+  const byTurns = chart.bars.every((b) => tracks.filter((t) => plays(t.id, b.index)).length <= 1);
+  const carrier = chart.bars.map((b) => (!byTurns || plays(main.id, b.index) ? main.id : tracks.find((t) => t !== main && plays(t.id, b.index))?.id ?? main.id));
   const barTicks = chart.bars[0]!.endTick - chart.bars[0]!.startTick;
   const lines = tracks.map((t) => ({ track: t.id, groups: slurGroups(lineOf(chart, t.id).filter((n) => carrier[n.bar] === t.id)) })).filter((l) => l.groups.length > 0);
   const slurs = lines.flatMap(({ track, groups }) => groups.filter((g) => g.length > 1).map((g): Slur => ({ track, voice: 1, startTick: g[0]!.tick, endTick: g.at(-1)!.last })));

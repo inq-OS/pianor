@@ -42,7 +42,7 @@ import { TOOL_ICONS, valueIcon } from './ui/pixel/toolArt';
 import { slipRow } from './ui/sharp/slipShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import type { KeriScreen } from './visit/islandVisit';
-import { signed } from './madeSigns';
+import { signedPassage } from './madeSigns';
 
 const LEVELS = levelsFileSchema.parse(levelsJson).levels;
 const MAX_LEVEL = Math.max(...LEVELS.map((l) => l.level));
@@ -372,9 +372,7 @@ export class FirstSightScene extends PixelScene {
     this.frame = heldFrame(this.frame, this.rules);
     this.seeds += 1;
     const seed = `${Date.now().toString(36)}-${this.seeds}`;
-    const passage = composePassage({ seed, frame: this.playFrame, focus }, passageContext(pieces.handWrittenCharts()));
-    // a style's passage is phrased by its swing, not by slurs of two bars
-    this.passage = passage.derivation ? { ...passage, chart: signed(passage.chart, profiles.learnSettings) } : passage;
+    this.passage = signedPassage(composePassage({ seed, frame: this.playFrame, focus }, passageContext(pieces.handWrittenCharts())), profiles.learnSettings);
     this.again = false;
     this.play(draw);
   }

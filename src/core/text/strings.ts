@@ -914,7 +914,7 @@ export const strings = {
   'teacher.learnHelp.note.suggest': 'With no plan from you, the room\'s map suggests a piece one step up, or an exercise. Off: the student picks.',
   'teacher.learnHelp.line.conceptExchange': 'Characters: new tunes',
   'teacher.learnHelp.note.conceptExchange': 'The oak spirit and the fisherman make up two questions at the player\'s level. Off: phrase book only.',
-  'teacher.learnHelp.line.madeSigns': 'New tunes: slurs, swells',
+  'teacher.learnHelp.line.madeSigns': 'New tunes: slurs, loudness',
   'teacher.learnHelp.note.madeSigns': 'Tunes the game makes show slurs, and where to grow louder and softer. Never judged.',
   'teacher.learnHelp.line.transpose': 'Transpose',
   'teacher.learnHelp.note.transpose': 'A known tune is played in another key.',

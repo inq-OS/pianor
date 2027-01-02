@@ -10,12 +10,14 @@ import { STYLES } from '../core/solo/chorus';
 import { focusOfId } from '../core/sight/focus';
 import { localDay, pulseShare, type SightLog, type SightRecord } from '../core/sight/log';
 import type { Passage } from '../core/sight/passage';
+import type { LearnSettings } from '../core/learn/progress';
 import { barsAgain, passageAgain } from '../core/sight/replay';
 import { barMarks } from '../core/sight/round';
 import { parseSightRules } from '../core/sight/rules';
 import { t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { signedPassage } from './madeSigns';
 import { passageContext } from './generatorContent';
 import { pieceNames } from './pieceNames';
 import { ListenAlong } from './practice/ListenAlong';
@@ -58,6 +60,8 @@ export class TeacherSightScene extends TeacherPage {
   protected override keyboardNavigation = true;
   private player = '';
   private saved: Curriculum | null = null;
+  /** The player's learning settings: whether the passages read carry their signs (core_21 rule 44). */
+  private settings: Pick<LearnSettings, 'madeSigns'> = {};
   private sightRead: { log: SightLog; learned: string | null } = { log: { passages: [] }, learned: null };
   private draft: SightDraft = sightDraft(undefined);
   private page = 0;
@@ -102,11 +106,12 @@ export class TeacherSightScene extends TeacherPage {
   private async readPlayer(): Promise<void> {
     const { profiles, pieces } = contextOf(this);
     const { player } = this;
-    const [curriculum, read] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.sightOf(player)]);
+    const [curriculum, read, settings] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.sightOf(player), profiles.learnSettingsOf(player).catch(() => null)]);
     if (!this.scene.isActive() || this.player !== player) return;
     if (curriculum === null || read === null) this.status = t('admin.failed');
     else {
       this.saved = curriculum;
+      this.settings = settings ?? {};
       this.draft = sightDraft(curriculum.sight);
       this.sightRead = { ...read, learned: read.learned !== null && pieces.find(read.learned) ? read.learned : null };
     }
@@ -247,7 +252,8 @@ export class TeacherSightScene extends TeacherPage {
 
   private look(record: SightRecord): void {
     const { pieces } = contextOf(this);
-    this.shown = { record, passage: passageAgain(record, passageContext(pieces.handWrittenCharts()), (id) => pieces.find(id)?.chart) };
+    const passage = passageAgain(record, passageContext(pieces.handWrittenCharts()), (id) => pieces.find(id)?.chart);
+    this.shown = { record, passage: passage && signedPassage(passage, this.settings) };
     this.redraw();
   }
 
@@ -270,7 +276,7 @@ export class TeacherSightScene extends TeacherPage {
       this.root.add(new PixelImage(this, width - 8 - strip.width, 13, strip));
     }
     const { profiles } = contextOf(this);
-    const options = { viewport: { width: this.scale.width, height: (height - STAFF_TOP - 4) * scale }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const options = { viewport: { width: this.scale.width, height: (height - STAFF_TOP - 4) * scale }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, unnamed: true, dynamicRoom: true };
     const layout = layoutForSettings(passage.chart, options, { lines: 'all', barsPerLine: 'auto' });
     this.view = this.own(new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: this.mainTop + STAFF_TOP * scale }));
     this.view.showPage(0, false);

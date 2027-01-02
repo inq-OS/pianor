@@ -33,6 +33,8 @@ describe('the slurs of a made tune (core_21 rule 44)', () => {
     const turns = withSigns(chartOf('V:RH clef=treble\nV:LH clef=bass\nV:RH\nE F G E | F2 D2 | z4 | z4 |]\nV:LH\nz4 | z4 | E, F, E, D, | C,4 |]', { hands: ['RH', 'LH'] }));
     expect(turns.slurs!.map((s) => s.startTick / Q)).toEqual([0, 8]);
     expect(new Set(turns.slurs!.map((s) => s.track)).size).toBe(2);
+    const resting = withSigns(chartOf('V:RH clef=treble\nV:LH clef=bass\nV:RH\nE F G E | F2 D2 | z4 | C4 |]\nV:LH\nC,2 E,2 | D,2 F,2 | E, F, E, D, | C,4 |]', { hands: ['RH', 'LH'] }));
+    expect(resting.slurs).toHaveLength(1); // the left hand alone in bar 3 goes on accompanying
     const under = withSigns(chartOf('V:RH clef=treble\nV:LH clef=bass\nV:RH\nE F G E | F2 D2 | E F E D | C4 |]\nV:LH\nC, G, E, G, | G,4 | C, G, E, G, | C,4 |]', { hands: ['RH', 'LH'] }));
     expect(new Set(under.slurs!.map((s) => s.track)).size).toBe(1);
   });
