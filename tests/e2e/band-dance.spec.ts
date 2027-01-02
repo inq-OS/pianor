@@ -76,7 +76,7 @@ test.describe('The accordionist (ft_1_83)', () => {
     for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
     await shot(page, 'dance-2-menu');
     // may the student learn a song? Then the waltz taught, and the next talk is of the band
-    await choose(page, 3);
+    await choose(page, 2);
     await sayOn(page);
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, saved = (await profiles.worldOf(id))!;

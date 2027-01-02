@@ -696,6 +696,16 @@
           "setFlag": "met-birdwatcher"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.askKnow",
+          "next": "who"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "ask"
     },
     "ask": {
@@ -706,12 +716,8 @@
       },
       "choices": [
         {
-          "text": "talk.birdwatcher.askWho",
+          "text": "talk.askKnow",
           "next": "who"
-        },
-        {
-          "text": "talk.birdwatcher.askTeach",
-          "next": "teach"
         },
         {
           "text": "talk.birdwatcher.askLater",
@@ -723,7 +729,7 @@
     },
     "who": {
       "speaker": "character",
-      "line": "talk.birdwatcher.who",
+      "line": "talk.birdwatcher.knows",
       "effects": [
         {
           "setFlag": "known-birdwatcher"
@@ -735,15 +741,30 @@
           "next": "teach"
         },
         {
-          "text": "talk.birdwatcher.askExchange",
-          "next": "exchange",
-          "when": {
-            "exchange": true
-          }
+          "text": "talk.birdwatcher.askPlay",
+          "next": "games"
+        },
+        {
+          "text": "talk.askMore",
+          "next": "story"
+        }
+      ]
+    },
+    "story": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.who",
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askTeach",
+          "next": "teach"
         },
         {
           "text": "talk.birdwatcher.askSong",
           "next": "song"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
         }
       ]
     },
@@ -950,7 +971,7 @@
         },
         {
           "text": "talk.birdwatcher.askOther",
-          "next": "ask"
+          "next": "menu"
         },
         {
           "text": "talk.birdwatcher.askLater",

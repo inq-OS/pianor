@@ -1965,7 +1965,10 @@ export class AdventureScene extends PixelScene {
         this.world = next;
         save();
         // asked who it is: its name shows from now on (ft_1_22.AC10)
-        if (named && this.sys.isActive()) this.redraw();
+        if (!named) return;
+        // and what it teaches, as it has now said (ft_1_22.AC25)
+        this.talk?.showPlate(this.shownWith(def.id, facts.band).plate);
+        if (this.sys.isActive()) this.redraw();
       },
       remembered: (line) => {
         if (tellsHum(facts.recalls)) this.tuneSaid.add(def.id);
@@ -2245,10 +2248,10 @@ export class AdventureScene extends PixelScene {
     return { band: this.toldOver() ?? (own ? eveningStage(this.world, id, day) : null) ?? wishStage(this.world, id, day, own) ?? 'member' };
   }
 
-  /** What stands in the picture while a character talks: what a host of the band wishes for, as a card beside its talk of it, and what the character teaches. */
+  /** What stands in the picture while a character talks: what a host of the band wishes for, as a card beside its talk of it, and what the character teaches, once asked (ft_1_22.AC10). */
   private shownWith(id: CharacterId, moment: BandMoment | undefined): { card?: Bitmap; plate?: Bitmap } {
     const told = this.world && (moment === 'wishes' || moment === 'wishNears' || moment === 'wishReady') ? wishTold(this, this.world, id, this.todayString()) : null;
-    const teaches = this.conceptLearned(id);
+    const teaches = characterKnown(this.world?.flags ?? [], id) ? this.conceptLearned(id) : null;
     return { ...(told ? { card: wishCard(told) } : {}), ...(teaches ? { plate: learnPlate(teaches) } : {}) };
   }
 

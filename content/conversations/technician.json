@@ -696,6 +696,16 @@
           "setFlag": "met-technician"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.askKnow",
+          "next": "who"
+        },
+        {
+          "text": "talk.technician.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "ask"
     },
     "ask": {
@@ -706,12 +716,8 @@
       },
       "choices": [
         {
-          "text": "talk.technician.askWho",
+          "text": "talk.askKnow",
           "next": "who"
-        },
-        {
-          "text": "talk.technician.askTeach",
-          "next": "teach"
         },
         {
           "text": "talk.technician.askLater",
@@ -723,12 +729,33 @@
     },
     "who": {
       "speaker": "character",
-      "line": "talk.technician.who",
+      "line": "talk.technician.knows",
       "effects": [
         {
           "setFlag": "known-technician"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.technician.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.technician.askExchange",
+          "next": "exchange",
+          "when": {
+            "exchange": true
+          }
+        },
+        {
+          "text": "talk.askMore",
+          "next": "story"
+        }
+      ]
+    },
+    "story": {
+      "speaker": "character",
+      "line": "talk.technician.who",
       "choices": [
         {
           "text": "talk.technician.askTeach",
@@ -923,7 +950,7 @@
         },
         {
           "text": "talk.technician.askOther",
-          "next": "ask"
+          "next": "menu"
         },
         {
           "text": "talk.technician.askLater",

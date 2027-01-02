@@ -496,6 +496,16 @@
           "setFlag": "met-border-guard"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.askKnow",
+          "next": "who"
+        },
+        {
+          "text": "talk.border-guard.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "ask"
     },
     "ask": {
@@ -506,12 +516,8 @@
       },
       "choices": [
         {
-          "text": "talk.border-guard.askWho",
+          "text": "talk.askKnow",
           "next": "who"
-        },
-        {
-          "text": "talk.border-guard.askTeach",
-          "next": "teach"
         },
         {
           "text": "talk.border-guard.askLater",
@@ -523,12 +529,33 @@
     },
     "who": {
       "speaker": "character",
-      "line": "talk.border-guard.who",
+      "line": "talk.border-guard.knows",
       "effects": [
         {
           "setFlag": "known-border-guard"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.border-guard.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.border-guard.askExchange",
+          "next": "exchange",
+          "when": {
+            "exchange": true
+          }
+        },
+        {
+          "text": "talk.askMore",
+          "next": "story"
+        }
+      ]
+    },
+    "story": {
+      "speaker": "character",
+      "line": "talk.border-guard.who",
       "choices": [
         {
           "text": "talk.border-guard.askTeach",

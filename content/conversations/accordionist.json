@@ -732,6 +732,16 @@
           "setFlag": "met-accordionist"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.askKnow",
+          "next": "who"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "ask"
     },
     "ask": {
@@ -742,12 +752,8 @@
       },
       "choices": [
         {
-          "text": "talk.accordionist.askWho",
+          "text": "talk.askKnow",
           "next": "who"
-        },
-        {
-          "text": "talk.accordionist.askTeach",
-          "next": "teach"
         },
         {
           "text": "talk.accordionist.askLater",
@@ -759,7 +765,7 @@
     },
     "who": {
       "speaker": "character",
-      "line": "talk.accordionist.who",
+      "line": "talk.accordionist.knows",
       "effects": [
         {
           "setFlag": "known-accordionist"
@@ -771,15 +777,30 @@
           "next": "teach"
         },
         {
-          "text": "talk.accordionist.askExchange",
-          "next": "exchange",
-          "when": {
-            "exchange": true
-          }
+          "text": "talk.accordionist.askPlay",
+          "next": "games"
+        },
+        {
+          "text": "talk.askMore",
+          "next": "story"
+        }
+      ]
+    },
+    "story": {
+      "speaker": "character",
+      "line": "talk.accordionist.who",
+      "choices": [
+        {
+          "text": "talk.accordionist.askTeach",
+          "next": "teach"
         },
         {
           "text": "talk.accordionist.askRound",
           "next": "round"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
         }
       ]
     },
@@ -1041,7 +1062,7 @@
         },
         {
           "text": "talk.accordionist.askOther",
-          "next": "ask"
+          "next": "menu"
         },
         {
           "text": "talk.accordionist.askLater",

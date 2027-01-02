@@ -937,6 +937,16 @@
           "setFlag": "met-fisherman"
         }
       ],
+      "choices": [
+        {
+          "text": "talk.askKnow",
+          "next": "who"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "ask"
     },
     "ask": {
@@ -948,12 +958,8 @@
       },
       "choices": [
         {
-          "text": "talk.fisherman.askWho",
+          "text": "talk.askKnow",
           "next": "who"
-        },
-        {
-          "text": "talk.fisherman.askTeach",
-          "next": "teach"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -964,7 +970,7 @@
     },
     "who": {
       "speaker": "character",
-      "line": "talk.fisherman.who",
+      "line": "talk.fisherman.knows",
       "effects": [
         {
           "setFlag": "known-fisherman"
@@ -976,15 +982,30 @@
           "next": "teach"
         },
         {
-          "text": "talk.fisherman.askExchange",
-          "next": "exchange",
-          "when": {
-            "exchange": true
-          }
+          "text": "talk.fisherman.askPlay",
+          "next": "play"
+        },
+        {
+          "text": "talk.askMore",
+          "next": "story"
+        }
+      ]
+    },
+    "story": {
+      "speaker": "character",
+      "line": "talk.fisherman.who",
+      "choices": [
+        {
+          "text": "talk.fisherman.askTeach",
+          "next": "teach"
         },
         {
           "text": "talk.fisherman.askRound",
           "next": "round"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
         }
       ]
     },
@@ -1285,7 +1306,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "menu"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -1313,7 +1334,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "menu"
         },
         {
           "text": "talk.fisherman.askLater",

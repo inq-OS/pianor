@@ -68,7 +68,7 @@ export class TalkView {
     private layer: Phaser.GameObjects.Container,
     private readonly conversation: Conversation,
     private readonly character: CharacterDef,
-    private readonly place: TalkPlace,
+    private place: TalkPlace,
     private readonly handlers: TalkHandlers,
     flow: TalkFlow,
   ) {
@@ -184,6 +184,11 @@ export class TalkView {
   redrawIn(layer: Phaser.GameObjects.Container): void {
     this.layer = layer;
     this.draw();
+  }
+
+  /** What the character teaches, from the line on that says so; drawn with that line. */
+  showPlate(plate: Bitmap | undefined): void {
+    if (plate) this.place = { ...this.place, plate };
   }
 
   private advance(next: TalkFlow | null, outcome: Outcome | undefined): void {

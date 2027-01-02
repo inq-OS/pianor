@@ -95,7 +95,7 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
         const line = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: TalkState | null }).talkState, key);
         await expect.poll(line).toMatchObject({ node: 'hello', line: 'talk.fisherman.hello' });
         for (let i = 0; i < 12 && (await line())?.showing !== 'choices'; i++) await page.keyboard.press('Space');
-        expect((await line())?.choices).toContain('talk.fisherman.askTeach');
+        expect((await line())?.choices).toContain('talk.askKnow');
         await page.keyboard.press('Escape');
         await expect.poll(line).toBeNull();
       }
@@ -208,8 +208,8 @@ test.describe('the Prangli fisherman at the docks', () => {
     await clickButton(page, HUT, await sceneButton(page, HUT, '???'));
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello', line: 'talk.fisherman.hello' });
     await pressToChoices(page);
-    expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'ask', choices: ['talk.fisherman.askWho', 'talk.fisherman.askTeach', 'talk.fisherman.askLater'] });
-    await page.keyboard.press('Enter'); // "Who are you?"
+    expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'tie', choices: ['talk.askKnow', 'talk.fisherman.askLater'] });
+    await page.keyboard.press('Enter'); // "What do you know and teach?"
     await pressToChoices(page);
     expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'who' });
     expect((await world(page)).flags).toEqual(expect.arrayContaining(['met-fisherman', 'known-fisherman']));
