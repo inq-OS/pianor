@@ -47,7 +47,7 @@ const playAt = (page: Page, midis: number[], ms: number[]) => page.evaluate(asyn
 }, [midis, ms] as const);
 
 /** Open the piece map with the piece in hand, and its Ear quest. */
-const openQuest = async (page: Page, ear?: unknown) => {
+const openQuest = async (page: Page, ear?: unknown, piece = PIECE) => {
   const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
   await waitForScene(page, 'profile');
@@ -57,7 +57,7 @@ const openQuest = async (page: Page, ear?: unknown) => {
     if (progress) await profiles.saveLearnProgress(id, { ...profiles.learnProgressOf(id), ear: progress });
     window.__game.scene.stop('profile');
     window.__game.scene.start('pieceMap');
-  }, [PIECE, ear] as const);
+  }, [piece, ear] as const);
   await waitForScene(page, 'pieceMap');
   if (SHOTS) await page.waitForTimeout(1_000);
   await shot(page, 'map-open');
@@ -180,6 +180,21 @@ test.describe('Spot the slip (ft_1_68)', () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'pieceMap');
     expect(await roundsKept(page)).toEqual([{ kind: 'ear', step: 'held', of: 1, right: 1, wrong: 0, counted: true, plays: 2 }]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_68.AC12 in a piece for two hands the two lengths under the note can be seen', async ({ page }) => {
+    const errors = await openQuest(page, { cleared: ['outside'], row: 0, rounds: 3 }, 'amazing-grace');
+    const round = await snap(page);
+    expect(round.step).toBe('held');
+    await expect.poll(() => snap(page).then((s) => s.marks.length), { timeout: 30_000 }).toBe(4);
+    await pressBar(page, round.place);
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
+    await shot(page, 'two-hands');
+    // the picture is as wide as the longer of the two, in art pixels: a note's head is about 4
+    const width = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { children: { getByName(name: string): { list: { name: string; displayWidth: number }[] } | null } })
+      .children.getByName('questMarks')?.list.find((o) => o.name === 'slipLengths')?.displayWidth ?? 0, SCENE);
+    await expect.poll(width).toBeGreaterThan(10);
     expectNoErrors(errors);
   });
 });

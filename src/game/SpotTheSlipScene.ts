@@ -7,6 +7,7 @@ import { afterSlipRound, isTimeStep, type SlipStep } from '../core/learn/slipPro
 import { afterBar, slipLit, slipRound, slipSteps, type SlipRound } from '../core/learn/slipQuest';
 import { sliceChart } from '../core/chart/section';
 import { shownWithPiece } from '../core/learn/view';
+import { slipSpan } from '../core/layout/slipSpan';
 import { t, type StringKey } from '../core/text/strings';
 import { FourBarsScene, LISTEN_AFTER_MS, MARK, NO_KEYS, STAFF_TOP, type QuestKind } from './quests/FourBarsScene';
 import { createBitmap } from './ui/pixel/bitmap';
@@ -182,13 +183,11 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
   private drawLengths(layer: Phaser.GameObjects.Container): void {
     const { round, session } = this, layout = session?.layout;
     if (!round.time || this.phase === 'find' || !layout) return;
-    const { from, to } = this.playBars, { track, tick } = round.written.notes[round.note]!;
-    const { notes } = shownWithPiece(round.written, { firstBar: from, lastBar: to, ...(round.hand ? { hand: round.hand } : {}) }).chart;
-    const at = notes.findIndex((n) => n.track === track && n.tick === tick);
-    const glyph = layout.notes.find((n) => n.index === at), next = layout.notes.find((n) => n.index === at + 1);
-    if (!glyph || !next) return;
-    const { scale } = this.px, S = layout.staffSpace, bar = layout.bars.find((b) => b.index === glyph.bar)!;
-    const written = next.x - glyph.x, heard = Math.min(written * (round.time.heard / round.time.written), bar.x + bar.width - glyph.x);
+    const { from, to } = this.playBars;
+    const { chart } = shownWithPiece(round.written, { firstBar: from, lastBar: to, ...(round.hand ? { hand: round.hand } : {}) });
+    const span = slipSpan(layout, chart, round.written.notes[round.note]!, round.time);
+    if (!span) return;
+    const { glyph, written, heard } = span, { scale } = this.px, S = layout.staffSpace;
     const low = Math.max(layout.systems[glyph.system]!.bottomLineY, ...layout.notes.filter((n) => n.bar === glyph.bar).flatMap((n) => [n.y, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]));
     layer.add(new SharpImage(this, glyph.x / scale, STAFF_TOP + (low + LENGTHS.under * S) / scale, slipLengths(written / scale, heard / scale, (LENGTHS.height * S) / scale), new Map(), this.root.scaleX).setName('slipLengths'));
   }
