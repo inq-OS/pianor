@@ -1,0 +1,19 @@
+X:465
+T:Bridal Chorus
+M:4/4
+L:1/8
+Q:1/4=76
+K:G
+% Slow steps down a long aisle: one low note for each step, then the singers answer with full chords.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!D2!4!G3/2G/G4 | !1!D2A3/2F/G4 | D2!2!G3/2c/c2B3/2A/ | !1!G2!3!F3/2G/A4 |
+!1!D2!4!G3/2G/G4 | !1!D2A3/2F/G4 | D2!2!G3/2B/!5!d2B3/2G/ | !1!E2!3!A3/2B/G4 |
+!mf!!5!c2B3/2A/E2E3/2E/ | F2G3/2A/A4 | !5!c2B3/2A/!1!E2E3/2E/ | F2G3/2A/A4 |
+!f!!1!D2!4!G3/2G/G4 | D2A3/2F/G4 | D2!2!G3/2B/!5!d2B3/2G/ | !1!E2!3!A3/2B/G4 |]
+V:LH
+!1!G,4G,4 | D,4G,4 | G,4C,4 | D,4D,4 |
+!1!G,4G,4 | D,4G,4 | !3!G,4B,4 | !5!C,2D,2!2!G,4 |
+!1!A,4!5!C,4 | D,2D,2D,4 | !1!A,4!5!C,4 | D,4D,2F,2 |
+!5!G,2[!3!B,!1!D]2G,2[B,D]2 | !5!D,2[!2!A,!1!C]2!5!G,2[!3!B,!1!D]2 | G,2[B,D]2G,2[B,D]2 | !2!C,2!1!D,2!5!G,,4 |]

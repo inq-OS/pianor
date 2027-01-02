@@ -1,0 +1,23 @@
+X:463
+T:See the Conquering Hero
+M:4/4
+L:1/8
+Q:1/4=126
+K:G
+% Trumpets on the town wall: first far away, then the crowd is quiet, then the drums are right beside you.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!d4B3c | d4G4 | ABcdc2B2 | B4!1!A4 |
+Bcded2!1!d2 | g4d4 | !3!BAGAB2A2 | G8 |
+!p!!3!BABcB2B2 | A4G2A!4!B | c2B2A2G2 | G4F4 |
+!3!BABcB2B2 | !5!e4^c4 | d2edd2^c2 | !5!d4z4 |
+!f!!5!d4B3c | d4G4 | ABcdc2B2 | B4!1!A4 |
+Bcded2!1!d2 | g4d4 | !3!BAGAB2A2 | G8 |]
+V:LH
+!1!G,4G,4 | !3!G,4B,4 | !2!F,4G,4 | G,4D,4 |
+!3!G,4B,4 | !3!E,4!5!B,,4 | !4!D,4D,4 | G,2!2!D,2!5!G,,4 |
+!1!G,8 | D,4E,4 | C,4D,4 | D,4D,4 |
+G,8 | E,4!1!A,4 | !2!F,4A,4 | !4!D,2D,2D,4 |
+!1!G,2D,2G,2D,2 | !1!B,2!2!G,2!1!B,2G,2 | F,2D,2G,2D,2 | G,2D,2D,2D,2 |
+G,2D,2!1!B,2G,2 | !3!E,2!1!G,2!5!B,,2G,2 | D,4D,4 | G,2!2!D,2!5!G,,4 |]

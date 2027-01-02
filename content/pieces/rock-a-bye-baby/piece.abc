@@ -1,0 +1,19 @@
+X:453
+T:Rock-a-bye Baby
+M:6/8
+L:1/8
+Q:3/8=52
+K:C
+% A cradle in the top of a tree: the left hand holds the branch, and then the wind begins to rock it.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!E3/2!2!G/!5!e d2c | E3/2G/!5!c B3 | !2!F3/2!1!G/!5!f !4!e2!3!d | !5!d!4!c!2!A!1!G3 |
+!1!E3/2!2!G/!5!e d2c | !1!E3/2!2!G/!5!c B2A | !1!G!2!cfec2 | d!1!ABc3 |
+!mf!!1!E3/2!2!G/!5!e d2c | E3/2G/!5!c B3 | !2!F3/2!1!G/!5!f !4!e2!3!d | !5!d!4!c!2!A!1!G3 |
+!1!E3/2!2!G/!5!e d2c | !1!E3/2!2!G/!5!c B2A | !1!G!2!cfec2 | d!1!ABc3 |]
+V:LH
+!5!C,3G,3 | C,3G,3 | G,3G,3 | F,3G,3 |
+!5!C,3G,3 | C,3G,3 | C,3G,3 | G,3C,3 |
+!5!C,2G,E,2G, | C,2G,D,2G, | D,2!2!G,!1!B,2!3!G, | F,2A,G,2B, |
+!5!C,2!1!G,E,2G, | C,2G,D,2G, | C,2G,E,2G, | G,2G,C,3 |]

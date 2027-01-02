@@ -1,0 +1,71 @@
+{
+  "id": "la-marseillaise",
+  "title": "La Marseillaise",
+  "titles": {
+    "et": "Marseljees"
+  },
+  "composer": "Claude Joseph Rouget de Lisle",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The drum and the march",
+      "bars": [
+        1,
+        5
+      ]
+    },
+    {
+      "name": "The flag is up",
+      "bars": [
+        6,
+        11
+      ]
+    },
+    {
+      "name": "Do you hear them",
+      "bars": [
+        12,
+        19
+      ]
+    },
+    {
+      "name": "To arms",
+      "bars": [
+        20,
+        24
+      ]
+    },
+    {
+      "name": "March on",
+      "bars": [
+        25,
+        29
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "march",
+    "eighths",
+    "sixteenths",
+    "dotted-eighth",
+    "accidentals",
+    "tie",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "National anthem of France, words and tune by Claude Joseph Rouget de Lisle (1760-1836) in 1792, public domain; the tune from a free score of the PDMX collection, the drum bar ours, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "yellow-rose-of-texas",
+  "title": "The Yellow Rose of Texas",
+  "titles": {
+    "et": "Texase kollane roos"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The rider",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The long road",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The horse trots",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "two-four",
+    "eighths",
+    "sixteenths",
+    "dotted-eighth",
+    "syncopation",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "American song, printed in 1858 as by J. K., the writer not known by name, public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

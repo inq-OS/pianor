@@ -1,0 +1,27 @@
+X:457
+T:The Star-Spangled Banner
+M:3/4
+L:1/8
+Q:1/4=96
+K:C
+% A flag seen by the light of rockets: it starts low, and it climbs as high as a voice can go.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!G3/2E/ | C2!2!E2!1!G2 | !3!c4!5!e3/2d/ | !3!c2!1!E2!2!^F2 | !3!G4G!1!G |
+!5!e3dc2 | B4AB | c2c2!1!G2 | !3!E2C2!5!G3/2E/ |
+!1!C2!2!E2!1!G2 | !3!c4!5!e3/2d/ | !3!c2!1!E2!2!^F2 | !3!G4G!1!G |
+!5!e3dc2 | B4AB | c2c2!1!G2 | !3!E2C2!p!!3!e3/2e/ |
+!3!e2!4!f2!5!g2 | g4fe | !2!d2e2f2 | f4f2 |
+!3!e3dc2 | !3!B4AB | !4!c2!1!E2!2!^F2 | !3!G4!f!!1!G2 |
+!3!c2c2cB | A2A2A2 | !3!d2fedc | !4!c2B2GG |
+!3!c3!1!def | g4!1!cd | e3fd2 | c4 |]
+V:LH
+z2 | !5!C,6 | !1!A,6 | A,4D,2 | G,6 |
+!1!C6 | !2!G,6 | !5!C,4E,2 | C,4z2 |
+!5!C,2E,2!2!G,2 | A,2E,2C,2 | A,4D,2 | !1!G,2!2!D,2!5!G,,2 |
+!4!C,2!2!E,2!1!G,2 | G,2D,2F,2 | E,2C,2E,2 | C,4z2 |
+!5!C,2[E,G,]2[E,G,]2 | C,2[E,G,]2[!3!E,!1!G,]2 | !5!G,2[!3!B,!1!D]2[B,D]2 | G,2[B,D]2[B,D]2 |
+!5!C,2[!3!E,!1!G,]2[!3!E,!1!G,]2 | !5!G,2[!3!B,!1!D]2[B,D]2 | !1!A,4D,2 | !1!G,4G,2 |
+!5!C,6 | F,6 | D,6 | G,6 |
+C,4E,2 | G,4E,2 | G,4G,2 | C,4 |]

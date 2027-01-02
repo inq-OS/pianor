@@ -1,0 +1,17 @@
+X:454
+T:God Save the King
+M:3/4
+L:1/8
+Q:1/4=84
+K:G
+% A tune half the world has sung to its king: stand up straight and let the low notes carry you.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!2!G2G2A2 | !2!F3GA2 | B2!4!B2c2 | B3AG2 | !4!A2G2F2 | !1!G6 |
+!f!!5!d2d2d2 | d3cB2 | c2c2c2 | c3BA2 |
+!3!B2cBAG | !2!B3cd2 | (3edc!1!B2!2!A2 | G6 |]
+V:LH
+!1!G,2E,2C,2 | D,4D,2 | G,2!2!G,2A,2 | G,2!4!D,2E,2 | C,2D,2D,2 | G,6 |
+!5!G,2B,2D2 | G,4!1!G,2 | D,2F,2!1!A,2 | D,4D,2 |
+!2!G,4!1!C2 | !5!G,4B,2 | C2D2!5!D,2 | !1!G,2!2!D,2!5!G,,2 |]

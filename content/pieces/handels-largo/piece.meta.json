@@ -1,0 +1,64 @@
+{
+  "id": "handels-largo",
+  "title": "Handel's Largo",
+  "titles": {
+    "et": "Händeli Largo"
+  },
+  "composer": "George Frideric Handel",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "In the shade",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "A long breath",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The king looks up",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Thank you, tree",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "dotted-eighth",
+    "triplets",
+    "tie",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "George Frideric Handel (1685-1759), Ombra mai fu from Xerxes (1738), public domain; the tune from a free score of the PDMX collection, its first part closed early; the bass after the score in simpler form, the left hand otherwise ours, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

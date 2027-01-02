@@ -1,0 +1,54 @@
+{
+  "id": "god-save-the-king",
+  "title": "God Save the King",
+  "titles": {
+    "et": "Jumal, hoia kuningat"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Long live the king",
+      "bars": [
+        1,
+        6
+      ]
+    },
+    {
+      "name": "The trumpets",
+      "bars": [
+        7,
+        10
+      ]
+    },
+    {
+      "name": "All stand",
+      "bars": [
+        11,
+        14
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "dotted-quarter",
+    "triplets",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "National anthem of the United Kingdom, printed in 1744, the writer unknown, public domain; the tune from a free score of the PDMX collection, its repeats left out; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

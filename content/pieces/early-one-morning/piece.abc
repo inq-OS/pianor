@@ -1,0 +1,19 @@
+X:446
+T:Early One Morning
+M:2/4
+L:1/8
+Q:1/4=92
+K:F
+% The sun comes up over the valley: slow light in the left hand, and at the end the birds are awake.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!F2FF | F!2!Acc | dBG!4!F | EGCC |
+!1!F3/2F/FF | F!2!Acc | dB!2!G!1!E | F3z |
+!mf!!2!G2AB | cAF2 | G2AB | cAF2 |
+!f!!1!F!2!A!3!c!5!f | ed!1!c!3!B | AG!4!FE | F3z |]
+V:LH
+!5!F,4 | A,2F,2 | B,2!1!G,2 | C,4 |
+!5!F,4 | A,2F,2 | B,2C2 | F,2z2 |
+C4 | A,2F,2 | C4 | A,2F,2 |
+!4!F,!2!A,!1!C!2!A, | !5!C,!2!G,!1!B,!2!G, | !5!C,!2!G,!1!B,!2!G, | F,3z |]

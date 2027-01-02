@@ -1,0 +1,61 @@
+{
+  "id": "canon-in-d",
+  "title": "Canon in D",
+  "titles": {
+    "et": "Kaanon D-duuris"
+  },
+  "composer": "Johann Pachelbel",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The low notes alone",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The tune wakes up",
+      "bars": [
+        5,
+        12
+      ]
+    },
+    {
+      "name": "It begins to walk",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "It runs",
+      "bars": [
+        17,
+        21
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-major",
+    "eighths",
+    "half-notes",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Johann Pachelbel (1653-1706), public domain; the tunes of its first five turns from a free score of the PDMX collection, one voice of each, two notes of the walking turn moved up, the close and the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

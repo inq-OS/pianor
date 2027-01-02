@@ -1,0 +1,62 @@
+{
+  "id": "america-the-beautiful",
+  "title": "America the Beautiful",
+  "titles": {
+    "et": "Kaunis Ameerika"
+  },
+  "composer": "Samuel A. Ward",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The wide sky",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The mountains",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "America",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "From sea to sea",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "dotted-quarter",
+    "pick-up",
+    "accidentals",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Samuel A. Ward (1848-1903), hymn tune Materna, printed in 1888, public domain; the tune from a free score of the PDMX collection, its top line; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

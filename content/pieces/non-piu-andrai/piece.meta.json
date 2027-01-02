@@ -1,0 +1,63 @@
+{
+  "id": "non-piu-andrai",
+  "title": "Non piu andrai",
+  "titles": {
+    "et": "Non piu andrai"
+  },
+  "composer": "Wolfgang Amadeus Mozart",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Attention",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Up and down the room",
+      "bars": [
+        5,
+        12
+      ]
+    },
+    {
+      "name": "No more dancing",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Forward march",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "march",
+    "sixteenths",
+    "dotted-eighth",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Wolfgang Amadeus Mozart (1756-1791), Figaro's song in The Marriage of Figaro (1786), public domain; the tune from a free score of the PDMX collection, shortened; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
