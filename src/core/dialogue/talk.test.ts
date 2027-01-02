@@ -678,7 +678,7 @@ describe('what a character knows and teaches is asked first', async () => {
     const askings: TalkFacts[] = [
       {}, { unwell: true }, { pleasure: true }, { tuneMissed: 'x' }, ...BAND_MOMENTS.map((band) => ({ band })),
       ...(['asks', 'arrives'] as const).map((moment) => ({ carry: { moment, tune: { piece: 'x', from: 'a', to: 'b' }, words: {} } })),
-    ].map((asks) => beforeAsked({ ...taught, ...asks } as TalkFacts));
+    ].map((asks) => beforeAsked({ ...taught, ...asks }));
     for (const first of [{ ...facts, exchange: true }, ...askings.filter(({ band }) => band === undefined)]) {
       const plays = ends(talk, first).filter(({ outcome }) => outcome !== undefined && !('leave' in outcome));
       expect(plays.length).toBeGreaterThan(0);
