@@ -1,0 +1,63 @@
+{
+  "id": "polly-wolly-doodle",
+  "title": "Polly Wolly Doodle",
+  "titles": {
+    "et": "Polly Wolly Doodle"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Pluck",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "All the day",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Fare thee well",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Clap",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "two-four",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "chords",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "American song, in print by 1880, the writer unknown, public domain; the tune from a free score of the PDMX collection; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

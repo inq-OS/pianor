@@ -1,0 +1,63 @@
+{
+  "id": "radetzky-march",
+  "title": "Radetzky March",
+  "titles": {
+    "et": "Radetzky marss"
+  },
+  "composer": "Johann Strauss I",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The soldiers come",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Everybody claps",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The big finish",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "march",
+    "eighths",
+    "pick-up",
+    "accidentals",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Johann Strauss the elder (1804-1849), Radetzky March (1848), public domain; the tune and the bass of its first part after a free piano score of the PDMX collection, made simpler; the key and the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

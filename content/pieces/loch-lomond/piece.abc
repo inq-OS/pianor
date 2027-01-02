@@ -1,0 +1,19 @@
+X:422
+T:Loch Lomond
+M:4/4
+L:1/8
+Q:1/4=80
+K:G
+% Two friends walk home by two roads: the left hand goes slowly, then it finds the quicker road.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!DE | !3!G2!3!GA B2BA | G2!5!GE D2DE | G2G2 !1!G2!2!Bd | e4 d2d2 |
+!5!e2ed !3!B2Bd | cBAG !3!E2DE | G2!2!Bd e2d!3!B | A4G2!mf!!2!DE |
+!5!G2!3!GA B2BA | G2!5!GE D2DE | G2GG !1!G2!2!Bd | e4 d2d2 |
+!f!!5!e2ed !3!B2Bd | cBAG !3!E2DE | !p!G2!2!Bd e2d!3!B | A4G2 |]
+V:LH
+z2 | !1!G,4E,4 | !1!C4B,4 | !5!E,4G,4 | !1!C4B,4 |
+!1!C4G,4 | A,4C4 | B,4C4 | !4!D,4G,2z2 |
+!4!G,2!2!B,2!5!E,2!2!B,2 | !1!C2!3!G,2B,2G,2 | !5!E,2!4!G,2!2!B,2!4!G,2 | C2!3!G,2B,2G,2 |
+!1!C2!4!G,2!1!G,2D,2 | !1!A,2!3!E,2!1!C2!4!G,2 | G,2B,2C2A,2 | !4!D,4!1!G,2 |]

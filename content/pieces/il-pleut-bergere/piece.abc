@@ -1,0 +1,19 @@
+X:426
+T:Il pleut, il pleut, bergère
+M:6/8
+L:1/8
+Q:3/8=72
+K:C
+% Rain over the sheep: first slow clouds in the left hand, then the drops begin to fall.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!3!E | G2EG2!1!E | !4!c3G2G | cBcd2!1!d | e3-e2e |
+!2!edef2f | g3e2e | gagf2e | e3d2d |
+!mf!!1!dedf2f | e3g2g | fede2!1!c | e3d2e |
+!f!!4!g2eg2e | f3a3 | gagd2e | !1!c3-c2 |]
+V:LH
+z | !5!C,3G,3 | E,3C,3 | C,3G,3 | C,3!1!C2z |
+!1!C3A,3 | G,3C3 | B,3C3 | G,3G,2z |
+!4!G,B,!1!D!5!G,B,!1!G, | C,E,G,C,E,G, | !3!G,B,!2!G,!5!C,E,!1!G, | !5!G,B,D!2!G,2z |
+!5!C,E,!1!G,C,E,G, | !4!F,A,!1!CF,A,C | G,B,!1!D!5!G,B,!1!G, | C,E,G,C,2 |]

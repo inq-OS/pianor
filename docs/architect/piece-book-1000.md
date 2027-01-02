@@ -13,22 +13,22 @@ AX-0: more real music the student can just play is more reading and playing; a n
 - **A book number counts once,** whether it is reached from the piece book or from the shelf; it is the same piece with the same id and progress.
 - Pieces in `private/`, the student's own and the parts of the band's tunes are not counted.
 
-By this rule the 367 approved entries are **about 296 pieces**: 36 are parts of 4 songs, 19 are easier versions, 9 are the same tune or number again and 12 are drills.
+By this rule the 395 approved entries are **about 320 pieces**: 36 are parts of 4 songs, 19 are easier versions, 13 are the same tune or number again and 12 are drills.
 
 ## The areas
 
 | Area | Now | Goal | To add | Where from |
 |---|---|---|---|---|
-| Known songs and folk tunes | 70 | 210 | 140 | the Nottingham database, the note examples in Wikipedia and old prints for the tune, our own left hand |
-| Dances and marches | 19 | 80 | 61 | the same; Playford, O'Neill, Sousa's themes |
-| Christmas and other holidays | 19 | 40 | 21 | tunes long free; PDMX has a clean file for most |
+| Known songs and folk tunes | 80 | 210 | 130 | the Nottingham database, the note examples in Wikipedia and old prints for the tune, our own left hand |
+| Dances and marches | 30 | 80 | 50 | the same; Playford, O'Neill, Sousa's themes |
+| Christmas and other holidays | 20 | 40 | 20 | tunes long free; PDMX has a clean file for most |
 | Estonian, Nordic and Baltic | 4 | 40 | 36 | songs whose writers died over 70 years ago (Kunileid, Hermann, Härma, Läte), folk dances from old prints; the hardest to source |
-| Famous themes made easy | 23 | 110 | 87 | opera, ballet and symphony themes, arranged by us |
+| Famous themes made easy | 25 | 110 | 85 | opera, ballet and symphony themes, arranged by us |
 | Classics as written | 37 | 140 | 103 | Mutopia first, then PDMX |
 | Numbers of the old teaching books | 51 | 240 | 189 | `content/corpus`, already typed |
 | Jazz, blues, ragtime, tango | 8 | 60 | 52 | songs free in the US and the EU (d365), Joplin's rags as written and made easier |
 | Made for the game | 65 | 80 | 15 | only for a gap no real music fills |
-| **All** | **296** | **1000** | **704** | |
+| **All** | **320** | **1000** | **680** | |
 
 The cut is by what a student looks for in a book, so that a missing area is seen by a student, not only by a table. Hands, meter and key are not areas: every batch fills them from the heatmap's thin cells. Real music goes first, because too many of our own tunes share one shape.
 
@@ -37,8 +37,8 @@ Difficulty, by the points behind the stars (not by `level`, which says which not
 | Points | Pieces now | Goal |
 |---|---|---|
 | under 10 | 79 | 200 |
-| 10 to 19 | 110 | 330 |
-| 20 to 29 | 83 | 280 |
+| 10 to 19 | 122 | 330 |
+| 20 to 29 | 95 | 280 |
 | 30 and more | 32 | 190 |
 
 Easy pieces are not few today; what is few is easy pieces that people know. The book numbers fill mostly the two upper rows, so the songs, dances and themes are written mostly under 20.
@@ -103,6 +103,6 @@ Not in the way either: a *Fine* or jump inside a bar (core_09.AC92; no file of t
 4. Famous themes and classics as written.
 5. Estonian and Nordic songs, and jazz, as sources are found.
 
-**Cost:** a batch is about 14 pieces with two readings by a reviewer agent. Six batches, 90 pieces, were once made in one day by one thread. The 704 are about 50 batches; the book numbers need no typing, but 283 of the 372 (all but Czerny Op. 599) still need the comparison with the print first, so they are not assumed to go faster. The two readings of a batch of known songs cost the reviewers about 200,000 tokens; choosing, writing and mending is not measured.
+**Cost:** a batch is about 14 pieces with two readings by a reviewer agent. Six batches, 90 pieces, were once made in one day by one thread. The 680 are about 49 batches; the book numbers need no typing, but 283 of the 372 (all but Czerny Op. 599) still need the comparison with the print first, so they are not assumed to go faster. The two readings of a batch of known songs cost the reviewers about 200,000 tokens; choosing, writing and mending is not measured.
 
 **Quality at this pace:** at most 14 pieces to a reader, a fresh reader for every mended piece, every classic compared with a second source, the rights of every tune looked up by name (writer, year, arranger), and at most one tune in ten our own.

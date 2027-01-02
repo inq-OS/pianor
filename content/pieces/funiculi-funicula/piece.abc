@@ -1,0 +1,25 @@
+X:424
+T:Funiculì, Funiculà
+M:6/8
+L:1/8
+Q:3/8=108
+K:C
+% A song for the first railway up the volcano: a slow climb, then everybody sings at the top.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!G | c6- | c2cB2B | G2GA2!5!A | !2!E6- |
+E2!3!ED2C | C6- | CzED2C | C3z3 |
+!f!!4!B3A2z | B3A2z | c2BA2c | B6 |
+B3A2z | B3A2z | c2BA2c | B6 |
+!p!!2!G3!1!E2E | E2EE2E | E2EE2E | !1!E2EE2E |
+!f!!4!c6 | !5!d2cA2c | G2!3!EE2F | G2FE2D |
+C3z2 |]
+V:LH
+z | !5!C,3G,3 | E,3G,3 | C,3F,3 | C,3G,3 |
+C,3G,3 | E,3G,3 | G,3!5!G,,3 | C,3z3 |
+!4!G,2!1!D!5!F,2!1!D | !4!G,2!1!D!5!F,2!1!D | !4!G,2!1!D!5!F,2!1!D | G,2G,G,2z |
+!4!G,2!1!D!5!F,2!1!D | !4!G,2!1!D!5!F,2!1!D | !4!G,2!1!D!5!F,2!1!D | G,2G,G,2z |
+!5!C,3G,3 | !5!B,,3!1!^G,3 | !5!A,,3!1!A,3 | ^G,3!5!E,3 |
+!4!F,2A,!1!C2!3!A, | F,2A,C2A, | G,3G,3 | !1!G,3!5!G,,3 |
+C,3z2 |]

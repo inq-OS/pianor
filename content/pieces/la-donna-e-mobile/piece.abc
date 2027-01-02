@@ -1,0 +1,23 @@
+X:445
+T:La donna è mobile
+M:3/4
+L:1/8
+Q:1/4=138
+K:G
+% A duke sings a light-hearted song: bass and chord, as light as a feather in the wind.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!4!B2B2B2 | !5!d3/2c/!3!A4 | A2A2A2 | c3/2B/G4 |
+!4!B2A2G2 | !4!G3/2F/F4 | A2G2!3!E2 | !3!E3/2!2!D/!1!D4 |
+!mf!!4!B2B2B2 | !5!d3/2c/!3!A4 | A2A2A2 | c3/2B/G4 |
+B2A2G2 | !4!G3/2F/F4 | A2G2!3!E2 | !3!E3/2!2!D/!1!D4 |
+!f!!2!A3/2B/A2A2 | dzA4 | B3/2^c/B2B2 | !5!ez!1!B4 |
+!2!d3/2e/d2d2 | g4d2 | (3c!5!dcBzAz | G4z2 |]
+V:LH
+!5!G,2[B,D]2[B,D]2 | !5!D,2[!3!F,!1!C]2[F,C]2 | D,2[F,C]2[F,C]2 | !5!G,2[B,D]2[B,D]2 |
+!5!G,2[B,D]2[B,D]2 | !5!D,2[!3!F,!1!C]2[F,C]2 | D,2[!2!A,!1!C]2[A,C]2 | !5!G,2B,2B,2 |
+!5!G,2[B,D]2[B,D]2 | !5!D,2[!3!F,!1!C]2[F,C]2 | D,2[F,C]2[F,C]2 | !5!G,2[B,D]2[B,D]2 |
+G,2[B,D]2[B,D]2 | !5!D,2[!3!F,!1!C]2[F,C]2 | D,2[!2!A,!1!C]2[A,C]2 | !5!G,2B,2!1!B,2 |
+!3!E,2[!2!G,!1!A,]2[G,A,]2 | D,2[F,A,]2[F,A,]2 | ^D,2[!2!A,!1!B,]2[A,B,]2 | E,2[G,B,]2[G,B,]2 |
+F,2[!3!A,!1!C]2[A,C]2 | G,2[!2!B,!1!D]2z2 | !4!D,2D,2D,2 | G,4z2 |]

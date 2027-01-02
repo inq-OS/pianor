@@ -1,0 +1,62 @@
+{
+  "id": "il-pleut-bergere",
+  "title": "Il pleut, il pleut, bergère",
+  "titles": {
+    "et": "Sajab, sajab, karjatüdruk"
+  },
+  "composer": "Louis-Victor Simon",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Dark clouds",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Bring in the sheep",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The first drops",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Under the roof",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Louis-Victor Simon (1754-1832), song from Laure et Pétrarque (1780), public domain; the notes from the example in the English Wikipedia; the key, the repeated pick-up notes, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

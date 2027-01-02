@@ -58,8 +58,8 @@ const HASH_COMMENTS = /\.(py|ps1|sh|ya?ml|toml|ini|cfg)$|(?:^|\/)\.(?:gitignore|
 /** Read whole, as prose: plain text, tunes, pictures and scores drawn as text, and files with no known extension. */
 const DATA = /\.(txt|abc|svg|xml|musicxml|csv)$/;
 const ABC_TUNE = /\.abc$/;
-/** A row of notes with their lengths, such as `d2d2cBAB`, which reads like a commit. */
-const NOTES = /^(?:[a-g]\d?)+$/i;
+/** A row of notes with their lengths, such as `d2d2cBAB`, which reads like a commit; after a low note (`F,2D2C2D2`) it starts with that note's length. */
+const NOTES = /^\d?(?:[a-g]\d?)+$/i;
 /** The notes of a line of an ABC file, without its comment and texts; a field (`T: ...`) has none. */
 const notesOf = (line: string): string => (/^[a-z]:/i.test(line) ? '' : line.replace(/%.*/, '').replace(/"[^"]*"/g, ' '));
 const JSON_FILE = /\.jsonc?$/;

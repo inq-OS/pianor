@@ -58,6 +58,9 @@ describe('an answer that repeats its question (AX-0: the student reads the answe
     expect(answerable(tune('C D E F | G2 G2 | C D E F | G2 G2 |]'), span)).toBe(false);
     expect(answerable(tune('C D E F | G2 G2 | C D E F | G4 |]'), span)).toBe(false);
     expect(answerable(tune('C D E F | G2 G2 | C D E F | G2 E2 |]'), span)).toBe(true);
+    // the whole question, then only a pick-up: hardly a note to read; with more new notes it is askable
+    expect(answerable(tune('C D E F | G4 | C D E F | G2 E2 |]'), span)).toBe(false);
+    expect(answerable(tune('C D E F | G4 | C D E F | G E C2 |]'), span)).toBe(true);
   });
 
   it('ft_1_21.AC24 is not asked where the question holds only keys of the answer\'s first chord: played back, it presses no wrong key', () => {

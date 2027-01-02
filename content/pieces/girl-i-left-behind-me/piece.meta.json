@@ -1,0 +1,60 @@
+{
+  "id": "girl-i-left-behind-me",
+  "title": "The Girl I Left Behind Me",
+  "titles": {
+    "et": "Tüdruk, kelle maha jätsin"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Out of the town",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The fife",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "He looks back",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The drum",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "march",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English and Irish march tune (Brighton Camp) of the 18th century, public domain; the notes from the Nottingham Music Database, its first two parts; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

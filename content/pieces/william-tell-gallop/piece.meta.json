@@ -1,0 +1,76 @@
+{
+  "id": "william-tell-gallop",
+  "title": "William Tell Gallop",
+  "titles": {
+    "et": "Wilhelm Telli galopp"
+  },
+  "composer": "Gioachino Rossini",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Far away",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Coming nearer",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Through the wood",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Up the hill",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Here they are",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Gone",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "pick-up",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Gioachino Rossini (1792-1868), the end of the overture to Guillaume Tell (1829), public domain; the tune from two free scores of the PDMX collection that agree, two strains and the first again, the last bar of the second shortened, written in notes twice as long; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

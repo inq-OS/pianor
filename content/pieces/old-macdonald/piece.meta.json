@@ -1,0 +1,58 @@
+{
+  "id": "old-macdonald",
+  "title": "Old MacDonald Had a Farm",
+  "titles": {
+    "et": "Vana MacDonaldil oli talu"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The farm",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "He had a cow",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Here a moo, there a moo",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The farm again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Nursery song, in print in this shape by 1917, the writer unknown, public domain; the tune from a free score of the PDMX collection, the pick-up notes as it is sung; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

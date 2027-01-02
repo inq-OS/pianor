@@ -179,7 +179,7 @@ describe('names, hidden letters and history (d165)', () => {
   });
 
   it('does not take the notes of a tune for a commit, but reads its fields and comments', () => {
-    expect(at('content/pieces/a/piece.abc', 'T: Since d2d2cBA\nd2d2cBAB | A2d2d2cB | % rocks\nd2d2 | % as in d2d2cBA\n"^see #708"d2 |\n"^d2d2cBA"d2 |')).toEqual(['1 a reference to the history', '3 a reference to the history', '4 a reference to the history', '5 a reference to the history']);
+    expect(at('content/pieces/a/piece.abc', 'T: Since d2d2cBA\nd2d2cBAB | A2d2d2cB | % rocks\nd2d2 | % as in d2d2cBA\nF,2D2C2D2 | A,2A,2^C2C2 |\n"^see #708"d2 |\n"^d2d2cBA"d2 |')).toEqual(['1 a reference to the history', '3 a reference to the history', '5 a reference to the history', '6 a reference to the history']);
     expect(at('docs/a.txt', 'd2d2cBAB')).toEqual(['1 a reference to the history']);
   });
 

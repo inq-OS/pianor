@@ -1,0 +1,63 @@
+{
+  "id": "hundred-pipers",
+  "title": "The Hundred Pipers",
+  "titles": {
+    "et": "Sada torupillimängijat"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Far away",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Over the river",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Here they are",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "A hundred of them",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "march",
+    "eighths",
+    "sixteenths",
+    "pick-up",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scottish march, a song since the 19th century, public domain; the notes from the Nottingham Music Database, each half played once; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

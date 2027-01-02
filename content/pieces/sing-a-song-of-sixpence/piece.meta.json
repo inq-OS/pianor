@@ -1,0 +1,59 @@
+{
+  "id": "sing-a-song-of-sixpence",
+  "title": "Sing a Song of Sixpence",
+  "titles": {
+    "et": "Laula laul kuuest pennist"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Baked in a pie",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The king",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The pie is opened",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The birds begin to sing",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English nursery song of the 18th century, public domain; the notes from the example in the English Wikipedia, the first of its two tunes, played twice; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

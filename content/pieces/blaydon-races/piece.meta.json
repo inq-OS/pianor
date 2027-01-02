@@ -1,0 +1,63 @@
+{
+  "id": "blaydon-races",
+  "title": "Blaydon Races",
+  "titles": {
+    "et": "Blaydoni võiduajamised"
+  },
+  "composer": "George Ridley",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The bus",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Over the bridge",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Oh me lads",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "All to see the races",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "George Ridley (1835-1864), song of 1862 to an older tune, public domain; the notes from the Nottingham Music Database; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
