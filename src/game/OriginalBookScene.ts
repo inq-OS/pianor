@@ -17,7 +17,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { drawChoicesSlip, type SlipTool } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
-import { keepLastBook, openBookNumber } from './bookNumber';
+import { openBookNumber } from './bookNumber';
 import { LESSONS } from './lessonContent';
 import { bookStanding, learnedNumbers, type BookStanding } from './bookStanding';
 import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
@@ -445,10 +445,7 @@ export class OriginalBookScene extends PixelScene {
       const sign = t(by > 0 ? 'book.higherSign' : 'book.lowerSign');
       return {
         label: t(by > 0 ? 'book.higher' : 'book.lower'), look: { tooltip: t(by > 0 ? 'book.higher' : 'book.lower'), keepCase: true, fitted: { lines: [sign], scale: MOVE_SIGN } },
-        onClick: () => {
-          keepLastBook(contextOf(this), this.book.id);
-          startScene(this, 'practice', { chartId: chart.id, moved: { by, fingers: asked!.fingers }, fromSong: this.comeBack(number) });
-        },
+        onClick: () => startScene(this, 'practice', { chartId: chart.id, moved: { by, fingers: asked!.fingers }, fromSong: this.comeBack(number) }),
       };
     });
   }

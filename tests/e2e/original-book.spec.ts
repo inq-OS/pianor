@@ -283,11 +283,25 @@ test('ft_1_59.AC14 ft_1_59.AC18 the title page leads to the list of the other bo
   };
   await lookedAt();
   expect((await book(page)).shownBook).toBe('beyer-op101');
-  // a number opened makes its book the one read last; its page turned, Back goes to the room
+  // once a page of it is turned, Back goes to the room
   await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await book(page)).open).toBe(1);
-  await press(page, 'Number 1');
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'profile');
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  expect((await book(page)).shownBook).toBe('beyer-op101');
+  // a number played makes its book the one read last, from its details too, though the details alone do not
+  await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+  await pressAt(page, 'moreButtons', 1);
+  await expect.poll(async () => (await book(page)).slip).not.toBeNull();
+  await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[0]); });
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'results');
+  await page.evaluate(() => { (window.__game.scene.getScene('results') as unknown as { play(): void }).play(); });
   await waitForScene(page, 'practice');
   await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('originalBook', { book: 'gurlitt-op82', number: 1 }); });
   await waitForScene(page, 'originalBook');
