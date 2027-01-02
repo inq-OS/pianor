@@ -15,6 +15,19 @@ describe('TrainerSession', () => {
     expect(s.record(AT, 61_000)).toEqual({ trainer: 'note', at: AT, ms: 60_000, items: 7, firstTry: 6, xp: 12, best: 4 });
   });
 
+  it('ft_0_10.AC7, ft_0_17.AC8 a wrong key taken back by the right one pressed with it does not end the run; a real miss does', () => {
+    const play = (firstTry: boolean) => {
+      const s = new TrainerSession('note', 0);
+      for (let i = 0; i < 3; i++) s.right(1);
+      s.miss();
+      s.right(1, firstTry);
+      for (let i = 0; i < 2; i++) s.right(1);
+      return s.record(AT, 1000);
+    };
+    expect(play(true)).toMatchObject({ items: 6, firstTry: 6, best: 6 });
+    expect(play(false)).toMatchObject({ items: 6, firstTry: 5, best: 3 });
+  });
+
   it('an item missed and left open still counts, once', () => {
     const s = new TrainerSession('chord', 0);
     for (let i = 0; i < 5; i++) s.right(1);
