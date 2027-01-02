@@ -1,0 +1,56 @@
+{
+  "id": "jenny-lind",
+  "title": "Jenny Lind Polka",
+  "titles": {
+    "et": "Jenny Lindi polka"
+  },
+  "composer": "Anton Wallerstein",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Hop on the low notes",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "The nightingale sings",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Hop again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-major",
+    "eighths",
+    "chords",
+    "pick-up",
+    "accidentals",
+    "polka",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Anton Wallerstein (1813-1892), polka of the 1840s named after the singer Jenny Lind, public domain; the tune from the Nottingham Music Database, the first part played again at the end; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

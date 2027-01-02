@@ -1,0 +1,61 @@
+{
+  "id": "barber-of-seville",
+  "title": "The Barber of Seville",
+  "titles": {
+    "et": "Sevilla habemeajaja"
+  },
+  "composer": "Gioachino Rossini",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "On tiptoe",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Round the corner",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Somebody comes",
+      "bars": [
+        13,
+        20
+      ]
+    },
+    {
+      "name": "Gone",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "a-minor",
+    "eighths",
+    "accidentals",
+    "staccato",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Gioachino Rossini (1792-1868), from the overture to The Barber of Seville (1816), public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

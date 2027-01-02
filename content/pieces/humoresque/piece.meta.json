@@ -1,0 +1,55 @@
+{
+  "id": "humoresque",
+  "title": "Humoresque",
+  "titles": {
+    "et": "Humoresk"
+  },
+  "composer": "Antonín Dvořák",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Long and short",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Looking up",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Limping home",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "dotted-eighth",
+    "sixteenths",
+    "chords",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Antonín Dvořák (1841-1904), Humoresque Op. 101 No. 7 (1894), public domain; the tune from a free score of the PDMX collection, its top line; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

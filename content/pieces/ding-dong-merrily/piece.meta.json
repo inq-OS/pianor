@@ -1,0 +1,61 @@
+{
+  "id": "ding-dong-merrily",
+  "title": "Ding Dong Merrily on High",
+  "titles": {
+    "et": "Kellad kõlavad"
+  },
+  "composer": "Thoinot Arbeau",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The first bell",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "More bells",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Down the tower",
+      "bars": [
+        9,
+        14
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        15,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "carol",
+    "eighths",
+    "sequence",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Dance tune printed by Thoinot Arbeau (1520-1595) in 1589, made a carol by George Woodward (1848-1934), public domain; the tune from a free score of the PDMX collection, its second part played once; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

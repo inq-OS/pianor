@@ -1,0 +1,63 @@
+{
+  "id": "atholl-highlanders",
+  "title": "The Atholl Highlanders",
+  "titles": {
+    "et": "Atholli mägilased"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The small pipe",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Up the glen",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Over the river",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The castle yard",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "pick-up",
+    "accidentals",
+    "march",
+    "jig",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scottish pipe march, the writer unknown, public domain; the tune from the Nottingham Music Database, each of its four parts once; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

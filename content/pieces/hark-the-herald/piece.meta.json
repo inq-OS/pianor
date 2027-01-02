@@ -1,0 +1,61 @@
+{
+  "id": "hark-the-herald",
+  "title": "Hark! The Herald Angels Sing",
+  "titles": {
+    "et": "Kuulge, inglid laulavad"
+  },
+  "composer": "Felix Mendelssohn",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "One voice",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The street",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "From window to window",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The whole town",
+      "bars": [
+        13,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "carol",
+    "eighths",
+    "dotted-quarter",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Felix Mendelssohn (1809-1847), a tune of 1840 set to Charles Wesley's carol by William Cummings (1831-1915), public domain; the tune from a free score of the PDMX collection; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

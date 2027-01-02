@@ -1,0 +1,62 @@
+{
+  "id": "merry-widow-waltz",
+  "title": "Merry Widow Waltz",
+  "titles": {
+    "et": "Lõbusa lese valss"
+  },
+  "composer": "Franz Lehár",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Nobody says a word",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Round the hall",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Every step says it",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Hold my hand",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "waltz",
+    "three-beats",
+    "chords",
+    "tie",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Franz Lehár (1870-1948), from The Merry Widow (1905), public domain; the tune from a free score of the PDMX collection, its top line; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

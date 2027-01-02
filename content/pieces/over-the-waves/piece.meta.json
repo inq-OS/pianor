@@ -1,0 +1,63 @@
+{
+  "id": "over-the-waves",
+  "title": "Over the Waves",
+  "titles": {
+    "et": "Lainete kohal"
+  },
+  "composer": "Juventino Rosas",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The wheel turns",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Over the top",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Round again",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Back on the ground",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "waltz",
+    "three-beats",
+    "chords",
+    "accidentals",
+    "tie",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Juventino Rosas (1868-1894), Sobre las olas (1888), public domain; the tune from a free score of the PDMX collection, the first of its waltzes; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

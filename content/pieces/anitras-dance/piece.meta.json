@@ -1,0 +1,69 @@
+{
+  "id": "anitras-dance",
+  "title": "Anitra's Dance",
+  "titles": {
+    "et": "Anitra tants"
+  },
+  "composer": "Edvard Grieg",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The little drum",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "She begins",
+      "bars": [
+        3,
+        10
+      ]
+    },
+    {
+      "name": "Faster round",
+      "bars": [
+        11,
+        18
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        19,
+        26
+      ]
+    },
+    {
+      "name": "And she is gone",
+      "bars": [
+        27,
+        29
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "a-minor",
+    "three-beats",
+    "eighths",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Edvard Grieg (1843-1907), from the music to Peer Gynt (1876), public domain; the tune from a free score of the PDMX collection, its grace notes left out, the last three bars ours; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

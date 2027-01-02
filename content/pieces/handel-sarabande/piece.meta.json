@@ -1,0 +1,61 @@
+{
+  "id": "handel-sarabande",
+  "title": "Sarabande",
+  "titles": {
+    "et": "Sarabande"
+  },
+  "composer": "George Frideric Handel",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Two steps and wait",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Down the hall",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The bass climbs",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The last bow",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-minor",
+    "three-beats",
+    "chords",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "George Frideric Handel (1685-1759), from a suite for the harpsichord (1733), public domain; the tune from a free score of the PDMX collection, written in notes half as long; the cadence filled in and the bass of the second half ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

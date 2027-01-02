@@ -1,0 +1,19 @@
+X:495
+T:Hunt the Squirrel
+M:6/8
+L:1/8
+Q:3/8=84
+K:G
+% Up the trunk, along the branch and down the other side: you never quite catch it.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!B!2!A | !1!G!4!dd!4!d2!5!e | !4!d3!2!B3 | !1!G!2!A!3!B!2!A2!1!G | !1!G!2!A!3!B!2!A2!1!G |
+!1!G!4!dd!4!d2!5!e | !4!d3!2!B3 | !1!G!2!A!3!B!2!A2!1!G | G3G3 |
+!p!!3!c2!4!d!5!e!4!d!3!c | c2!4!d!5!e!4!d!3!c | !1!c2!2!d!3!e2!4!f | !5!g3g!4!f!3!e |
+!mf!!2!d!1!B2!2!d!1!B2 | !2!d!1!B2!2!d3 | !1!G!2!A!3!B!2!A2!1!G | G3G |]
+V:LH
+z2 | !5!G,,2!2!D,!1!G,3 | !5!G,,2!2!D,!1!G,3 | !3!E,3!4!D,3 | !3!E,3!4!D,3 |
+!5!G,,2!2!D,!1!G,3 | !5!G,,2!2!D,!1!G,3 | !3!C,3!2!D,3 | !1!G,3!5!G,,3 |
+!4!C,3!2!E,3 | !4!C,3!2!E,3 | !1!A,3!3!F,3 | !2!G,3!4!E,3 |
+!5!G,,2!2!D,!1!G,3 | !5!G,,2!2!D,!1!G,3 | !3!E,3!4!D,3 | !1!G,3!5!G,, |]

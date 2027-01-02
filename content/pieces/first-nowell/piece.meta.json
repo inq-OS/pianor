@@ -1,0 +1,55 @@
+{
+  "id": "first-nowell",
+  "title": "The First Nowell",
+  "titles": {
+    "et": "Esimene jõululaul"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "A cold night",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "The star",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Everybody sings",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "carol",
+    "eighths",
+    "pick-up",
+    "dotted-quarter",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English carol, printed in 1833 in William Sandys's collection, the writer unknown, public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

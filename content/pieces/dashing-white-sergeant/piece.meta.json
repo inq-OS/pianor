@@ -1,0 +1,62 @@
+{
+  "id": "dashing-white-sergeant",
+  "title": "The Dashing White Sergeant",
+  "titles": {
+    "et": "Uljas valge seersant"
+  },
+  "composer": "Henry Bishop",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Three and three",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The drum goes on",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Round the row",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Under the arch",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-major",
+    "eighths",
+    "pick-up",
+    "accidentals",
+    "march",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scottish country dance to a tune of the 1820s, often given to Henry Bishop (1786-1855), public domain; the tune from the Nottingham Music Database, its first eight bars, which are the next eight with plainer notes, left out; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

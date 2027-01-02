@@ -1,0 +1,55 @@
+{
+  "id": "water-music-hornpipe",
+  "title": "Water Music Hornpipe",
+  "titles": {
+    "et": "Veemuusika"
+  },
+  "composer": "George Frideric Handel",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The boat leaves",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The oars",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Under the bridge",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "sixteenths",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "George Frideric Handel (1685-1759), from the Water Music (1717), public domain; the tune from a free score of the PDMX collection, written in notes half as long; two low notes of its bar 8 an octave higher, the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "nutcracker-march",
+  "title": "Nutcracker March",
+  "titles": {
+    "et": "Pähklipureja marss"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Tin trumpets",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Creeping after them",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Trumpets again",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Up the stairs",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Round the tree",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        25,
+        33
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "march",
+    "triplets",
+    "dotted-eighth",
+    "sixteenths",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Pyotr Tchaikovsky (1840-1893), from The Nutcracker (1892), public domain; the tune from a free score of the PDMX collection, its top line; the left hand, the finger numbers and the loud and soft marks ours, its running bass made slower; the last bar ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

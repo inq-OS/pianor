@@ -1,0 +1,62 @@
+{
+  "id": "nimrod",
+  "title": "Nimrod",
+  "titles": {
+    "et": "Nimrod"
+  },
+  "composer": "Edward Elgar",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Almost a whisper",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The second wave",
+      "bars": [
+        9,
+        14
+      ]
+    },
+    {
+      "name": "The top of the wave",
+      "bars": [
+        15,
+        18
+      ]
+    },
+    {
+      "name": "Peace",
+      "bars": [
+        19,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "wide-leaps",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Edward Elgar (1857-1934), from the Enigma Variations (1899), public domain; the tune from a free score of the PDMX collection, its top line and a simpler form of its bass; the key and the end ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
