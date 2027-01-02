@@ -1,0 +1,19 @@
+X:433
+T:Rosin the Beau
+M:6/8
+L:1/8
+Q:3/8=66
+K:G
+% An old man drinks to his friends: the left hand sways slowly, then it dances on two notes.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!2!D | G2!1!G BAG | !2!d3 efg | !3!d!2!B!1!G GAB | !1!E3 !3!E2D |
+!5!G2!1!G BAG | !2!d3 efg | !3!d!2!B!1!G ABA | G3 G2!f!!3!d |
+!3!dB!2!d def | g2e g2!4!e | d!2!B!1!G GAB | !1!E3 !3!E2D |
+!5!G2!1!G BAG | !2!d3 efg | !3!d!2!B!1!G ABA | G3 G2 |]
+V:LH
+z | !4!G,3B,3 | B,3C3 | !2!G,3!3!E,3 | C,3D,3 |
+!1!G,3!2!B,3 | B,3C3 | !2!G,3D,3 | G,3D,2z |
+!2!G,2!1!DB,2!1!G, | C,2G,C,2G, | !2!G,2!1!DB,2!1!G, | C,2G,D,2!1!A, |
+!3!G,2!1!D!5!G,2D | G,2D!3!C2!1!G, | D,2!1!B,D,2!1!A, | G,3G,2 |]

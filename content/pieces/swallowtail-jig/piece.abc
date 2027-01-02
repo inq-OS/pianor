@@ -1,0 +1,19 @@
+X:439
+T:Swallowtail Jig
+M:6/8
+L:1/8
+Q:3/8=80
+K:Em
+% A swallow flies over the yard: low and slow in the first half, then the wings beat in the left hand.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!E/F/ | GE!1!E BEE | GEE BAG | F!1!DD !5!ADD | !5!d^cd !2!AG!4!F |
+!5!GE!1!E BEE | GEE !3!B2^c | d^cd AG!4!F | GEE !1!E2!f!B |
+!1!B^cd e2f | e2f ed!1!B | B^cd e2f | edB d3 |
+!1!B^cd e2f | e2f ed!1!B | !5!d^cd AG!4!F | GEE E2 |]
+V:LH
+z | !3!E,6 | E,3!1!B,3 | !4!D,6 | D,3!1!A,3 |
+!3!E,6 | E,3!1!B,3 | !4!D,3D,3 | E,3E,2z |
+!5!B,,2!2!F,E,2!1!B, | !5!E,2B,E,2B, | !5!B,,2!2!F,E,2!1!B, | !5!E,2B,!4!D,2!1!A, |
+!5!B,,2!2!F,E,2!1!B, | !5!E,2B,E,2B, | !4!D,2!1!A,D,2A, | !3!E,3E,2 |]

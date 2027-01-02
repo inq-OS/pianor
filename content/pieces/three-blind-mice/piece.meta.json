@@ -1,0 +1,60 @@
+{
+  "id": "three-blind-mice",
+  "title": "Three Blind Mice",
+  "titles": {
+    "et": "Kolm pimedat hiirt"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Three blind mice",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "See how they run",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The farmer comes",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Did you ever see",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "six-eight",
+    "eighths",
+    "imitation",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English round, first printed by Thomas Ravenscroft in 1609, public domain; the tune from a free score of the PDMX collection; the key ours, the left hand the same round coming in later, its last three bars ours, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,27 @@
+X:432
+T:Bonnie Dundee
+M:3/4
+L:1/8
+Q:1/4=132
+K:F
+% A riders' song from Scotland: the horses stand, then they trot, and the left hand climbs the hill beside the tune.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!AB | !1!c3dc2 | c3dc2 | f2e2d2 | c4!3!B2 |
+Ac3!1!F2 | Ac3F2 | G3A!1!G2 | G2A2B2 |
+!1!c3dc2 | c3dc2 | f2e2d2 | c4!3!B2 |
+A!4!c3!1!F2 | G!5!c3!1!C2 | F3GF2 | F4C2 |
+!p!!4!F3FF2 | !2!F2B2A2 | G2!1!C2C2 | C4C2 |
+G3GG2 | !1!G2A2B2 | B2A2A2 | A4!1!FG |
+!f!!3!A3!1!GA2 | B3AB2 | c3Bc2 | d2c2B2 |
+Ac3!1!F2 | Gc3!1!C2 | F3GF2 | F4 |]
+V:LH
+z2 | !2!F,6 | !1!A,6 | !2!B,6 | F,4!3!G,2 |
+!1!A,6 | !2!F,6 | !3!E,6 | C,6 |
+!5!F,2[!3!A,!1!C]2[A,C]2 | F,2[A,C]2[A,C]2 | !4!D,2[!2!F,!1!B,]2[F,B,]2 | !5!C,2[!2!F,!1!A,]2[!2!F,!1!A,]2 |
+!5!C,2[F,A,]2[F,A,]2 | C,2[!4!E,!1!B,]2[E,B,]2 | !3!F,2!1!A,2A,2 | !3!F,2A,2z2 |
+!2!F,6 | D,4F,2 | E,2!2!G,2!1!B,2 | !3!E,2!2!G,2!1!B,2 |
+!5!C,6 | !5!C,4!4!E,2 | !3!F,2!2!A,2!1!C2 | F,2!1!A,2z2 |
+!3!F,6 | G,6 | A,6 | !2!B,6 |
+!5!C,2[!2!F,!1!A,]2[F,A,]2 | !5!C,2[!4!E,!1!B,]2[E,B,]2 | !3!F,2!1!C,2A,,2 | F,,4 |]

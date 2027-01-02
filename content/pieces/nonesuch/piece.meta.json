@@ -1,0 +1,61 @@
+{
+  "id": "nonesuch",
+  "title": "Nonesuch",
+  "titles": {
+    "et": "Nonesuch"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Two strings",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The dancers bow",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Round the hall",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-minor",
+    "eighths",
+    "pick-up",
+    "chords",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English country dance, printed by John Playford (1623-1686/7), public domain; the notes from the Nottingham Music Database, an octave lower; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

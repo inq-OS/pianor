@@ -1,0 +1,23 @@
+X:444
+T:William Tell Gallop
+M:4/4
+L:1/8
+Q:1/4=112
+K:C
+% The famous gallop: the right hand rides alone at first, and in the last part the left hand rides too.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!GG | G2GGG2GG | !3!c2d2e2GG | G2GGc2ee | d2B2G2GG |
+!1!G2GGG2GG | !2!c2d2e2!1!ce | g4-gfed | c2e2c2!mf!!2!ee |
+!2!e2eee2ee | e2a2e2a2 | e2a2e2d2 | !3!c2B2A2ee |
+!2!e2eee2ee | e2a2e2a2 | e2a2g2^f2 | !5!g6!f!!1!GG |
+!1!G2GGG2GG | !3!c2d2e2GG | G2GGc2ee | d2B2G2GG |
+!1!G2GGG2GG | !2!c2d2e2!1!ce | g4-gfed | c2e2c2 |]
+V:LH
+z2 | [!5!C,!1!G,]4[C,G,]4 | [C,G,]4[C,G,]4 | [C,G,]4[C,G,]4 | G,4!5!G,,2z2 |
+[!5!C,!1!G,]4[C,G,]4 | [C,G,]4[C,G,]4 | G,4!5!G,,4 | C,2!1!G,2!5!C,2z2 |
+!1!A,2!3!E,2A,2E,2 | A,2E,2A,2E,2 | A,2E,2A,2E,2 | A,2!2!E,2!5!A,,2z2 |
+!1!A,2!3!E,2!1!A,2E,2 | A,2E,2A,2E,2 | A,4!4!D,4 | G,4!5!G,,2z2 |
+!5!C,2G,G,C,2G,2 | C,2G,G,C,2G,2 | C,2G,G,C,2G,2 | G,2G,G,!5!G,,2z2 |
+!5!C,2G,G,C,2G,2 | C,2G,G,C,2G,2 | G,2G,G,!5!G,,2G,,2 | C,2!1!G,2!5!C,2 |]

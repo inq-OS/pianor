@@ -1,0 +1,65 @@
+{
+  "id": "la-donna-e-mobile",
+  "title": "La donna è mobile",
+  "titles": {
+    "et": "La donna è mobile"
+  },
+  "composer": "Giuseppe Verdi",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Like a feather",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "In the wind",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The high note",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "sixteenths",
+    "dotted-eighth",
+    "triplets",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Giuseppe Verdi (1813-1901), from Rigoletto (1851), public domain; the tune and the chords after two free scores of the PDMX collection, written in notes twice as long, the small notes before the beat left out; the key and the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

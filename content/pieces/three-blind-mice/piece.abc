@@ -1,0 +1,19 @@
+X:420
+T:Three Blind Mice
+M:6/8
+L:1/8
+Q:3/8=92
+K:C
+% A round for two hands: the left hand sings the same song a little later and runs after the right.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!E3D3 | C6 | E3D3 | C6 |
+!5!G3F2F | E6 | G3F2F | E3z2!1!G |
+!f!!4!c2cBAB | c2GG2G | cccBAB | c2GG2G |
+!4!cccBAB | cG!5!GG2F | E3D3 | C6 |]
+V:LH
+z6 | z6 | z6 | z6 |
+!3!E,3D,3 | C,6 | E,3D,3 | C,6 |
+!1!G,3F,2F, | E,6 | G,3F,2F, | E,6 |
+!1!G,3F,2F, | E,3D,3 | C,3G,3 | C,6 |]

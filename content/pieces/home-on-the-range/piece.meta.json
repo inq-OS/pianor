@@ -1,0 +1,63 @@
+{
+  "id": "home-on-the-range",
+  "title": "Home on the Range",
+  "titles": {
+    "et": "Kodu preerias"
+  },
+  "composer": "Daniel E. Kelley",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Where the buffalo roam",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Where the skies are wide",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Home, home on the range",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The horses walk home",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "dotted-quarter",
+    "tie",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Daniel E. Kelley (1843-1905), song of the 1870s, in print as a cowboy song by 1910, public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

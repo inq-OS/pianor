@@ -1,0 +1,61 @@
+{
+  "id": "here-we-come-a-wassailing",
+  "title": "Here We Come A-Wassailing",
+  "titles": {
+    "et": "Jõululaul ukselt uksele"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Through the snow",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "So fair to be seen",
+      "bars": [
+        5,
+        9
+      ]
+    },
+    {
+      "name": "Love and joy",
+      "bars": [
+        10,
+        13
+      ]
+    },
+    {
+      "name": "And a happy new year",
+      "bars": [
+        14,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "christmas",
+    "g-major",
+    "six-eight",
+    "eighths",
+    "meter-change",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English carol of the 19th century, public domain; the notes from the example in the English Wikipedia, the small upbeat notes of the later verses left out; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

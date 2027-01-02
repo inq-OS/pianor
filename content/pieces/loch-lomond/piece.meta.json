@@ -1,0 +1,60 @@
+{
+  "id": "loch-lomond",
+  "title": "Loch Lomond",
+  "titles": {
+    "et": "Loch Lomond"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "By the water",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The low road",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The high road",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "On the bonny banks",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Scottish song, printed in 1841, public domain; the tune from a free score of the PDMX collection, written in notes half as long; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
