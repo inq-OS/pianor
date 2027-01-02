@@ -1,0 +1,19 @@
+X:450
+T:Old Folks at Home
+M:4/4
+L:1/8
+Q:1/4=92
+K:D
+% A song about a river far away: the water is almost still, and then it flows.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!4!F4EDFE | !1!D2!5!d2Bd3 | !3!A4!2!F2D2 | !3!E6z2 |
+!4!F4EDFE | !1!D2!5!d2Bd3 | !3!A2!2!F3/2D/!3!E2E3/2E/ | D6z2 |
+!f!!3!c3de2A2 | A3BA2d2 | d2B2!1!G2B2 | A6z2 |
+!p!!4!F4EDFE | !1!D2!5!d2Bd3 | !3!A2!2!F3/2D/!3!E2E3/2E/ | D6z2 |]
+V:LH
+!5!D,4!1!A,4 | !3!F,4G,4 | !5!D,4D,4 | !1!A,4!5!A,,4 |
+!5!D,4!1!A,4 | !3!F,4G,4 | A,4A,4 | !5!D,6z2 |
+!5!A,2[!3!C!1!E]2A,2[CE]2 | !5!D,2[!3!F,!1!A,]2D,2[F,A,]2 | !5!G,2[!3!B,!1!D]2G,2[B,D]2 | !5!D,2!1!A,2F,2D,2 |
+!5!D,2!1!A,2F,2A,2 | !3!F,2D,2!2!G,2!1!B,2 | !1!A,4!5!A,,4 | !5!D,6z2 |]

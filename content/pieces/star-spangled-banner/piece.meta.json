@@ -1,0 +1,64 @@
+{
+  "id": "star-spangled-banner",
+  "title": "The Star-Spangled Banner",
+  "titles": {
+    "et": "Tähelipp"
+  },
+  "composer": "John Stafford Smith",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "By the early light",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "The stripes and stars",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The rockets",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The flag is still there",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "three-beats",
+    "eighths",
+    "dotted-eighth",
+    "pick-up",
+    "accidentals",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "National anthem of the United States, the tune by John Stafford Smith (1750-1836), about 1775, public domain; the tune from a free score of the PDMX collection, the last line barred as it is sung; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,19 @@
+X:459
+T:The Yellow Rose of Texas
+M:2/4
+L:1/8
+Q:1/4=112
+K:C
+% A rider sings on the way home: the horse walks, and when the home is near it trots.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!G/F/ | EGG3/2!4!G/ | AG2F | E!1!G!3!c3/2d/ | e3G |
+!1!Gee3/2e/ | ed2c | Bcd3/2e/ | d3!f!!5!G |
+!3!E!5!GG3/2!4!G/ | AG2F | E!1!G!3!c3/2d/ | e3G |
+!1!A!5!ff3/2f/ | fe2d | c!1!G!5!e3/2d/ | c3 |]
+V:LH
+z | !5!C,2G,2 | F,2G,2 | C,2G,2 | C,2E,2 |
+!5!C,2G,2 | D,2^F,2 | G,2G,2 | G,2z2 |
+!5!C,[E,G,]C,[E,G,] | C,[E,G,]C,[E,G,] | C,[E,G,]C,[E,G,] | C,[E,G,]C,[E,G,] |
+!4!F,[!2!A,!1!C]F,[A,C] | !5!C,[!3!E,!1!G,]C,[E,G,] | !4!G,[!2!C!1!E]G,[!2!B,!1!D] | [!5!C,!1!G,]3 |]

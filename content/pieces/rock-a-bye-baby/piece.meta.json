@@ -1,0 +1,62 @@
+{
+  "id": "rock-a-bye-baby",
+  "title": "Rock-a-bye Baby",
+  "titles": {
+    "et": "Äiu-äiu, väike laps"
+  },
+  "composer": "Effie Canning",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "In the tree top",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The bough holds",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The wind blows",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Down comes the cradle",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "six-eight",
+    "eighths",
+    "dotted-eighth",
+    "lullaby",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Lullaby, the words printed about 1765, this tune by Effie Canning (1856-1940) from the 1870s or 1880s, public domain; the tune from a free score of the PDMX collection, played twice, the last note held for the rest; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

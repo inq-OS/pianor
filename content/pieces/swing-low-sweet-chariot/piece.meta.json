@@ -1,0 +1,62 @@
+{
+  "id": "swing-low-sweet-chariot",
+  "title": "Swing Low, Sweet Chariot",
+  "titles": {
+    "et": "Kiigu madalalt, hea kaarik"
+  },
+  "composer": "Wallis Willis",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The chariot",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Coming for to carry me home",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "I looked over the river",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The answer",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "chords",
+    "syncopation",
+    "spiritual",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "African American spiritual, attributed to Wallis Willis (born about 1820), printed by the Fisk Jubilee Singers in 1872, public domain; the tune from a free score of the PDMX collection, the pick-up to the verse left out; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

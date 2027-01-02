@@ -1,0 +1,63 @@
+{
+  "id": "plaisir-d-amour",
+  "title": "Plaisir d'amour",
+  "titles": {
+    "et": "Armastuse rõõm"
+  },
+  "composer": "Jean-Paul-Egide Martini",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The joy of love",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Only a moment",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The pain of love",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "A whole life long",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "three-beats",
+    "eighths",
+    "tie",
+    "pick-up",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Jean-Paul-Egide Martini (1741-1816), song of 1784, public domain; the tune from a free score of the PDMX collection, its refrain; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

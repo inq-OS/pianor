@@ -1,0 +1,61 @@
+{
+  "id": "early-one-morning",
+  "title": "Early One Morning",
+  "titles": {
+    "et": "Ühel varasel hommikul"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Just as the sun was rising",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "In the valley below",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "How could you",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The birds wake up",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "two-four",
+    "eighths",
+    "dotted-eighth",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "English folk song, in print by 1787, public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
