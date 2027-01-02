@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 792 No. 17
+M:4/4
+L:1/8
+Q:"Allegro vivace" 1/4=120
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!.!1!g z .g z .g z .g z | !sf!(!5!g'3 f'/e'/ !>!!2!d'4) | .[!2!a!4!c'] z .[!1!g!3!b] z .[ac'] z .[gb] z | ([!2!f!4!a]4 d4) | .!2!g z .!1!g z .g z .g z | !sf!({/g}!5!g'3 !3!f'/!2!e'/ !sf!d'3 !3!^c'/!2!b/) | (!1!a b/!3!^c'/ !1!d'/e'/f'/g'/ .!5!a') z .[!1!e!3!a!5!^c'] z | ([!2!f!3!a!5!d']4 d2) z2 | !p![!1!A!2!=c!3!d] z [Acd] z [Acd] z [Acd] z | [!1!B!3!d] z (!4!a/g/f/g/ !>!!1!d4) | [!1!B!2!d!3!e] z [Bde] z [Bde] z [Bde] z | [ce] z (!4!b/a/^g/a/ !>!e4) | "^cresc."!3!f/=g/a/g/ f/e/d/e/ !3!f/!1!g/a/b/ !1!c'/d'/e'/f'/ | !f!!5!g' z !5!g'/f'/e'/!2!d'/ !3!e' z !4!f'/e'/d'/!1!c'/ | !2!b z !5!e'/d'/c'/b/ !1!a z !5!d'/c'/b/a/ | !1!g z [bd'g'] z g2 z2 |]
+V:LH
+!5!G,/!1!D/!3!B,/!1!D/ !5!G,/!1!E/!2!C/!1!E/ G,/D/B,/D/ G,/E/C/E/ | G,/D/B,/D/ G,/E/C/E/ G,/D/B,/D/ G,/D/B,/D/ | !5!F,/!1!D/!3!A,/!1!D/ !4!G,/!1!D/!2!B,/!1!D/ F,/D/A,/D/ G,/D/B,/D/ | !5!D,/E,/F,/G,/ !1!A,/!3!B,/^C/D/ !2!=C/D/B,/D/ C/D/A,/D/ | G,/D/B,/D/ G,/E/C/E/ G,/D/B,/D/ G,/E/C/E/ | G,/D/B,/D/ G,/E/C/E/ G,/D/B,/D/ G,/D/B,/D/ | !5!A,/!1!F/!2!D/!1!F/ A,/F/D/F/ !5!A,/!1!G/!2!E/!1!G/ A,/G/E/G/ | D/A/F/A/ D/A/F/A/ D2 z2 | !4!F,/D/!3!G,/D/ !2!A,/D/!3!G,/D/ !4!F,/D/G,/D/ !2!A,/D/F,/D/ | !5!G,/!1!D/!3!B,/!1!D/ G,/D/B,/D/ G,/D/B,/D/ G,/D/B,/D/ | !4!^G,/E/!3!A,/E/ !2!B,/E/A,/E/ ^G,/E/A,/E/ B,/E/G,/E/ | !5!A,/E/C/E/ A,/E/C/E/ A,/E/C/E/ A,/E/C/E/ | D,/C/A,/C/ D,/C/A,/C/ !5!C,/!1!A,/!4!D,/!1!A,/ C,/A,/D,/A,/ | !5!B,,/G,/!3!D,/G,/ B,,/G,/D,/G,/ C,/G,/E,/G,/ C,/G,/E,/G,/ | D,/B,/G,/B,/ D,/B,/G,/B,/ D,/C/F,/C/ D,/C/F,/C/ | G,/D/B,/D/ G,/D/B,/D/ G,2 z2 |]

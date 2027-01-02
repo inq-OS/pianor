@@ -1,5 +1,7 @@
 // Covers core_09.AC111: loudness wedges in a piece of the piece maker, and core_09.AC112: the marks of how a note is played.
 import { describe, expect, it } from 'vitest';
+import { chartFromAbc } from '../../../tests/helpers/charts';
+import { fermataHolds } from '../chart/fermata';
 import { toAbc } from './abc';
 import { arcInto } from './arcs';
 import { copyBars, cutBars, changedBar, insertBars, replaceBars } from './bars';
@@ -131,6 +133,26 @@ describe('the marks of how a note is played (core_09.AC112)', () => {
     expect(marksWritten(tied, ref(tied, 4))).toEqual([]);
     expect(toggleMark(tied, ref(tied, 4), 'accent')).toEqual({ ok: false, reason: 'mark-tie' });
     expect(marksWritten(ok(toggleTie(tied, ref(tied, 3))), ref(piece, 4))).toEqual(['staccato']);
+  });
+
+  it('core_09.AC112 a chord that holds one key over a tie and strikes another takes a mark, and keeps it when the piece is opened and written again', () => {
+    const chart = chartFromAbc('C2 D2- | .[DF]4 | E4 |'), back = fromChart(chart);
+    if (!back.ok) throw new Error('not opened');
+    expect(toChart(back.piece, { id: 't' }).notes.map((n) => n.articulations ?? [])).toEqual([[], [], [], ['staccato'], []]);
+    const held = back.piece.notes.find((n) => n.marks)!;
+    expect(marksWritten(ok(toggleMark(back.piece, held, 'accent')), held)).toEqual(['staccato', 'accent']);
+  });
+
+  it('core_09.AC113 a fermata on the second note of a tie stays when a piece is opened and written again, and can be taken away', () => {
+    const chart = chartFromAbc('C2 D2- | !fermata!D4 | E4 |'), back = fromChart(chart);
+    if (!back.ok) throw new Error('not opened');
+    const again = toChart(back.piece, { id: 't' });
+    expect(again.notes.map((n) => [n.tieNext ?? false, n.articulations ?? []])).toEqual([[false, []], [true, []], [false, ['fermata']], [false, []]]);
+    expect(fermataHolds(again)).toEqual(fermataHolds(chart));
+    expect(toAbc(back.piece)).toContain('!fermata!');
+    const held = back.piece.notes.find((n) => n.marks)!;
+    expect(marksWritten(ok(toggleMark(back.piece, held, 'fermata')), held)).toEqual([]);
+    expect(toggleMark(ok(toggleMark(back.piece, held, 'fermata')), held, 'fermata')).toEqual({ ok: false, reason: 'mark-tie' });
   });
 
   it('core_09.AC112 over the bars: on every note of the hand, and off again only when all of them have it', () => {

@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 46
+M:6/8
+L:1/8
+Q:"Allegretto lusingando" 3/8=67
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!2!d | dgf gdB | (dc)e A2 !4!c | BAG !2!FEA | (G3 !breath!F2) !1!A | A d ^c d A F | (A !1!G) ^c e2 G | F d A !5!B D ^C | D2 z z z !p!!5!d | A d B =c d B | A2 z z z !pp!!4!D | A, D _B, C D B, | A, D,, D,, D,,2 !f!!2!d | dgf gd=B | (dc)e A2 c | BdG eGF | G2 z z z !p!!5!B | ADB ADB | ADD D2 !pp!!4!_B | AD_B ADB | ADD D2 !f!!2!d | =Bgc/a/ Bgc/a/ | Bdg d2 G | ABc BdF | G2 z z2 |]
+V:LH
+z | z2 z z z !2!G, | A,2 G, F,E,D, | G,2 B,, C,3 | z !2!^C, D, D,,2 z | F,3- F,2 D, | E,3 z !4!A,, ^C, | D,2 !3!F, G,2 A, | D,F,A, D,2 z | !4!f2 g a2 g | f d' d' d'2 z | !3!F,2 G, A,2 G, | F,2 z z2 z | z2 z z z G, | A,2 G, F,E,D, | G,2 !4!B,, C,2 D, | G,,B,,D, G,,2 !1!G | F2 G F2 G | F2 z z z g | ^f2 g f2 g | f2 z z2 z | G,2 F, G,2 F, | G,3 z !3!B,, B,, | C,2 A,, D,2 D, | G,,B,,D, G,,2 |]

@@ -1,0 +1,117 @@
+{
+  "id": "duvernoy-op176-12",
+  "title": "Duvernoy, Op. 176 No. 12",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "duvernoy-op176",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Jean-Baptiste Duvernoy, École primaire Op. 176, No. 12; Schirmer, Library Vol. 50 (IMSLP 453489); typed bar by bar from the print and compared with a machine reading of it",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "duvernoy-op176",
+      "number": 12,
+      "part": 1,
+      "format": "lilypond",
+      "file": "12.ly",
+      "tempoWord": "Moderato"
+    }
+  }
+}

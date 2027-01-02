@@ -12,6 +12,7 @@ import { staffDraws } from '../src/core/layout/drawable.ts';
 import { difficultyOf, shownPoints } from '../src/core/difficulty/index.ts';
 import { BAND_DIR, checkBandTune, listBandTunes } from './piece/band.ts';
 import { contentStyles } from './piece/styles.ts';
+import { writePiecesModule } from './piecesModule.ts';
 import { approvedNumbers, gameNumber, placedMeta } from './corpus/gameNumber.ts';
 import { bookPlace } from '../src/core/books/place.ts';
 import { LESSON_TIES_FILE, tiesByPiece } from './corpus/lessonTies.ts';
@@ -165,8 +166,8 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       this.addWatchFile(resolve(LESSON_TIES_FILE));
       for (const file of placesFiles) if (existsSync(file)) this.addWatchFile(file);
       // the staff's answer is the same on every machine, and laying out the whole book would hold up the start of the game
-      const drawn = (all: typeof pieces) => JSON.stringify(all.map((p) => ({ ...p, drawn: staffDraws(p.chart) })));
-      return `export default ${drawn(pieces)};\nexport const omittedIds = ${JSON.stringify(omittedIds)};\nexport const bookNumbers = ${drawn(books.pieces)};`;
+      const drawn = (all: typeof pieces) => all.map((p) => ({ ...p, drawn: staffDraws(p.chart) }));
+      return writePiecesModule({ pieces: drawn(pieces), omittedIds, bookNumbers: drawn(books.pieces) });
     },
     configurePreviewServer(server) {
       // the end-to-end tests play a bundle on the preview server (playwright.config.ts), and `npm run start:local` serves the

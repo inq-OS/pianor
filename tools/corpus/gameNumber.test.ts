@@ -8,6 +8,7 @@ import { misfitBars, partedBars, printedNumbers, unrollRepeats, type Chart, type
 import { loadLevelsFile } from '../piece/levels';
 import { contentStyles } from '../piece/styles';
 import { piecesPlugin } from '../vite-pieces';
+import { readPiecesModule } from '../piecesModule.ts';
 import { listCorpus } from './corpus';
 import { bookPlace } from '../../src/core/books/place';
 import { approvedNumbers, gameNumber, placedMeta } from './gameNumber';
@@ -40,9 +41,9 @@ function build(corpus: string, pieces = 'no-pieces'): { pieces: Shipped[]; books
   (plugin.configResolved as Hook)({ command: 'build', mode: 'production' });
   const context = { error: (text: string) => { throw new Error(text); }, warn: () => {}, addWatchFile: () => {} };
   const code = (plugin.load as Hook).call(context, (plugin.resolveId as Hook)('virtual:pieces')) as string;
-  const match = /^export default (.*);\nexport const omittedIds = .*;\nexport const bookNumbers = (.*);$/s.exec(code)!;
+  const made = readPiecesModule(code);
   return { // the parts of the band's tunes come with every build
-    pieces: (JSON.parse(match[1]!) as Shipped[]).filter((p) => !isBandPart(p.meta)), books: JSON.parse(match[2]!) as Shipped[] };
+    pieces: (made.pieces as Shipped[]).filter((p) => !isBandPart(p.meta)), books: made.bookNumbers as Shipped[] };
 }
 
 describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
@@ -97,6 +98,14 @@ describe('a book number as the game holds it (ft_1_59 rule 2)', () => {
   it('ft_1_59.AC7 is refused with the reason when its meta names bars it does not have', () => {
     copied('odd', 'czerny-op599-11', { generator: { kind: 'manual', params: { book: 'czerny-op599', number: 11, part: 1, repeats: '1-99' } } });
     expect(gameNumber(listCorpus(join(tmp, 'odd'))[0]!, ctx)).toMatchObject({ ok: false, refusal: 'read', reasons: [expect.stringMatching(/^repeats: .*1-99/)] });
+  });
+
+  it('ft_1_59.AC20 moves the passages its meta names, and is refused with the reason when they do not fit its notes', () => {
+    const params = { book: 'czerny-op599', number: 94, part: 1 };
+    copied('moved', 'czerny-op599-94', { generator: { kind: 'manual', params: { ...params, moves: 'RH -1 13-16' } } });
+    expect(gameNumber(listCorpus(join(tmp, 'moved'))[0]!, ctx)).toMatchObject({ ok: true, fit: { octaves: 0, folded: 29 } });
+    copied('left', 'czerny-op599-94', { generator: { kind: 'manual', params: { ...params, moves: 'RH -1 13-14' } } });
+    expect(gameNumber(listCorpus(join(tmp, 'left'))[0]!, ctx)).toMatchObject({ ok: false, refusal: 'read', reasons: [expect.stringMatching(/^moves: .*bar 15/)] });
   });
 
   it('ft_1_59.AC8 takes the lowest level that holds it, and its place from how hard it is', () => {

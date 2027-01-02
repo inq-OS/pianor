@@ -30,9 +30,10 @@
     "czerny-op599",
     "machine-read",
     "hand-corrected",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
-  "source": "Carl Czerny, Op. 599, No. 99; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), page 75; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466); slurs, dynamics and tenuto marks left out",
+  "source": "Carl Czerny, Op. 599, No. 99; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), page 75; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466). The short curve over the bar line from bar 2 to bar 3, under the long curve, is left out",
   "license": "CC0-1.0",
   "generator": {
     "kind": "import",

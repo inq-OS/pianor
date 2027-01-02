@@ -172,5 +172,8 @@
   {"track":"rh","voice":1,"startTick":9600,"endTick":9840},
   {"track":"rh","voice":1,"startTick":13440,"endTick":13680}
 ],
-"range": {"low":55,"high":74}
+"range": {"low":55,"high":74},
+"directions": [
+  {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"legato"}
+]
 }

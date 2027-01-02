@@ -114,9 +114,11 @@ export function lapMark(n: number): string {
 /**
  * The note a tempo is marked in (d332, core_09.AC74): the beat of the meter, as printed scores mark it. `beatQuarters` is one
  * beat in quarters (`beatQuarters` of `chart/time`): ♩ a quarter, ♩· a dotted quarter (6/8, 9/8, 12/8), a half note (2/2), ♪ an
- * eighth (3/8).
+ * eighth (3/8), and dotted ones of these (6/4, 12/16).
  */
 export function tempoNote(beatQuarters = 1): string {
+  if (beatQuarters === 3) return '\u{1D15E}·';
+  if (beatQuarters === 0.75) return '♪·';
   if (beatQuarters === 1.5) return `${MARK.tempo}·`;
   if (beatQuarters === 2) return '\u{1D15E}'; // a half note, one code point (the font draws it)
   if (beatQuarters === 0.5) return '♪';
@@ -168,10 +170,3 @@ export type TaughtMark = 'octave' | 'half' | 'shift';
 
 /** The tip that names each taught mark the first time a player sees it: a tooltip's words, said once. */
 export const MARK_TIP_KEYS = { octave: 'marks.octaveTip', half: 'marks.halfTip', shift: 'marks.shiftTip' } as const;
-
-/** The taught marks a judgement shows: a wrong octave's 8, a neighbour key's ½ (a wrong letter has only its arrow). */
-export function taughtMarkOf(reason: WrongReason): TaughtMark | null {
-  if (reason === 'wrong-octave') return 'octave';
-  if (reason === 'neighbour-key') return 'half';
-  return null;
-}

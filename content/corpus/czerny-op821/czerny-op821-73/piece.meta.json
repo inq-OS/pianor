@@ -1,0 +1,45 @@
+{
+  "id": "czerny-op821-73",
+  "title": "Czerny, Op. 821 No. 73",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op821",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Carl Czerny, 160 kurze Übungen Op. 821, No. 73; the Peters edition of 1920 (IMSLP 242438); typed from the scan and compared with it bar by bar by a second reader. The small notes are typed before the note they lead to, those after a shake before the next note. The curves of bars 1 to 3 from the long note over the small notes to the run are left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op821",
+      "number": 73,
+      "part": 1,
+      "tempoWord": "Andantino espressivo"
+    }
+  }
+}

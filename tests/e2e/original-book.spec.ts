@@ -3,7 +3,7 @@
 // back to the page it stands on; its three dots; its remark behind the asterisk; the next number once some are learned.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, codeForMidi, expectNoErrors, openGame, pressButton, toScoreScreen, waitForScene } from './helpers';
+import { activeScenes, clickButton, codeForMidi, expectNoErrors, openGame, pressButton, sceneTexts, toScoreScreen, waitForScene } from './helpers';
 
 const NUMBER_1 = 'czerny-op599-01';
 
@@ -13,9 +13,24 @@ async function toRoom(page: Page): Promise<void> {
   await waitForScene(page, 'profile');
 }
 
-/** From an old book's title page to another one's, through the list of the stack's books. */
-async function toBook(page: Page, name: string, id: string): Promise<void> {
+/** From a page of an old book, by way of its title page, to another book's. */
+async function toBookFromPage(page: Page, name: string, id: string): Promise<void> {
+  await page.keyboard.press('Home');
+  await expect.poll(async () => (await book(page)).open).toBe(0);
+  await toBook(page, name, id);
+}
+
+/** From an old book's title page to another one's, through the list of the stack's books, turned to its `pages` there. */
+async function toBook(page: Page, name: string, id: string, pages?: number): Promise<void> {
   await press(page, 'Other old books');
+  if (pages !== undefined) {
+    const at = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { stackAt: number }).stackAt);
+    for (let now = await at(); now !== pages; now = await at()) {
+      const to = now + Math.sign(pages - now);
+      await page.keyboard.press(pages > now ? 'ArrowRight' : 'ArrowLeft');
+      await expect.poll(at).toBe(to);
+    }
+  }
   await press(page, name);
   await expect.poll(async () => { const at = await book(page); return [at.shownBook, at.stack]; }).toEqual([id, false]);
 }
@@ -257,10 +272,41 @@ test('ft_1_59.AC14 ft_1_59.AC18 the title page leads to the list of the other bo
   expect(await activeScenes(page)).toContain('originalBook');
   await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
   expect(await book(page)).toMatchObject({ open: 0, next: 1 });
+  // Back from a book only looked at shows the list it was picked from, Back again the room; the student's own book stays on top
+  const lookedAt = async () => {
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await book(page)).stack).toBe(true);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    await press(page, 'Old piano books', 'profile');
+    await waitForScene(page, 'originalBook');
+  };
+  await lookedAt();
+  expect((await book(page)).shownBook).toBe('beyer-op101');
+  // once a page of it is turned, Back goes to the room
+  await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
   await page.keyboard.press('Escape');
   await waitForScene(page, 'profile');
   await press(page, 'Old piano books', 'profile');
   await waitForScene(page, 'originalBook');
+  expect((await book(page)).shownBook).toBe('beyer-op101');
+  // a number played makes its book the one read last, from its details too, though the details alone do not
+  await toBook(page, 'Cornelius Gurlitt, Op. 82', 'gurlitt-op82');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await book(page)).open).toBe(1);
+  await pressAt(page, 'moreButtons', 1);
+  await expect.poll(async () => (await book(page)).slip).not.toBeNull();
+  await page.evaluate(() => { const s = window.__game.scene.getScene('originalBook') as unknown as { slipButtons: unknown[]; focusOn(b: unknown): void }; s.focusOn(s.slipButtons[0]); });
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'results');
+  await page.evaluate(() => { (window.__game.scene.getScene('results') as unknown as { play(): void }).play(); });
+  await waitForScene(page, 'practice');
+  await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { scene: { start(k: string, d: object): void } }).scene.start('originalBook', { book: 'gurlitt-op82', number: 1 }); });
+  await waitForScene(page, 'originalBook');
+  await toBookFromPage(page, 'Ferdinand Beyer, Op. 101', 'beyer-op101');
+  await lookedAt();
   expect((await book(page)).shownBook).toBe('gurlitt-op82');
 
   const opens = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { standing: { held: Map<number, { chart: { id: string } }> } }).standing.held.get(25)!.chart.id);
@@ -314,10 +360,66 @@ test('ft_1_59.AC18 ft_1_59.AC13 Beyer\'s studies left the piece book for his own
   expectNoErrors(errors);
 });
 
+test('ft_1_59.AC18 the list of the old books goes on over the page: turned by its corner and by the keys, open at the pages of the open book', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  const at = () => page.evaluate(() => (window.__game.scene.getScene('originalBook') as unknown as { stackAt: number }).stackAt);
+  await press(page, 'Other old books');
+  expect(await at()).toBe(0);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(at).toBe(1);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(at).toBe(0);
+  await press(page, 'Next');
+  await expect.poll(at).toBe(1);
+  await press(page, 'Robert Schumann, Op. 68');
+  await expect.poll(async () => { const now = await book(page); return [now.shownBook, now.stack, now.open]; }).toEqual(['schumann-op68', false, 0]);
+  await press(page, 'Other old books');
+  expect(await at()).toBe(1);
+  // the last pages hold the last book of the stack, in sections or tens as its print has them
+  await page.keyboard.press('Escape');
+  await toBook(page, 'Carl Czerny, Op. 840', 'czerny-op840', 4);
+  await expect.poll(async () => { const now = await book(page); return [now.shownBook, now.stack, now.open]; }).toEqual(['czerny-op840', false, 0]);
+  await press(page, 'Numbers 41 to 50');
+  await expect.poll(async () => (await book(page)).numbers).toContain(50);
+  await page.keyboard.press('Home');
+  await toBook(page, 'Robert Schumann, Op. 68', 'schumann-op68', 1);
+  await press(page, 'Other old books');
+  expect(await at()).toBe(1);
+  await page.keyboard.press('Escape');
+  await press(page, 'For the older');
+  await expect.poll(async () => (await book(page)).numbers).toContain(19);
+  await press(page, 'Number 20');
+  await waitForScene(page, 'practice');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'schumann-op68-20', learn: true });
+  expectNoErrors(errors);
+});
+
 /** The prizes in front of the numbers on the page the old book is open at. */
 const prizes = (page: Page) => page.evaluate(() => {
   const { root } = window.__game.scene.getScene('originalBook') as unknown as { root: { list: { name: string }[] } };
   return root.list.map((o) => o.name).filter((n) => n.startsWith('prize:'));
+});
+
+test('ft_1_59.AC18 ft_1_59.AC12 Bartók\'s two books are in the stack, and the second says which two numbers are one piece', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await toRoom(page);
+  await press(page, 'Old piano books', 'profile');
+  await waitForScene(page, 'originalBook');
+  await toBook(page, 'Béla Bartók, Sz. 42 I', 'bartok-for-children-1');
+  await toBook(page, 'Béla Bartók, Sz. 42 II', 'bartok-for-children-2');
+  await press(page, 'Numbers 31 to 40');
+  await expect.poll(async () => (await book(page)).numbers).toEqual([31, 32, 35, 36, 37, 38, 39, 40]);
+  await pressAt(page, 'remarkButtons', 40);
+  await expect.poll(async () => sceneTexts(page, 'originalBook')).toContain('Numbers 40 and 41 are one piece in the book');
+  // a number joined to the one before says so too, not that the game lacks it
+  await page.keyboard.press('ArrowRight');
+  await press(page, 'Number 41');
+  await expect.poll(async () => sceneTexts(page, 'originalBook')).toContain('Numbers 40 and 41 are one piece in the book');
+  expect(await sceneTexts(page, 'originalBook')).not.toContain('Not in the game yet');
+  expectNoErrors(errors);
 });
 
 test('ft_1_59.AC15 a number played from the old book has one prize in front of it, one never played none', async ({ page }) => {

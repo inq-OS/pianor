@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 792 No. 23
+M:4/4
+L:1/8
+Q:"Allegro" 1/4=120
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z/!p!!1!C/E/!3!G/ !1!c/e/g/c'/ z/!5!c'/!3!g/!2!e/ !1!c/!3!G/E/C/ | z/D/G/!4!B/ !1!d/g/b/d'/ z/!5!d'/b/g/ !1!d/!4!B/G/D/ | z/E/G/!4!c/ "^cresc."!1!e/g/c'/e'/ z/!5!e'/c'/g/ !1!e/!4!c/G/E/ | z/F/!2!B/!4!d/ !1!f/b/d'/f'/ z/f'/d'/b/ !1!f/!4!d/B/F/ | z/G/c/!4!e/ !1!g/c'/e'/g'/ z/g'/e'/c'/ !1!g/!4!e/c/G/ | z/A/c/!4!f/ !1!a/c'/f'/a'/ z/a'/f'/c'/ !1!a/!4!f/c/A/ | z/!f!!1!d/!2!^f/!3!a/ !1!d'/^f'/a'/d''/ z/d''/a'/f'/ !1!d'/!3!a/^f/d/ | !3!b/d'/c'/b/ a/!4!c'/b/a/ g z z2 | !f![Bdg]4 [Bd=f]4 | [ce] z [eg] z [egc']4 | [cgc']4 [cg_b]4 | [cfa] z [fac'] z [ac'f']4 | !sf![ad'f']4 z/D/G/!4!B/ !1!d/g/b/d'/ | z/G/c/!4!e/ !1!g/c'/e'/g'/ z/F/A/!4!d/ !1!f/a/d'/f'/ | z/E/G/!4!c/ e/g/c'/e'/ z/D/G/!4!B/ !1!d/g/b/d'/ | z/!2!e/c'/g/ !2!e/!1!c/!3!G/E/ C z z2 |]
+V:LH
+[C,E,G,] z z2 [C,E,G,] z z2 | [B,,F,G,] z z2 [B,,F,G,] z z2 | [C,E,G,] z z2 [C,E,G,] z z2 | [D,F,G,B,] z z2 [D,F,G,B,] z z2 | [E,G,C] z z2 [E,G,C] z z2 | [F,A,C]2 z2 [F,A,C]2 z2 | [^F,A,CD]4 [F,A,CD]4 | [G,B,D] z [D,^F,C] z [G,B,] z G,, z | z/!5!G,,/!4!B,,/!2!D,/ !1!G,/!4!B,/D/G/ z/G/D/!4!B,/ !1!G,/D,/B,,/G,,/ | z/!5!C,/!4!E,/G,/ !1!C/!4!E/G/c/ z/c/G/!4!E/ !1!C/G,/E,/C,/ | z/E,,/G,,/C,/ !1!E,/!4!G,/C/E/ z/E/C/!4!G,/ !1!E,/C,/G,,/E,,/ | z/!5!F,,/!4!A,,/!2!C,/ !1!F,/!4!A,/C/F/ z/F/C/!4!A,/ !1!F,/C,/A,,/F,,/ | z/!5!D,,/!4!F,,/!2!A,,/ !1!D,/!4!F,/A,/D/ !sf![!5!F,!4!G,!2!B,]4 | [E,G,C]4 [F,A,D]4 | [G,C] z [G,C] z [G,B,] z [G,B,] z | [C,G,C] z [C,G,] z [C,E,] z z2 |]

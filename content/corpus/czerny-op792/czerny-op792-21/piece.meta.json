@@ -1,0 +1,74 @@
+{
+  "id": "czerny-op792-21",
+  "title": "Czerny, Op. 792 No. 21",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 0-4",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op792",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Carl Czerny, 36 Exercices mélodieux et Étude des arpèges Op. 792, No. 21; the Richault edition, Paris 1849, plate 7466 (IMSLP 989919); typed from the scan and compared with it bar by bar by a second reader. The small notes are typed before the note they lead to",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op792",
+      "number": 21,
+      "part": 1,
+      "tempoWord": "Allegretto vivace",
+      "repeats": "0-8,8-24"
+    }
+  }
+}

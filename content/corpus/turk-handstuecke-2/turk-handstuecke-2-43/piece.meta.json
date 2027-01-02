@@ -1,0 +1,66 @@
+{
+  "id": "turk-handstuecke-2-43",
+  "title": "Türk, Handstücke II No. 43",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 43; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar by a second reader. The small lowest note C before bar 8 is left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 43,
+      "part": 1,
+      "tempoWord": "Adagio con affetto"
+    }
+  }
+}

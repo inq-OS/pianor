@@ -1,0 +1,16 @@
+X:1
+T:Czerny, Op. 840 No. 40
+M:4/4
+L:1/8
+Q:"Allegro marciale" 1/4=120
+K:C#m
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f![!1!E!2!G!4!c]2 [EGc]3/2[EGc]/ ([EGc]2 [!1!E!2!G]2 | [!1!G!4!c!5!e]2) [Gce]3/2[Gce]/ ([Gce]2 [EG!4!c]2 | !5!g2) !3!g3/2g/ (g3/2f/ e3/2!4!d/) | !5!e2 [EG!4!c]2 [EGc]2 z2 | "^dolce"!p!([ca]2 [ca]3/2[ca]/ [cg]4 | [^Bf]2 [Bf]3/2[Bf]/ [ce]4) | ([!2!c!3!d]2 [cd]3/2[cd]/ [ce]2 [cd]2) | ([^Bd]4 g2) z2 | !f![Be!5!g]2 [Beg]3/2[Beg]/ [Beg]2 [Beg]2 | [Bd!4!f]4 z (B d f) | [Bdfa]2 [Bdfa]3/2[Bdfa]/ [Bdfa]2 [Bdfa]2 | [Beg]4 z "^dolce"!p!!3!g g g | !2!f3 f (f g/a/ g f) | (e2 c') z (!2!d2 a) z | (!5!g3/2!3!e/ !2!c3/2)(c/ e3 d) | c z [Ge]2 [Ec]2 z2 | 
+K:C#
+"^dolce"!p!(!1!g2 !3!c'2) (!3!c'2 !5!e'2) | (!5!e'3 d' c'2) z2 | (!1!g2 !3!d'2) (!3!d'2 !5!f'2) | (!5!f'3 e' d'2) z2 | (!4!e'3 d' c' !1!b !3!a g | ^^f2) [fd']2 [fd']4 | ([!2!g!5!d']2 b g) ([!1!^^f!4!c']2 a f) | g2 g2 g2 z2 | !p!(!1!B c d !1!e f g !4!a !1!b | !2!c'2) (!5!c'2 g2) z2 | (!5!f' !4!e' !3!d' !2!c' !1!b !4!a g f | e2) (e2 g2) z2 | "^cresc."(!>!!5!c'2 g e !>!c'2 g e) | (!>!!5!a2 f d !>!a2 f d) | !p!(!4!g ^^f ^f !1!e !3!d e f d | c2) c2 c2 z2 |]
+V:LH
+C,,2 C,2 C,4 | C,,2 C,2 C,4 | [G,,C,E,]2 [G,,C,E,]2 [G,,^B,,F,]2 [G,,B,,F,]2 | [C,E,]2 [C,E,G,]2 [C,E,G,]2 z2 | ([FA]2 [FA]2 [EG]2 [EG]2 | [!4!D!1!G]2 [DG]2 [!5!C!1!G]2 [CG]2) | ([!3!F!1!A]2 [FA]2 [!4!^^F!2!^A]2 [FA]2) | !1!G2 G,2 G,2 z2 | (E,,2 G,,2 B,,2 E,2) | (!5!B,,2 D,3/2F,/ B,2) z2 | (!4!B,,2 !1!F,2 !2!D,2 !4!B,,2) | (!1!E,2 B,,3/2G,,/ E,,2) z2 | [^B,DG]2 [B,DG]2 [B,DG]2 [B,DG]2 | [CEG]2 [CEG]2 [F,A,D]2 [F,A,D]2 | [G,CE]2 [G,CE]2 [G,^B,F]2 [G,B,F]2 | [CE] z C2 C,2 z2 | 
+K:C#
+[CE] G [CE] G [CE] G [CE] G | [CE] G [CE] G [CE] G [CE] G | [B,D] G [B,D] G [B,D] G [B,D] G | [B,D] G [B,D] G [B,D] G [B,D] G | [CE] G [CE] G [CE] G [CE] G | [DA] c [DA] c [DA] c [DA] c | [GB] d [GB] d [DA] c [DA] c | [GB]2 [GB]2 [GB]2 z2 | z F D F z F D F & G,4 G,4 | z E C E z E C E & G,4 G,4 | z D B, D z D B, D & G,4 G,4 | z G E G z G E G & C4 C4 | z C G, C z C G, C & E,4 E,4 | z D A, D z D A, D & F,4 F,4 | z F B, F z F B, F & G,4 G,4 | [CE]2 [CE]2 [CE]2 z2 |]

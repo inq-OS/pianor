@@ -57,8 +57,9 @@ for (const ladder of madeLadders) {
     if (!band) continue;
     banded++;
     const loads = made > 0 ? poolFor(request, { ladders, repo, levels, styles, maxAttempts: 200, selfBand: false }).pairs.map((p) => p.load.value) : [];
-    // the same request held to the band: a level the band leaves short is one the books cannot fill yet
-    const held = made > 0 ? poolFor(request, { ladders, repo, levels, styles, maxAttempts: 200, found }).pairs.length : 0;
+    // the same request held to the band: a level the band leaves short, or whose band is given up, is one the books cannot fill yet
+    const pool = made > 0 ? poolFor(request, { ladders, repo, levels, styles, maxAttempts: 200, found }) : undefined;
+    const held = pool?.held === 'books' ? pool.pairs.length : 0;
     if (held < loads.length) short.push(`${ladder.id} ${at.level} (${held} of ${loads.length})`);
     const below = loads.filter((l) => l < band.low).length;
     const above = loads.filter((l) => l > band.high).length;

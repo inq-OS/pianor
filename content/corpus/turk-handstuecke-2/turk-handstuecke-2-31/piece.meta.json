@@ -1,0 +1,68 @@
+{
+  "id": "turk-handstuecke-2-31",
+  "title": "Türk, Handstücke II No. 31",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-18",
+      "bars": [
+        17,
+        18
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 31; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar by a second reader. The first bar is filled up with rests, since the print returns to its second whole bar from a whole bar",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 31,
+      "part": 1,
+      "tempoWord": "Poco Largo e tenero",
+      "fine": 9,
+      "segno": 3
+    }
+  }
+}

@@ -167,11 +167,9 @@
   {"index":15,"startTick":14400,"endTick":15360}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":2880},
-  {"track":"rh","voice":1,"startTick":3840,"endTick":6720},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":11280},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":14400}
-],
-"range": {"low":48,"high":82}
+"slurs": [{"track":"rh","voice":1,"startTick":0,"endTick":2880},{"track":"rh","voice":1,"startTick":3840,"endTick":6720},{"track":"rh","voice":1,"startTick":7680,"endTick":11280},{"track":"rh","voice":1,"startTick":11520,"endTick":14400}],
+"range": {"low":48,"high":82},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro vivace"}
+]
 }

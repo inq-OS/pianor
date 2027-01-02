@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { factBars, type NumberFact } from '../books/numberFacts';
-import { asPrinted, clefsOf, pickupTicks, staffPosition, type Chart } from '../chart';
+import { asPrinted, clefsOf, isCompound, meterName, METERS, pickupTicks, staffPosition, type Chart } from '../chart';
 import { difficultyOf, lengthKind } from '../difficulty';
 import type { TopicId } from './topics';
 
@@ -54,7 +54,7 @@ export function tempoOnly(table: PieceTopicTable, topic: TopicId): boolean {
 }
 
 const SIMPLE = new Set(['2/4', '3/4', '4/4']);
-const COMPOUND = new Set(['6/8', '9/8', '12/8']);
+const COMPOUND = new Set(METERS.filter(isCompound).map(meterName));
 
 /**
  * Each bar's facts, by bar index of the chart: from `difficultyOf`'s bar features (notes pressed, skips, five-finger shifts,
@@ -86,7 +86,7 @@ export function barFacts(chart: Chart): ReadonlySet<PieceFact>[] {
     const meter = atTick(chart.meterMap, bar.startTick);
     const name = `${meter.num}/${meter.den}`;
     if (SIMPLE.has(name)) f.add('simpleMeter');
-    else if (name === '2/2') f.add('cutTime');
+    else if (meter.den === 2) f.add('cutTime');
     else if (COMPOUND.has(name)) f.add('compoundMeter');
     if (i === 0 && pickup) f.add('pickup');
     if (!f.has('notes')) return;

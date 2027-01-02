@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 42
+M:2/4
+L:1/8
+Q:"Allegro" 1/4=120
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z/ !1!c/e/g/ f/e/d/c/ | f3/2d/ B z | z/ !p!!5!d'/c'/b/ a/g/^f/=f/ | e3/2g/ c z | !f!A/a/G/g/ F/f/E/e/ | F/f/E/e/ D/d/C/c/ | B,/D/G/!4!B/ [C^F] [CF] | [B,G]2 z2 | z/ !1!B,/C/^C/ !1!D/E/=F/G/ | F/E/F/E/ F z | z/ !p!!1!E/G/B/ c/G/!1!c/!2!e/ | g/^f/g/f/ g z | !f!c/c'/B/b/ A/a/!1!^G/!5!^g/ | A/a/=G/=g/ F/f/E/e/ | D/F/!3!A/d/ [!1!D!4!B] [DB] | [Ec]2 z2 |]
+V:LH
+[CE]2 z2 | z [DF] [DF] [DF] | [G,B,D]2 z2 | z [!4!C!2!E] [CE] [CE] | !1!F E !1!D !4!^C | !1!D =C B, !1!A, | G,2 [D,A,]2 | z/ G,/^F,/G,/ G,,2 | G,2 z2 | z [G,B,D] [G,B,D] [G,B,D] | C2 z2 | z [!4!C!2!E] [CE] [CE] | [A,A] [G,G] [F,F] [E,E] | [F,F] [E,E] [D,D] [C,C] | F,2 G,2 | C,/C/B,/C/ C,2 |]

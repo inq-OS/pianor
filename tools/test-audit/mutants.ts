@@ -12,6 +12,30 @@ export const PROCESS_MEMORY_MB = 3072;
 export const mutantProcesses = (cores: number, memoryBytes: number): number =>
   Math.max(1, Math.min(cores - 1, Math.floor(memoryBytes / (PROCESS_MEMORY_MB * 1024 ** 2))));
 
+/** How an area's run ended, and what becomes of the progress its next run would go on from. */
+export interface AreaEnd {
+  readonly exitCode: number;
+  /** `finished`: the next run starts afresh, so no result grows older than the runs it took. */
+  readonly progress: 'keep' | 'finished';
+  readonly say?: string;
+}
+export const areaEnd = (area: string, run: { readonly status: number | null; readonly timeUp: boolean; readonly hasProgress: boolean }): AreaEnd => {
+  if (!run.timeUp) return run.status === 0 ? { exitCode: 0, progress: 'finished' } : { exitCode: run.status ?? 1, progress: 'keep' };
+  return run.hasProgress
+    ? { exitCode: 0, progress: 'keep', say: `::warning::${area}: its time was up; the next run goes on from here` }
+    : { exitCode: 1, progress: 'keep', say: `::error::${area}: its time was up before a single change was tried` };
+};
+
+/** Whether StrykerJS can go on from this progress file; a broken one would stop it, this week and every week after. */
+export const usableProgress = (text: string): boolean => {
+  try {
+    const { files } = JSON.parse(text) as Partial<StrykerReport>;
+    return typeof files === 'object' && files !== null;
+  } catch {
+    return false;
+  }
+};
+
 export type MutantStatus = 'Killed' | 'Survived' | 'NoCoverage' | 'Timeout' | 'CompileError' | 'RuntimeError' | 'Ignored' | 'Pending';
 
 export interface StrykerMutant {

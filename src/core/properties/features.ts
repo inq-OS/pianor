@@ -1,6 +1,6 @@
 import { sameKey } from '../chart/key.ts';
 import type { Chart } from '../chart/schema.ts';
-import { noteLengthOf, type NoteLength } from '../chart/time.ts';
+import { meterGroups, meterName, METERS, noteLengthOf, type NoteLength } from '../chart/time.ts';
 import { isBlackKey } from '../chart/pitch.ts';
 
 /** The note lengths a feature can name. `other` is a length with no plain name (a triplet, say). */
@@ -22,8 +22,8 @@ export type FeatureId =
   | 'tempoChange';
 
 
-/** Meters a beginner meets everywhere. Any other (5/4, 7/8) counts as unconventional. */
-const COMMON_METERS = new Set(['2/4', '3/4', '4/4', '2/2', '3/8', '6/8', '9/8', '12/8']);
+/** Meters whose bar falls into even beats. Any other (5/4, 7/8) counts as unconventional. */
+const COMMON_METERS = new Set(METERS.filter((meter) => meterGroups(meter) === undefined).map(meterName));
 
 /** How many entries of a map differ from the one before: 0 means the value never changes. */
 function changes<T>(map: readonly T[], same: (a: T, b: T) => boolean): number {
@@ -64,7 +64,7 @@ export function pieceFeatures(chart: Chart): FeatureId[] {
 
   if (changes(chart.keyMap, sameKey) > 0) features.push('keyChange');
   if (changes(chart.meterMap, (a, b) => a.num === b.num && a.den === b.den) > 0) features.push('meterChange');
-  if (chart.meterMap.some((meter) => !COMMON_METERS.has(`${meter.num}/${meter.den}`))) features.push('oddMeter');
+  if (chart.meterMap.some((meter) => !COMMON_METERS.has(meterName(meter)))) features.push('oddMeter');
   if (changes(chart.tempoMap, (a, b) => a.bpm === b.bpm) > 0) features.push('tempoChange');
   return features;
 }

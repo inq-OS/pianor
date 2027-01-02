@@ -14,7 +14,9 @@ const BOARDS = [0x281c30, 0x4c3844, 0x785e56, 0xa6896c] as const;
 const HUT = [0x123e30, 0x26705e, 0x56a698, 0xa4d8d2] as const;
 /** What lamplight falls on by night, whatever it is made of: umber to straw. */
 const LAMP = [0x543230, 0x6d4436, 0x86573b, 0x9f6b41, 0xb78149, 0xce9851, 0xe3af5f] as const;
-export const SHARED = scenePalette({ lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS, hut: HUT, lamp: LAMP }, ['far', 'bush', 'shingle', 'rose'], { sky: 3, burning: ['lamp'] });
+/** The runs of every picture that shows the village; a picture with runs of its own lays them after these, so the houses' painters (`plazaHouses.ts`) serve both. */
+export const VILLAGE = { lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS, hut: HUT, lamp: LAMP } as const;
+export const SHARED = scenePalette(VILLAGE, ['far', 'bush', 'shingle', 'rose'], { sky: 3, burning: ['lamp'] });
 export const R = SHARED.run, F = SHARED.fine;
 
 /** One tone of a run at `t` (0 dark, 1 light). */

@@ -182,6 +182,8 @@ export const chartSchema = z
     dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
     /** In a section, the ticks of its meter before its first bar, where the section's bars alone say something else (core_09.AC116): it starts or ends inside a printed bar cut by a repeat sign. Absent means the bars tell; no schema version change. */
     leadBefore: z.int().nonnegative().optional(),
+    /** Where the first beat of a swing piece's grid starts, in a section whose own bars would put it elsewhere (`swingPhase`, core_09.AC80). Absent means the bars tell; no schema version change. */
+    swingFrom: z.int().nonnegative().optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
     slurs: z.array(slurSchema).optional(),
     /** Grace notes (core_09.AC31, d121). Absent means none; no schema version change. */
@@ -268,7 +270,7 @@ export const chartSchema = z
       if (s.endTick <= s.startTick) issue('slur must span two or more different onsets', ['slurs', i]);
       else if (!noteAt(s.startTick) || !noteAt(s.endTick)) issue('slur must start and end on notes of its own track and voice', ['slurs', i]);
       slurs.forEach((o, j) => {
-        if (j < i && o.track === s.track && o.voice === s.voice && s.startTick <= o.endTick && o.startTick <= s.endTick) issue('slurs of one voice must not overlap', ['slurs', i]);
+        if (j < i && o.track === s.track && o.voice === s.voice && s.startTick < o.endTick && o.startTick < s.endTick) issue('slurs of one voice must not overlap', ['slurs', i]);
       });
     });
     (chart.graces ?? []).forEach((g, i) => {
@@ -394,7 +396,7 @@ export const pieceMetaSchema = z.object({
 });
 export type PieceMeta = z.infer<typeof pieceMetaSchema>;
 
-const noteValueSchema = z.enum(['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond']);
+const noteValueSchema = z.enum(['dottedWhole', 'whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond']);
 
 /** One row of `content/curriculum/levels.json`. The piece linter applies it. */
 export const levelSchema = z.object({

@@ -22,7 +22,7 @@ def rel_pass(node, ref, st):
     if k == 'note':
         if not node.pitches: return ref
         if node.q:
-            node.pitches = [p.copy() for p in (st['lastchord'] or [])]
+            node.pitches = [p.key() for p in (st['lastchord'] or [])]
             return ref
         base = ref
         for p in node.pitches:
@@ -138,6 +138,7 @@ class Walker:
             s.seq += 1
             ev = dict(id=s.seq, t=t, dur=d, kind=node.rest or 'note', voice=st['voice'], staff=st['staff'],
                       pitches=[] if node.rest else [(p.step, p.alter, p.oct, p.force, p.caut) for p in node.pitches],
+                      fingers=[] if node.rest else [p.finger for p in node.pitches],
                       written=node.dur, scale=st['scale'], tie=node.tie, tiestop=set(), grace=None, tup=[],
                       marks=list(getattr(node, 'marks', [])))
             if st['grace']:
@@ -635,6 +636,7 @@ def note_xml(e, vn, chord, D, accs, ms, me, tsig):
                     p['tieset'] = e.get('tieset', mids) if i == len(parts) - 1 else mids
                     p['tup'] = e['tup'] if i == 0 else []
                     p['marks'] = e.get('marks', []) if i == 0 else []
+                    p['fingers'] = e.get('fingers', []) if i == 0 else []
                 out.extend(note_xml(p, vn, chord, D, accs if i == 0 else {}, ms, me, tsig))
                 t += val * scale
             return out
@@ -681,6 +683,7 @@ def note_xml(e, vn, chord, D, accs, ms, me, tsig):
             if arts: nots.append('<articulations>' + ''.join(f'<{m}/>' for m in dict.fromkeys(arts)) + '</articulations>')
             if orns: nots.append('<ornaments>' + ''.join(f'<{m}/>' for m in dict.fromkeys(orns)) + '</ornaments>')
             if 'fermata' in e['marks']: nots.append('<fermata/>')
+            if 'arpeggiate' in e['marks']: nots.append('<arpeggiate/>')
             said = [m.split(':') for m in e['marks'] if ':' in m]
             # a slur that ends on a note before the next one starts there
             for ty in ('stop', 'start'):
@@ -688,6 +691,8 @@ def note_xml(e, vn, chord, D, accs, ms, me, tsig):
             for what, value in said:
                 if what == 'dynamic': nots.append(f'<dynamics><{value}/></dynamics>')
                 if what == 'finger': nots.append(f'<technical><fingering>{value}</fingering></technical>')
+        if p is not None and not chord and pi < len(e.get('fingers', [])) and e['fingers'][pi]:
+            nots.append(f'<technical><fingering>{e["fingers"][pi]}</fingering></technical>')
         if nots: x.append('<notations>' + ''.join(nots) + '</notations>')
         x.append('</note>')
         res.append(''.join(x))

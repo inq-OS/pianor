@@ -9,7 +9,7 @@
 import type { JudgeEvent } from '../judge/types';
 import type { ItemAnswer, NoteAnswer, PracticeRecord } from './noteBook';
 import {
-  addItems, createQueue, drillItems, dueCount, emptyKind, itemTrouble, keepAnswers, RECORD_RULES, worstItems,
+  addItems, createQueue, drillItems, dueCount, itemTrouble, keepAnswers, RECORD_RULES,
   type DrillQueue, type ItemRow,
 } from './practiceRecord';
 
@@ -143,16 +143,8 @@ export function noteTrouble(record: PracticeRecord, since: string | null = null)
   return itemTrouble(record, 'note', since, byMidi).map(({ item, ...row }) => ({ midi: itemMidi(item)!, ...row }));
 }
 
-/** The `count` worst notes with some trouble, on the days from `since`, that are not in the drill yet: what Add puts in (rule 3). */
-export function worstNotes(record: PracticeRecord, count: number = NOTE_RULES.drillAdd, since: string | null = null): number[] {
-  return worstItems(record, 'note', count, since, byMidi).map((i) => itemMidi(i)!);
-}
-
 /** The notes added to the drill, each first due at `at`; a note held already keeps its schedule (ft_1_51.AC3). */
 export const addToDrill = (record: PracticeRecord, midis: readonly number[], at: string): PracticeRecord => addItems(record, midis.map(noteItem), at);
-
-/** Every note card out of the drill; the record and other kinds' cards stay (ft_1_51.AC3). */
-export const emptyDrill = (record: PracticeRecord): PracticeRecord => emptyKind(record, 'note');
 
 /** The drill's notes, in the order they were added. */
 export const drillNotes = (record: PracticeRecord): number[] => drillItems(record, 'note').map((i) => itemMidi(i)!);

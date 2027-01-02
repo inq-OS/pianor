@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 156
+M:4/4
+L:1/16
+Q:"Allegretto" 1/4=100
+K:Eb
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(6:4:3z4 !p!(!4!b' !3!=a' (6:4:6!5!c'' !4!b' !3!g' !2!e' !1!c' !4!b (6:4:6!3!g !2!e !1!c !3!B G E !f![!2!B,!4!D!5!F]4) & !f![G,B,E]8 z8 | (6:4:3z4 !p!(!5!g' !4!e' (6:4:6b g !4!e B G !3!E) (6:4:3z4 !p!(!5!f' !4!d' (6:4:6b f !4!d B F !2!D) & !f![B,EG]4 z4 !f![B,D!4!F]4 z4 | (6:4:3z4 !p!!3!a' !2!f' (6:4:6!1!d' !4!b a f !1!d !2!B (6:4:3z4 !p!!5!g' e' (6:4:6b g !4!e B G !4!E & !f![B,FA]4 z4 !f![B,E!4!G]4 z4 | (6:4:3z4 !p!!5!f' !4!d' (6:4:6!2!b !1!f !4!d !3!B A F (6:4:3z4 !p!!2!b g' (6:4:6!4!e' b g !4!e B G & !f![A,B,DF]4 z4 !f![G,B,E]4 z4 | (6:4:3z4 !p!(!5!c'' !4!a' (6:4:6!2!e' !1!c' !4!a e c A) (6:4:3z4 !p!!5!b' !4!g' (6:4:6!2!e' !1!b !4!g !2!e !1!B !5!b & !f![CEc]4 z4 !f![B,EB]4 z4 | (6:4:3z4 !p!!3!a' !2!f' (6:4:6!1!d' !4!b a f d B (6:4:3z4 !p!g' e' (6:4:6b g e B G E & !f![B,D!4!A]4 z4 !f![B,EG]4 z4 | (6:4:5z2 !p!(!1!c !2!f !3!a !1!c' (6:4:6c'' a' f' c' !3!a !2!f) (6:4:5z2 !p!!1!f !2!a !3!b !1!d' (6:4:6!4!a' !2!f' d' !3!b a f & !f![A,CF]8 !f![F,A,B,D]8 | (6:4:5z2 !p!!5!g' e' b g (6:4:6!4!e B G !4!E B, G, E,2 z2 z4 & !f![G,B,E]4 z4 z8 |]
+V:LH
+!ped![E,,E,]2 z2 !p![E,G,!2!B,]2 z2 [G,B,!1!E]2!ped-up! z2 !ped!(6:4:6z !p!(!1!F, !2!D, !1!F, !2!D, !3!B,,) & z12 [B,,,B,,]2 z2 | !ped![E,,E,]2 z2 !p![E,G,B,]2 z2 !ped![B,,,B,,]2 z2 !p![D,F,B,]2 z2 | !ped![D,,D,]2 z2 !p![D,F,B,]2 z2 !ped![E,,E,]2 z2 !p![E,G,B,]2 z2 | !ped![B,,,B,,]2 z2 !p![F,A,B,D]4 !ped![E,,E,]2 z2 !p![E,G,B,]2 z2 | !ped![A,,E,A,]2 z2 !p![A,CE]2 z2 !ped![G,,E,G,]2 z2 !p![G,B,E]2 z2 | !ped![F,,B,,F,]2 z2 !p![F,A,B,D]2 z2 !ped![E,,B,,E,]2 z2 !p![E,G,B,]2 z2 | !ped![A,,,A,,]2 z2 !p![A,CF]2 z2 !ped![B,,,B,,]2 z2 !p![F,A,B,D]2 z2 | !ped![E,,,E,,]2 z2 !p![G,B,]2 z2 E,,2!ped-up! z2 z4 |]

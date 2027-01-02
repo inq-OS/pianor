@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 35
+M:3/4
+L:1/4
+Q:"Largo assai e serioso" 1/4=50
+K:Bm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!F F F & z2 D- | B2 =A & D D ^D | (!5!A G/)F/ G & z E E3/4=D/4 | [!2!C!4!F]2 z | !mf![DFd] d d | !sf!!1!^E2 !mf!F | (!3!^G3/4A/8B/8) [FA] [^E^G] & !1!D C B, | [A,F]2 z | "^dolce"!p!([!2!F!4!A] [!3!=G!5!B]) [!1!E!4!c] | ([Fd] [DF]) [DB] | !4!E2 A & (!3!D C3/4)B,/4 C | ([CEG] [DF]) z | !mf![B,DB] B !2!B | !sf![Gce]2 !mf![FBd] | (d/c/) [DFB] [!1!C!2!E!4!^A] & [EG] z2 | [B,DB]2 z |]
+V:LH
+[!3!B,!1!D] [^A,C] !1!B, | G,2 F, | z2 B, & z E, E, | !1!B, !p!(^A,3/4^G,/4 A,) & !4!F,3 | [B,,B,]3 | [C,^G,B,] [C,G,B,] [D,F,A,] | B,, C, C, | F, F,, z | !1!D3- | D z !2!G, | A,2 A,, | z D, D, | G,2 z | [^A,,^A,] [A,,A,] [B,,B,] | E, F, F,, | B,, B,,, z |]

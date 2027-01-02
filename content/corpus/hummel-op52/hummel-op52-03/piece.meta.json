@@ -1,0 +1,125 @@
+{
+  "id": "hummel-op52-03",
+  "title": "Hummel, Op. 52 No. 3",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "hummel-op52",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Johann Nepomuk Hummel, Six very easy pieces Op. 52, No. 3, Tempo di Menuetto; an old print in the Internet Archive; typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "hummel-op52",
+      "number": 3,
+      "part": 1,
+      "format": "text",
+      "file": "03.txt",
+      "tempoWord": "Tempo di Menuetto",
+      "repeats": "0-8,8-16,16-24,24-32,32-40,40-48"
+    }
+  }
+}

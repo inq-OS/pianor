@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 50
+M:2/4
+L:1/4
+Q:"Andantino con tenerezza" 1/4=80
+K:Eb
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p![!2!E!4!G]3/4[EG]/4 [!1!F!3!A]/[GB]/ | ([GB] [Ac]/)z/ | !2!F3/4(F/4 !5!B/A/) & !1!D3/2F/ | ([FA] [EG]/)z/ | "^dolce"([!3!e!5!g]/[!2!d!4!f]/ [!1!c!3!e]/[!2!B!3!d]/) | (!4!c/!3!B/!5!e/)!3!G/ & !2!A/!1!G!2!E/ | (!4!B3/4A/4) (A/G/) & !1!F F/E/ | ([EG] [DF]/)z/ | !pp!([!2!A!5!f]/!wedge![!1!G!4!e]/) ([Af]/!wedge![Ge]/) | "^poco f"([Ad] !p![Ge]/)z/ | !pp!([!3!A!5!c]/!wedge![GB]/) ([Ac]/!wedge![GB]/) | "^poco f"([FA] !p![EG]/)z/ | "^dolce"([!2!g!4!b]/[!1!f!3!a]/ [!2!e!4!g]/[!1!d!3!f]/) | ([!2!c!4!e]/[!2!B!3!d]/ [!2!A!4!c]/[GB]/) | [Ac]3/4[!1!F!3!A]/4 [!2!E!4!G]/[A,DF]/ | [A,DF] [G,E] |]
+V:LH
+!1!E,2 | !3!A,,2 | B,,2 | E,,2 | z2 | z z/!2!E,/ | D, E, | B,,2 | z2 | ([B,F] E/)z/ | z2 | B,3/2z/ & (D, E,/)z/ | z2 | z z/!1!E,/ | !3!A,, B,, | E,,2 |]

@@ -1,0 +1,230 @@
+{
+  "id": "heller-op138-20",
+  "title": "Heller, Op. 138 No. 20",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    },
+    {
+      "name": "Bars 53-56",
+      "bars": [
+        53,
+        56
+      ]
+    },
+    {
+      "name": "Bars 57-60",
+      "bars": [
+        57,
+        60
+      ]
+    },
+    {
+      "name": "Bars 61-64",
+      "bars": [
+        61,
+        64
+      ]
+    },
+    {
+      "name": "Bars 65-68",
+      "bars": [
+        65,
+        68
+      ]
+    },
+    {
+      "name": "Bars 69-72",
+      "bars": [
+        69,
+        72
+      ]
+    },
+    {
+      "name": "Bars 73-76",
+      "bars": [
+        73,
+        76
+      ]
+    },
+    {
+      "name": "Bars 77-80",
+      "bars": [
+        77,
+        80
+      ]
+    },
+    {
+      "name": "Bars 81-84",
+      "bars": [
+        81,
+        84
+      ]
+    },
+    {
+      "name": "Bars 85-88",
+      "bars": [
+        85,
+        88
+      ]
+    },
+    {
+      "name": "Bars 89-92",
+      "bars": [
+        89,
+        92
+      ]
+    },
+    {
+      "name": "Bars 93-96",
+      "bars": [
+        93,
+        96
+      ]
+    },
+    {
+      "name": "Bars 97-100",
+      "bars": [
+        97,
+        100
+      ]
+    },
+    {
+      "name": "Bars 101-104",
+      "bars": [
+        101,
+        104
+      ]
+    },
+    {
+      "name": "Bars 105-108",
+      "bars": [
+        105,
+        108
+      ]
+    },
+    {
+      "name": "Bars 109-110",
+      "bars": [
+        109,
+        110
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "heller-op138",
+    "print-checked"
+  ],
+  "source": "Stephen Heller, Album for the Young Op. 138, No. 20, Tziganyi 5; Edwin Ashdown, London (a scan in the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "heller-op138",
+      "number": 20,
+      "part": 1,
+      "format": "text",
+      "file": "20.txt",
+      "tempoWord": "Con fuoco",
+      "metronome": 104,
+      "repeats": "1-20,21-44"
+    }
+  }
+}

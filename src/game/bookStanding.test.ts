@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../core/learn/progress';
-import { bookOnTop, bookStanding, keepLastBook, learnedNumbers } from './bookStanding';
+import { keepLastBook } from './bookNumber';
+import { bookOnTop, bookStanding, learnedNumbers } from './bookStanding';
 import { ORIGINAL_BOOKS } from './originalBooks';
 import type { Piece } from './pieceList';
 

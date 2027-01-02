@@ -1,0 +1,89 @@
+{
+  "id": "czerny-op840-44",
+  "title": "Czerny, Op. 840 No. 44",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 0-4",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op840",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 44; the edition of plate 13572 (IMSLP 419703); typed from the scan and compared with it bar by bar by a second reader. The second ending, which only leads back to the start (three short chords), is left out: the signs stand inside the bars and the game cannot play both",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op840",
+      "number": 44,
+      "part": 1,
+      "tempoWord": "Allegretto grazioso",
+      "repeats": "0-8,8-16,16-24,24-32",
+      "fine": 16
+    }
+  }
+}

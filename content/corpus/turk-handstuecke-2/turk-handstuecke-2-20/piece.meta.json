@@ -1,0 +1,60 @@
+{
+  "id": "turk-handstuecke-2-20",
+  "title": "Türk, Handstücke II No. 20",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 0-4",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-17",
+      "bars": [
+        13,
+        17
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 20; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar by a second reader. The second verse has other notes in three bars, so bars 13 to 17 hold its whole end; the last two of them are printed only once",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 20,
+      "part": 1,
+      "tempoWord": "Andante tranquillamente",
+      "repeats": "1-7|8-12|13-17"
+    }
+  }
+}

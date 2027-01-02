@@ -18,7 +18,7 @@ import { tieLinks } from '../../core/chart/ties';
 import { TouchWatch } from '../../core/trainer/touchWatch';
 import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch } from '../../core/trainer/touch';
 import { touchMarks } from '../../core/layout/touchMarks';
-import { barIndexAtTick, beatQuarters, fermataHolds, fullBarTicks, heldBefore, printedNumbers, unrollRepeats, writtenTick, writtenView, type BarNumbering, type Chart, type PlayChart } from '../../core/chart';
+import { barIndexAtTick, fermataHolds, fullBarTicks, heldBefore, printedNumbers, unrollRepeats, writtenTick, writtenView, type BarNumbering, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
 import { TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
@@ -28,7 +28,7 @@ import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary
 import { DEFAULT_HELPER_INK, type HelperInk } from '../../core/layout/helperInk';
 import { barNumbersToShow, type BarNumber, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { beatLine, flashSystem } from '../../core/layout/beatHelpers';
-import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
+import { clickedQuarters, clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
 import { placeChords, type NamedChord } from '../../core/layout/chordLine';
 import { placeOfNote, staffStripes } from '../../core/layout/colourStaff';
 import { loopSpans } from '../../core/layout/loopSpan';
@@ -845,7 +845,7 @@ export class PlaySession {
    * click; in Wait mode on from the latest right key at `msPerQuarter` (the click's, or the student's own pace in learning),
    * at most a bar on, where it waits for the next key; none with no pace. `marks` colour the keys played, by staff tick.
    */
-  moveLane(nowMs: number, msPerQuarter: number | null, marks: ReadonlyMap<number, LaneMark>, click?: { beat: { beatInBar: number; atMs: number } | null; msPerQuarter: number } | null): void {
+  moveLane(nowMs: number, msPerQuarter: number | null, marks: ReadonlyMap<number, LaneMark>, click?: { beat: { beatInBar: number; atMs: number } | null; msPerQuarter: number; byBar: boolean } | null): void {
     if (!this.view || this.laneLooks.length === 0) return;
     const drawn = this.drawn;
     const playTick = this.transport?.tickAt(this.controllerNow.standsAt(nowMs)) ?? null;
@@ -858,7 +858,7 @@ export class PlaySession {
     // a lane that follows the click runs on its beats, in the bar of the next note; with no click it follows the student
     const at = this.cursorTick ?? this.laneAnchor?.tick ?? 0;
     const bar = drawn.bars.find((b) => at >= b.startTick && at < b.endTick) ?? drawn.bars[0] ?? null;
-    this.view.moveLane(wave, marks, click ? clickWaveTick(bar, click.beat, click.msPerQuarter, nowMs, drawn.ppq, beatQuarters(drawn.meterMap[0]!, drawn.ppq)) : undefined);
+    this.view.moveLane(wave, marks, click ? clickWaveTick(bar, click.beat, click.msPerQuarter, nowMs, drawn.ppq, clickedQuarters(drawn.meterMap, bar, click.byBar, drawn.ppq)) : undefined);
   }
 
   /** Before the first key: the wave runs over the first bar again and again at `msPerQuarter`, from `sinceMs` on, to show a pace that is asked (ft_1_96). */

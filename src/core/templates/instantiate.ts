@@ -23,7 +23,7 @@ import { Random } from '../random.ts';
 import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts';
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
-import { bandFor, type FoundLoads } from './bands.ts';
+import { BAND_LEAST, BAND_TRIES, bandFor, type FoundLoads } from './bands.ts';
 import { DRAFTS, IdeaComposer, MORE_DRAFTS, ideaMemory, type IdeaNotes, type IdeaRequest } from './ideas.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
 import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
@@ -2206,7 +2206,8 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     }
     const load = scorer.load(chart);
     if (band && (load < band.low || load > band.high)) {
-      refuse('load outside the band');
+      refuse(OUTSIDE_BAND);
+      if (outOfReach(context, pairs.length, refused.get(OUTSIDE_BAND)!)) return poolFor(request, withoutFound(context));
       continue;
     }
     seen.add(signature);
@@ -2273,6 +2274,19 @@ function focusesFor(request: PoolRequest, context: PoolContext, levels: Readonly
   if (focuses.length < 2) return focuses;
   const start = Random.derive(request.seed, 'made-focus', request.ladder, request.level).int(0, focuses.length - 1);
   return [...focuses.slice(start), ...focuses.slice(0, start)];
+}
+
+const OUTSIDE_BAND = 'load outside the band';
+
+/** Whether the books' band is given up (rule 25): hardly any tune falls in it, so the search would go on for half a minute and end with none. A band the caller gives never is. */
+const outOfReach = (context: PoolContext, inside: number, outside: number): boolean =>
+  !context.band && inside + outside >= BAND_TRIES && inside < (inside + outside) * BAND_LEAST;
+
+/** The context with no books' band (rule 25): its pairs hold their own (rule 27). */
+export function withoutFound(context: PoolContext): PoolContext {
+  const rest: { found?: FoundLoads } & Omit<PoolContext, 'found'> = { ...context };
+  delete rest.found;
+  return rest;
 }
 
 /** The band a pair's load must fall in: the one given, else the books' at its level and levels (rule 25), else none. */

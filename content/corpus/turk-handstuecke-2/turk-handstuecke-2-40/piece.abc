@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 40
+M:3/8
+L:1/8
+Q:"Allegretto, più tosto Allegro" 3/8=67
+K:D
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!5!a/g/ | !wedge![df] !wedge![df] !wedge![df] | !^![fa]2 [df] | g/a/ [eg] [!2!c!3!e] & e z2 | [df]2 !p!!3!f/d/ | !wedge!c !wedge!c g/e/ | !wedge!d !wedge!d !f!!5!d'/!3!b/ | !1!a/^g/f/e/f/g/ | a2 A/B/ | c/!1!d/e/f/=g/e/ | f/d/a/f/e/d/ | e/f/g/f/e/d/ | c/e/ !breath!A a/g/ | !wedge![df] !wedge![df] !wedge![df] | !^![fad']2 [df] | g/a/ [eg] [ce] & e z2 | d2 !p!!3!G/F/ | (G D B) | (G D) "^poco f"d/^c/ | !wedge!d !wedge!d !wedge!d | (B !breath!A) !p!!3!G/F/ | (G D B) | (G D) "^poco f"d/G/ | A A (A/B/) | G2 |]
+V:LH
+z | z F A & !4!D3 | z F A & D3 | z E A & !5!A,3 | D2 z | [A,E]2 z | [DF]2 z | [B,D] [B,D] [B,D] & E,3 | [A,C]2 z | !1!E C A, | D2 !4!F, | G,2 ^G, | A,2 z | z F A & D3 | z F A & D3 | z E A & A,3 | [DF]2 z | [G,B,]3 | [G,B,]2 z | [FA] [FA] [FA] & D3 | (G F) z & D2 z | [G,B,]3 | [G,B,]2 z | =C C C & D,3 | [G,B,]2 |]

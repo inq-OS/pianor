@@ -1,4 +1,4 @@
-import { type Chart, heardMs } from '../chart';
+import { type Chart, crossesFermata, fermataHolds, heardMs, heldBefore } from '../chart';
 import { PRESS_RULES } from '../judge/pressRules';
 import { buildSteps, DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type PlayMode } from '../judge';
 import { mulberry32 } from '../random';
@@ -32,24 +32,32 @@ export const HUMAN_WAYS: Readonly<Record<'wait' | 'tempo', Readonly<Record<strin
 };
 
 /**
- * The key events of one right performance of `chart` by a person playing `way` (the written tempo, times from 0). No press
+ * The key events of one right performance of `chart` by a person playing `way` (the written tempo, times from the start of the clock). No press
  * strays, all told, more than a third of the gap to its neighbouring steps: a person who plays the notes right plays them in order,
  * so at speed the hands come closer together and the jitter shrinks.
  */
 export function humanKeys(chart: Chart, way: HumanWay, random: () => number): NoteEvent[] {
   const handOf = new Map(chart.tracks.map((t) => [t.id, t.hand]));
   const steps = buildSteps(chart);
-  const ms = (tick: number) => heardMs(chart, tick);
+  // a fermata before the first note is the game's own to hold: the player comes in after it (later ones the clock takes from the player)
+  const comesIn = steps.length === 0 ? 0 : heldBefore(fermataHolds(chart), steps[0]!.tick);
+  const ms = (tick: number) => heardMs(chart, tick) + comesIn;
   const presses: { midi: number; on: number; off: number; next?: number }[] = [];
+  const holds = fermataHolds(chart);
+  // past a fermata the clock goes on from the press (core_09.AC113): a person who came in a little late plays on in that time;
+  // a hand that lags by habit does not move the beat they feel, so it stays apart from it
+  let taken = 0;
   steps.forEach((step, s) => {
-    const at = ms(step.tick);
-    const gap = Math.min(s > 0 ? at - ms(steps[s - 1]!.tick) : Infinity, s + 1 < steps.length ? ms(steps[s + 1]!.tick) - at : Infinity);
+    const at = ms(step.tick) + taken, strays: number[] = [];
+    const gap = Math.min(s > 0 ? ms(step.tick) - ms(steps[s - 1]!.tick) : Infinity, s + 1 < steps.length ? ms(steps[s + 1]!.tick) - ms(step.tick) : Infinity);
     const cap = (v: number) => Math.sign(v) * Math.min(Math.abs(v), gap / 3);
     [...step.noteIndices].sort(() => random() - 0.5).forEach((i, k) => {
       const note = chart.notes[i]!;
-      const on = at + cap((handOf.get(note.track) === 'LH' ? way.lagLhMs : 0) + (random() * 2 - 1) * way.jitterMs + k * way.rollMs);
-      presses.push({ midi: note.midi, on, off: Math.max(on + 30, ms(note.tick + note.dur) + way.legatoMs) });
+      const stray = (random() * 2 - 1) * way.jitterMs, on = at + cap((handOf.get(note.track) === 'LH' ? way.lagLhMs : 0) + stray + k * way.rollMs);
+      strays.push(cap(stray));
+      presses.push({ midi: note.midi, on, off: Math.max(on + 30, ms(note.tick + note.dur) + taken + way.legatoMs) });
     });
+    if (s > 0 && crossesFermata(holds, steps[s - 1]!.tick, step.tick)) taken += Math.max(0, Math.min(...strays));
   });
   presses.sort((a, b) => a.on - b.on);
   // a key goes up before it is pressed again

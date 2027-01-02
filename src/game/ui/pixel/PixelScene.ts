@@ -3348,7 +3348,8 @@ export abstract class PixelScene extends Phaser.Scene {
     for (const [name, { slide }] of this.slides) this.showSlide(name, this.slideValue(slide));
   }
 
-  private wheelSlide(dy: number, step: (direction: 1 | -1) => void): void {
+  /** Gathers the wheel's moves into single steps of a number. */
+  protected wheelSlide(dy: number, step: (direction: 1 | -1) => void): void {
     const turned = wheelSteps(this.slideWheel, dy, performance.now());
     this.slideWheel = turned.state;
     if (turned.step !== 0) step(turned.step);

@@ -49,9 +49,10 @@ describe('a run\'s own steady offset is taken off once it is over (ft_1_67 rule 
   it('ft_1_67.AC10 a steady player whose keyboard lags 50 ms more than calibrated loses no fast note, late or early', () => {
     for (const lag of [50, -50]) {
       const { live, settled, medals } = settle(play(FAST, () => lag));
-      expect(live.run.slips).toBeGreaterThan(20);
-      expect(settled?.run.slips).toBe(0);
-      expect(medals).toEqual([null, 'gold']);
+      // a key a moment before its window is early and no slip (core_01.AC17), so the early hand needs no second judging
+      if (lag > 0) expect(live.run.slips).toBeGreaterThan(20);
+      expect((settled ?? live).run.slips).toBe(0);
+      expect(medals).toEqual([lag > 0 ? null : 'gold', 'gold']);
     }
   });
 
@@ -71,8 +72,8 @@ describe('a run\'s own steady offset is taken off once it is over (ft_1_67 rule 
       for (const lag of [50, -50]) {
         const played = play(FAST, () => lag);
         const { live, settled } = settle({ ...played, plan, keys: played.keys.map((k) => ({ ...k, midi: plannedKey(k.midi, plan) })) });
-        expect(live.run.slips).toBeGreaterThan(10);
-        expect(settled?.run.slips).toBe(0);
+        if (lag > 0) expect(live.run.slips).toBeGreaterThan(10);
+        expect((settled ?? live).run.slips).toBe(0);
       }
     }
   });

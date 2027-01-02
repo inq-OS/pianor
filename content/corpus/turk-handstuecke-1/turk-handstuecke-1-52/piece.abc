@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 52
+M:3/4
+L:1/8
+Q:1/4=80
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+"^dolce"(!3!f3/2a/)c3!3!A | "^cresc."({c}B3/2G/)"^ten."E3E | Fz/[CEG]/[CFA][CEG][CFA]C | D/G/z/E/[G,E]2[A,F]2 & zG,z4 | "^dolce"(!4!b3/4a/4b/a/)!wedge!g!wedge!g!wedge!gb | {b}a!uppermordent!g/f/f2-f/(g/a/b/) | (c'3/4=b/4c'/_b/)!wedge!a!wedge!a!wedge!ac' | {c'}b!uppermordent!a/g/g2-g/(a/b/e/) | (f3/2a/)c3A | "^cresc."({c}B3/2G/)"^ten."E3E |]
+V:LH
+!p!(.[!5!F,!3!A,].[F,A,].[F,A,].[F,A,].[F,A,].F,) | (.[F,G,].[F,G,].[F,G,B,].[F,G,B,].[F,G,B,].[F,G,B,]) | [F,A,]z/!4!C,/F,C,F,A,, | B,,C,zF,F,,2 | !p![CG][CG][CE][CE][CE][CG] | (FA)zAAF & C2zCCC | [CA][CA][CF][CF][CF][CA] | (GB)zBBG & C2zCCC | (.[FA].[FA])z(.[!5!F,!3!A,].[F,A,].F,) | (.[F,G,].[F,G,])z(.[F,G,B,].[F,G,B,].[F,G,B,]) |]

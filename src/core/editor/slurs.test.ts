@@ -64,10 +64,18 @@ describe('slurs in the editor (core_09.AC30)', () => {
       expect(slurInto(chord, at('RH', 0, 0), at('RH', 0, 0, 'G'))).toEqual({ ok: false, reason: 'slur-target' });
     });
 
-    it('core_09.AC30 refuses a slur that overlaps or nests another slur of the same hand, a shared note included', () => {
+    it('core_09.AC30 refuses a slur that overlaps or nests another slur of the same hand', () => {
       const first = made(slurInto(run(), at('RH', 0, 0), at('RH', 0, 960, 'E')));
       expect(slurInto(first, at('RH', 0, 480, 'D'), at('RH', 0, 1440, 'F'))).toEqual({ ok: false, reason: 'slur-overlap' });
-      expect(slurInto(first, at('RH', 0, 960, 'E'), at('RH', 0, 1440, 'F'))).toEqual({ ok: false, reason: 'slur-overlap' });
+    });
+
+    it('core_09.AC128 draws a slur from the note where another ends; taking one away leaves the other', () => {
+      const first = made(slurInto(run(), at('RH', 0, 0), at('RH', 0, 960, 'E')));
+      const both = made(slurInto(first, at('RH', 0, 960, 'E'), at('RH', 0, 1440, 'F')));
+      expect(both.slurs).toHaveLength(2);
+      expect(toAbc(both)).toMatch(/\(C\d? D\d? \(E\d?\) F\d?\)/);
+      expect(made(removeSlur(both, at('RH', 0, 480, 'D'))).slurs).toEqual([both.slurs![1]]);
+      expect(made(removeSlur(both, at('RH', 0, 1440, 'F'))).slurs).toEqual([both.slurs![0]]);
     });
 
     it('core_09.AC30 a slur drawn again from the same note moves its end (the old end is forgotten)', () => {
@@ -281,7 +289,7 @@ describe('slurs in the editor (core_09.AC30)', () => {
       for (const [x, a] of all.entries()) {
         for (const b of all.slice(x + 1)) {
           if (a.hand !== b.hand) continue;
-          expect(tick(a.from) <= tick(b.to) && tick(b.from) <= tick(a.to)).toBe(false);
+          expect(tick(a.from) < tick(b.to) && tick(b.from) < tick(a.to)).toBe(false);
         }
       }
       expect(pieceProblem(p)).toBeNull();
@@ -311,6 +319,21 @@ describe('slurs over one pitch (core_09.AC30)', () => {
     const r = slurInto(same, at('RH', 0, 0), at('RH', 0, 480, 'C'));
     expect(r.ok).toBe(false);
     expect(toAbc(same)).not.toContain('(');
+  });
+});
+
+describe('slurs over one pitch struck again (core_09.AC130)', () => {
+  const same = (marks: (EditorNote['marks'])[]) => withNotes(marks.map((m, i) => ({ ...n('RH', 0, i * 480, 'G'), ...(m ? { marks: m } : {}) })));
+
+  it('core_09.AC130 the piece maker takes a slur over one pitch whose notes have dots or lines, and writes it to the ABC and the chart', () => {
+    const p = made(slurInto(same([['staccato'], ['tenuto'], ['staccato']]), at('RH', 0, 0, 'G'), at('RH', 0, 960, 'G')));
+    expect(slursOf(p)).toHaveLength(1);
+    expect(toAbc(p)).toContain('(');
+    expect(toChart(p, { id: 'own-slur' }).slurs).toEqual([{ track: 'rh', voice: 1, startTick: 0, endTick: 960 }]);
+  });
+
+  it('core_09.AC130 a note without a dot or a line under it makes the curve a tie again', () => {
+    expect(slurInto(same([['staccato'], undefined, ['staccato']]), at('RH', 0, 0, 'G'), at('RH', 0, 960, 'G')).ok).toBe(false);
   });
 });
 

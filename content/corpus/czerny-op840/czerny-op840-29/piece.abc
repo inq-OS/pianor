@@ -1,0 +1,16 @@
+X:1
+T:Czerny, Op. 840 No. 29
+M:6/8
+L:1/8
+Q:"Allegro molto vivace" 3/8=80
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!(!2!d | .!1!B) z (!1!d .!2!g) z (!4!b | .!5!d') z (!4!c' .!3!a) z (!2!f | .!3!g) z (!1!d .!3!g) z (!5!b | .!4!a) z (f .d) z (!2!c | "^cresc.".B) z (!1!d .!2!g) z (!3!b | .!1!a) z (!2!d' .!4!f') z (!5!a' | !f!.!4!g') z (!2!e' .!1!d') z (!4!^c' | d' a f d) z z | z [da=c'] z z [dac'] z | z [dgb] z z [dgb] z | z [cda] z z [Bdg] z | z ([!1!A!2!d!3!f] g a f d) | z [Adf] z z [Adf] z | z [Bdg] z z [GBd] z | z [EG_B^c] z z [EGBc] z | [FAd]6 | !f!.=B z (d .g) z (b | .d') z (c' .a) z (f | .g) z (d .g) z (b | .a) z (f .d) z (!1!d | !ff!.!2!f) z (!1!a .!2!d') z (!4!f' | .!1!g') z (!3!b' .d'') z (b' | .a') z (!5!c'' .d') z (f' | g' d' b g) z !p!d | 
+K:Gm
+!1!d !3!b b (!3!b a g) | (!4!g f e) (!3!e d c) | (!3!c B A) (!2!A !5!d c) | (B c d .G) z "^cresc.".d | (d .b) .b (!4!b a g) | (!1!=f !2!a !4!d' !5!f' !3!=e' !1!d') | (!4!^c' b a !1!g !3!f =e) | (!1!d !4!^c !5!d D) z !p!F | (F .d) .d (!4!d c B | A2 c !5!f2 !3!e) | (!2!d !1!c !2!B {/c}B A B | c6) | (G .e) .e (e d c | !1!=B2 !2!d g2 f | !3!e d c !3!_B A G | d6) | !f!(d .b) .b (b a g) | (g f e) (e d c) | (c B A) (A d c) | (B c d G) z !1!d | !sf!(!2!g !3!b !5!d') (!3!d' b !5!g') | !sf!(!4!g' f' e') (!3!e' d' c') | (!3!b .d') .g (!3!a .c') .!2!^f | (!5!g d B G) z |]
+V:LH
+z | z [G,B,D] z z [G,B,D] z | z [A,CD] z z [A,CD] z | z [B,D] z z [G,B,D] z | z [F,A,D] z z [F,A,D] z | z [G,B,D] z z [G,B,D] z | z [F,A,D] z z [D,F,A,] z | z [A,,E,G,] z z [A,,E,G,] z | [D,F,] z z z2 !mf!(!5!D, | .!3!F,) z (!2!A, .!1!D) z (!2!F | .!1!G) z (!2!D .!4!B,) z (!1!G, | .!2!F,) z (!5!D, .!3!G,) z (!2!B, | !1!D6) | .!2!C z (A, .!1!D) z (C | .!3!B,) z (!1!D .!2!B,) z (!4!G, | .!2!_B,) z (G, .B,) z (!3!G, | !5!D, !3!F, !2!A, !1!D !2!=C !4!A,) | z B, D z B, D & G,3 G,3 | z C D z C D & A,3 A,3 | z D G z B, D & B,3 G,3 | z F, A, z F, A, & D,3 D,3 | z D, A, z D, A, & C,3 C,3 | z D, G, z D, G, & B,,3 B,,3 | z E, A, z A, C & C,3 D,3 | [G,B,]2 z z2 z | 
+K:Gm
+[G,B,D] z z [G,B,D] z z | [C,E,G,A,] z z [C,E,G,A,] z z | [D,^F,A,] z z [D,F,A,] z z | [G,B,] z z z2 z | [G,B,D] z z [G,B,D] z z | [A,D=F] z z [A,DF] z z | [A,=E] z z [A,^C] z z | D, z z z2 z | z D, F, z D, F, & B,,3 B,,3 | z E, F, z C, F, & C,3 A,,3 | z D, F, z D, F, & B,,3 B,,3 | (!5!F,, !4!A,, !2!C, !1!F, !2!A, !1!F,) | z E, G, z E, G, & C,3 C,3 | z F, G, z D, G, & D,3 =B,,3 | z E, G, z =E, B, & C,3 ^C,3 | D, ^F, A, D =C A, | [G,B,D] z z [G,B,D] z z | [C,E,G,A,] z z [C,E,G,A,] z z | [D,^F,A,] z z [D,F,A,] z z | [G,B,] z z z2 z | [B,,D,G,] z z [B,,D,G,] z z | [C,E,G,] z z [C,E,G,] z z | [D,G,B,] z z [D,A,C] z z | [G,B,] z z z2 |]

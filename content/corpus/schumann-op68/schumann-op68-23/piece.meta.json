@@ -1,0 +1,132 @@
+{
+  "id": "schumann-op68-23",
+  "title": "Schumann, Op. 68 No. 23",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    },
+    {
+      "name": "Bars 53-54",
+      "bars": [
+        53,
+        54
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "print-checked"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 23; first edition (Schuberth, IMSLP 300406); typed bar by bar from the print and compared with a machine reading of it",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 23,
+      "part": 1,
+      "format": "lilypond",
+      "file": "23.ly",
+      "tempoWord": "Kurz und bestimmt",
+      "metronome": 150,
+      "repeats": "0-8,8-16"
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { dynamicsBefore } from './dynamics.ts';
 import { markLeft } from './loudness.ts';
 import { chartSchema, type Chart } from './schema.ts';
 import { barLeads, printedBar } from './shortBars.ts';
+import { swingPhase } from './swing.ts';
 
 /** Keep the map entries that apply from `offset` to `end`: the one in force at `offset` becomes tick 0, later ones move back. */
 function shiftMap<T extends { tick: number }>(map: readonly T[], offset: number, end: number): T[] {
@@ -70,6 +71,7 @@ function cut(chart: Chart, firstBar: number, lastBar: number): Chart {
     // the written chords (ft_1_81 rule 7) name the whole piece's bars
     chords: undefined,
     leadBefore: undefined,
+    swingFrom: undefined,
     dynamicsBefore: before.length > 0 ? before : undefined,
     // the section starts in the clef its staff is in there (core_09.AC90)
     ...(chart.clefChanges ? { clefChanges: undefined, ...withClefs(chart.tracks, clefsIn(chart, offset, end, -offset)) } : {}),
@@ -98,7 +100,10 @@ function cut(chart: Chart, firstBar: number, lastBar: number): Chart {
   });
   // the bars of a section cannot tell a pick-up from the first half of a cut bar (core_09.AC116)
   const lead = barLeads(chart)[firstBar]!;
-  return lead === barLeads(section)[0] ? section : { ...section, leadBefore: lead };
+  // it swings on the beats of the whole piece (core_09.AC80)
+  const beat = (((swingPhase(chart) - offset) % chart.ppq) + chart.ppq) % chart.ppq;
+  const led = lead === barLeads(section)[0] ? section : { ...section, leadBefore: lead };
+  return !chart.swing || beat === swingPhase(section) ? led : { ...led, swingFrom: beat };
 }
 
 /** A section's title: the piece's with the bars it holds; the piece's alone when it holds them all. */

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "sonatinas-and-rondos",
+  "composer": "Clementi, Kuhlau, Beethoven",
+  "opus": "1902",
+  "numbers": 32,
+  "remarks": [
+    {
+      "number": 1,
+      "id": "clementi36no1"
+    },
+    {
+      "number": 2,
+      "id": "clementi36no2"
+    },
+    {
+      "number": 3,
+      "id": "clementi36no3"
+    },
+    {
+      "number": 4,
+      "id": "clementi36no5"
+    },
+    {
+      "number": 5,
+      "id": "clementi36no6"
+    },
+    {
+      "number": 6,
+      "id": "kuhlau55no1"
+    },
+    {
+      "number": 7,
+      "id": "kuhlau55no2"
+    },
+    {
+      "number": 8,
+      "id": "kuhlau55no3"
+    },
+    {
+      "number": 9,
+      "id": "kuhlau55no4"
+    },
+    {
+      "number": 10,
+      "id": "kuhlau55no5"
+    },
+    {
+      "number": 11,
+      "id": "kuhlau20no1"
+    },
+    {
+      "number": 31,
+      "id": "elise"
+    }
+  ]
+}

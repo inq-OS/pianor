@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 18
+M:2/4
+L:1/8
+Q:"Andantino" 1/4=80
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!4!c3/2d/ c !2!A | G A !turn!B2 | A3/2F/ d c | (c/B/A/B/) A z | G3/2c/ =B !1!c | !turn!d3/2e/ (g/f/) z/d/ | !turn!e f/d/ c =B | c2 z2 | !4!g3/2a/ g e | f3/2{gfef}g/ a z/c/ | d3/2c/ !3!B A | (!^!c3/2A/) G z | !2!A3/2A/ B !1!c | !3!!turn!d3/2e/ f z/d/ | c3/2!5!d/ F !turn!G | F2 z2 |]
+V:LH
+!1!A3/2!2!B/ !1!A F | E F !1!G C | !1!F3/2!4!A,/ B, A, | G, C F, z | E,3/2E/ D E | =B,3 !2!B, | C A,/F,/ !1!G, G,, | !1!C, !4!E,,/G,,/ C,,2 | !2!B3/2c/ B G | A3/2G/ F z/A/ | B !1!A G F | (!^!A3/2F/) E z | !1!F3/2!3!C/ D A, | B,3 !2!B, | A, B, C C, | !1!F, !4!A,,/C,/ F,,2 |]

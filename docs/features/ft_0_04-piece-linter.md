@@ -21,4 +21,4 @@ The rules of `docs/authoring/au05-linter.md` with `content/curriculum/levels.jso
 
 Work tags ([how-we-work.md](../how-we-work.md)).
 
-- TODO(R2): the piece maker's `MAX_BARS` (32) raised to match, with pages, so a longer piece is written or re-barred without losing bars.
+- IDEA(Later): the piece maker's `MAX_BARS` (32) raised, with pages, once the maintainer wants to write or import a piece longer than that; until then an import says which bars it left out (`src/core/editor/fromChart.ts`).

@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 39
+M:6/8
+L:1/8
+Q:"Andante" 3/8=48
+K:A
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!3!E | [!2!C!5!A]3/2[B,G]/ [CA] [!1!E!4!c]3/2[DB]/ [CA] | (G2 F) E2 [!2!C!3!E] & D3 C2 z | [!1!D!4!F]3/2[!2!C!3!E]/ [!1!D!4!F] [Fd]3/2[Ec]/ [DB] | ([CA]3 !breath![B,G]2) [!1!E!3!B] | c3/2B/ c A2 c & E2 E E2 E | B3/2A/ B [Ge]2 B & E2 E z3 | [Ac]3/2[!3!G!5!B]/ [FA] [EG]3/2[!3!F!5!A]/ [!2!^D!4!F] | E3 z2 !3!B | [!2!G!5!e]3/2[!1!F!4!^d]/ [Ge] [!2!G!3!B]2 [!2!A!4!c] | [B=d]3/2[^Ac]/ [Bd] [!2!F!3!=A]2 [!2!G!4!B] | !3!c3/2d/ e !4!e3/2!5!f/ d & !1!A2 A A2 B | ([Ac]3 !breath![GB]2) !1!E | [CA]3/2[B,G]/ [CA] [Ec]3/2[DB]/ [CA] | (G2 F) E2 [CE] & D3 C2 z | [DF]3/2[CE]/ [DF] d3/2B/ [B,G] & z3 D2 z | {G}A3- A2 & {B,}C3- C2 |]
+V:LH
+z | !1!A,2 A, A,2 A, | A,2 A, A,2 A, | !3!D,2 D, B,,2 B,, | !1!E,3/2^D,/ E, E,,2 !2!G, | A,3/2G,/ A, C2 !1!A, | G,3/2F,/ G, E,2 !3!G, | A,2 A, B,2 B,, | E,3/2B,,/ G,, E,,2 z | !1!E2 E E3/2=D/ C | B,2 B, D3/2C/ B, | A,3/2B,/ C C3/2D/ B, | E3/2^D/ E E,3/2=D/C/B,/ | !1!A,2 A, A,2 A, | A,2 A, A,2 A, | D,2 D, B,,2 E, | A,,2 A, A,,2 |]

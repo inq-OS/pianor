@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 19
+M:3/8
+L:1/8
+Q:"Vivace" 3/8=92
+K:D
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!5!d | (c d) A | G2 !p!!3!G | (A E) G | F2 !f!!1!A | d c B | e d c | !uppermordent!B A ^G | A2 !5!a | (^g a) e & z z c | f2 !p!d & d D z | (!4!e B) d & z z ^G | c2 !f!!1!d & A A, z | =g f e | a g f | !uppermordent!e d c | d2 |]
+V:LH
+z | z z !2!F | !1!E A, z | z z !2!C | D D, z | !2!F !1!E D | C B, A, | D E E, | A,2 z | z3 | z3 | z3 | z3 | !2!B, !1!A, G, | F, E, D, | G, A, A,, | D,2 |]

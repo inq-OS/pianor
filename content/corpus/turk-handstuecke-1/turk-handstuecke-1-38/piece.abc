@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 38
+M:2/4
+L:1/8
+Q:"Allegro non tanto" 1/4=120
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!2!dd | !arpeggio![Bdg]2 !2!BB | !arpeggio![GBd]2 GG | [FA][GB][Ac][GB] | !breath![FA]2 !f!dd | !arpeggio![Bdg]2 BB | !arpeggio![GBd]2 GG | [Ac][GB][Ac][FA] | G2 !dacoda! !p!!wedge![!2!B!4!d]!wedge![Bd] | !wedge![Ad]!wedge![Ad]!wedge![Bd]!wedge![Bd] | !wedge![Ad]2 !f![Aeg][Aeg] | [Adf][Adf][Aeg][Aeg] | !wedge![Adf]2 aa | BBgg | A2 [Af][Af] | ([Af][Ge])[Fd][E^c] | [Fd]2 !p!A,D | (D^C) z2 | z2 !pp!G^C | (ED) z2 | z2 !D.C.alcoda! !coda! !p!!wedge![dg]!wedge![dg] | !wedge![eg]!wedge![eg]!wedge![dg]!wedge![dg] | [eg]2 z2 | z2 !pp!!wedge![ea]!wedge![ea] | [fa]2 z2 | z4 | z2 !f!!wedge![!2!A!4!=c]!wedge![Ac] | !wedge![GB]!wedge![GB]!wedge![FA]!wedge![FA] | !breath![Gd]2 !wedge![DG]!wedge![DG] | [CEA][CEA][B,DG][A,DF] | [B,DG]2 !p!!wedge![GB]!wedge![GB] | [Bd]2 !f![Adf]2 | [Bdg]2 !pp!!wedge![gb]!wedge![gb] | [bd']2 !f![Adf]2 | [Bdg]2 |]
+V:LH
+z2 | G,2 z2 | G,2 z2 | DDDD | D2 z2 | [G,,G,]2 z2 | [G,,G,]2 z2 | D,D,D,D, | G,,2 !wedge!G!wedge!G | !wedge!F!wedge!F!wedge!G!wedge!G | !wedge!F2 ^CC | DD^CC | !wedge!D2 !2!F,2 | G,2 !2!E,2 | ^C,2 !1!D,2 | !3!G,,2 A,,2 | D,,2 z2 | z2 !wedge![E,G,]!wedge![E,G,] | [E,G,]2 z2 | z2 !wedge![F,A,]!wedge![F,A,] | [F,A,]2 !wedge!D,!wedge!D, | !wedge!E,!wedge!E,!wedge!D,!wedge!D, | c2 z2 | z2 !wedge!^c!wedge!c | d2 z2 | z4 | z2 !1!D2- | D2 C2 | !breath!B,2 !4!B,,2 | C,2 D,2 | G,,2 z2 | z2 !2!!wedge!D,!wedge!D, | [G,,G,]2 z2 | z2 !wedge!D,!wedge!D, | [G,,G,]2 |]

@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 114
+M:6/8
+L:1/16
+Q:"Allegretto animato" 3/8=67
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+"^dolce scherzoso"!p![!2!f!4!a] !1!f [!2!f!4!a] !1!f [fa] f [!2!e!5!c'] !1!e [!2!e!5!c'] !1!e [ec'] e | [!2!d!4!f] !1!d [df] d [df] d [!2!c!5!a] !1!c [ca] c [ca] c | [!2!B!4!d] F [!4!d!5!f] F [!3!B!5!d] F [!2!A!4!c] !1!A [!2!F!4!A] !1!F [!2!A!4!c] !1!A | [Bd] F [df] F [Bd] F [Ac] A [FA] F [Ac] A | "^cresc. poco a poco"[!2!G!5!e] !1!G [!2!G!4!c] !1!G [G!5!e] G [A!5!f] A [!2!A!3!c] !1!A [A!5!f] A | [!2!c!5!g] !1!c [c!4!e] c [cg] c [ca] c [c!4!f] c [ca] c | [d!4!g] d [d!5!b] d [dg] d [c!4!e] c [e!5!c'] e [g!5!e'] g | !f![!2!a!5!f'] c' a !1!f !3!c A F2 z4 |]
+V:LH
+.F,2 .[FA]2 .C2 .C,2 .[EG]2 .C2 | .D,2 .[DF]2 .A,2 .A,,2 .[CE]2 .A,2 | .B,,2 .[B,D]2 .F,2 .F,,2 .[A,C]2 .F,2 | .B,,2 .[B,D]2 .F,2 .F,,2 .[A,C]2 .F,2 | .[C,,C,]2 .[!3!G,!2!B,]2 .C2 .[F,,F,]2 .[!4!F,!2!A,]2 .C2 | .C,2 .[G,B,C]2 .[B,CE]2 .F,2 .[!4!A,C]2 .[CF]2 | [B,,B,]2 [B,DG]2 [B,DG]2 [C,C]2 [CGB]2 [CGB]2 | [FA]2 z2 [F,F]2 [F,,F,]2 z4 |]

@@ -1,0 +1,53 @@
+{
+  "id": "turk-handstuecke-2-33",
+  "title": "Türk, Handstücke II No. 33",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 0-4",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-10",
+      "bars": [
+        9,
+        10
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 33; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar by a second reader. Bars 9 and 10 are the end after the last verse",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 33,
+      "part": 1,
+      "tempoWord": "Larghetto",
+      "repeats": "1-6|7-8|9-10"
+    }
+  }
+}

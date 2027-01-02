@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 75
+M:4/4
+L:1/16
+Q:"Allegro moderato" 1/4=96
+K:Db
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(5:4:5"^dolce"!p!(!2!a/b/a/=g/a/ .!5!f'2) (!2!_g2 .{agfg}!5!e'2) (!2!f2 .{gf=ef}d'2) (!2!_e2 .{fe=de}c'2) | (a2 .{ba=ga}f'2) (_g2 .{agfg}e'2) (f2 .{gf=ef}d'2) (_e2 .{fe=de}c'2) | (!2!d'2 .{e'd'c'd'}!5!a'2) (!2!a'2 .{b'a'=g'a'}d''2) (!2!d'2 .{e'd'c'd'}b'2) (b2 .{c'b=ab}_g'2) | (a2 .{ba=ga}f'2) (!2!f'2 .{g'f'=e'f'}!4!a'2) (6:4:6(!3!_e' f' e' d' !1!c' !4!b (6:4:6a b a _g !1!f !2!e | "^dolce"(!3!f2) .{gf=ef}a2) (!2!_e2 .{fe=de}a2) (!2!_d2 .{edcd}a2) (!2!c2 .{dc=Bc}a2) | (!3!f2 .{gf=ef}a2) (!2!_e2 .{fe=de}a2) (!2!_d2 .{edcd}a2) (!2!c2 .{dc=Bc}a2) | (!2!d2 .{edcd}a2) (!2!a2 .{ba=ga}d'2) (!2!d2 .{edcd}e2) (!2!e2 .{fe=de}b2) | (!2!E2 .{FE=DE}c2) (!2!c2 .{_dc=Bc}a2) .[F!3!d]2 z2 z4 |]
+V:LH
+.D,2 .[A,DF]2 .C,2 .[!4!A,EG]2 .D,2 .[A,DF]2 .A,,2 .[A,EG]2 | .D,2 .[A,DF]2 .C,2 .[A,EG]2 .D,2 .[A,DF]2 .A,,2 .[A,EG]2 | .D,2 .[A,DF]2 .F,,2 .[F,A,D]2 .G,,2 .[!3!G,B,D]2 .G,,2 .[!4!G,B,E]2 | .A,,2 .[A,DF]2 .A,,2 .[A,DF]2 .[A,,C,E,A,]2 z2 z4 | (!2!F,2 A,2 G,2 A,2 F,2 A,2 [E,G,]2 A,2 & !4!D,4 C,4 D,4 A,,4 | (F,2) A,2 G,2 A,2 F,2 A,2 [E,G,]2 A,2 & D,4 C,4 D,4 A,,4 | (F,2) A,2 D,2 F,2) z2 ([E,G,]2 B,,2 [E,G,]2) & D,4 F,,4 G,,8 | z2 ([G,A,]2 E,2 [G,A,]2) .[D,A,D]2 .!3!A,,2 .D,,2 z2 & A,,8 z8 |]

@@ -2,6 +2,7 @@
 // the old books' own passages seldom hold what the facts call out; and written chords in all of it (rule 10).
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { chartFromAbc } from '../../tests/helpers/charts.ts';
 import { chartSchema } from '../../src/core/chart/index.ts';
 import { parseRates, RARE, ratesOf, readMusic } from '../../src/core/musicality/index.ts';
 import { Random } from '../../src/core/random.ts';
@@ -29,6 +30,11 @@ describe('spoiled and harmless copies (core_25 rule 7)', () => {
       expect(to.bars).toEqual(from.bars);
       expect(chartSchema.safeParse(to).error?.issues ?? []).toEqual([]);
     }
+  });
+
+  it('core_25.AC7 a tune that says its first bar in every bar is not called spoiled by saying it again', () => {
+    expect(spoil('dull', chartFromAbc('C E D E | C E D E | C E D E | C4 |'), new Random('same'))).toBeNull();
+    expect(spoil('dull', chartFromAbc('C E D E | C E D E | F E D E | C4 |'), new Random('other'))).not.toBeNull();
   });
 
   it.each(HARMLESS_KINDS)('core_25.AC7 a harmless "%s" copy keeps the tune it was made from', (kind) => {
@@ -129,6 +135,16 @@ describe('the boards (core_25 rule 7)', () => {
     const picks = JSON.stringify({ board: `${key.board}1`, picks: key.tunes.map((t) => ({ id: t.id, pick: t.done === 'real' ? 'fine' : 'refuse', note: 'bar 3' })) });
     const marked = scoreJudge([{ key, marks: parseMarks(picks) }]);
     expect(marked).toMatchObject({ unmarked: 0, caught: marked.spoiled, refused: marked.spoiled });
+  });
+
+  it('core_25.AC14 the page writes a whole-bar rest out in the meter of its own bar (Bartók, For Children, book 1 No. 19)', () => {
+    const piece = bookPassages(listCorpus('content/corpus').filter((p) => p.folder === 'bartok-for-children-1-19'), loadLevelsFile('content/curriculum/levels.json').levels)[0]!;
+    const [{ parts }] = judgeBoards(passages, { book: 13 }, SPOIL_KINDS, 'ear');
+    const page = judgePage([{ ...parts[0]![0]!, chart: piece.chart, abc: boardAbc(piece.chart)! }], 'x');
+    const [{ abc }] = (JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)![1]!) as { pairs: [{ abc: string }] }).pairs;
+    expect(abc).toMatch(/^M:2\/8$/m);
+    expect(abc).toMatch(/V:LH\nz2 \|\nM:4\/8/);
+    expect(abc).not.toMatch(/\bZ\b/);
   });
 
   it('core_25.AC5 calls out only what lies in the bars asked for', () => {

@@ -1,6 +1,6 @@
 // Covers core_09.AC13 and core_09.AC30 as one tool (ties and slurs merged into one item).
 import { describe, expect, it } from 'vitest';
-import { arcInto, curveOn, removeArc, toggleArc } from './arcs';
+import { addArc, arcInto, curveOn, removeArc } from './arcs';
 import { emptyPiece, type Edit, type EditorHand, type EditorNote, type EditorPiece, type NoteRef } from './model';
 import { slursOf } from './slurRules';
 import { toAbc } from './abc';
@@ -18,18 +18,18 @@ function made(edit: Edit): EditorPiece {
 const tied = (p: EditorPiece) => p.notes.filter((x) => x.tieNext).map((x) => `${x.start}:${x.step}`);
 
 describe('one tool for ties and slurs (core_09.AC13, core_09.AC30)', () => {
-  it('core_09.AC13 a press ties to the same key right after, and a second press takes the tie away', () => {
-    const once = made(toggleArc(piece, at(0, 'C')));
+  it('core_09.AC13 a curve ties to the same key right after, and is taken away again', () => {
+    const once = made(addArc(piece, at(0, 'C')));
     expect(tied(once)).toEqual(['0:C']);
     expect(slursOf(once)).toEqual([]);
-    expect(tied(made(toggleArc(once, at(0, 'C'))))).toEqual([]);
+    expect(tied(made(removeArc(once, at(0, 'C'))))).toEqual([]);
   });
 
-  it('core_09.AC30 with another key after it, a press slurs to that note, and a second press takes the slur away', () => {
-    const once = made(toggleArc(piece, at(480, 'C')));
+  it('core_09.AC30 with another key after it, a curve slurs to that note, and is taken away again', () => {
+    const once = made(addArc(piece, at(480, 'C')));
     expect(tied(once)).toEqual([]);
     expect(slursOf(once)).toHaveLength(1);
-    expect(slursOf(made(toggleArc(once, at(480, 'C'))))).toEqual([]);
+    expect(slursOf(made(removeArc(once, at(480, 'C'))))).toEqual([]);
   });
 
   it('core_09.AC13 core_09.AC30 a picked end note makes a tie when it is the same key right after, else a slur', () => {
@@ -41,11 +41,11 @@ describe('one tool for ties and slurs (core_09.AC13, core_09.AC30)', () => {
     expect(arcInto({ ...piece, notes: [...piece.notes, n('LH', 0, 960, 'C', 3)] }, at(0, 'C'), { hand: 'LH', bar: 0, start: 960, step: 'C', octave: 3 }).ok).toBe(false);
   });
 
-  it('core_09.AC75 in a chord, a press on a key that comes again ties it alone; on a key that does not, it slurs', () => {
+  it('core_09.AC75 in a chord, a curve on a key that comes again ties it alone; on a key that does not, it slurs', () => {
     // RH: C+E, then C+G
     const chords: EditorPiece = { ...piece, notes: [n('RH', 0, 0, 'C'), n('RH', 0, 0, 'E'), n('RH', 0, 480, 'C'), n('RH', 0, 480, 'G')] };
-    expect(tied(made(toggleArc(chords, at(0, 'C'))))).toEqual(['0:C']);
-    const slurred = made(toggleArc(chords, at(0, 'E')));
+    expect(tied(made(addArc(chords, at(0, 'C'))))).toEqual(['0:C']);
+    const slurred = made(addArc(chords, at(0, 'E')));
     expect(tied(slurred)).toEqual([]);
     expect(slursOf(slurred)).toHaveLength(1);
     expect(tied(made(arcInto(chords, at(0, 'C'), at(480, 'C'))))).toEqual(['0:C']);
@@ -72,16 +72,16 @@ describe('one tool for ties and slurs (core_09.AC13, core_09.AC30)', () => {
   });
 
   it('ft_1_02d.AC57 a curve is taken away from either of its notes, the notes kept', () => {
-    const tiedPiece = made(toggleArc(piece, at(0, 'C')));
+    const tiedPiece = made(addArc(piece, at(0, 'C')));
     // from the second note of the tie
     expect(curveOn(tiedPiece, at(480, 'C'))).toBe(true);
     const untied = made(removeArc(tiedPiece, at(480, 'C')));
     expect(tied(untied)).toEqual([]);
     expect(untied.notes).toHaveLength(4);
-    // a slur from its last note, and a press of the curve item there takes it away too
+    // a slur from its last note
     const slurred = made(arcInto(piece, at(480, 'C'), at(1440, 'G')));
     expect(curveOn(slurred, at(1440, 'G'))).toBe(true);
-    expect(slursOf(made(toggleArc(slurred, at(1440, 'G'))))).toEqual([]);
+    expect(slursOf(made(removeArc(slurred, at(1440, 'G'))))).toEqual([]);
     // a note with no curve: nothing to take away
     expect(curveOn(piece, at(960, 'E'))).toBe(false);
     expect(removeArc(piece, at(960, 'E')).ok).toBe(false);

@@ -1,0 +1,63 @@
+{
+  "id": "hummel-op52-05",
+  "title": "Hummel, Op. 52 No. 5",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "hummel-op52",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Johann Nepomuk Hummel, Six very easy pieces Op. 52, No. 5, Ecossaise; an old print in the Internet Archive; typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "hummel-op52",
+      "number": 5,
+      "part": 1,
+      "format": "text",
+      "file": "05.txt",
+      "tempoWord": "Ecossaise",
+      "repeats": "1-8,9-16",
+      "fine": 8
+    }
+  }
+}

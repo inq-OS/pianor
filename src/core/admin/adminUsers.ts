@@ -19,13 +19,6 @@ export interface PlayerRow {
   locked: boolean | null;
 }
 
-/** Every action that changes, adds or removes a player, or who may do what, asks first (ft_1_07.AC15). */
-const CRITICAL: ReadonlySet<UserAction> = new Set<UserAction>(['import', 'rename', 'delete', 'powerUser', 'resetPassword']);
-
-export function isCritical(action: UserAction): boolean {
-  return CRITICAL.has(action);
-}
-
 /** The buttons on a player's own admin page, in order; `players` is how many there are (the last is never deleted). */
 export function playerActions(row: PlayerRow, players: number): { action: UserAction; enabled: boolean }[] {
   return [

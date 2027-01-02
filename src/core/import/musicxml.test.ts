@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
 import { DEFAULT_BPM, musicXmlToChart, mxlRootPath } from './musicxml';
+import { fermataHolds } from '../chart/fermata';
 import { playedRanges } from '../chart/roadMap';
 import { tempoFromWords } from '../chart/words';
 
@@ -195,15 +196,15 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     );
     expect(chart.slurs).toEqual([{ track: 'p1s1', voice: 1, startTick: 0, endTick: 1440 }]);
     expect(warnings).toEqual(
-      expect.arrayContaining(['nested or overlapping slurs kept as the outer one', 'slurs across staves or voices, or on one chord, left out', 'slur ends with no start left out', 'slurs that never end left out']),
+      expect.arrayContaining(['nested or overlapping slurs kept as the outer one', 'slurs across voices, or on one chord, left out', 'slur ends with no start left out', 'slurs that never end left out']),
     );
   });
 
-  it('two slurs that share a note keep the first, as the chart allows one slur at a time in a voice', () => {
+  it('core_09.AC128 a slur that starts on the note where another ends is kept beside it', () => {
     const slur = (type: string) => `<notations><slur type="${type}"/></notations>`;
     const { chart, warnings } = read(score([`${attrs()}${n('C', 4, 1, slur('start'))}${n('D', 4, 1, `<notations><slur type="stop"/><slur type="start"/></notations>`)}${n('E', 4, 2, slur('stop'))}`]));
-    expect(chart.slurs).toEqual([{ track: 'p1s1', voice: 1, startTick: 0, endTick: 480 }]);
-    expect(warnings).toContain('nested or overlapping slurs kept as the outer one');
+    expect(chart.slurs).toEqual([{ track: 'p1s1', voice: 1, startTick: 0, endTick: 480 }, { track: 'p1s1', voice: 1, startTick: 480, endTick: 960 }]);
+    expect(warnings.some((w) => w.includes('slurs'))).toBe(false);
   });
 
   it('keeps rests, skips cue notes, and says what it could not play', () => {
@@ -675,6 +676,25 @@ describe('triplets a reader wrote as plain notes (ft_Y_04.AC35)', () => {
     expect(across.warnings.some((w) => w.includes('overlapping slurs'))).toBe(false);
     // a plain tie, or one whose first note only is marked, stays a tie
     expect(read(score([`${attrs()}${tied(dot)}${second('')}`])).chart.notes[0]!.tieNext).toBe(true);
+  });
+
+  it('ft_Y_04.AC45 a chord tied into a held bar stays tied, the fermata on its second note (Bartók, For Children, book 1 No. 8, bars 22 and 23)', () => {
+    const half = (step: string, chord: boolean, type: 'start' | 'stop', marks = '') => n(step, 5, 4, `${chord ? '<chord/>' : ''}<voice>1</voice><tie type="${type}"/><notations><tied type="${type}"/>${marks}</notations>`);
+    const held = read(score([`${attrs()}${half('D', false, 'start')}${half('F', true, 'start')}`, `${half('D', false, 'stop', '<fermata/>')}${half('F', true, 'stop')}`]));
+    expect(held.chart.notes.map((x) => [x.tick, x.tieNext ?? false, x.articulations ?? []])).toEqual([[0, true, []], [0, true, []], [1920, false, ['fermata']], [1920, false, ['fermata']]]);
+    expect(held.chart.slurs ?? []).toEqual([]);
+    expect(fermataHolds(held.chart)).toEqual([{ tick: 3840, ms: 2000 }]);
+  });
+
+  it('ft_Y_04.AC45 an accent on a chord that holds one key over a tie from the other voice is the struck key\'s alone (Bartók, For Children, book 1 No. 23, bars 28 and 29)', () => {
+    const accent = '<articulations><accent/></articulations>';
+    const bar = `${n('D', 5, 4, '<voice>1</voice>')}<backup><duration>${4}</duration></backup>${n('B', 4, 4, '<voice>2</voice><tie type="start"/><notations><tied type="start"/></notations>')}`;
+    const next = `${n('B', 4, 4, `<voice>1</voice><tie type="stop"/><notations><tied type="stop"/>${accent}</notations>`)}${n('C', 5, 4, `<chord/><voice>1</voice><notations>${accent}</notations>`)}`;
+    const { chart } = read(score([`${attrs()}${bar}`, next]));
+    expect(chart.notes.map((x) => [x.midi, x.tieNext ?? false, x.articulations ?? []])).toEqual([[71, true, []], [74, false, []], [71, false, []], [72, false, ['accent']]]);
+    // the same in one voice
+    const one = read(score([`${attrs()}${n('B', 4, 4, '<voice>1</voice><tie type="start"/><notations><tied type="start"/></notations>')}`, next])).chart;
+    expect(one.notes.map((x) => [x.midi, x.tieNext ?? false, x.articulations ?? []])).toEqual([[71, true, []], [71, false, []], [72, false, ['accent']]]);
   });
 
   it('ft_Y_04.AC47 divisions of 0 take their unit from the note types, so whole and half notes keep their lengths', () => {

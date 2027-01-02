@@ -76,4 +76,13 @@ describe('timing truth: the Tempo judge says what was played (ft_1_57 testing to
     });
     expect(runsOn.map((f) => f.step)).toEqual([4, 5, 6, 7]);
   });
+
+  it('ft_1_57.AC8 follows a fermata note played too late to count into a next note on the same key, and finds a judge that takes the one for the other', () => {
+    const chart = chartWith([[0, 72], [240, 76], [480, 76], [720, 77], [960, 76], [1200, 75], [1440, 72]].map(([tick, midi]) => ({ tick: tick!, dur: 240, midi: midi! })), { tempoMap: [{ tick: 0, bpm: 100 }] });
+    const held = { ...chart, notes: chart.notes.map((n, i) => (i === 1 ? { ...n, articulations: ['fermata' as const] } : n)) };
+    const run = timingTruthRun('same key', held, [{ offsetMs: 170, holdShare: 1 }]);
+    expect(run.findings).toEqual([]);
+    // all but the two presses of one key in the next note's window
+    expect(run.skipped).toBeLessThanOrEqual(2);
+  });
 });

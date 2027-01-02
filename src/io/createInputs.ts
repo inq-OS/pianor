@@ -10,7 +10,7 @@ import { MidiUnavailableError, WebMidiKeyboard } from './midi/WebMidiKeyboard';
 import { AutoPlay } from './autoplay/AutoPlay';
 import type { AwaitedStep } from '../core/autoplay';
 import type { KeyboardModel } from '../core/velocity/velocity';
-import { CompositeKeyboard } from './mock/CompositeKeyboard';
+import { CompositeKeyboard } from './CompositeKeyboard';
 import { OnScreenKeyboard } from './mock/OnScreenKeyboard';
 import { QwertyKeyboard, type KeyTarget } from './mock/QwertyKeyboard';
 import { VirtualEz220 } from './mock/VirtualEz220';

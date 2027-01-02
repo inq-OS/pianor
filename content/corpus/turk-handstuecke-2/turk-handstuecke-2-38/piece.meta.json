@@ -1,0 +1,54 @@
+{
+  "id": "turk-handstuecke-2-38",
+  "title": "Türk, Handstücke II No. 38",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-2",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, second part, No. 38; the second edition of the first print (IMSLP 299260); typed from the scan and compared with it bar by bar by a second reader. Small notes printed inside a broken chord are typed as notes of that chord; the small F below the small A in bar 8 is left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-2",
+      "number": 38,
+      "part": 1,
+      "tempoWord": "Polonoise",
+      "repeats": "1-4",
+      "fine": 4
+    }
+  }
+}

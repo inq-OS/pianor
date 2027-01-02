@@ -32,18 +32,24 @@ export interface OpenBook {
 
 /**
  * The books open files are taken for: each is numbered alike in every edition, so a number names one piece. Beyer's
- * numbers differ between editions, so its work names the edition the typed pieces and its number index follow.
+ * numbers differ between editions, so its work names the edition the typed pieces and its number index follow. Bartók's
+ * For Children is numbered here as in its first edition, whose two books count from 1 each; the revision of 1945 is
+ * another text with other numbers.
  */
 export const OPEN_BOOKS: Readonly<Record<string, OpenBook>> = {
+  'bartok-for-children-1': { short: 'Bartók, For Children 1', work: 'Béla Bartók, For Children, book 1, the first edition of 1909 (not the revision of 1945)', style: 'classical' },
+  'bartok-for-children-2': { short: 'Bartók, For Children 2', work: 'Béla Bartók, For Children, book 2, the first edition of 1911 (not the revision of 1945)', style: 'classical' },
   'beyer-op101': { short: 'Beyer, Op. 101', work: 'Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt)', style: 'exercise' },
   'burgmuller-op100': { short: 'Burgmüller, Op. 100', work: 'Friedrich Burgmüller, 25 Études faciles et progressives Op. 100', style: 'classical' },
   'czerny-op599': { short: 'Czerny, Op. 599', work: 'Carl Czerny, Op. 599', style: 'exercise' },
   'czerny-op840': { short: 'Czerny, Op. 840', work: 'Carl Czerny, 50 Melodische Übungsstücke Op. 840', style: 'exercise' },
+  'czerny-op792': { short: 'Czerny, Op. 792', work: 'Carl Czerny, 36 Exercices mélodieux et Étude des arpèges Op. 792', style: 'exercise' },
   'czerny-op821': { short: 'Czerny, Op. 821', work: 'Carl Czerny, 160 kurze Übungen Op. 821', style: 'exercise' },
   'duvernoy-op176': { short: 'Duvernoy, Op. 176', work: 'Jean-Baptiste Duvernoy, École primaire Op. 176', style: 'exercise' },
   'gurlitt-op82': { short: 'Gurlitt, Op. 82', work: 'Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82', style: 'exercise' },
   'lemoine-op37': { short: 'Lemoine, Op. 37', work: 'Henry Lemoine, Études enfantines Op. 37', style: 'exercise' },
   'schumann-op68': { short: 'Schumann, Op. 68', work: 'Robert Schumann, Album für die Jugend Op. 68', style: 'classical' },
+  'tchaikovsky-op39': { short: 'Tchaikovsky, Op. 39', work: 'Pyotr Ilyich Tchaikovsky, Album for the Young Op. 39', style: 'classical' },
 };
 
 /** One file to take: which piece of which book it is, and where it is from. */
@@ -55,6 +61,8 @@ export interface OpenPick {
   license: OpenLicense;
   /** The collection the file is from, as the source line says it ("the PDMX dataset"). */
   origin: string;
+  /** The name of a part that is not the student's and is left out: a duet's teacher part. */
+  without?: string;
   /**
    * Set when the file is what a machine reader made of a print (core_08 rule 22): the reader and the pages it read, so the
    * source says the piece was read by machine and the piece is tagged `machine-read` instead of `open-file`.
@@ -63,6 +71,12 @@ export interface OpenPick {
 }
 
 export type OpenPiece = { ok: true; id: string; chart: string; meta: string; warnings: string[] } | { ok: false; reason: string };
+
+/** A MusicXML text without the parts of that name (a duet's teacher part), their music and their line in the part list. */
+export function withoutPart(xml: string, name: string): string {
+  const ids = [...xml.matchAll(/<score-part\s+id="([^"]+)"[^>]*>([\s\S]*?)<\/score-part>/g)].filter(([, , inside]) => inside!.includes(`<part-name>${name}</part-name>`)).map(([, id]) => id!);
+  return ids.reduce((text, id) => text.replace(new RegExp(`<(score-part|part)\\s+id="${id}"[^>]*>[\\s\\S]*?</\\1>`, 'g'), ''), xml);
+}
 
 /** The id of a book's piece: the book and the number in two digits or more. */
 export function openPieceId(book: string, number: number): string {
@@ -125,7 +139,7 @@ export function openPiece(pick: OpenPick, read: MusicXmlResult): OpenPiece {
     id, title, level: CORPUS_LEVEL, status: 'draft', hands, phrases: phrasesOf(numbers.at(-1)!), styles: [book.style], tags: [pick.book, pick.machine ? MACHINE_TAG : 'open-file'],
     source: pick.machine
       ? `${book.work}, No. ${pick.number}; read by machine (${pick.machine.reader}) from ${pick.origin}, ${pick.machine.pages}, and not checked against a print`
-      : `${book.work}, No. ${pick.number}; an open score file from ${pick.origin} (${basename(pick.file)}), read by the game's reader and not checked against a print`,
+      : `${book.work}, No. ${pick.number}; an open score file from ${pick.origin} (${basename(pick.file)})${pick.without ? ', the student\'s part of a duet' : ''}, read by the game's reader and not checked against a print`,
     license: pick.license,
     generator: { kind: 'import', params: { book: pick.book, number: pick.number, part: 1, format: 'musicxml', file: basename(pick.file), ...(pick.machine ? { reader: pick.machine.reader } : {}), ...(repeats ? { repeats } : {}) } },
   };

@@ -21,13 +21,13 @@ export function mxlText(bytes: Uint8Array): string {
   return mxlScoreText(zipEntries(bytes), entryBytes);
 }
 
-/** Read a `.musicxml`, `.xml`, `.mxl` or Guitar Pro file; the id is its name without the extension. */
-export function readMusicXmlFile(path: string): MusicXmlResult {
+/** Read a `.musicxml`, `.xml`, `.mxl` or Guitar Pro file; the id is its name without the extension. `mend` changes the score's text before it is read. */
+export function readMusicXmlFile(path: string, mend: (xml: string) => string = (xml) => xml): MusicXmlResult {
   const id = basename(path, extname(path));
   try {
     const bytes = new Uint8Array(readFileSync(path));
     if (isGuitarProFile(path)) return guitarProToChart(bytes, id);
-    return musicXmlToChart(extname(path).toLowerCase() === '.mxl' ? mxlText(bytes) : scoreText(bytes), id);
+    return musicXmlToChart(mend(extname(path).toLowerCase() === '.mxl' ? mxlText(bytes) : scoreText(bytes)), id);
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : String(e) };
   }

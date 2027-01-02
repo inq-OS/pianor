@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 792 No. 8
+M:2/4
+L:1/8
+Q:"Allegretto" 1/4=100
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+"^dolce"!p!(!5!g2 f/e/d/c/) | (g2 f/e/d/c/) | .!2!g .!1!e .!4!c' .!2!g | .!5!e' z z2 | (!2!d'2 g'/f'/e'/d'/) | !1!c'2 (!4!c'/b/a/g/ | ^f) (!5!d'/c'/ b/a/!1!g/!2!f/) | !3!g g g g | (!5!g2 "^cresc."=f/e/d/c/) | (g2 f/e/d/c/) | !<(!.g .e .c' .g!<)! | !sf!.e' z z2 | !f!!1!d' e'/^f'/ !1!g'/a'/b'/c''/ | !5!d''/c''/b'/a'/ !1!g'/!4!^f'/e'/d'/ | !1!c'/!3!b/a/g/ .^f .d' | !>(!g g g g!>)! | !p![!2!=f!3!g] [fg] [fg] [fg] | [fg] [fg] [fg] [fg] | .[eg] .[eg] .[eg] .[eg] | [eg] [eg] [eg] [eg] | [fg] [fg] "^cresc."[fg] [fg] | [fg] [fg] [fg] [fg] | [eg] [eg] [eg] [eg] | [eg] [eg] [eg] [eg] | !f!(!5!g2 f/e/d/c/) | (g2 f/e/d/c/) | (!>!!5!a2 g/f/e/d/) | !>!!5!d'2 d'/c'/b/a/ | g/a/!3!b/!1!c'/ d'/e'/=f'/g'/ | !4!f'/e'/d'/!1!c'/ !2!b/!3!c'/!4!d'/!2!b/ | !1!c' !<(!d'/e'/ !1!f'/g'/a'/b'/!<)! | !sf!c'' z z2 |]
+V:LH
+.[CEG] .[CEG] .[CEG] .[CEG] | .[CEG] .[CEG] .[CEG] .[CEG] | .[CEG] .[CEG] .[CEG] .[CEG] | .[CEG] .[CEG] .[CEG] .[CEG] | .[B,FG] .[B,FG] .[B,FG] .[B,FG] | .[CEG] .[CEG] .[CEG] .[CEG] | .[DAc] .[DAc] .[DAc] .[DAc] | [GB]2 z2 | .[CEG] .[CEG] .[CEG] .[CEG] | .[CEG] .[CEG] .[CEG] .[CEG] | .[CEG] .[CEG] .[CEG] .[CEG] | .[CEG] .[CEG] .[CEG] .[CEG] | [D^Fc] [D^Fc] [D^Fc] [D^Fc] | [DGB] [DGB] [DGB] [DGB] | [DAc] [DAc] [DAc] [DAc] | [GB] z z2 | (!1!D2 C/B,/A,/!5!G,/) | (D2 C/B,/A,/G,/) | (!2!C/D/C/!3!B,/ !2!C/!1!D/!3!E/!2!F/ | G) z z2 | (!1!D2 C/B,/A,/G,/) | (D2 C/B,/A,/G,/) | (!2!C/D/C/B,/ C/!1!D/!3!E/!2!F/ | G) z z2 | z [G,C] [G,C] [G,C] & E,4 | z [G,C] [G,C] [G,C] & E,4 | z [A,D] [A,D] [A,D] & F,4 | z [CD] [CD] [CD] & ^F,4 | z [CE] [CE] [CE] & G,4 | z [DF] [DF] [DF] & G,4 | [CE] [CE] [CE] [CE] | [CE] z z2 |]

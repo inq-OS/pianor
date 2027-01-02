@@ -156,9 +156,15 @@
 "phrases": [],
 "slurs": [
   {"track":"rh","voice":1,"startTick":0,"endTick":6720},
+  {"track":"rh","voice":1,"startTick":7680,"endTick":9360},
   {"track":"rh","voice":1,"startTick":9600,"endTick":13440},
-  {"track":"rh","voice":1,"startTick":20160,"endTick":22080},
+  {"track":"rh","voice":1,"startTick":15360,"endTick":22080},
   {"track":"rh","voice":1,"startTick":23040,"endTick":29760}
 ],
-"range": {"low":55,"high":91}
+"range": {"low":55,"high":91},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro moderato"},
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"dolce"},
+  {"track":"lh","kind":"words","startTick":0,"endTick":0,"text":"legato"}
+]
 }

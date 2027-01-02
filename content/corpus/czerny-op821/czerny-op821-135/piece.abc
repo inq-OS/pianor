@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 135
+M:4/4
+L:1/16
+Q:"Allegro" 1/4=120
+K:A
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z4 !p!(!4!c2 !3!B2 !2!G2 !3!A2 !5!f2 !4!e2) & !3!E !2!C !1!E !2!A z E z E z E z E z A z A | "^cresc."(!5!e4 !5!d2 !4!c2 !2!^A2 B2 g2 !4!f2) & z E G E z E z E z E z E z G z G | (!>!!4!f4 e2 a2 !>!!5!g4 !3!^e2 f2 & z A c A z A z A z A d A z A z A | b2 f2 b2 !4!a2 !>!!5!a4 !4!g2 !3!e2) & z B z B z B z B z B =d B z B d B | z4 !f!(c'2 b2 z4 f'2 !5!e'2 & e c !1!e !2!a z e z e !2!^a !1!f a c' z !2!a !3!c' a | .!5!d') z z2 (b2 !4!a2 !3!g2 !4!b2 e'2 !4!=d'2 & !4!b B d f z !1!d ^d B !2!e B !2!g !1!e g e g e | (!3!^b4) c'2 e'2) (!3!^a4 !4!=b2 d'2 & !2!g e g e a e c' e !2!f d f d f d f d | !3!e2 !4!g2 b2 g2 [!2!c!5!a] A !3!E C A,2) z2 & d B d B d B d B z8 |]
+V:LH
+z2 (!5!A,,, !1!A,, .!2!A,2) z2 z2 (!5!C,, !1!C, .!2!C2) z2 | z2 (!5!B,,, !1!B,, .!2!B,2) z2 z2 (!5!D,, !1!D, .!2!D2) z2 | z2 (C,, C, .C2) z2 z2 (D,, D, .D2) z2 | z2 (!5!^D,, !1!^D, .!2!^D2) z2 z2 (E,, E, .E2) z2 | z2 (A,, A, .A2) z2 z2 (F,, F, .F2) z2 | z2 (B,, B, .B2) z2 z2 (E,, E, .E2) z2 | z2 (A,, A, .A2) z2 z2 (D,, D, .D2) z2 | z2 (E,, E, .E2) .[E,,E,]2 .[A,,,A,,]2 z2 z4 |]

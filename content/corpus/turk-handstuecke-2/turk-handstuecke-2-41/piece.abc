@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 41
+M:3/2
+L:1/4
+Q:"Poco Grave e sostenuto" 1/4=50
+K:Bb
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+[DGB]2 [DAc]2 z z/ !mf!!3!B/ | {B}!turn!A2 G2 z2 | !f![CE_A]3 !p!(!5!e !4!c _A) | (G2 ^F2) z2 | !f!!3!G2 [^FA]2 [!1!G!3!B]2 | !3!!turn!c3/2 d/ e2 z z/ [_G=Ac]/ & !1!G2 G2 z2 | [FBf]3/2 [!1!F!3!B!5!d]/ !4!c2- c3/2 !5!c/ & z2 [!1!F-!3!B]2 [FA]3/2 [!2!E!4!A]/ | [DB]3/2 B,/ B,2 z2 | !p![!1!F!3!_A]2 [FA]2 [FA]2 | G2 [GBg]2 [G=Bf]2 | [Gce]2 [Fcf]3 "^poco f"[F_Ad] | [!1!F!2!G!4!=B]2 [!2!E!3!G!5!c]2 z2 | !f![DAd]2 [DG_B]2 z z/ !p!!1!G/ | !turn!A3/2 B/ c2 z z/ !f![E^FA]/ | [DGd]3/2 [DGB]/ [!1!D-!4!G!5!A-]2 [D^FA]3/2 [CFA]/ | [B,G]3/2 G,/ G,2 z !pp![!3!E!5!G] | [E=F]3 [=B,DF] [CE] [!1!^F,!2!C!4!E] & z (A, [=B,D]) z z2 | [!1!G,-!5!D]4 [G,D]2 & !4!C3 (=B,/ A,/ B,2) |]
+V:LH
+!2!G,2 ^F,2 z z/ [!4!G,!1!D]/ | [D,C]2 [E,B,]2 z2 | !1!C,3/2 C,,/ C,, z z2 | z !p!!5!D,2 (D E C) | [!3!B,!1!D]2 [A,C]2 D2 & z2 z2 G,3/2 !5!=F,/ | [!4!E,C]2 [C,C]2 z z/ !2!E,/ | D,3/2 B,,/ F,3/2 F,,/ F,,3/2 F,,/ | !1!B,,3/2 [B,,,B,,]/ [B,,,B,,]2 z2 | [!4!B,!2!D]4- [B,D]2 | [E,E]2 !2!E2 !3!D2 | !1!C2 _A,3 F, | !2!G,2 C,2 z2 | ^F,2 G,2 z z/ !2!E/ | C2 A,2 z z/ !2!C,/ | B,,3/2 G,,/ D,3/2 D,,/ D,,3/2 D,,/ | G,,3/2 [G,,,G,,]/ [G,,,G,,]2 z2 | z2 z !pp!G,, G,, G,, | G,,2 G,,,4 |]

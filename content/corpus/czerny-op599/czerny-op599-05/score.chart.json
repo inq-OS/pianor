@@ -126,17 +126,6 @@
   {"index":15,"startTick":28800,"endTick":30720}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"lh","voice":1,"startTick":960,"endTick":1920},
-  {"track":"rh","voice":1,"startTick":4320,"endTick":7680},
-  {"track":"lh","voice":1,"startTick":4800,"endTick":5760},
-  {"track":"lh","voice":1,"startTick":8640,"endTick":9600},
-  {"track":"rh","voice":1,"startTick":15360,"endTick":18720},
-  {"track":"lh","voice":1,"startTick":16320,"endTick":19200},
-  {"track":"rh","voice":1,"startTick":19200,"endTick":22560},
-  {"track":"lh","voice":1,"startTick":20160,"endTick":23040},
-  {"track":"rh","voice":1,"startTick":23040,"endTick":29760},
-  {"track":"lh","voice":1,"startTick":27840,"endTick":28800}
-],
+"slurs": [],
 "range": {"low":60,"high":84}
 }

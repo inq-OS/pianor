@@ -187,5 +187,8 @@
   {"track":"lh","voice":1,"startTick":11520,"endTick":12360},
   {"track":"lh","voice":1,"startTick":13440,"endTick":14280}
 ],
-"range": {"low":43,"high":91}
+"range": {"low":43,"high":91},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro molto"}
+]
 }

@@ -162,20 +162,25 @@
 "phrases": [],
 "slurs": [
   {"track":"rh","voice":1,"startTick":0,"endTick":360},
-  {"track":"lh","voice":1,"startTick":480,"endTick":1440},
   {"track":"rh","voice":1,"startTick":480,"endTick":1320},
+  {"track":"lh","voice":1,"startTick":480,"endTick":1440},
   {"track":"rh","voice":1,"startTick":1920,"endTick":2280},
-  {"track":"lh","voice":1,"startTick":2400,"endTick":3360},
   {"track":"rh","voice":1,"startTick":2400,"endTick":3240},
+  {"track":"lh","voice":1,"startTick":2400,"endTick":3360},
   {"track":"rh","voice":1,"startTick":3840,"endTick":4200},
   {"track":"rh","voice":1,"startTick":4320,"endTick":5280},
   {"track":"rh","voice":1,"startTick":5760,"endTick":6120},
   {"track":"rh","voice":1,"startTick":6240,"endTick":7200},
-  {"track":"lh","voice":1,"startTick":8160,"endTick":9120},
   {"track":"rh","voice":1,"startTick":8160,"endTick":9000},
+  {"track":"lh","voice":1,"startTick":8160,"endTick":9120},
   {"track":"rh","voice":1,"startTick":9600,"endTick":9960},
-  {"track":"lh","voice":1,"startTick":10080,"endTick":11040},
-  {"track":"rh","voice":1,"startTick":10080,"endTick":10920}
+  {"track":"rh","voice":1,"startTick":10080,"endTick":10920},
+  {"track":"lh","voice":1,"startTick":10080,"endTick":11040}
 ],
-"range": {"low":36,"high":100}
+"range": {"low":36,"high":100},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro molto"},
+  {"track":"rh","kind":"8va","startTick":0,"endTick":960},
+  {"track":"rh","kind":"8va","startTick":6720,"endTick":8640}
+]
 }

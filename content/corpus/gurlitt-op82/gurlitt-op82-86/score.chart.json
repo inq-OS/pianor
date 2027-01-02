@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 86",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":138}],
+"tempoMap": [{"tick": 0, "bpm": 138},{"tick": 39360, "bpm": 117.3},{"tick": 39840, "bpm": 96.6}],
 "meterMap": [{"tick":0,"num":3,"den":4}],
 "keyMap": [{"tick":0,"fifths":0,"mode":"major"}],
 "tracks": [
@@ -470,5 +470,13 @@
   {"track":"rh","voice":1,"startTick":39360,"endTick":39680,"actual":3,"normal":2},
   {"track":"rh","voice":1,"startTick":39840,"endTick":40160,"actual":3,"normal":2}
 ],
-"range": {"low":43,"high":100}
+"range": {"low":43,"high":100},
+"slurs": [],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Vivace molto"},
+  {"track":"rh","kind":"8va","startTick":1440,"endTick":7200},
+  {"track":"rh","kind":"8va","startTick":12960,"endTick":20160},
+  {"track":"rh","kind":"8va","startTick":31680,"endTick":36000},
+  {"track":"rh","kind":"words","startTick":39360,"endTick":39360,"text":"rit."}
+]
 }

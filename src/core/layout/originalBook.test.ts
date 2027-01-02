@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bookPages } from './bookPages';
-import { lessonSlip, numberPages, stackPage, titlePage } from './originalBook';
+import { BOOKS_A_SPREAD, lessonSlip, numberPages, stackPage, titlePage } from './originalBook';
 import type { Rect } from './rect';
 
 /** The student's open book on the 1920 x 1080 target at the game's zoom, its foot off the screen. */
@@ -63,8 +63,8 @@ describe('an old teaching book on the screen (ft_1_59)', () => {
       expect(r.h).toBeGreaterThanOrEqual(28);
       rows.slice(i + 1).forEach((other) => expect(apart(r, other)).toBe(true));
     });
-    // a stack that grows keeps every book on a row of its own
-    const more = stackPage(BOOK, 11);
-    more.forEach((r, i) => more.slice(i + 1).forEach((other) => expect(apart(r, other)).toBe(true)));
+    // a stack that grows goes on over the page, its rows no smaller
+    expect(stackPage(BOOK, 11)).toEqual(stackPage(BOOK, BOOKS_A_SPREAD));
+    expect(stackPage(BOOK, 11).slice(0, 6)).toEqual(rows);
   });
 });

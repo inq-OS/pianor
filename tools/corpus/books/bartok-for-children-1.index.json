@@ -1,0 +1,202 @@
+{
+  "pdf": "IMSLP 893790 (Bartók, For Children, book 1, the first edition of 1909, Rozsnyai, plates R.K. 376 to 378; scan, public domain, 46 pages: the print's volumes 1 and 2 one after the other)",
+  "note": "number starts per page read off the pages by eye; y is 50 for a number that begins its page, else 400 (a mark, not a measurement).",
+  "pages": 46,
+  "numbers": {
+    "1": {
+      "page": 2,
+      "y": 50
+    },
+    "2": {
+      "page": 2,
+      "y": 400
+    },
+    "3": {
+      "page": 3,
+      "y": 400
+    },
+    "4": {
+      "page": 4,
+      "y": 50
+    },
+    "5": {
+      "page": 5,
+      "y": 50
+    },
+    "6": {
+      "page": 6,
+      "y": 50
+    },
+    "7": {
+      "page": 7,
+      "y": 400
+    },
+    "8": {
+      "page": 8,
+      "y": 50
+    },
+    "9": {
+      "page": 9,
+      "y": 400
+    },
+    "10": {
+      "page": 10,
+      "y": 50
+    },
+    "11": {
+      "page": 11,
+      "y": 400
+    },
+    "12": {
+      "page": 12,
+      "y": 50
+    },
+    "13": {
+      "page": 14,
+      "y": 50
+    },
+    "14": {
+      "page": 14,
+      "y": 400
+    },
+    "15": {
+      "page": 15,
+      "y": 400
+    },
+    "16": {
+      "page": 16,
+      "y": 50
+    },
+    "17": {
+      "page": 16,
+      "y": 400
+    },
+    "18": {
+      "page": 17,
+      "y": 400
+    },
+    "19": {
+      "page": 18,
+      "y": 50
+    },
+    "20": {
+      "page": 18,
+      "y": 400
+    },
+    "21": {
+      "page": 20,
+      "y": 50
+    },
+    "22": {
+      "page": 24,
+      "y": 50
+    },
+    "23": {
+      "page": 24,
+      "y": 400
+    },
+    "24": {
+      "page": 26,
+      "y": 50
+    },
+    "25": {
+      "page": 26,
+      "y": 400
+    },
+    "26": {
+      "page": 27,
+      "y": 400
+    },
+    "27": {
+      "page": 28,
+      "y": 50
+    },
+    "28": {
+      "page": 29,
+      "y": 50
+    },
+    "29": {
+      "page": 29,
+      "y": 400
+    },
+    "30": {
+      "page": 30,
+      "y": 50
+    },
+    "31": {
+      "page": 31,
+      "y": 50
+    },
+    "32": {
+      "page": 32,
+      "y": 50
+    },
+    "33": {
+      "page": 33,
+      "y": 400
+    },
+    "34": {
+      "page": 34,
+      "y": 50
+    },
+    "35": {
+      "page": 34,
+      "y": 400
+    },
+    "36": {
+      "page": 35,
+      "y": 400
+    },
+    "37": {
+      "page": 36,
+      "y": 50
+    },
+    "38": {
+      "page": 36,
+      "y": 400
+    },
+    "39": {
+      "page": 37,
+      "y": 400
+    },
+    "40": {
+      "page": 38,
+      "y": 50
+    },
+    "41": {
+      "page": 40,
+      "y": 50
+    },
+    "42": {
+      "page": 42,
+      "y": 50
+    }
+  },
+  "others": [
+    {
+      "page": 21,
+      "y": 50,
+      "what": "the words of the songs"
+    },
+    {
+      "page": 22,
+      "y": 50,
+      "what": "the words of the songs"
+    },
+    {
+      "page": 23,
+      "y": 50,
+      "what": "the title page of volume 2"
+    },
+    {
+      "page": 45,
+      "y": 50,
+      "what": "the words of the songs"
+    },
+    {
+      "page": 46,
+      "y": 50,
+      "what": "the words of the songs"
+    }
+  ]
+}

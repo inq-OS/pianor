@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 53
+M:4/4
+L:1/8
+Q:"Grave e sostenuto" 1/4=50
+K:Em
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+[G,B,E]7/4[G,B,E]/4[G,B,E]2z!p!!5!B(A/4G3/4)(F/4E3/4) | !f![A,C^DF]7/4[A,CDF]/4[A,CDF]2z/!p!(!5!c/!4!A/F/E/D/F/A/) | !f![B,EG]7/4[G^ce]/4[Gce]2zz3/4[FBd]/4[FBd]2 | z!p!([EG^c][DFB][EF^A])[!3!F!5!B]4 & z4!1!E!pp!(!2!^D/!1!^C/!2!D2) | !p![GB][GB]z([!2!c!4!e]/[Bd]/)([!2!A!4!c][GB][FA][^GB]) | [Ac][Ac]z/([!1!A!2!c]/[d=f]/[ce]/)([Bd][Ac][^GB][=G^c]) | !f![Ad]7/4[Ad]/4[Ad]2z[Ac_e][Ace][Ace] | (=e3/4!4!=f/4)gz/!pp!c/(c/B/)B2c2 & [Gc]2z/[D=F]/[DF][DF]2[CE]2 | !f![G,B,E]3/2[G,B,E]/[G,B,E]2z!p!B(A/4G3/4)(^F/4E3/4) | !f![A,C^DF]3/2[A,CDF]/[A,CDF]2z/!p!(c/A/F/E/D/F/A/) | !f![B,EG]3/2[EGe]/[EGe]2zz/[EAc]/[EAc]2 | z!p!([A,CF][G,B,E][A,B,^D])[!3!B,!5!E]4 & z4!1!A,!pp!(!2!^G,/!1!F,/!2!G,2) |]
+V:LH
+[E,,E,]7/4[E,,E,]/4[E,,E,]2z4 | [E,,E,]7/4[E,,E,]/4[E,,E,]2z4 | [E,,E,]7/4[^A,,^A,]/4[A,,A,]2zz3/4[B,,B,]/4[B,,B,]2 | z!2!E,F,F,,B,,4 | G,2G,2zG,D3/4C/4B, | A,2A,2zA,E[E,E] | [=F,=F]7/4[F,F]/4[F,F]2z^F,F,F, | G,2!pp!G,,2C,4 | [E,,E,]3/2[E,,E,]/[E,,E,]2z4 | [E,,E,]3/2[E,,E,]/[E,,E,]2z4 | [E,,E,]3/2[C,,C,]/[C,,C,]2zz/[A,,,A,,]/[A,,,A,,]2 | zA,,B,,B,,E,,4 |]

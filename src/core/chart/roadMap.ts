@@ -141,8 +141,22 @@ export interface PlayedStretch {
   endTick: number;
 }
 
+type Written = Pick<Chart, 'bars' | 'repeats' | 'roadMap'> & Partial<Pick<Chart, 'notes'>>;
+
+/**
+ * Whether the last bar is a whole one that ends with the very notes of the pick-up: the way back has its pick-up there, so a D.C.
+ * goes to the first full bar (Gurlitt Op. 82 No. 45). A whole last bar that ends otherwise goes back to the pick-up.
+ */
+function endsOnPickup(bars: Chart['bars'], notes: Chart['notes'] = []): boolean {
+  const [pickup, full] = bars, last = bars.at(-1)!;
+  if (!pickup || !full || pickup.endTick >= full.endTick - full.startTick || last.endTick - last.startTick < full.endTick - full.startTick) return false;
+  const from = (start: number, end: number) => notes.filter((n) => n.tick >= start && n.tick < end).map((n) => `${n.track} ${n.midi} ${n.tick - start} ${n.dur}`).sort().join();
+  const upbeat = from(0, pickup.endTick);
+  return upbeat !== '' && upbeat === from(last.endTick - pickup.endTick, last.endTick);
+}
+
 /** The written stretches in the order they are played: the repeats, and the way the signs of the road send the player (core_09.AC92). */
-export function playedStretches({ bars, repeats, roadMap }: Pick<Chart, 'bars' | 'repeats' | 'roadMap'>): PlayedStretch[] {
+export function playedStretches({ bars, repeats, roadMap, notes }: Written): PlayedStretch[] {
   const upbeat = roadMap?.find((s) => s.upbeat !== undefined)?.upbeat ?? 0;
   const road = roadMap?.length ? readRoad(roadMap, bars.length) : undefined;
   /** The bars from one place to another in play order, the first and the last cut where the place is inside them. */
@@ -156,10 +170,10 @@ export function playedStretches({ bars, repeats, roadMap }: Pick<Chart, 'bars' |
   if (!road || typeof road === 'string') return way(0, bars.length, withRepeats);
   return [
     ...way(0, road.jump, withRepeats),
-    ...way(road.to, road.stop, withoutRepeats),
+    ...way(road.to === 0 && endsOnPickup(bars, notes) ? 1 : road.to, road.stop, withoutRepeats),
     ...(road.coda === undefined ? [] : way(road.coda, bars.length, withRepeats)),
   ];
 }
 
 /** The bars of `playedStretches`. */
-export const playedRanges = (chart: Pick<Chart, 'bars' | 'repeats' | 'roadMap'>): [number, number][] => playedStretches(chart).map(({ firstBar, lastBar }) => [firstBar, lastBar]);
+export const playedRanges = (chart: Written): [number, number][] => playedStretches(chart).map(({ firstBar, lastBar }) => [firstBar, lastBar]);

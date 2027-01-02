@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema, type Chart } from '../chart';
-import { chartWith } from '../../../tests/helpers/charts';
+import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { compilePiece } from '../piece/compile';
 import { ACCIDENTAL_BOX, UnsupportedNotationError, accidentalColumns, accidentalRoomAt, layoutStaff, noteShapeOf, noteValueOf, type StaffLayout } from './staff';
 
@@ -309,6 +309,15 @@ describe('slurs (core_09.AC27)', () => {
     expect(curveY(s, between.x)).toBeGreaterThanOrEqual(between.y + between.headRy);
   });
 
+  it('core_09.AC129 a high note right after a low first one moves the slur\'s end out instead of sending the curve over the next staff', () => {
+    const layout = lay(slurred([['C', 4], ['G', 5], ['F', 5], ['G', 5]]));
+    const s = layout.slurs[0]!, S = layout.staffSpace, highest = Math.min(...layout.notes.map((n) => n.y - n.headRy));
+    expect(s.up).toBe(true);
+    const tops = Array.from({ length: 41 }, (_, i) => curveY(s, s.x1 + (i / 40) * (s.x2 - s.x1)));
+    expect(highest - Math.min(...tops)).toBeLessThanOrEqual(2.6 * S);
+    for (const n of layout.notes.slice(1, -1)) expect(curveY(s, n.x)).toBeLessThan(n.y - n.headRy);
+  });
+
   it('splits a slur across a line break into two halves, as a tie is (core_09.AC27)', () => {
     const c = chartOf({ bars: 2, events: [{ tick: 0, dur: 1920, step: 'C', octave: 4 }, { tick: 1920, dur: 1920, step: 'D', octave: 4 }] });
     c.slurs = [{ track: 't', voice: 1, startTick: 0, endTick: 1920 }];
@@ -576,8 +585,8 @@ describe('the dotted quarter and dotted rests (core_09.AC37)', () => {
     expect(plain.rests[0]!.dot).toBeNull();
   });
 
-  it('still refuses a dotted whole and a sixty-fourth, note or rest', () => {
-    expect(() => noteShapeOf(2880)).toThrow(UnsupportedNotationError);
+  it('still refuses a double-dotted whole and a sixty-fourth, note or rest', () => {
+    expect(() => noteShapeOf(3360)).toThrow(UnsupportedNotationError);
     const fill = [{ tick: 30, dur: 210, step: 'E', octave: 4 }, { tick: 240, dur: 240, step: 'E', octave: 4 }, { tick: 480, dur: 1440, step: 'D', octave: 4 }];
     expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 30, step: 'C', octave: 4 }, ...fill] }))).toThrow(UnsupportedNotationError);
     expect(() => lay(chartOf({ bars: 1, events: [{ tick: 0, dur: 30, step: 'C', octave: 4, rest: true }, ...fill] }))).toThrow(UnsupportedNotationError);
@@ -664,10 +673,10 @@ describe('sixteenths and beams of a beat (core_09.AC40, core_09.AC41)', () => {
     expect(partial.y).toBeGreaterThan(beam.y); // stems up: the second beam hangs under the first
   });
 
-  it('core_09.AC40 beams four eighths in 4/4 as two pairs of a beat each, and leaves the eighth after a dotted quarter flagged', () => {
-    const pairs = sixteenths([['C', 5], ['D', 5], ['E', 5], ['F', 5], ['G', 4]], [240, 240, 240, 240, 960]);
-    expect(pairs.beams.map((b) => b.notes)).toEqual([[0, 1], [2, 3]]);
-    expect(pairs.beams.every((b) => b.secondary.length === 0)).toBe(true);
+  it('core_09.AC40 beams the four eighths of a half bar of 4/4 together, and leaves the eighth after a dotted quarter flagged', () => {
+    const four = sixteenths([['C', 5], ['D', 5], ['E', 5], ['F', 5], ['G', 4]], [240, 240, 240, 240, 960]);
+    expect(four.beams.map((b) => b.notes)).toEqual([[0, 1, 2, 3]]);
+    expect(four.beams.every((b) => b.secondary.length === 0)).toBe(true);
     const dotted = sixteenths([['C', 5], ['D', 5], ['E', 5]], [720, 240, 960]);
     expect(dotted.beams).toEqual([]);
     expect(dotted.notes[1]).toMatchObject({ flags: 1 });
@@ -843,14 +852,14 @@ describe('chords on one staff (core_09.AC1)', () => {
     expect(without.staffSpace).toBeGreaterThanOrEqual(room.staffSpace);
   });
 
-  it('a chord of eighths is beamed with the rest of its beat like a single note, one stem per chord (core_09.AC1, core_09.AC40)', () => {
+  it('a chord of eighths is beamed with the rest of its half bar like a single note, one stem per chord (core_09.AC1, core_09.AC40)', () => {
     const chart = chartOf({ bars: 1, events: [
       { tick: 0, dur: 240, step: 'C', octave: 4 }, { tick: 0, dur: 240, step: 'E', octave: 4 }, { tick: 240, dur: 240, step: 'G', octave: 4 },
       { tick: 480, dur: 240, step: 'C', octave: 4 }, { tick: 720, dur: 240, step: 'D', octave: 4 },
     ] });
     const layout = lay(chart);
     expect(layout.notes.filter((n) => n.flag)).toHaveLength(0);
-    expect(layout.beams.map((b) => b.notes)).toEqual([[0, 1, 2], [3, 4]]);
+    expect(layout.beams.map((b) => b.notes)).toEqual([[0, 1, 2, 3, 4]]);
     expect(layout.notes.filter((n) => n.stem !== null)).toHaveLength(4);
   });
 
@@ -1363,6 +1372,16 @@ describe('grace notes (core_09.AC32)', () => {
     const layout = layoutStaff(chart, view);
     expect(layout.ties).toHaveLength(1);
     expect(layout.ties[0]!.x2).toBeCloseTo(layout.graces[0]!.left - 0.2 * S);
+  });
+
+  it('core_09.AC125 a tie that runs clear under the small notes before its chord goes on to the chord', () => {
+    const layout = layoutStaff(chartFromAbc('[E-c] {/dc}[EB] z2 |'), view);
+    expect(layout.ties).toHaveLength(1);
+    const held = layout.notes.find((n) => n.index === layout.ties[0]!.to)!;
+    expect(layout.ties[0]!.x2).toBeCloseTo(held.x - held.headRx * 1.1);
+    // the D written small right over the curve stops it
+    const low = layoutStaff(chartFromAbc('[E-c] {D}[EB] z2 |'), view);
+    expect(low.ties[0]!.x2).toBeCloseTo(low.graces[0]!.left - 0.2 * S);
   });
 
   /** An eighth pair on beat 1, a quarter and a half after it: the pair's second note is chart note 1. */

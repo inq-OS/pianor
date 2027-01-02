@@ -5,7 +5,7 @@
 "title": "Gurlitt, Op. 82 No. 60",
 "level": 7,
 "ppq": 480,
-"tempoMap": [{"tick":0,"bpm":88}],
+"tempoMap": [{"tick": 0, "bpm": 88},{"tick": 14640, "bpm": 74.8},{"tick": 15120, "bpm": 61.6},{"tick": 15360, "bpm": 88}],
 "meterMap": [{"tick":0,"num":2,"den":4}],
 "keyMap": [{"tick":0,"fifths":-1,"mode":"major"}],
 "tracks": [
@@ -251,5 +251,9 @@
   {"track":"lh","voice":1,"startTick":19680,"endTick":20640},
   {"track":"lh","voice":1,"startTick":21600,"endTick":22080}
 ],
-"range": {"low":41,"high":79}
+"range": {"low":41,"high":79},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Moderato"},
+  {"track":"rh","kind":"words","startTick":14640,"endTick":14640,"text":"rit."}
+]
 }

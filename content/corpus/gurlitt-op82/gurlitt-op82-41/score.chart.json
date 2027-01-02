@@ -294,5 +294,10 @@
   {"track":"rh","voice":1,"startTick":31680,"endTick":32880},
   {"track":"rh","voice":1,"startTick":33120,"endTick":33840}
 ],
-"range": {"low":47,"high":77}
+"range": {"low":47,"high":77},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Andante"},
+  {"track":"lh","kind":"crescendo","startTick":21840,"endTick":22320},
+  {"track":"lh","kind":"diminuendo","startTick":22320,"endTick":22800}
+]
 }

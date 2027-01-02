@@ -191,7 +191,7 @@ function rhythm(chart: Chart, random: Random): Chart | null {
   });
   if (open.length < 2) return null;
   const first = random.int(0, open.length - 2);
-  return replaced({ ...chart, slurs: undefined }, new Map([...open[first]!, ...open[first + 1]!]));
+  return replaced({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined }, new Map([...open[first]!, ...open[first + 1]!]));
 }
 
 /** The written chords from bar `from` on moved with the notes. */
@@ -215,7 +215,10 @@ const shifted = (chart: Chart, from: number, by: number): Chart => replaced(chor
 function dull(chart: Chart): Chart | null {
   const last = chart.bars.length - 1;
   if (barOf(tuneOf(chart), 0).length < 2) return null;
-  return reordered(chart, 'RH', chart.bars.map((b) => (b.index === last ? last : 0)));
+  const made = reordered(chart, 'RH', chart.bars.map((b) => (b.index === last ? last : 0)));
+  // a tune that says its first bar in every bar anyway is not spoiled by it
+  const said = (c: Chart) => tuneOf(c).map((n) => `${n.tick}:${n.midi}:${n.dur}`).join();
+  return made && said(made) !== said(chart) ? made : null;
 }
 
 /** `style` says which notes are at home over written chords. */
@@ -228,7 +231,7 @@ export function spoil(kind: SpoilKind, chart: Chart, random: Random, style = 'bo
     case 'drift': return drift(chart, random, style);
     case 'leap': return line(chart) ? breakLeap(chart, 'RH', random) : null;
     case 'shuffle': return shuffle(chart, random);
-    case 'late': return line(chart) ? breakMeter({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined }, 'RH') : null;
+    case 'late': return line(chart) ? breakMeter({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined, tuplets: undefined }, 'RH') : null;
     case 'left': return leftUp(chart);
     case 'bars': return bars(chart, random);
     case 'rhythm': return rhythm(chart, random);

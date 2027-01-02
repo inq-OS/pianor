@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 33
+M:6/8
+L:1/8
+Q:"Larghetto" 3/8=42
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!4!F | [!1!C!5!A]2 [!2!B,!5!G] [!1!A,!4!F]2 [!3!B!5!d] | ([Ac]2 [GB]) [!1!E!2!G]2 [FA] | f3- f2 =B & A3- A [FA] F | [Ec]3 z2 [_Bg] | [Bg]2 [Af] [Ge]2 [Fd] | ([Ec]2 [GB]) [GB]2 [FA] | G3- G c [GB] & F3 E2 z | [FA]3 z2 F | G3- G c [G,E] & F3 E2 z | [A,F]3 z2 |]
+V:LH
+z | z !pp!F,2- F, F,2- | F, F,2- F, F,2 | z (.D, .D,) D,3 | z (.C, .C,) C,2 z | z C2- C C2- | C C2- C E, !1!F, | B,, B,, B,, C,3 | z (.F,, .F,,) F,,2 z | B,, B,, B,, C,3 | z (.F,, .F,,) F,,2 |]

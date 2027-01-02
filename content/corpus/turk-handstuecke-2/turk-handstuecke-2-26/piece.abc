@@ -1,0 +1,16 @@
+X:1
+T:Türk, Handstücke II No. 26
+M:2/4
+L:1/8
+Q:"Allegro, ma non tanto" 1/4=120
+K:E
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!wedge!!3!g !wedge!g !wedge!f !wedge!f | !wedge!e !wedge!e !wedge!f !wedge!f | g/a/g/f/ e/f/g/^a/ | b b "^ten."B2 | !mf!!wedge!!3!g !wedge!g !wedge!f !wedge!f | !wedge!e !wedge!e !wedge!f !wedge!f | g/a/b/a/ g/a/f/g/ | e g "^ten."e2 | !f!!3!B/^A/B/A/ B z | !p!!5!b b !wedge!g2 | !f!B/^A/B/A/ B z | !p!!4!=a a !wedge!f2 | !mf!!wedge!g !wedge!g !wedge!f !wedge!f | !wedge!e !wedge!e !wedge!f !wedge!f | g/a/b/a/ g/a/f/g/ | e g "^ten."e2 | 
+K:A
+!pp!!wedge!!1!a !wedge!c' !wedge!a !wedge!c' | a/b/c'/d'/ e' c' | b b b/c'/d'/e'/ | {d'}!uppermordent!c'2 b z | a/b/c'/b/ a/b/c'/b/ | a/b/c'/d'/ e' c' | b b b/d'/c'/b/ | a/c'/a/c'/ a z |]
+V:LH
+!wedge!!5!E z !wedge!B z | !wedge!!2!G z !wedge!!4!D z | !wedge!!2!E z !wedge!C z | B,2 z2 | !wedge!!5!E !wedge!B !wedge!A !wedge!B | !wedge!G !wedge!B !wedge!!4!D !wedge!B | !4!E G B B, | E2 z2 | !1!B,/^A,/B,/A,/ B, z | !2!G G !wedge!E2 | B,/^A,/B,/A,/ B, z | !2!F F !wedge!D2 | !wedge!!5!E !wedge!B !wedge!A !wedge!B | !wedge!G !wedge!B !wedge!D !wedge!B | E G B B, | E2 z2 | 
+K:A
+!wedge!!2!c !wedge!e !wedge!c !wedge!e | !wedge!c !wedge!e !wedge!c !wedge!A | e2 z !3!G | A2 E z | !wedge!!2!c !wedge!e c e | c e c A | e2 E2 | A2 z2 |]

@@ -165,17 +165,3 @@ export function textOf(el: XmlElement | undefined): string {
 export function childAt(el: XmlElement | undefined, ...path: string[]): XmlElement | undefined {
   return path.reduce<XmlElement | undefined>((at, name) => child(at, name), el);
 }
-
-/** Every element of that name at any depth below. */
-export function descendants(el: XmlElement, name: string): XmlElement[] {
-  const out: XmlElement[] = [];
-  const walk = (e: XmlElement) => {
-    for (const c of e.children) {
-      if (typeof c === 'string') continue;
-      if (c.name === name) out.push(c);
-      walk(c);
-    }
-  };
-  walk(el);
-  return out;
-}

@@ -1,0 +1,75 @@
+{
+  "id": "schumann-op68-26",
+  "title": "Schumann, Op. 68 No. 26",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-22",
+      "bars": [
+        21,
+        22
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "schumann-op68",
+    "print-checked"
+  ],
+  "source": "Robert Schumann, Album für die Jugend Op. 68, No. 26; first edition (Schuberth, IMSLP 300406); typed bar by bar from the print and compared with a machine reading of it, and with an open score file of the Mutopia Project",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "schumann-op68",
+      "number": 26,
+      "part": 1,
+      "format": "lilypond",
+      "file": "26.ly",
+      "tempoWord": "Nicht schnell",
+      "repeats": "0-8,8-22"
+    }
+  }
+}

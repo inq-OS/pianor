@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 91
+M:4/4
+L:1/16
+Q:"Allegro vivace" 1/4=120
+K:A
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+(!2!C, !3!E, !1!A, !2!C !4!E !5!F !3!D !4!E !2!C !3!E !1!A !2!c !4!e f !3!d e | !2!c !3!e !1!a !2!c' !4!e' f' !3!d' !4!e' !2!c' !1!a !3!e !2!c !1!A !3!E !2!C !1!A,) | (!2!G, !3!B, !1!E !2!G !4!B !5!c !3!A !4!B !2!G !3!B !1!e !2!g !4!b c' a b | !2!g !3!b !1!e' !2!g' !4!b' c'' a' b' !2!g' !4!b' d'' b' g' !1!e' !3!d' !1!b | !2!c') !1!e' !2!a' !4!c'' e'' c'' a' !1!e' !3!d' e' c' e' d' e' b e' | c' e' a' c'' e'' c'' a' e' d' e' c' e' d' e' b e' | c' e' !2!a' !4!c'' !1!f' !5!e'' !2!b' !4!d'' !1!e' !5!d'' !2!a' !4!c'' d' !5!c'' !2!g' !4!b' | !1!c' !5!b' !3!a' !1!e' !4!c' !2!a e !4!c !2!A2 z2 z4 |]
+V:LH
+(!5!A,,, !3!C,, !2!E,, !1!A,, !3!C, !2!D, !4!B,, !3!C, !5!A,, !3!C, !2!E, !1!A, !3!C D B, C | A, C E A !3!c d !4!B c !5!A2) z2 z4 | (!5!E,, !3!G,, !2!B,, !1!E, !3!G, A, !4!F, G, !5!E, G, B, E !3!G A F G | E G B e !3!g a f g .e2) z2 z4 | !1!a !2!e !3!c A c e a !2!c' !1!b e !2!^a e b e !3!g e | !1!=a e c A c e a c' b e ^a e b e !3!g e | =a2 z2 [DFB]2 z2 [EAc]2 z2 [E,B,D]2 z2 | [A,C]2 z2 [A,,A,]2 z2 [A,,,A,,]2 z2 z4 |]

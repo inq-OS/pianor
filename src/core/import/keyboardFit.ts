@@ -4,6 +4,7 @@
  */
 import { PIECE_HIGH, PIECE_LOW, spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import type { Chart } from '../chart/schema.ts';
+import { printedNumbers } from '../chart/shortBars.ts';
 
 export interface KeyboardFit {
   chart: Chart;
@@ -67,8 +68,9 @@ const into = (midi: number) => (midi < PIECE_LOW ? Math.ceil((PIECE_LOW - midi) 
  * moves whole by the fewest octaves, so every interval stays. One that no whole octave fits keeps its height, and in each hand
  * the passages with a note outside the keys move by octaves, cut where it hurts least: at a rest, a bar line or a printed leap,
  * never inside a run if there is another way (`passages`). `AX-3 provisional:` whole octaves first, then passages.
+ * `named` are the moves of a number whose cuts a reviewer placed (`namedMoves`): they take the place of both.
  */
-export function fitToKeyboard(chart: Chart): KeyboardFit {
+export function fitToKeyboard(chart: Chart, named?: ReadonlyMap<string, number>): KeyboardFit {
   const none = { chart, octaves: 0, folded: 0, broken: 0 };
   const pitches = [...chart.notes.map((n) => n.midi), ...(chart.graces ?? []).map((g) => g.pitch.midi), ...(chart.ornaments ?? []).flatMap((o) => [o.upper?.midi, o.lower?.midi].filter((m): m is number => m !== undefined))];
   if (!pitches.some(outside)) return none;
@@ -76,9 +78,9 @@ export function fitToKeyboard(chart: Chart): KeyboardFit {
   const high = Math.max(...pitches);
   // the fewest whole octaves that bring every pitch onto the keys, if any do (a span of 61 keys fits only from a C)
   const octaves = low < PIECE_LOW ? into(low) : into(high);
-  if (!outside(low + octaves * OCTAVE) && !outside(high + octaves * OCTAVE)) return { ...none, chart: moved(chart, () => octaves, () => octaves), octaves };
+  if (!named && !outside(low + octaves * OCTAVE) && !outside(high + octaves * OCTAVE)) return { ...none, chart: moved(chart, () => octaves, () => octaves), octaves };
   let folded = 0;
-  const by = passages(chart);
+  const by = named ?? passages(chart);
   // a grace or an ornament's note moves with its main note, so it stays above or below it, and alone only if still outside
   const mains = new Map<string, number>();
   const fold = (midi: number, passage: number): number => {
@@ -90,8 +92,42 @@ export function fitToKeyboard(chart: Chart): KeyboardFit {
     const passage = by.get(handOf(n)) ?? 0;
     if (!mains.has(placeOf(n))) mains.set(placeOf(n), passage + into(n.midi + passage * OCTAVE));
   }
-  const fitted = moved(chart, (n) => fold(n.midi, by.get(handOf(n)) ?? 0), (m, place) => fold(m, mains.get(place) ?? 0));
+  const fitted = withPlayableOrnaments(moved(chart, (n) => fold(n.midi, by.get(handOf(n)) ?? 0), (m, place) => fold(m, mains.get(place) ?? 0)));
   return { chart: refingered(chart, fitted), octaves: 0, folded, broken: brokenSteps(chart, fitted) };
+}
+
+/** What `namedMoves` read: the octaves each strike moves (by hand and tick), or why the text cannot be followed. */
+export type NamedMoves = { ok: true; moves: Map<string, number> } | { ok: false; reason: string };
+const MOVE = /^(RH|LH) (-?[12]) (\d+)(?:\+(\d+(?:\.\d+)?))?-(\d+)(?:\+(\d+(?:\.\d+)?))?$/;
+
+/**
+ * The moves a number's meta names, where no weighing finds the cut a reader would make (ft_1_59 rule 2): `RH -1 13-16, LH -1 15-15`
+ * is the right hand an octave down from printed bar 13 to the end of 16, and the left in bar 15. A place inside a bar is so many
+ * quarters after its start: `0-8+1.5` goes up to, and not including, what is struck there. Refused when a passage holds no note,
+ * lies over another of its hand, a tied note would be torn, or a note, grace or ornament stays outside the keys: then the text and the notes do not belong together.
+ */
+export function namedMoves(chart: Chart, text: string): NamedMoves {
+  const moves = new Map<string, number>(), numbers = printedNumbers(chart);
+  for (const part of text.split(',').map((p) => p.trim())) {
+    const [, hand, octaves, first, after, last, before] = MOVE.exec(part) ?? [];
+    const track = chart.tracks.find((t) => t.role === 'play' && t.hand === hand), from = chart.bars[numbers.indexOf(Number(first))], to = chart.bars[numbers.lastIndexOf(Number(last))];
+    if (!track || !from || !to) return { ok: false, reason: `"${part}" is not a hand, its octaves and bars of the number, as in "RH -1 13-16"` };
+    const start = from.startTick + Number(after ?? 0) * chart.ppq;
+    const end = before === undefined ? to.endTick : chart.bars[numbers.indexOf(Number(last))]!.startTick + Number(before) * chart.ppq;
+    const struck = new Set(chart.notes.filter((n) => n.track === track.id && n.tick >= start && n.tick < end).map(handOf));
+    if (struck.size === 0) return { ok: false, reason: `"${part}" holds no note` };
+    for (const strike of struck) {
+      if (moves.has(strike)) return { ok: false, reason: `"${part}" lies over another passage of its hand` };
+      moves.set(strike, Number(octaves));
+    }
+  }
+  const by = (n: { track: string; tick: number }) => moves.get(handOf(n)) ?? 0;
+  const barOf = (tick: number) => numbers[chart.bars.filter((b) => b.startTick <= tick).length - 1];
+  const torn = chart.notes.find((n) => n.tieNext && by(n) !== by({ track: n.track, tick: n.tick + n.dur }));
+  if (torn) return { ok: false, reason: `a tied note of printed bar ${barOf(torn.tick)} is torn` };
+  const places = [...chart.notes, ...(chart.graces ?? []).map((g) => ({ ...g, midi: g.pitch.midi })), ...(chart.ornaments ?? []).flatMap((o) => [o.upper, o.lower].flatMap((p) => (p ? [{ ...o, midi: p.midi }] : [])))];
+  const left = places.find((n) => outside(n.midi + by(n) * OCTAVE));
+  return left ? { ok: false, reason: `a note of printed bar ${barOf(left.tick)} is still outside the keys` } : { ok: true, moves };
 }
 
 /** What a hand plays at one tick. */
@@ -297,6 +333,17 @@ function brokenSteps(chart: Chart, fitted: Chart): number {
 const handOf = (n: { track: string; tick: number }) => `${n.track}|${n.tick}`;
 const placeOf = (x: { track: string; voice: number; tick: number }) => `${x.track}|${x.voice}|${x.tick}`;
 
+/** Without the ornaments whose neighbour note moved to the other side of its main note: beside it there is no key left. */
+function withPlayableOrnaments(chart: Chart): Chart {
+  if (!chart.ornaments) return chart;
+  const mains = new Map(chart.notes.map((n) => [placeOf(n), n.midi]));
+  const ornaments = chart.ornaments.filter((o) => {
+    const main = mains.get(placeOf(o));
+    return main === undefined || ((o.upper?.midi ?? Infinity) > main && (o.lower?.midi ?? -Infinity) < main);
+  });
+  return { ...chart, ornaments };
+}
+
 /** The chart with every note moved by `note` octaves and every grace and ornament note by `near(midi, its main note's place)`, its range following the notes. */
 function moved(chart: Chart, note: (n: Chart['notes'][number]) => number, near: (midi: number, place: string) => number): Chart {
   const shift = <P extends { midi: number; spelling: Spelling }>(p: P, octaves: number): P => {
@@ -315,10 +362,15 @@ function moved(chart: Chart, note: (n: Chart['notes'][number]) => number, near: 
     return true;
   });
   const midis = notes.map((n) => n.midi);
+  // so can a grace an octave from its main note or from the next grace: it leads nowhere then and goes too
+  const graces = chart.graces?.map((g) => ({ ...g, pitch: shift(g.pitch, near(g.pitch.midi, placeOf(g))) })).reduceRight<NonNullable<Chart['graces']>>((kept, g) => {
+    const next = kept.find((o) => placeOf(o) === placeOf(g))?.pitch.midi ?? notes.find((n) => placeOf(n) === placeOf(g))?.midi;
+    return next === g.pitch.midi ? kept : [g, ...kept];
+  }, []);
   return {
     ...chart,
     notes,
-    ...(chart.graces ? { graces: chart.graces.map((g) => ({ ...g, pitch: shift(g.pitch, near(g.pitch.midi, placeOf(g))) })) } : {}),
+    ...(graces ? { graces } : {}),
     ...(chart.ornaments ? { ornaments: chart.ornaments.map((o) => ({ ...o, ...(o.upper ? { upper: shift(o.upper, near(o.upper.midi, placeOf(o))) } : {}), ...(o.lower ? { lower: shift(o.lower, near(o.lower.midi, placeOf(o))) } : {}) })) } : {}),
     range: midis.length > 0 ? { low: Math.min(...midis), high: Math.max(...midis) } : chart.range,
   };

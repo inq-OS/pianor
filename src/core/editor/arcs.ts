@@ -15,14 +15,6 @@ function repeatsNext(piece: EditorPiece, ref: NoteRef): boolean {
 }
 
 /**
- * One press on the selected note: every curve on it goes (`removeArc`, either end); otherwise, when the same key comes right
- * after it, it is tied (with the other keys of its chord that repeat, core_09.AC75), else slurred to the next note of its hand.
- */
-export function toggleArc(piece: EditorPiece, ref: NoteRef): Edit {
-  return curveOn(piece, ref) ? removeArc(piece, ref) : addArc(piece, ref);
-}
-
-/**
  * A curve from the note onward: a tie to the same key right after it, else a slur to the next note of its hand. Refused
  * while a tie leaves its chord or a slur holds it; a tie into it does not stop a curve onward (ft_1_02d.AC57).
  */

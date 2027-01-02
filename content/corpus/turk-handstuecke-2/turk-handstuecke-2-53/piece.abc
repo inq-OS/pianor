@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 53
+M:2/4
+L:1/4
+Q:1/4=100
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!wedge![EGc] !wedge![Gce] | "^ten."[Geg]3/2 !mf!!2!c/ | {de}d/c/ {de}d/c/ | !sf!([Bf] !p![ce]/) z/ | !f![!1!G!4!d]/d/ G/d/ | [Ge]/e/ G/[ce]/ | [Bd]/[Ac]/ [GB]/[^FA]/ | G z | (g/B/) !wedge!g/!wedge!g/ | (g3/4e/4) c/ z/ | (g/B/) !wedge!g/!wedge!g/ | g/4^f/4g/4e/4 c/ z/ | ([!1!c!2!=f!4!a]/c'/) !wedge![cc']/!wedge![cc']/ | [cc']3/2 !turn!g/ | a3/4[!3!d!5!f]/4 [ce]/[Bd]/ | c z | "^dolce"!p![G,EG]3/2 [DF]/ | [CE]3/4[!1!B,!2!D]/4 [!1!C!3!E]3/4[DF]/4 | !wedge![EG]/z/ !wedge![CE]/z/ | !wedge![EG]/z/ !wedge![CE]/z/ | [G,DF]3/2 D/ | [G,CE]3/2 C/ | D !turn!D3/4E/4 | C z |]
+V:LH
+!wedge![C,C] !wedge![C,C] | [C,C]3/2 !2!E/ | F/E/ F/E/ | ([!5!G,!1!D] C/) z/ | !3!B, z/B,/ | C z/C/ | D D, | G, G,, | [DF]/[DF]/ [DF]/[DF]/ & G,2 | [CE]/[CE]/ [CE]/[CE]/ | [DF]/[DF]/ [DF]/[DF]/ & G,2 | [CE]/[CE]/ [CE]/[CE]/ | [F,F] [!4!F,!2!A,] | [E,G,]/[E,G,]/ [E,G,]/E,/ | F, !2!G, | C, C | C,, C, | Z | Z | Z | B,, B,, | C, C, | [G,,F,] [G,,F,] | [C,E,] G, |]

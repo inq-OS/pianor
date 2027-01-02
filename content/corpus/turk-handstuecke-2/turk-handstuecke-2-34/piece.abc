@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 34
+M:2/4
+L:1/8
+Q:"Allegretto, quasi Allegro" 1/4=100
+K:A
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!3!c/A/ | e e e e & z z d c | e3 !p!d/B/ & B3/2A/ G z | e e e e & z G A B | e3 !f!!4!a/g/ & c3/2B/ A z | b a g f | b/a/g/f/ e/^d/c/B/ | c3/2[!2!F!4!A]/ [EG] [!2!^D!4!F] | !lowermordent!E2 z z | z [!2!B!4!=d] [Ac] [!2!G!4!B] | [!1!A!3!c]3/2[Bd]/ [ce] z | z !p![ce] [Bd] [Ac] | [!3!G!5!B]3/2[FA]/ [EG] z | z !f!!1!E F G | !1!A/B/c/!1!d/ e/f/g/a/ | f3/2[!2!B!4!d]/ [Ac] [!2!G!4!B] | !lowermordent!A2 z |]
+V:LH
+z | z !2!C !1!B, A, | G,3/2F,/ E, z | z !p!E, F, G, | A,3/2B,/ C z | z !f!!2!c !1!B A | G2 z3/2!3!G,,/ | A,,2 B,,2 | E,,2 z !3!G,/E,/ | E E E E | E3 !p!C/A,/ | E E E E | E2 z !f!E, | F, G, A, B, | C2 z3/2!3!C,/ | D,2 E,2 | A,,2 z |]

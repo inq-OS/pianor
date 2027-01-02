@@ -12,7 +12,7 @@ import { songChart } from '../song/songChart';
 import type { Song } from '../song/schema';
 import { bpmAt } from './words';
 import { unrollRepeats, writtenTick, writtenView } from './repeats';
-import { ABC_ROAD_SIGNS, ROAD_SIGNS, abcRoadSign } from './roadMap';
+import { ABC_ROAD_SIGNS, ROAD_SIGNS, abcRoadSign, playedRanges } from './roadMap';
 import type { Chart } from './schema';
 import { sliceChart } from './section';
 
@@ -46,6 +46,18 @@ describe('the signs of the road (core_09.AC91, AC92)', () => {
   ])('core_09.AC92 plays %s', (_, body, order) => {
     if (order === '') expect(errorsOf(body)).toContain('must stand after the signs');
     else expect(played(chartOf(body))).toBe(order);
+  });
+
+  it('core_09.AC92 a whole last bar that ends with the pick-up goes back to the first full bar, one that ends otherwise to the pick-up', () => {
+    const bars = [0, 480, 2400, 4320].map((startTick, index) => ({ index, startTick, endTick: index === 0 ? 480 : startTick + 1920 }));
+    const back = (last: string, endTick = 6240) => {
+      const { notes } = chartOf(`G ${last} z2 |]`), [pickup, end] = notes as [Chart['notes'][number], Chart['notes'][number]];
+      const whole = bars.map((b) => (b.index === 3 ? { ...b, endTick } : b));
+      return playedRanges({ bars: whole, notes: [pickup, { ...end, tick: endTick - 480 }], repeats: [], roadMap: [{ sign: 'fine', bar: 2 }, { sign: 'D.C. al Fine', bar: 3 }] }).at(-1);
+    };
+    expect(back('G')).toEqual([1, 2]);
+    expect(back('c')).toEqual([0, 2]);
+    expect(back('G', 5760)).toEqual([0, 2]);
   });
 
   it('core_09.AC92 the notes, the tempo and the key go back with the player, and a tie does not cross the jump', () => {

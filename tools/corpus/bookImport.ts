@@ -42,7 +42,7 @@ export interface Chunk {
 /**
  * The book cut into chunks of about `size` pages, each starting on a page that a number begins at its top (or the first
  * number's page), so no number is split between chunks. A run of pages with no such page in reach stays one longer chunk.
- * Pages at a chunk's end that hold no number and open with an item without one are left out of it.
+ * Pages at a chunk's end or start that hold no number and open with an item without one are left out of it.
  */
 export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_PAGES): Chunk[] {
   const heads = Object.entries(index.numbers)
@@ -56,7 +56,7 @@ export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_P
   const starts = [...clean].sort((a, b) => a - b);
   const chunks: Chunk[] = [];
   for (let i = 0; i < starts.length; ) {
-    const first = starts[i]!;
+    let first = starts[i]!;
     // the furthest clean page in reach ends the chunk before it; none in reach: the next one
     let j = i + 1;
     while (j + 1 < starts.length && starts[j + 1]! <= first + size) j++;
@@ -64,13 +64,17 @@ export function bookChunks(index: NumberIndex, pageCount: number, size = CHUNK_P
     // trailing pages that open with an item without a number and hold no number are not read: the number before ends
     // above them, and what is on them would only be cut and passed over (Beyer Op. 101 page 74, the chromatic scales)
     const onlyOthers = (page: number) => !heads.some((h) => h.page === page) && others.some((o) => o.page === page && o.y <= TOP_Y);
-    if (heads.some((h) => h.page >= first && h.page <= last)) while (last > first && onlyOthers(last)) last--;
+    i = j;
+    // pages before the first number that hold no number are not read either (a second volume's title page), nor is a
+    // chunk without a number at all (the words of the songs at a volume's end)
+    if (!heads.some((h) => h.page >= first && h.page <= last)) continue;
+    while (last > first && onlyOthers(last)) last--;
+    while (first < last && onlyOthers(first) && clean.has(first + 1)) first++;
     const inside = <T extends { page: number }>(h: T) => h.page >= first && h.page <= last;
     const items = [...heads.filter(inside).map((h) => ({ ...h, item: h.number })), ...others.filter(inside).map((o) => ({ ...o, item: o.what }))]
       .sort((a, b) => a.page - b.page || a.y - b.y)
       .map((h) => h.item);
     chunks.push({ first, last, numbers: heads.filter(inside).map((h) => h.number), items });
-    i = j;
   }
   return chunks;
 }

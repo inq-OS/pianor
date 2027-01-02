@@ -1,0 +1,77 @@
+{
+  "id": "beyer-op101-90",
+  "title": "Beyer, Op. 101 No. 90",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "beyer-op101",
+    "open-file",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, numbered as in Edition Peters (ed. Adolf Ruthardt), No. 90; an open score file from the piano-practice project (github.com/nimrc/piano-practice) (090.musicxml), read by the game's reader; compared with the Peters edition on IMSLP (#81208) bar by bar",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "beyer-op101",
+      "number": 90,
+      "part": 1,
+      "format": "musicxml",
+      "file": "090.musicxml",
+      "repeats": "0-8,8-24",
+      "tempoWord": "Allegretto"
+    }
+  }
+}

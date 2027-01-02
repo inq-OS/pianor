@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 31
+M:4/4
+L:1/4
+Q:"Andantino" 1/4=80
+K:F
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+"^sempre piano"[!1!F!3!A]2 [!2!G!4!B]2 | [!3!A!5!c]3 !1!F | [Bd] ([Bd] [df] [Bd]) | ([Bd]2 [!1!A!3!c]) z | [!2!G!4!B]2 [!1!F!3!A]2 | [!1!E!2!G]3 [!2!G!4!B] | z/!5!f/!5!e/!4!d/ !5!c !4!=B & !1!A !1!G/!1!F/ !1!E !1!D | ([D=B]2 [!1!E!5!c]) z | [!1!G!4!e]2 [!1!A!5!f]2 | [!2!B!5!g]3 [!1!G!4!e] | [!1!A!5!f] ([!1!A!3!c] [!2!G!4!B] [!1!F!3!A]) | ([FA]2 [!1!E!2!G]) z | [!1!F!3!A]2 [GB]2 | [Ac]3 !1!F | [!1!F!5!d] !4!B/!5!G/ [!1!A,!5!F] [!1!G,!4!E] & z !1!D/!2!B,/ z2 | ([G,E]2 [!1!A,!5!F]) z |]
+V:LH
+z F, F, F, & F,,4 | z F, F, F, & F,,4 | Z & F,,4- | z F, F, F, & F,,4 | z C, C, C, & C,,4 | z C, C, E,, & C,,3 z | F,,2 G,,2 | z C, C,,2 | z C C C & C,4 | z C C C & C,4 | Z & C,4- | z C C C & C,4 | z F, F, F, & F,,4 | z F, F, A,, & F,,3 z | B,,2 C,2 | F,, F, F,,2 |]

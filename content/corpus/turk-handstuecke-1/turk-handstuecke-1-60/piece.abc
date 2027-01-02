@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 60
+M:4/4
+L:1/8
+Q:"Allegro di molto" 1/4=120
+K:A
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!A2-(3AcB(3ced(3cBA | G2-(3GB!1!A(3Bdc(3BAG | (3!1!ABc(3Bcd(3ceA(3ae-[e=g] | !wedge![df]2!wedge![ce]2z4 | !1!d2-(3dba(3^gfe(3!4!dcB | A2-(3A!5!fe(3^dcB(3!4!AGF | (3Ee^d(3eEe(3!1!FeF(3dFd | (3eGE(3AFB!wedge!E2z2 | (3z!2!ef(3=gfe(3!2!=dcB(3^Ace | (3z!3!dc(3dB!4!f(3!1!df^a!wedge!b2 | (3z!1!=CF(3zCF(3zCF(3zCF | (3z!3!E!2!^D(3!1!E^EF(3!1!^^FG!1!A(3^A!1!B^B | !f!c2-(3ced(3ced(3cBA | G2-(3GB!1!A(3Bdc(3BAG | (3Aag(3aAa(3BaB(3gBg | (3acA(3dBe!wedge!A2z2 |]
+V:LH
+(3A,,A,G,!wedge!A,2z4 | (3E,E^D!wedge!E2z4 | !wedge!C2!wedge!E,2!1!!wedge!A,2!wedge!C,2 | !wedge!D,2!wedge!A,,2z4 | (3zBAG2E2^E2 | (3z!2!F!1!=E^D2B,2^B,2 | C2G,2A,2B,2 | E,2z2z4 | !wedge!c2z2z2F2 | !wedge!B2z2z4 | (3!p!!5!=A,zz(3^Dzz(3A,zz(3Dzz | [^G,B,]2z2z4 | (3A,,A,G,!wedge!A,2z4 | (3E,,E,^D,!wedge!E,2z2!3!=D,2 | C,2F,2D,2E,2 | A,,2z2z4 |]

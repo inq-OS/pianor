@@ -125,6 +125,8 @@ interface RawNote extends Pitch {
   courtesy?: true;
   /** A glissando or slide starts here (core_09.AC98). */
   gliss?: true;
+  /** A breath mark stands after it (core_09.AC127). */
+  breath?: true;
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
@@ -243,14 +245,15 @@ function articulationsOf(el: XmlElement): Articulation[] {
 const ORNAMENT_ELEMENTS: Readonly<Record<string, OrnamentKind>> = { 'trill-mark': 'trill', mordent: 'lowerMordent', 'inverted-mordent': 'upperMordent', turn: 'turn' };
 
 /** A note's articulations, ornament sign, roll and courtesy accidental, each only when it has one. */
-function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' | 'courtesy' | 'gliss'> {
+function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' | 'courtesy' | 'gliss' | 'breath'> {
   const marks = articulationsOf(el);
   const ornament = ornamentOf(el);
   const rolled = childrenOf(el, 'notations').some((n) => child(n, 'arpeggiate'));
+  const breath = childrenOf(el, 'notations').some((n) => childrenOf(n, 'articulations').some((a) => child(a, 'breath-mark')));
   const gliss = childrenOf(el, 'notations').some((n) => [...childrenOf(n, 'glissando'), ...childrenOf(n, 'slide')].some((g) => g.attrs.type === 'start'));
   const printed = child(el, 'accidental')?.attrs;
   const courtesy = printed?.cautionary === 'yes' || printed?.parentheses === 'yes';
-  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}), ...(gliss ? { gliss } : {}) };
+  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}), ...(gliss ? { gliss } : {}), ...(breath ? { breath } : {}) };
 }
 
 /** Stands for a glissando until its last note is known (`settleSigns`). */
@@ -419,8 +422,11 @@ class ScoreReader {
   readonly restRuns: { startBar: number; endBar: number }[] = [];
   /** Slurs as the indexes of their first and last note. */
   readonly slurs: { start: number; end: number }[] = [];
-  /** Slurs started and not yet stopped, by part and slur number (MusicXML pairs them so, across voices and staves). */
-  readonly openSlurs = new Map<string, number>();
+  /**
+   * Slurs started and not yet stopped, by part and slur number (MusicXML pairs them so, across voices and staves). Some
+   * files use one number in both staves at once: then an end belongs to the start in its own voice.
+   */
+  readonly openSlurs = new Map<string, number[]>();
   /** The starts and ends of the endings' brackets (core_09.AC45) as written, each by its number ("1", "1, 2"). */
   readonly endings: { number: string; bar: number; start: boolean }[] = [];
   readonly pageStarts = new Set<number>([0]);
@@ -844,11 +850,14 @@ class ScoreReader {
   }
 
   private readSlur(slur: XmlElement, key: string): void {
-    const here = this.notes.length - 1;
-    if (slur.attrs.type === 'start') this.openSlurs.set(key, here);
+    const here = this.notes.length - 1, open = this.openSlurs.get(key) ?? [];
+    const own = open.find((i) => this.notes[i]!.track === this.notes[here]!.track && this.notes[i]!.xmlVoice === this.notes[here]!.xmlVoice);
+    // a start leaves an earlier one of its own voice behind: that slur never ended
+    if (slur.attrs.type === 'start') this.openSlurs.set(key, [...open.filter((i) => i !== own), here]);
     else if (slur.attrs.type === 'stop') {
-      const start = this.openSlurs.get(key);
-      this.openSlurs.delete(key);
+      const start = own ?? open.at(-1), rest = open.filter((i) => i !== start);
+      if (rest.length > 0) this.openSlurs.set(key, rest);
+      else this.openSlurs.delete(key);
       if (start !== undefined) this.slurs.push({ start, end: here });
       else this.warn.add('slur ends with no start left out');
     }
@@ -1210,7 +1219,7 @@ function chainedTriplets(r: ScoreReader, meterAt: (m: number) => Meter): void {
     const m = notes[0]!.measure;
     const meter = meterAt(m);
     // in 6/8 or 12/8 three sixteenths are no triplet
-    if (meter.den === 8 && meter.num % 3 === 0) continue;
+    if (meter.den >= 8 && meter.num % 3 === 0) continue;
     const beat = (4 * PPQ) / meter.den;
     const full = (meter.num * 4 * PPQ) / meter.den;
     const rests = r.rests.filter((x) => x.measure === m && x.track === notes[0]!.track && x.xmlVoice === notes[0]!.xmlVoice);
@@ -1410,20 +1419,41 @@ function moveOthersBack(r: ScoreReader, queued: RawNote, lateStart: number, over
   }
 }
 
+/** In a chord that holds some keys over a tie and strikes others, a touch or accent mark is the struck keys' alone (core_09.AC79). */
+function touchOnStruckKeys(notes: Chart['notes']): void {
+  const keyAt = (track: string, midi: number, tick: number) => `${track}|${midi}|${tick}`;
+  const tied = new Set(notes.filter((n) => n.tieNext).map((n) => keyAt(n.track, n.midi, n.tick + n.dur)));
+  const held = (n: Chart['notes'][number]) => tied.has(keyAt(n.track, n.midi, n.tick));
+  const strikes = new Set(notes.filter((n) => !held(n)).map((n) => `${n.track}|${n.voice}|${n.tick}`));
+  for (const n of notes) {
+    if (!n.articulations || !held(n) || !strikes.has(`${n.track}|${n.voice}|${n.tick}`)) continue;
+    const kept = n.articulations.filter((mark) => mark === 'fermata');
+    if (kept.length > 0) n.articulations = kept;
+    else delete n.articulations;
+  }
+}
+
 /**
- * A tie onto a note that carries a staccato, accent or fermata is a slur the reader took for a tie (portato: two notes
- * of one pitch under a slur, each with a dot; Audiveris writes a tie, Czerny Op. 599 Nos 76 and 77). The game never
- * marks a tie's second note, so the tie becomes a slur and both notes are played (ft_Y_04.AC45).
+ * A tie onto a note that carries a staccato or accent is a slur the reader took for a tie (portato: two notes of one
+ * pitch under a slur, each with a dot; Audiveris writes a tie, Czerny Op. 599 Nos 76 and 77), so the tie becomes a slur
+ * and both notes are played. A fermata alone says nothing of a new stroke: a chord tied into a held bar stays tied
+ * (Bartók, For Children, book 1 No. 8) (ft_Y_04.AC45).
  */
 function portatoTies(r: ScoreReader): void {
   let count = 0;
   // one slur per place, however many notes of a chord were tied there
   const slurred = new Set<string>();
-  r.notes.forEach((n, i) => {
-    if (!n.tie) return;
+  const targetOf = (n: ScoreReader['notes'][number]): number => {
     const atBarEnd = n.end >= r.contentLength[n.measure]!;
-    const j = r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
-    if (j < 0 || !r.notes[j]!.marks?.length) return;
+    return r.notes.findIndex((x) => x.track === n.track && x.xmlVoice === n.xmlVoice && x.step === n.step && x.alter === n.alter && x.octave === n.octave && ((x.measure === n.measure && x.start === n.end) || (atBarEnd && x.measure === n.measure + 1 && x.start === 0)));
+  };
+  const targets = r.notes.map((n) => (n.tie ? targetOf(n) : -1));
+  const tiedInto = new Set(targets);
+  // a chord that also strikes a new key has its mark for that key: the tie stands (Bartók, For Children, book 1 No. 23)
+  const strikesToo = (to: ScoreReader['notes'][number]) => r.notes.some((x, k) => x.track === to.track && x.xmlVoice === to.xmlVoice && x.measure === to.measure && x.start === to.start && !tiedInto.has(k));
+  r.notes.forEach((n, i) => {
+    const j = targets[i]!;
+    if (j < 0 || !r.notes[j]!.marks?.some((mark) => mark !== 'fermata') || strikesToo(r.notes[j]!)) return;
     n.tie = false;
     const to = r.notes[j]!;
     const place = `${n.track}|${n.xmlVoice}|${n.measure}:${n.start}|${to.measure}:${to.start}`;
@@ -1431,7 +1461,7 @@ function portatoTies(r: ScoreReader): void {
     slurred.add(place);
     count++;
   });
-  if (count > 0) r.warn.add(`ties onto a note with a staccato, accent or fermata read as slurs (${count})`);
+  if (count > 0) r.warn.add(`ties onto a note with a staccato or accent read as slurs (${count})`);
 }
 
 /**
@@ -1825,7 +1855,7 @@ function tempoMapOf(r: ScoreReader, at: (mk: Mark<unknown>) => number): Chart['t
   );
 }
 
-/** Slurs whose two ends are notes of one track and voice at different times; one slur at a time per voice. */
+/** Slurs whose two ends are notes of one track and voice at different times; one slur at a time per voice, though one may start on the note another ends on. */
 function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['slurs']> {
   if (r.openSlurs.size > 0) r.warn.add('slurs that never end left out');
   const out: NonNullable<Chart['slurs']> = [];
@@ -1833,11 +1863,12 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
     .map(({ start, end }) => ({ a: notes[start]!, b: notes[end]! }))
     .sort((x, y) => x.a.tick - y.a.tick || y.b.tick - x.b.tick);
   for (const { a, b } of candidates) {
+    if (a.track !== b.track && b.tick > a.tick) continue; // `chartHandSlurs`
     if (a.track !== b.track || a.voice !== b.voice || b.tick <= a.tick) {
-      r.warn.add('slurs across staves or voices, or on one chord, left out');
+      r.warn.add('slurs across voices, or on one chord, left out');
       continue;
     }
-    if (out.some((o) => o.track === a.track && o.voice === a.voice && a.tick <= o.endTick && o.startTick <= b.tick)) {
+    if (out.some((o) => o.track === a.track && o.voice === a.voice && a.tick < o.endTick && o.startTick < b.tick)) {
       r.warn.add('nested or overlapping slurs kept as the outer one');
       continue;
     }
@@ -1845,6 +1876,29 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
   }
   return out;
 }
+
+/** The slurs that go from one staff to the other (core_09.AC126), one at a time; `chartSlurs` leaves out what is none. */
+function chartHandSlurs(r: ScoreReader, notes: Chart['notes']): Direction[] {
+  const out: Direction[] = [];
+  for (const { a, b } of r.slurs.map(({ start, end }) => ({ a: notes[start]!, b: notes[end]! })).sort((x, y) => x.a.tick - y.a.tick || y.b.tick - x.b.tick)) {
+    if (a.track === b.track || b.tick <= a.tick) continue;
+    if (out.some((o) => a.tick < o.endTick)) r.warn.add('slurs from one staff to the other over another such slur left out');
+    else out.push({ track: a.track, kind: 'handSlur', startTick: a.tick, endTick: b.tick });
+  }
+  return out;
+}
+
+/** The breath marks (core_09.AC127), each after its note. */
+const chartBreaths = (r: ScoreReader, notes: Chart['notes']): Direction[] => {
+  const seen = new Set<string>();
+  return r.notes.flatMap((raw, i) => {
+    if (!raw.breath) return [];
+    const { track, tick, dur } = notes[i]!, key = `${track} ${tick + dur}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ track, kind: 'breath' as const, startTick: tick, endTick: tick + dur }];
+  });
+};
 
 /** What stands after the root for each of MusicXML's kinds of chord (core_09.AC104). */
 const HARMONY_KINDS: Readonly<Record<string, string>> = {
@@ -1979,8 +2033,8 @@ function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], 
   const passing = new Set<number>(), sounding: Direction[] = [];
   for (const { d, kind } of words) {
     const until = words.find((w) => w.d.startTick > d.startTick && (w.kind === 'tempo' || changesTempo(w.kind)))?.d.startTick ?? Infinity;
-    const bar = bars.find((b) => d.startTick < b.endTick)!, way = kind === 'faster' ? 1 : -1;
-    const steps = kind === 'slower' || kind === 'faster' || kind === 'held' ? ownSteps(read, d.startTick, until, way, bar.endTick - bar.startTick, (tick) => !barStarts.has(tick)) : [];
+    const bar = bars.find((b) => d.startTick < b.endTick)!, way = kind === 'faster' || kind === 'quicker' ? 1 : -1;
+    const steps = kind === 'slower' || kind === 'faster' || kind === 'held' || kind === 'quicker' ? ownSteps(read, d.startTick, until, way, bar.endTick - bar.startTick, (tick) => !barStarts.has(tick)) : [];
     for (const tick of steps) passing.add(tick);
     if (steps.length === 0) sounding.push(d);
   }
@@ -2117,6 +2171,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.gliss ? { gliss: SLIDE_READ } : {}),
     };
   });
+  touchOnStruckKeys(read);
   const { notes, turned } = chordFingersUpright(read, (track) => tracks.find((t) => t.id === track)?.hand ?? null);
   if (turned > 0) r.warn.add(`fingers of a chord read from the wrong end turned over (${turned})`);
   const graces = chartGraces(r, notes);
@@ -2139,7 +2194,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   settleSigns(r, notes);
   applyDynamics(r, notes, ids, at);
-  const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
+  const directions = [...chartHandSlurs(r, notes), ...chartBreaths(r, notes), ...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const { repeats } = kept;
   const meterMap = changeMap(
     r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),

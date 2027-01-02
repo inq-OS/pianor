@@ -3,8 +3,8 @@
  * longer pieces. The finding limits and the skill were tuned on `TUNED_ON`'s books only; a hidden board draws from the others.
  */
 import { sliceChart, type LevelDefinition } from '../../src/core/chart/index.ts';
-import { fitToKeyboard } from '../../src/core/import/keyboardFit.ts';
 import { corpusLevels, readCorpusPiece, type CorpusPiece } from '../corpus/corpus.ts';
+import { fittedChart } from '../corpus/fittedNumber.ts';
 import { boardAbc } from './boardControls.ts';
 import { foundPassages } from './foundPhrases.ts';
 import type { Passage } from './judgeTest.ts';
@@ -32,9 +32,10 @@ export function bookPassages(pieces: readonly CorpusPiece[], levels: readonly Le
 export function longPieces(pieces: readonly CorpusPiece[], levels: readonly LevelDefinition[]): Passage[] {
   const wide = corpusLevels(levels);
   return pieces.flatMap((piece): Passage[] => {
-    const read = readCorpusPiece(piece, wide).chart;
+    const { chart: read, meta } = readCorpusPiece(piece, wide);
     if (!read || read.bars.length < LONG_BARS.least || new Set(read.notes.map((n) => n.track)).size < 2) return [];
-    const fitted = fitToKeyboard(read).chart;
+    const fitted = fittedChart(read, meta);
+    if (!fitted) return [];
     const cut = fitted.bars.length > LONG_BARS.whole;
     const chart = { ...(cut ? sliceChart(fitted, 0, LONG_BARS.cut - 1) : fitted), repeats: undefined, roadMap: undefined };
     return boardAbc(chart) === null ? [] : [{ style: 'book', from: piece.folder, chart, cut }];

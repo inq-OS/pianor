@@ -299,5 +299,9 @@
   {"track":"rh","voice":1,"startTick":20160,"endTick":21000},
   {"track":"rh","voice":1,"startTick":21120,"endTick":21960}
 ],
-"range": {"low":49,"high":87}
+"range": {"low":49,"high":87},
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegro"},
+  {"track":"rh","kind":"crescendo","startTick":13920,"endTick":15360}
+]
 }

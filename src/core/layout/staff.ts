@@ -4,7 +4,7 @@
  *
  * One staff for a one-handed piece, a grand staff (treble above bass, joined by a brace, sharing bar lines and one time axis)
  * for a piece with two played tracks. Supported subset: one or two voices per track (d164: in a bar of two, voice 1 stems up, voice 2 down), whole to sixteenth notes and rests, dotted halves, quarters and eighths (eighths
- * and sixteenths are beamed per beat, `beams.ts`; a lone one has its flags), triplets drawn at their written value with a 3 (core_09.AC50), key signatures and key changes at bar lines (core_09.AC57), one meter, sharps,
+ * and sixteenths are beamed by the meter's groups, `beams.ts`; a lone one has its flags), triplets drawn at their written value with a 3 (core_09.AC50), key signatures and key changes at bar lines (core_09.AC57), one meter, sharps,
  * flats and naturals (docs/notation.md sections 4 and 5). Notes of one track that start together and have one length are a chord: one column of heads
  * (a second is drawn with its upper or lower head on the other side of the stem), one stem and its flags or beams, and its accidentals stacked in columns
  * to the left. Anything else throws `UnsupportedNotationError` (more than two voices in a staff, a key change inside a bar), so a piece the renderer
@@ -16,11 +16,12 @@ import { rollPlaces } from '../chart/rolled.ts';
 import { leaningOf, type Leaning } from '../chart/leaning.ts';
 import { clefsOf, type ClefChange } from '../chart/clefs.ts';
 import { isHairpin } from '../chart/directions.ts';
+import { layoutBreaths, layoutHandSlurs } from './betweenHands.ts';
 import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts';
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
-import { NOTE_TICKS, PPQ, beamStarts, beamTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
+import { NOTE_TICKS, PPQ, beamStarts, beamTicks, eighthBeamTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { barLeads } from '../chart/shortBars.ts';
 import { isJump, roadTick } from '../chart/roadMap.ts';
 import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
@@ -57,11 +58,12 @@ export const MAX_STAFF_SPACE = 32;
 export function noteValueOf(dur: number): NoteValue {
   const value = noteLengthOf(dur, DRAWN_VALUES);
   if (value) return value;
-  throw new UnsupportedNotationError(`unsupported note length of ${dur} ticks (the staff draws whole to thirty-second notes, with one or two dots on a half, quarter, eighth or sixteenth)`);
+  throw new UnsupportedNotationError(`unsupported note length of ${dur} ticks (the staff draws whole to thirty-second notes, with one or two dots on a half, quarter, eighth or sixteenth, one on a whole)`);
 }
 
 /** The dotted lengths drawn, each as the value that carries the dots (core_09.AC37, AC41, AC76). */
 const DOTTED: readonly { ticks: number; value: NoteValue; dots: 1 | 2 }[] = [
+  { ticks: NOTE_TICKS.dottedWhole, value: 'whole', dots: 1 },
   { ticks: NOTE_TICKS.dottedHalf, value: 'half', dots: 1 },
   { ticks: NOTE_TICKS.dottedQuarter, value: 'quarter', dots: 1 },
   { ticks: NOTE_TICKS.dottedEighth, value: 'eighth', dots: 1 },
@@ -70,6 +72,9 @@ const DOTTED: readonly { ticks: number; value: NoteValue; dots: 1 | 2 }[] = [
   { ticks: NOTE_TICKS.doubleDottedQuarter, value: 'quarter', dots: 2 },
   { ticks: NOTE_TICKS.doubleDottedEighth, value: 'eighth', dots: 2 },
 ];
+
+/** Whether a note has the wide head of a whole note, dotted or not (core_09.AC124). */
+const isWhole = ({ dur }: { dur: number }): boolean => dur === NOTE_TICKS.whole || dur === NOTE_TICKS.dottedWhole;
 
 /** A note's or rest's drawn shape: its value, whether it carries a dot, and whether a second one (core_09.AC76). */
 export function noteShapeOf(dur: number): { value: NoteValue; dotted: boolean; double: boolean } {
@@ -352,7 +357,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
       const columns = accidentalColumns(positions.map((position, i) => ({ position, alter: alters[i]!, courtesy: courtesy.has(group[i]!.index) })));
       const maxColumn = Math.max(-1, ...columns);
       const first = group[0]!.note;
-      const headRx = first.dur === NOTE_TICKS.whole ? 0.8 : 0.65;
+      const headRx = isWhole(first) ? 0.8 : 0.65;
       // a stem-down second puts a head left of the column
       const downSecond = voiceGroups.some((g) => {
         const ps = g.map((e) => staffPosition(e.note.spelling, s.clefAt(e.note.tick)));
@@ -1350,7 +1355,7 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote; 
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
     // each bar beams by its own meter's group (core_09.AC78)
     const meter = meterAt(chart.meterMap, bar.startTick);
-    return { index: bar.index, beatOrigin: bar.startTick - leads[bar.index]!, beatTicks: beamTicks(meter), starts: beamStarts(meter) };
+    return { index: bar.index, beatOrigin: bar.startTick - leads[bar.index]!, beatTicks: beamTicks(meter), starts: beamStarts(meter), eighthTicks: eighthBeamTicks(meter) };
   };
   // Each voice is beamed on its own (d164); in a bar of two voices its beams take the voice's stem direction.
   const runs: BeamRun[] = [];
@@ -1559,7 +1564,7 @@ function secondShifts(groups: readonly (readonly { note: ChartNote; index: numbe
     if (pair === undefined) {
       // voices that cross further apart (voice 1's lowest head under voice 2's highest) with a whole note in one: the other's
       // stem would run through the wider whole head, so voice 1 stands right past voice 2's heads
-      const wholes = [one, two].filter((g) => g[0]!.note.dur === NOTE_TICKS.whole).length;
+      const wholes = [one, two].filter((g) => isWhole(g[0]!.note)).length;
       if (wholes === 1 && Math.min(...ps(one)) < Math.max(...ps(two))) {
         const past = (GLYPH.head.rxWhole + GLYPH.head.rx) * S;
         shift.set(one[0]!.index, past);
@@ -1569,7 +1574,7 @@ function secondShifts(groups: readonly (readonly { note: ChartNote; index: numbe
     }
     // the lower head of the second goes right: voice 2 under voice 1 (the stems meet in one line), voice 1 when they cross
     const [moved, stays] = pair > 0 ? [two, one] : [one, two];
-    const rx = moved[0]!.note.dur === NOTE_TICKS.whole ? GLYPH.head.rxWhole : GLYPH.head.rx;
+    const rx = isWhole(moved[0]!.note) ? GLYPH.head.rxWhole : GLYPH.head.rx;
     shift.set(moved[0]!.index, 2 * rx * S);
     // a dot of the head that stays goes past the moved head
     dotPast.set(stays[0]!.index, 2 * rx * S);
@@ -1581,7 +1586,7 @@ function secondShifts(groups: readonly (readonly { note: ChartNote; index: numbe
 function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, rests: readonly RestGlyph[]): { notes: NoteGlyph[]; beams: BeamGlyph[]; graces: GraceGlyph[]; tuplets: TupletGlyph[] } {
   const { S, chart } = p;
   const { clefAt } = staffSpec;
-  // Eighths and sixteenths of one beat are beamed in runs (core_09.AC40); any other eighth or sixteenth gets its flags.
+  // Eighths and sixteenths of one beam group are beamed in runs (core_09.AC40); any other eighth or sixteenth gets its flags.
   const groups = chordGroups(staffSpec.notes, clefAt);
   const runs = staffBeams(chart, groups, clefAt, staffSpec);
   const upOf = runDirections(runs, groups);
@@ -1803,16 +1808,27 @@ function layoutStaffGraces(p: Placer, staffSpec: StaffSpec, staffIndex: number, 
 /**
  * The tie curves of one staff (core_09.AC10). A curve bows away from its note's stem (below a note with no stem when it is
  * under the middle line, above it otherwise). A tie that crosses a line break becomes two half curves, one per line.
- * A tie ends before a grace that stands in front of its tied-to note, so the curve never crosses the grace (core_09.AC32).
+ * A tie ends before a grace that stands in front of its tied-to note where the curve would cross the grace (core_09.AC32); one that
+ * runs clear under or over the small notes, as in a chord, goes on to its note (core_09.AC125).
  */
 function layoutStaffTies(p: Placer, staffSpec: StaffSpec, staffIndex: number, notes: readonly NoteGlyph[], graces: readonly GraceGlyph[]): TieGlyph[] {
   const { S, chart } = p;
   const links = tieLinks(chart, new Set([staffSpec.track.id]));
   const glyphs = new Map(notes.map((g) => [g.index, g]));
   // the leftmost grace of a group (core_09.AC60) is the one the tie must stop before
-  const graceOf = new Map<number, GraceGlyph>();
-  for (const g of graces) if (!graceOf.has(g.main) || g.left < graceOf.get(g.main)!.left) graceOf.set(g.main, g);
+  const gracesOf = new Map<number, GraceGlyph[]>();
+  for (const g of graces) gracesOf.set(g.main, [...(gracesOf.get(g.main) ?? []), g]);
   const height = S * 0.6;
+  /** How far up and down a grace's ink reaches, its accidental with it. */
+  const inkOf = (g: GraceGlyph) => {
+    const head = g.headRy + (g.accidental ? S : 0), ys = [g.y - head, g.y + head, g.stem.y2, ...(g.beam ? [g.beam.y] : [])];
+    return { top: Math.min(...ys), bottom: Math.max(...ys) };
+  };
+  /** The grace the curve ending at height `y` must stop before, if any. */
+  const inTheWay = (to: number, y: number, up: boolean) => {
+    const inks = gracesOf.get(to)?.map(inkOf) ?? [], top = y - (up ? height : 0), bottom = y + (up ? 0 : height), clear = GRACE_TIE_GAP * S;
+    return inks.every((k) => k.bottom + clear <= top) || inks.every((k) => k.top - clear >= bottom) ? undefined : Math.min(...gracesOf.get(to)!.map((g) => g.left));
+  };
   const lineEdges = (system: number) => {
     const onLine = p.bars.filter((b) => b.system === system);
     return { left: Math.min(...onLine.map((b) => b.x)), right: Math.max(...onLine.map((b) => b.x + b.width)) };
@@ -1825,10 +1841,10 @@ function layoutStaffTies(p: Placer, staffSpec: StaffSpec, staffIndex: number, no
     // Bow away from the stem: a note with its stem up is tied below. With two voices a tie goes on the stem side, voice 1's above and voice 2's below (d164); a rhythm on one line is one voice.
     const up = (staffSpec.oneLine ? undefined : voiceStemUp(staffSpec, chart.notes[from]!)) ?? (a.stem ? !a.stem.up : a.position >= 4);
     const startX = a.x + a.headRx * 1.1;
-    const grace = graceOf.get(to);
-    const endX = grace ? Math.min(b.x - b.headRx * 1.1, grace.left - GRACE_TIE_GAP * S) : b.x - b.headRx * 1.1;
     const startY = a.y + (up ? -1 : 1) * a.headRy * 1.2;
     const endY = b.y + (up ? -1 : 1) * b.headRy * 1.2;
+    const graceLeft = inTheWay(to, endY, up);
+    const endX = graceLeft === undefined ? b.x - b.headRx * 1.1 : Math.min(b.x - b.headRx * 1.1, graceLeft - GRACE_TIE_GAP * S);
     if (a.system === b.system) {
       ties.push({ system: a.system, staff: staffIndex, from, to, x1: startX, x2: endX, y: startY, up, height });
     } else {
@@ -1844,6 +1860,10 @@ const SLUR_CLEAR = 0.5;
 /** Half the width of a rest's ledger line, in staff spaces: a little wider than the whole and half rest blocks. */
 const REST_LEDGER_HALF = 1.1;
 const SLUR_BOW = 1.6;
+/** How far a slur's top may stand beyond the outermost note it passes before its ends move out instead, in staff spaces (core_09.AC129). */
+const SLUR_REACH = 2;
+/** The step the ends move out in, in staff spaces. */
+const SLUR_LIFT_STEP = 0.5;
 /** Between the tip of a stem and the end of a slur over it, in staff spaces. */
 const SLUR_STEM_GAP = 0.4;
 /** How far a slur's word sits beyond the curve (or beyond the heads of a slur that bows down), in staff spaces. */
@@ -1886,6 +1906,33 @@ function slurControlY(x1: number, y1: number, x2: number, y2: number, points: re
     controlY = up ? Math.min(controlY, bound) : Math.max(controlY, bound);
   }
   return controlY;
+}
+
+/**
+ * The ends and the control point of a slur. A note far out right beside an end would make the curve shoot up over the other
+ * staff, so there the ends move out from their notes, by as little as keeps the curve near its outermost note (core_09.AC129).
+ */
+function slurCurve(ends: { x1: number; x2: number; y1: number; y2: number }, points: readonly SlurPoint[], up: boolean, S: number): { y1: number; y2: number; controlY: number } {
+  const { x1, x2 } = ends, out = up ? -1 : 1;
+  const inside = points.filter(({ x }) => x > x1 && x < x2);
+  const outermost = Math.max(ends.y1 * out, ends.y2 * out, ...inside.map(({ y }) => y * out));
+  const step = SLUR_LIFT_STEP * S;
+  const at = (i: number, j: number) => {
+    const y1 = ends.y1 + out * i * step, y2 = ends.y2 + out * j * step;
+    return { y1, y2, controlY: slurControlY(x1, y1, x2, y2, inside, up, S) };
+  };
+  const near = (c: { y1: number; y2: number; controlY: number }) => {
+    const t = Math.min(1, Math.max(0, (c.y1 - c.controlY) / (c.y1 - 2 * c.controlY + c.y2)));
+    return ((1 - t) * (1 - t) * c.y1 + 2 * (1 - t) * t * c.controlY + t * t * c.y2) * out <= outermost + SLUR_REACH * S;
+  };
+  const most = [ends.y1, ends.y2].map((y) => Math.ceil((outermost - y * out) / step)) as [number, number];
+  for (let all = 0; all < most[0] + most[1]; all++) {
+    for (let i = Math.max(0, all - most[1]); i <= Math.min(all, most[0]); i++) {
+      const curve = at(i, all - i);
+      if (near(curve)) return curve;
+    }
+  }
+  return at(...most);
 }
 
 /**
@@ -1935,21 +1982,21 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
         { system: b.system, from: null, to: b.index, x1: lineEdges(b.system).left, x2: endX, y1: endY, y2: endY },
       ];
     for (const half of halves) {
-      const controlY = slurControlY(half.x1, half.y1, half.x2, half.y2, pointsOn(half.system), up, S);
+      const { y1, y2, controlY } = slurCurve(half, pointsOn(half.system), up, S);
       // The word: above the curve's highest point, or (a slur that bows down) above the highest head or stem on its line.
       let top: number;
       if (up) {
         top = Number.POSITIVE_INFINITY;
         for (let i = 0; i <= 20; i++) {
           const t = i / 20;
-          top = Math.min(top, (1 - t) * (1 - t) * half.y1 + 2 * (1 - t) * t * controlY + t * t * half.y2);
+          top = Math.min(top, (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * controlY + t * t * y2);
         }
       } else {
         top = Math.min(half.y1, half.y2, ...members.filter((g) => g.system === half.system).map((g) => (g.stem?.up ? g.stem.y2 : g.y - g.headRy)));
       }
       out.push({
         system: half.system, staff: staffIndex, from: half.from, to: half.to,
-        x1: half.x1, x2: half.x2, y1: half.y1, y2: half.y2, controlY, up,
+        x1: half.x1, x2: half.x2, y1, y2, controlY, up,
         label: { x: (half.x1 + half.x2) / 2, y: top - SLUR_WORD_GAP * S },
       });
     }
@@ -2105,6 +2152,9 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const pedals = layoutPedals(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S }, (system) => lowestUnder(system, { notes: noteGlyphs, beams, slurs, hairpins, words, staffSpace: S }));
   words.push(...pedals.words);
 
+  const acrossHands = { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S };
+  const handSlurs = layoutHandSlurs(chart, acrossHands, trackIds), breaths = layoutBreaths(chart, { ...acrossHands, graces: graceGlyphs }, trackIds);
+
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   // the upper staff's names leave the gap once all that stands there has its place
   namesInRows(options, perStaff, systems, S, 'over', [...ornaments, ...articulations]);
@@ -2121,6 +2171,8 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
     ...pedals.lines,
     ...(lines.octaves.length > 0 ? { octaves: lines.octaves } : {}),
     ...(hairpins.length > 0 ? { hairpins } : {}),
+    ...(handSlurs.length > 0 ? { handSlurs } : {}),
+    ...(breaths.length > 0 ? { breaths } : {}),
     ...(words.length > 0 ? { words } : {}),
     ...(road.length > 0 ? { road } : {}),
     ...(barRepeats.length > 0 ? { barRepeats } : {}),
@@ -2215,18 +2267,18 @@ function intoSpace(y: number, staff: { topLineY: number; bottomLineY: number }, 
 function articulationsOf(
   chart: Chart, notes: readonly NoteGlyph[], beams: readonly BeamGlyph[], ornaments: readonly OrnamentGlyph[], systems: readonly SystemLayout[], S: number,
 ): ArticulationGlyph[] {
-  const groups = new Map<string, NoteGlyph[]>();
-  for (const glyph of notes) {
+  const keyOf = (glyph: NoteGlyph): string => {
     const n = chart.notes[glyph.index]!;
-    if (!n.articulations) continue;
-    const key = `${n.track}/${n.voice}/${n.tick}/${glyph.system}`;
-    groups.set(key, [...(groups.get(key) ?? []), glyph]);
-  }
+    return `${n.track}/${n.voice}/${n.tick}/${glyph.system}`;
+  };
+  // a key held over a tie has no mark of its own, but its head and stem are part of the marked chord
+  const groups = new Map<string, NoteGlyph[]>(notes.filter((g) => chart.notes[g.index]!.articulations).map((g) => [keyOf(g), []]));
+  for (const glyph of notes) groups.get(keyOf(glyph))?.push(glyph);
   const out: ArticulationGlyph[] = [];
   for (const heads of groups.values()) {
     const stemmed = heads.find((h) => h.stem) ?? heads[0]!;
     const up = stemmed.stem?.up ?? false;
-    const marks = chart.notes[stemmed.index]!.articulations!;
+    const marks = heads.map((h) => chart.notes[h.index]!.articulations).find((m) => m)!;
     const lowest = heads.reduce((a, b) => (b.y > a.y ? b : a));
     const highest = heads.reduce((a, b) => (b.y < a.y ? b : a));
     // up stem: marks go under the lowest head; down stem or none: over the highest head

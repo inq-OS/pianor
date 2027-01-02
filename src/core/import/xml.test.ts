@@ -1,6 +1,6 @@
 // Covers ft_Y_04.AC1.
 import { describe, expect, it } from 'vitest';
-import { child, childAt, childrenOf, decodeEntities, descendants, parseXml, textOf, XmlError } from './xml';
+import { child, childAt, childrenOf, decodeEntities, parseXml, textOf, XmlError } from './xml';
 
 describe('the XML reader (ft_Y_04.AC1)', () => {
   it('ft_Y_04.AC1 reads elements, attributes in either quote, text, CDATA and entities, skipping the prolog and comments', () => {
@@ -28,11 +28,10 @@ describe('the XML reader (ft_Y_04.AC1)', () => {
     expect(textOf(child(root, 'link'))).toBe('text');
   });
 
-  it('finds by path and at any depth', () => {
+  it('finds by path', () => {
     const root = parseXml('<r><n><p><s>C</s></p></n><n><p><s>D</s></p></n></r>');
     expect(textOf(childAt(root, 'n', 'p', 's'))).toBe('C');
     expect(childAt(root, 'n', 'x', 's')).toBeUndefined();
-    expect(descendants(root, 's').map((s) => textOf(s))).toEqual(['C', 'D']);
     expect(textOf(undefined)).toBe('');
     expect(child(undefined, 'x')).toBeUndefined();
   });

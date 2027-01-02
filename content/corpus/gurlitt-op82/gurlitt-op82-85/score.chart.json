@@ -280,5 +280,10 @@
   {"track":"lh","voice":2,"startTick":21600,"endTick":22320}
 ],
 "range": {"low":44,"high":74},
-"graces": [{"track":"rh","voice":1,"tick":4800,"pitch":{"midi":76,"spelling":{"step":"E","alter":0,"octave":5}},"slash":true}]
+"graces": [{"track":"rh","voice":1,"tick":4800,"pitch":{"midi":76,"spelling":{"step":"E","alter":0,"octave":5}},"slash":true}],
+"directions": [
+  {"track":"rh","kind":"words","startTick":0,"endTick":0,"text":"Allegretto"},
+  {"track":"rh","kind":"words","startTick":16080,"endTick":16080,"text":"dim."},
+  {"track":"rh","kind":"crescendo","startTick":20160,"endTick":21600}
+]
 }

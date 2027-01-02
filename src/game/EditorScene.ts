@@ -2606,7 +2606,8 @@ export class EditorScene extends PixelScene {
     // the panel's second line (the key and the tempo) is the lower one
     const line = this.panelHeight() > PIECE_PANEL && y >= foot - PIECE_PANEL ? 1 : 0;
     const group = this.timeGroups.find((g) => g.line === line && x >= g.from && x < g.to);
-    if (group && dy !== 0) group.step(dy < 0 ? 1 : -1);
+    // a touchpad's many small moves add up to a step, as over the strip's numbers (ft_1_20.AC33)
+    if (group) this.wheelSlide(dy, (direction) => group.step(direction));
     return true;
   }
 
@@ -5716,7 +5717,7 @@ export class EditorScene extends PixelScene {
           // the panel's keys act on the value pressed last
           this.timeKeys = { group: name, typed: '' };
           this.showTimeKeys();
-          if (menu) this.openMenu(button, menu(), { cell: TIME_CELL, columns: TIME_COLUMNS, open: 'above' });
+          if (menu) this.openMenu(button, menu(), { cell: TIME_CELL, columns: TIME_COLUMNS, open: 'above', walk: 'pointer' });
           else this.openSlide(name);
         },
       });
@@ -5800,6 +5801,8 @@ export class EditorScene extends PixelScene {
     const group = state.group !== this.timeKeys.group;
     this.timeKeys = state;
     if (e.repeat && action.kind !== 'step') return true;
+    // a value typed or stepped here closes an open list or bar, which would go on showing the old one
+    if (this.menuOpen && action.kind !== 'close' && action.kind !== 'none') this.closeMenu();
     switch (action.kind) {
       case 'close': this.openPanel('time'); break;
       case 'step': ({ meter: () => this.stepMeter(action.direction), pickup: () => this.stepPickup(action.direction), key: () => this.stepKey(action.direction), bpm: () => this.stepBpm(action.direction) })[action.group](); break;

@@ -34,12 +34,13 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   restRuns?: [{ startBar: int>=0, endBar: int>=0 }]
   dynamicsBefore?: [{ track: string, dynamic: "pp" | "p" | "mp" | "mf" | "f" | "ff" }]
   leadBefore?: int>=0
+  swingFrom?: int>=0
   slurs?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0 }]
   graces?: [{ track: string, voice: int>=1, tick: int>=0, pitch: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, slash: boolean }]
   ornaments?: [{ track: string, voice: int>=1, tick: int>=0, kind: "trill" | "upperMordent" | "lowerMordent" | "turn", upper?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, lower?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } } }]
   swing?: true
   tuplets?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0, actual: int>=2, normal: int>=1 }]
-  directions?: [{ track: string, kind: "crescendo" | "diminuendo" | "words" | "chord" | "pedal" | "8va" | "8vb" | "15ma" | "15mb", startTick: int>=0, endTick: int>=0, text?: string }]
+  directions?: [{ track: string, kind: "crescendo" | "diminuendo" | "words" | "chord" | "pedal" | "handSlur" | "breath" | "8va" | "8vb" | "15ma" | "15mb", startTick: int>=0, endTick: int>=0, text?: string }]
   clefChanges?: [{ track: string, tick: int>=0, clef: "treble" | "bass" }]
   range: { low: int>=0, high: int>=0 }
 }

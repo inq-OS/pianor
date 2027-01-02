@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 69
+M:4/4
+L:1/16
+Q:"Allegro vivace" 1/4=120
+K:Cm
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!!1!C, D, E, !1!F, G, =A, !4!=B, !1!C D E !1!F G =A !4!=B !1!c d | e f g f e d !1!c !3!=B !4!c _B _A G !4!F !3!E D C | !5!A !2!F !1!G A B !1!c d =e !1!f g a b !1!c' d' =e' !1!f' | g' a' c'' b' a' g' f' !2!=e' !1!f' g' a' g' f' !4!_e' d' c' | =b c' d' e' f' e' d' c' b !3!a g f !3!e d g f | e f g f e d c !3!=B !4!c _B A G !3!A G F !2!E | !1!D !3!F !5!A !4!G F E !1!D !2!C =B, !3!A, G, F, !3!E, D, !5!F, !1!=B,, | !2!C, !3!E, !1!G, !2!C !4!E !2!C G, !3!E, !2!C,2 z2 z4 |]
+V:LH
+!5!C,, D,, E,, F,, G,, !3!=A,, =B,, C, !4!D, E, F, G, !3!=A, =B, C !4!D | E F G F E !1!D !2!C =B, C !3!_B, !4!_A, !1!G, F, E, D, C, | !1!A, !2!F, !1!G, !4!A, B, C D !3!=E F G !4!A B c d !3!=e f | g !3!a c' b a !1!g f =e f g !2!a !1!g f _e !1!d c | !3!=B c d !3!e !2!f e !1!d c B !4!A G F E D G F | E F G F E !1!D C =B, !1!C _B, A, !4!G, !1!A, G, F, E, | !5!D, !3!F, !2!A, !1!G, F, E, !1!D, C, =B,, !4!A,, !1!G,, F,, E,, D,, !1!F,, !5!=B,,, | !4!C,, !2!E,, !1!G,, !3!C, !2!E, !3!C, !1!G,, !2!E,, !4!C,,2 z2 z4 |]

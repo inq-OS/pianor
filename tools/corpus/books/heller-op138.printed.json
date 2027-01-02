@@ -1,0 +1,11 @@
+[
+  {"number": 5, "bar": 1, "hand": "RH", "printed": "F#4/720 D5/120 D5/480 E#4/720 C#5/120 C#5/480"},
+  {"number": 5, "bar": 2, "hand": "RH", "printed": "E4/480 C#5/120 C#5/360 E4/120 D4/120 E4/120 F#4/120 G4/120 F#4/240~"},
+  {"number": 5, "bar": 6, "hand": "RH", "printed": "D5/720 B5/120 B5/480 C#5/720 A5/120 A5/480"},
+  {"number": 5, "bar": 7, "hand": "RH", "printed": "C5/480 A5/120 A5/360 C5/120 B4/120 C5/120 D5/120 E5/120 D5/240~"},
+  {"number": 5, "bar": 11, "hand": "RH", "printed": "F#4/720 D5/120 D5/480 G#4/480 D5/120 D5/240 C#5/120 D5/120"},
+  {"number": 5, "bar": 16, "hand": "RH", "printed": "F#4/480 D5/120 D5/360 F#4/120 G#4/120 D5/120 G#4/240+D5/240 C#5/120 D5/120"},
+  {"number": 5, "bar": 20, "hand": "RH", "printed": "B5/720 C5/720 A5/120 A5/480"},
+  {"number": 5, "bar": 21, "hand": "RH", "printed": "B4/480 G5/120 G5/360 B4/120 A#4/120 B4/120 C#5/120 D5/120 C#5/120 D5/120"},
+  {"number": 19, "bar": 46, "hand": "LH", "printed": "D#5/960"}
+]

@@ -65,3 +65,22 @@ export function lightAt(p: LitPlaces, i: number, lamps: readonly Lamp[], half: n
   }
   return Math.max(0, sum * 1.25 - p.dim[i]! / 255);
 }
+
+/** The places of a picture that can take the fire's light: which pixel each is and how light it is in its own run (0 to 255). */
+export interface FirePlaces extends LitPlaces { at: Uint32Array; own: Uint8Array }
+/** One place before it is packed: from the middle of the pan's rim in pixels (right, down, toward the viewer), the way it faces, the light it swallows (0 to 1), its own tone (0 to 1). */
+export interface LitPlace { from: readonly [number, number, number]; faces: readonly [number, number, number]; dim: number; own: number }
+
+/** Below this a place shows no light at all. */
+export const LEAST = 0.08;
+/** Packs the places the fire of a pan `half` wide each way can ever light, trying it leaned both ways and upright; the rest are left out, so a frame asks only for these. */
+export function litPlaces(found: ReadonlyMap<number, LitPlace>, half: number): FirePlaces {
+  const pack = (all: readonly (readonly [number, LitPlace])[]): FirePlaces => {
+    const whole = (k: number): Int16Array => Int16Array.from(all, ([, p]) => Math.max(-32000, Math.min(32000, p.from[k]!))), way = (k: number): Int8Array => Int8Array.from(all, ([, p]) => p.faces[k]! * 127);
+    return { at: Uint32Array.from(all, ([i]) => i), own: Uint8Array.from(all, ([, p]) => p.own * 255), dim: Uint8Array.from(all, ([, p]) => Math.min(1, p.dim) * 255), px: whole(0), py: whole(1), pz: whole(2), nx: way(0), ny: way(1), nz: way(2) };
+  };
+  // a crack stays dark whatever burns before it
+  const all = [...found].filter(([, p]) => p.own >= 0.2), places = pack(all);
+  const tries = [-14, 0, 14].map((x): Lamp[] => [{ x, y: -4, power: 0.5 }, { x: x * 1.2, y: -11, power: 0.8 }, { x: x * 0.6, y: -22, power: 0.6 }]);
+  return pack(all.filter((_, k) => tries.some((lamps) => lightAt(places, k, lamps, half) > LEAST)));
+}

@@ -67,6 +67,9 @@ jobs:
     needs: areas
     runs-on: ubuntu-latest
     timeout-minutes: 340
+    permissions:
+      contents: read
+      actions: read # the last run's progress is a download of that run
     strategy:
       fail-fast: false
       matrix:
@@ -78,9 +81,29 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      # An area too large for one job goes on where its last run stopped; one that finished left only a mark, and starts afresh.
+      - name: Fetch what the last run of this area had tried
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AREA: ${{ matrix.area }}
+        run: |
+          mkdir -p test-logs/test-audit/mutants/progress
+          # only from this repository and this branch: a pull request from a copy could leave a download of the same name
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=progress-$AREA&per_page=100" --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id and .workflow_run.head_branch == env.GITHUB_REF_NAME)] | sort_by(.created_at) | last | .id // empty') || id=
+          if [ -n "$id" ]; then
+            { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/progress.zip && unzip -o /tmp/progress.zip -d test-logs/test-audit/mutants/progress; } || echo "::warning::$AREA starts afresh: its last progress could not be fetched"
+          fi
       - run: npm run test:audit:mutants -- ${{ matrix.area }}
         env:
           PIANOR_SLOW_TESTS: ${{ needs.areas.outputs.slow }}
+          PIANOR_AUDIT_MINUTES: 315 # the job's limit less its set-up, the rest of the stop and the upload
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: progress-${{ matrix.area }}
+          path: test-logs/test-audit/mutants/progress/
+          retention-days: 30
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: always()
         with:

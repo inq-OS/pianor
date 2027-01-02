@@ -57,6 +57,11 @@
   "source": "Pyotr Ilyich Tchaikovsky (1840-1893), Album for the Young Op. 39 (1878), No. 16, on an old French tune, public domain; read from the Mutopia Project's public-domain typesetting (piece 2080, after Schirmer 1904); the last bar shortened by the pick-up",
   "license": "public-domain",
   "generator": {
-    "kind": "manual"
+    "kind": "manual",
+    "params": {
+      "book": "tchaikovsky-op39",
+      "number": 16,
+      "part": 1
+    }
   }
 }

@@ -1,0 +1,145 @@
+{
+  "id": "czerny-op840-25",
+  "title": "Czerny, Op. 840 No. 25",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 0-4",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    },
+    {
+      "name": "Bars 33-36",
+      "bars": [
+        33,
+        36
+      ]
+    },
+    {
+      "name": "Bars 37-40",
+      "bars": [
+        37,
+        40
+      ]
+    },
+    {
+      "name": "Bars 41-44",
+      "bars": [
+        41,
+        44
+      ]
+    },
+    {
+      "name": "Bars 45-48",
+      "bars": [
+        45,
+        48
+      ]
+    },
+    {
+      "name": "Bars 49-52",
+      "bars": [
+        49,
+        52
+      ]
+    },
+    {
+      "name": "Bars 53-56",
+      "bars": [
+        53,
+        56
+      ]
+    },
+    {
+      "name": "Bars 57-60",
+      "bars": [
+        57,
+        60
+      ]
+    },
+    {
+      "name": "Bars 61-64",
+      "bars": [
+        61,
+        64
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "czerny-op840",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 25; the edition of plate 13572 (IMSLP 419703); typed from the scan and compared with it bar by bar by a second reader. The small notes after a trill are typed before the next note",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "czerny-op840",
+      "number": 25,
+      "part": 1,
+      "tempoWord": "Allegro vivace",
+      "repeats": "0-16,16-32,32-48,48-64",
+      "fine": 32
+    }
+  }
+}

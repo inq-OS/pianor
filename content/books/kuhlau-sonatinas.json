@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "kuhlau-sonatinas",
+  "composer": "Friedrich Kuhlau",
+  "opus": "Op. 20, 55, 59",
+  "numbers": 12,
+  "chapters": [
+    { "id": "op20", "from": 1 },
+    { "id": "op55", "from": 4 },
+    { "id": "op59", "from": 10 }
+  ],
+  "remarks": []
+}

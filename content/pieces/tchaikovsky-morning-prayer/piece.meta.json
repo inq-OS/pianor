@@ -51,7 +51,10 @@
     "kind": "import",
     "params": {
       "format": "musicxml",
-      "file": "tchaikovsky-morning-prayer.xml"
+      "file": "tchaikovsky-morning-prayer.xml",
+      "book": "tchaikovsky-op39",
+      "number": 1,
+      "part": 1
     }
   }
 }

@@ -1,0 +1,68 @@
+{
+  "id": "kohler-op190-28",
+  "title": "Köhler, Op. 190 No. 28",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "kohler-op190",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Louis Köhler, Die allerleichtesten Übungsstücke Op. 190, No. 28; A. Gutheil, Moscow (the scan of IMSLP kept by the Internet Archive); typed from the scan and compared with it bar by bar by a second reader",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "kohler-op190",
+      "number": 28,
+      "part": 1,
+      "format": "text",
+      "file": "28.txt",
+      "repeats": "1-12,13-20"
+    }
+  }
+}

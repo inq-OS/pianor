@@ -34,6 +34,10 @@ const SEEDS_PER_CASE = 3;
 const seedsFor = (index: number): number[] => Array.from({ length: SEEDS_PER_CASE }, (_, k) => 1 + ((index + 4 * k) % 12));
 
 describe('every generator, at every level the table has', () => {
+  it('core_09.AC122 no generator writes 1/4, which level 7 allows for imported scores', () => {
+    expect(generatorMeters(levels.find((l) => l.level === 7)!).map((m) => `${m.num}/${m.den}`)).toEqual(['4/4', '3/4', '2/4']);
+  });
+
   it('has a case for each kind, level, hand and meter', () => {
     expect(new Set(cases.map((c) => c.kind))).toEqual(new Set(GENERATOR_KINDS));
     expect(cases.length).toBeGreaterThan(60);
@@ -216,12 +220,12 @@ describe('each kind does what it says', () => {
     expect(withEighths).toBeGreaterThan(5);
   });
 
-  it('the staff draws the eighths of a generated piece as beamed pairs (it once could not draw them)', () => {
+  it('the staff beams every eighth of a generated piece (it once could not draw them)', () => {
     const seed = Array.from({ length: 30 }, (_, i) => i + 1).find((n) => chartOf({ kind: 'reading-drill', level: 5, seed: n }).notes.some((m) => m.dur === 240));
     expect(seed).toBeDefined();
     const chart = chartOf({ kind: 'reading-drill', level: 5, seed: seed! });
     const eighths = chart.notes.filter((n) => n.dur === 240).length;
-    expect(layoutStaff(chart, { viewport: { width: 1280, height: 720 } }).beams.length).toBe(eighths / 2);
+    expect(layoutStaff(chart, { viewport: { width: 1280, height: 720 } }).beams.flatMap((b) => b.notes).length).toBe(eighths);
   });
 
   it('echo repeats each call bar\'s rhythm in the bar after it', () => {

@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke II No. 17
+M:2/8
+L:1/8
+Q:"Non troppo Allegro" 1/4=120
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!G/!3!c/d/c/ | !wedge!B !wedge!B | G/!4!d/e/d/ | !wedge!c !wedge!c | G/!2!c/e/g/ | f/e/d/c/ | f/d/e/c/ | !wedge!d2 | !1!B/g/^f/g/ | !wedge!c !wedge!c | d/g/^f/g/ | !wedge!e !wedge!e | c/!2!=f/a/c'/ | b/a/g/f/ | !3!e/g/f/d/ | !wedge!c2 |]
+V:LH
+!wedge!!2!E z | !wedge!D z | !wedge!F z | !wedge!E z | z !2!C- | C E | !3!B, C | !wedge!G,2 | !wedge!!1!G z | !wedge!!3!A z | !wedge!B z | !wedge!c z | z !2!F- | F D | G G, | !wedge!C2 |]

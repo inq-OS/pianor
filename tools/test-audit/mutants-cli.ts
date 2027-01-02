@@ -3,14 +3,16 @@
  * Every test that runs a mutant is tried (bail off), so each test's kills are complete; static mutants (changes to
  * code run once at import, which would rerun every test) are left out. The report goes to
  * `test-logs/test-audit/mutants/<area>.json`. `--list [a,b]` prints the areas (or the named ones) as JSON, for the
- * workflow's matrix.
+ * workflow's matrix. With `PIANOR_AUDIT_MINUTES` an area whose time is up stops and keeps what it tried in
+ * `mutants/progress/<area>.json`; a run that finds that file goes on from it, and one that finishes leaves
+ * `<area>.finished` in its place.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';
 import { AUDIT_AREAS, mutateGlobs } from './areas.ts';
-import { mutantProcesses, PROCESS_MEMORY_MB } from './mutants.ts';
-import { MUTANTS_DIR } from './paths.ts';
+import { areaEnd, mutantProcesses, PROCESS_MEMORY_MB, usableProgress } from './mutants.ts';
+import { MUTANTS_DIR, PROGRESS_DIR } from './paths.ts';
 
 const [first, second] = process.argv.slice(2);
 const ids = AUDIT_AREAS.map((a) => a.id);
@@ -22,7 +24,11 @@ if (first === undefined || first === '--list') {
   process.exit(0);
 }
 
-mkdirSync(MUTANTS_DIR, { recursive: true });
+mkdirSync(PROGRESS_DIR, { recursive: true });
+const progress = `${PROGRESS_DIR}/${first}.json`;
+rmSync(`${PROGRESS_DIR}/${first}.finished`, { force: true });
+if (existsSync(progress) && !usableProgress(readFileSync(progress, 'utf8'))) rmSync(progress);
+const minutes = Number(process.env['PIANOR_AUDIT_MINUTES'] ?? 0);
 const config = {
   testRunner: 'vitest',
   plugins: ['@stryker-mutator/vitest-runner'],
@@ -33,6 +39,9 @@ const config = {
   // the first run, which maps each test to the code it runs, can take as long as the whole suite under coverage
   dryRunTimeoutMinutes: 60,
   ignoreStatic: true,
+  // on a stop signal StrykerJS writes what it has tried so far to this file, and its next run tries only the rest
+  incremental: true,
+  incrementalFile: progress,
   concurrency: mutantProcesses(availableParallelism(), totalmem()),
   testRunnerNodeArgs: [`--max-old-space-size=${PROCESS_MEMORY_MB}`],
   reporters: ['json', 'clear-text', 'progress-append-only'],
@@ -44,5 +53,12 @@ const config = {
 };
 const configFile = `${MUTANTS_DIR}/${first}.config.json`;
 writeFileSync(configFile, JSON.stringify(config, null, 1));
-const run = spawnSync('npx', ['stryker', 'run', configFile], { stdio: 'inherit', shell: process.platform === 'win32' });
-process.exit(run.status ?? 1);
+// StrykerJS itself, not through npx, so that the signal at the end of the time reaches it
+const run = spawnSync(process.execPath, ['node_modules/@stryker-mutator/core/bin/stryker.js', 'run', configFile], { stdio: 'inherit', ...(minutes > 0 ? { timeout: minutes * 60_000, killSignal: 'SIGINT' as const } : {}) });
+const end = areaEnd(first, { status: run.status, timeUp: (run.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT', hasProgress: existsSync(progress) });
+if (end.progress === 'finished') {
+  rmSync(progress, { force: true });
+  writeFileSync(`${PROGRESS_DIR}/${first}.finished`, '');
+}
+if (end.say) console.log(end.say);
+process.exit(end.exitCode);

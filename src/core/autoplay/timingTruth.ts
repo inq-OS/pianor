@@ -1,5 +1,6 @@
 import { ARTICULATION_PLAYBACK, type Chart, fermataHolds, heardMs, glissandosOf, meterAt, pulseTicks, ROLL_ALLOWANCE_MS, tickToMs, tieChain, tieLinks } from '../chart';
 import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, windowsAt, type PlayMode } from '../judge';
+import { PRESS_RULES } from '../judge/pressRules';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
 import type { SweepFinding } from './sweep';
@@ -22,7 +23,7 @@ export const EXACT_PLAYS: readonly ExactPlay[] = [0, -30, 30, -100, 100, -170, 1
  * the Tempo judge's verdicts are held against what was played:
  * - a note pressed inside its window (half the gap to the neighbouring step on that side, at most the window) is judged
  *   right, with the error that was played, its verdict and score as the bands say for that window (`timingOf`);
- * - a note pressed beyond its window is missed;
+ * - a note pressed beyond its window is missed (one that comes only `PRESS_RULES.earlySlackMs` too soon is left out, core_01.AC17);
  * - a note held its full length is held in full (a staccato note's length is a share of its written one, core_09.AC79, a portato's a longer one); one let go before its full hold (`fullHoldMs` from its written start) is
  *   short, and one held past it is full.
  * - in a swing piece (core_09.AC80) a press is off by its distance to the nearer of the note's swung and even places (none
@@ -118,15 +119,22 @@ function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<nu
   const expect = new Map<number, Expected>();
   // how far off the clock the presses are: past a fermata a late player has taken the clock along
   let offsetMs = play.offsetMs;
-  // a player so early that the note after a fermata is missed: the clock goes on from some later key, so nothing after it is known
+  // a player so early that the note after a fermata is missed, or so late that the one under it is taken for the next: the clock goes on from some later key, so nothing after it is known
   let lost = false;
   ctx.steps.forEach((step, s) => {
     const due = ctx.msOf(step.tick);
-    if (ctx.heldFor[s]) offsetMs = Math.min(0, offsetMs);
+    if (ctx.heldFor[s]) {
+      // the note under the fermata played so late that it comes where a next note on its key would, with no hold: it is that one, early
+      const held = ctx.steps[s - 1]!, keysHeld = held.noteIndices.map((i) => ctx.chart.notes[i]!.midi), gap = tickToMs(ctx.chart.tempoMap, step.tick, ctx.chart.ppq) - tickToMs(ctx.chart.tempoMap, held.tick, ctx.chart.ppq);
+      lost ||= offsetMs > ctx.side(s - 1, 1) - 1 && offsetMs > gap - PRESS_RULES.earlySlackMs - 1 && step.noteIndices.some((i) => keysHeld.includes(ctx.chart.notes[i]!.midi));
+      offsetMs = Math.min(0, offsetMs);
+    }
     const reach = ctx.side(s, offsetMs < 0 ? -1 : 1);
     lost ||= ctx.heldFor[s]! && Math.abs(offsetMs) > reach - 1;
     // the very edge is left out: which side of it a press falls is rounding, not a rule
     if (Math.abs(Math.abs(offsetMs) - reach) < 1) return;
+    // a moment before the window the key is early or no note by what else it may be (core_01.AC17): held by that rule's own tests
+    const eitherWay = s > 0 && offsetMs < -reach && offsetMs > -reach - PRESS_RULES.earlySlackMs - 1;
     for (const i of step.noteIndices) {
       const end = ctx.endTick(i);
       const valueMs = Math.min(ctx.msOf(end) - due, ctx.evenMs(end) - ctx.evenMs(step.tick));
@@ -134,7 +142,7 @@ function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<nu
       const errorMs = ctx.rollFree(i, swingError(due + offsetMs, due, ctx.evenMs(step.tick)));
       const heldMs = Math.max(1, valueMs * play.holdShare);
       const midi = ctx.chart.notes[i]!.midi;
-      if (!lost) expect.set(i, { step: s, offsetMs, inside: Math.abs(offsetMs) < reach, pressMs, errorMs, heldMs, valueMs });
+      if (!lost && !eitherWay) expect.set(i, { step: s, offsetMs, inside: Math.abs(offsetMs) < reach, pressMs, errorMs, heldMs, valueMs });
       keys.push({ at: pressMs, kind: 'on', midi, order: keys.length, note: i }, { at: pressMs + heldMs, kind: 'off', midi, order: keys.length + 1, note: i });
     }
   });
@@ -171,7 +179,7 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
   const shared = (i: number, e: Expected) => {
     const at = ctx.msOf(ctx.steps[e.step]!.tick);
     const [from, to] = [at - ctx.side(e.step, -1), at + play.offsetMs - e.offsetMs + ctx.side(e.step, 1)];
-    return presses.filter((k) => k.midi === ctx.chart.notes[i]!.midi && k.at > from - 1 && k.at < to + 1).length !== (e.inside ? 1 : 0);
+    return presses.filter((k) => k.midi === ctx.chart.notes[i]!.midi && k.at > from - PRESS_RULES.earlySlackMs - 1 && k.at < to + 1).length !== (e.inside ? 1 : 0);
   };
   for (const [i, e] of expect) {
     if (e.pressMs < 0 || ctx.optional(e.step) || shared(i, e)) {

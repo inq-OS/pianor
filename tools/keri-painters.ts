@@ -1,16 +1,22 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
 import { crossroadsPlan } from '../src/core/layout/crossroads.ts';
 import { docksPlan } from '../src/core/layout/docks.ts';
 import { lanternPlan } from '../src/core/layout/lantern.ts';
+import { UNDER_WATER_FINE } from '../src/core/layout/underWater.ts';
 import { knollPlan } from '../src/core/layout/knoll.ts';
+import { legTurns, PIER_FINE, PIER_LEGS } from '../src/core/layout/pier.ts';
 import { plazaPlan } from '../src/core/layout/plaza.ts';
 import { roomPlan } from '../src/core/layout/room.ts';
 import type { ScenePlace } from '../src/core/world/openScenes.ts';
-import { type SkyPhase } from '../src/core/sky/skyPhase.ts';
+import { SKY_PHASES, type SkyPhase } from '../src/core/sky/skyPhase.ts';
 import { loadWorld, type World } from '../src/core/world/world.ts';
 import { privatePortrait } from '../src/game/room/privatePortrait.ts';
 import { packCrossroads } from '../src/game/ui/pixel/keri/crossroadsPack.ts';
 import { paintCrossroads } from '../src/game/ui/pixel/keri/crossroadsPicture.ts';
+import { paintAboveStill } from '../src/game/ui/pixel/keri/deepAbove.ts';
+import { packDeep } from '../src/game/ui/pixel/keri/deepPack.ts';
+import { deepPalette } from '../src/game/ui/pixel/keri/deepInks.ts';
 import { packDocks } from '../src/game/ui/pixel/keri/docksPack.ts';
 import { paintDocks } from '../src/game/ui/pixel/keri/docksPicture.ts';
 import { paintHutInside } from '../src/game/ui/pixel/keri/hutInside.ts';
@@ -20,6 +26,12 @@ import { packHut, packHutOutside } from '../src/game/ui/pixel/keri/hutPack.ts';
 import { paintHut } from '../src/game/ui/pixel/keri/hutPicture.ts';
 import { packLantern } from '../src/game/ui/pixel/keri/lanternPack.ts';
 import { paintLantern } from '../src/game/ui/pixel/keri/lanternPicture.ts';
+import { packDown, packLookUp, packPier, type PackedLeg } from '../src/game/ui/pixel/keri/pierPack.ts';
+import { paintPierArrival } from '../src/game/ui/pixel/keri/pierArrival.ts';
+import { paintPierDown, waterAtHour } from '../src/game/ui/pixel/keri/pierDown.ts';
+import { SHARED as PIER_COLOURS } from '../src/game/ui/pixel/keri/pierInks.ts';
+import { paintPier } from '../src/game/ui/pixel/keri/pierPicture.ts';
+import { paintPierRound } from '../src/game/ui/pixel/keri/pierRound.ts';
 import { packKnoll } from '../src/game/ui/pixel/keri/knollPack.ts';
 import { paintKnoll } from '../src/game/ui/pixel/keri/knollPicture.ts';
 import { packMap } from '../src/game/ui/pixel/keri/mapPack.ts';
@@ -55,6 +67,11 @@ export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
   'lighthouse-back': ['src/game/ui/pixel/keri/footPicture.ts', 'src/game/ui/pixel/keri/footPack.ts', 'src/core/layout/lighthouseFoot.ts'],
   crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
   plaza: ['src/game/ui/pixel/keri/plazaPicture.ts', 'src/game/ui/pixel/keri/plazaPack.ts', 'src/core/layout/plaza.ts'],
+  pier: ['src/game/ui/pixel/keri/pierPicture.ts', 'src/game/ui/pixel/keri/pierPack.ts', 'src/core/layout/pier.ts'],
+  'pier-platform': ['src/game/ui/pixel/keri/pierArrival.ts', 'src/game/ui/pixel/keri/pierPack.ts', 'src/core/layout/pier.ts'],
+  'pier-walk': ['src/game/ui/pixel/keri/pierRound.ts', 'src/core/layout/pier.ts'],
+  'pier-down': ['src/game/ui/pixel/keri/pierDown.ts', 'src/game/ui/pixel/keri/pierPack.ts'],
+  'under-water': ['src/game/ui/pixel/keri/deepAbove.ts', 'src/game/ui/pixel/keri/deepPack.ts', 'src/core/layout/underWater.ts'],
   lantern: ['src/game/ui/pixel/keri/lanternPicture.ts', 'src/game/ui/pixel/keri/lanternPack.ts', 'src/core/layout/lantern.ts'],
 };
 
@@ -72,6 +89,14 @@ export function privatePortraitFile(): unknown {
 export interface Sources {
   portrait: unknown;
   world: World;
+}
+
+/** A leg of the walk round the pier's platform, deflated as `unpackLeg` reads it. */
+function paintLeg(leg: string): PackedLeg {
+  const at = PIER_LEGS.find(({ id }) => id === leg);
+  if (!at) throw new Error(`no leg "${leg}" of the walk round the platform`);
+  const turns = legTurns(at).map((turn) => paintPierRound(turn)), deflated = (flat: Uint8Array): string => deflateRawSync(flat, { level: 9 }).toString('base64');
+  return { w: PIER_FINE.w, h: PIER_FINE.h, turns: turns.map(({ pixels }) => deflated(pixels)), warm: turns.map(({ warm }) => deflated(warm)) };
 }
 
 /**
@@ -113,6 +138,13 @@ const PAINTERS = {
     const plan = plazaPlan();
     return (phase: SkyPhase) => packPlaza(paintPlaza(world, plan, phase));
   },
+  // the southern pier, ft_1_19: from the sea, the look up at her from the platform, the walk round it, and the look down from the rocks
+  pier: () => (phase: SkyPhase) => packPier(paintPier(phase)),
+  'pier-platform': () => (phase: SkyPhase) => packLookUp(paintPierArrival(phase)),
+  'pier-walk': () => paintLeg,
+  'pier-down': () => (phase: SkyPhase) => packDown(paintPierDown(phase), PIER_COLOURS.at(phase), waterAtHour(phase)),
+  // down into the water beside the statue, ft_1_19
+  'under-water': () => (phase: SkyPhase) => packDeep(paintAboveStill(phase), deepPalette(phase), UNDER_WATER_FINE),
   // the lantern over the open sea, the main menu's picture (ft_1_07)
   lantern: () => {
     const plan = lanternPlan();
@@ -121,11 +153,14 @@ const PAINTERS = {
 } as const;
 export const KERI_PICTURES = Object.keys(PAINTERS);
 
-/** One picture at one hour, packed. */
-export function paintOne(name: string, phase: SkyPhase, sources: Sources): unknown {
-  const painter = (PAINTERS as Record<string, (sources: Sources) => (phase: SkyPhase) => unknown>)[name];
+/** The parts a picture is painted and travels in: the hours of the sky, but for the walk round the platform its legs, which are the same at every hour. */
+export const partsOf = (name: string): readonly string[] => (name === 'pier-walk' ? PIER_LEGS.map(({ id }) => id) : SKY_PHASES);
+
+/** One part of a picture (`partsOf`), packed. */
+export function paintOne(name: string, part: string, sources: Sources): unknown {
+  const painter = (PAINTERS as unknown as Record<string, (sources: Sources) => (part: string) => unknown>)[name];
   if (!painter) throw new Error(`no picture "${name}"`);
-  return painter(sources)(phase);
+  return painter(sources)(part);
 }
 
 /** The world as shipped, as the painters read it. */

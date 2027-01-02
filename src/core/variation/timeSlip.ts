@@ -3,7 +3,7 @@
  * alone, so what makes it fair is its size: far past what an unsteady hand or a late sound could do. Pure.
  */
 import type { Chart, ChartNote } from '../chart';
-import { meterAt, NOTE_TICKS, pulseTicks, tickToMs } from '../chart/time.ts';
+import { hasNoPairs, meterAt, NOTE_TICKS, pulseTicks, tickToMs } from '../chart/time.ts';
 import type { KnownPhrase } from './contract.ts';
 import { lineOf, tracksOf } from './parts.ts';
 
@@ -78,7 +78,7 @@ const traded = (note: ChartNote, next: ChartNote): readonly [number, number] | n
 
 /** An even pair on a strong place of the bar as three and one, three and one as an even pair; none in a beat of three. */
 function dotted(chart: Chart, note: ChartNote, next: ChartNote): readonly [number, number] | null {
-  if (meterAt(chart.meterMap, note.tick).den > 4) return null;
+  if (hasNoPairs(meterAt(chart.meterMap, note.tick))) return null;
   const sum = note.dur + next.dur, quarter = sum / 4;
   if (note.dur === 3 * next.dur) return [2 * quarter, 2 * quarter];
   return note.dur === next.dur && (note.tick - chart.bars[note.bar]!.startTick) % sum === 0 ? [3 * quarter, quarter] : null;

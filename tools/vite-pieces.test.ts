@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { readPiecesModule, writePiecesModule } from './piecesModule.ts';
 import { E2E_PIECES, piecesPlugin } from './vite-pieces.ts';
 import { listPieceFolders } from './piece/folder';
 
@@ -23,9 +24,7 @@ function loadVirtualPieces(command: 'serve' | 'build', mode = command === 'build
   const resolved = (plugin.resolveId as Hook)('virtual:pieces') as string;
   const context = { error: (text: string) => { throw new Error(text); }, warn: () => {}, addWatchFile: () => {} };
   const code = (plugin.load as Hook).call(context, resolved) as string;
-  const match = /^export default (.*);\nexport const omittedIds = (.*);\nexport const bookNumbers = .*;$/s.exec(code);
-  if (!match) throw new Error(`unexpected module: ${code.slice(0, 80)}`);
-  return { pieces: JSON.parse(match[1]!), omittedIds: JSON.parse(match[2]!) };
+  return readPiecesModule(code) as ReturnType<typeof loadVirtualPieces>;
 }
 
 /** Runs `run` with PIANOR_E2E set to `value` (undefined: unset), as the end-to-end tests' server would. */
@@ -42,6 +41,15 @@ function withE2E<T>(value: string | undefined, run: () => T): T {
 }
 
 describe('virtual:pieces', () => {
+  it('ft_0_11.AC5 carries every list as one string, so the build tool need not read it as millions of tokens', () => {
+    const lists = { pieces: [{ title: 'Für "Elise" \\ é\u2028' }, { notes: [1, 2] }], omittedIds: ['a'], bookNumbers: [{ meta: { id: 'b' } }] };
+    const code = writePiecesModule(lists);
+    expect(readPiecesModule(code)).toEqual(lists);
+    // outside its strings the module is the same however much it carries
+    const bare = (text: string) => text.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    expect(bare(code)).toBe(bare(writePiecesModule({ pieces: [], omittedIds: [], bookNumbers: [] })));
+  });
+
   it('ft_0_11.AC4 a production build carries the drafts too, marked as drafts, for a superuser to approve in the book', () => {
     // the end-to-end tests' own pieces hold drafts, whatever the game's pieces are
     const dev = withE2E('1', () => loadVirtualPieces('serve'));
@@ -112,8 +120,7 @@ describe('virtual:pieces with the private folder (ft_Y_04.AC14)', () => {
       (plugin.configResolved as Hook)({ command });
       const context = { error: (text: string) => { throw new Error(text); }, warn: (text: string) => void warnings.push(text), addWatchFile: () => {} };
       const code = (plugin.load as Hook).call(context, (plugin.resolveId as Hook)('virtual:pieces')) as string;
-      const match = /^export default (.*);\nexport const omittedIds = (.*);\nexport const bookNumbers = .*;$/s.exec(code)!;
-      return { pieces: JSON.parse(match[1]!) as { meta: { id: string; source: string } }[], omittedIds: JSON.parse(match[2]!) as string[] };
+      return readPiecesModule(code) as { pieces: { meta: { id: string; source: string } }[]; omittedIds: string[] };
     };
     const dev = load('serve');
     const ids = dev.pieces.map((p) => p.meta.id);

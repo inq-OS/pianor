@@ -51,7 +51,7 @@ Easy pieces are not few today; what is few is easy pieces that people know. The 
 |---|---|---|---|
 | Gurlitt Op. 82 | 98 | 55 | 43 |
 | Czerny Op. 599 | 89 | 70 | 19 |
-| Beyer Op. 101 | 73 | 48 | 25 |
+| Beyer Op. 101 (before its last 25 numbers came in) | 73 | 48 | 25 |
 | Lemoine Op. 37 | 35 | 24 | 11 |
 | Türk, both parts | 22 | 17 | 5 |
 | Czerny Op. 821 and 840 | 27 | 19 | 8 |
@@ -62,6 +62,20 @@ Easy pieces are not few today; what is few is easy pieces that people know. The 
 **"Plays" does not mean "matches the print".** The check of ft_1_59 says a number can be played, not that its notes are right: a machine-read number of Czerny Op. 599 held a left-hand note the print does not have. Of the 372, 134 were read by machine (Czerny, Gurlitt, Beyer) and 92 come from open files nobody compared with a print (Lemoine, Duvernoy, Schumann, Burgmüller, Czerny Op. 821 and 840); 146 were typed by hand. Czerny Op. 599 has since been compared with its scan, all 100 numbers: 38 had a bar that is not as printed, typed numbers as often as the others (14 of 33, 24 of 67), and most of those bars came from the second edition itself ([tools-tried.md](../knowledge/tools-tried.md)). So a second edition is no substitute for the scan where the book is to be shown as printed, and typed numbers need the comparison too. Gurlitt Op. 82 has been compared as well: six numbers, all typed, had a bar that is not as printed. So have the 75 pieces of Beyer Op. 101: no wrong note, but four first endings and three ties were missing. Of the 18 open files of Burgmüller Op. 100, ten had notes that are not as printed and three did not have the print's bars; of the 30 typed pieces of Türk, eight had a mistake; of Duvernoy's 16 open files, 14 had. Every number not tagged `print-checked` is compared bar by bar with its print, or with a second independent file where no scan is at hand, before its reviewer reads it.
 
 Czerny Op. 599 and Gurlitt Op. 82 come in with the shelf (ft_1_59), the others with the piece book. The rest of Türk (about 90 numbers) exists only as scans; importing scans stays shelved, and the target does not need it.
+
+## The next books, ranked
+
+Books of short real pieces come before books of exercises. All are free in the EU and the US by their year and author; the edition a scan shows is checked again when it is taken. "In the Internet Archive" means a scan was found there and reads well.
+
+| Rank | Book | Why | Source |
+|---|---|---|---|
+| 1 | Maykapar, Biryulki Op. 28 (26 pieces) | short pictures at the same level as Tchaikovsky Op. 39 | no scan in the Internet Archive; one is wanted (IMSLP) |
+| 2 | Gurlitt Op. 107, Buds and Blossoms (12 pieces) | follows Op. 101 | in the Internet Archive, too coarse (91 dots an inch): a better scan is wanted |
+| 3 | Gurlitt Op. 117 and Op. 140 | the easiest little pieces of Gurlitt | not in the Internet Archive whole; scans are wanted (IMSLP) |
+| 4 | Diabelli Op. 151 and 168, Beethoven's two easy sonatinas | beside Clementi and Kuhlau | Sonatina Album, Schirmer 1893, in the Internet Archive |
+| 5 | Bach, 23 easy pieces, ed. Mugellini | little preludes and dances | in the Internet Archive; its ornaments are written out above the staff, so typing is slow |
+| 6 | Korganov Op. 21 (10), MacDowell Op. 51 (10), Jensen Op. 33 (20) | short pieces in the middle grades, hard above the easy books | in the Internet Archive |
+| 7 | Schytte Op. 108, Reinecke Op. 206, Kunz Op. 14 (canons) | easy reading; more exercise than piece | Reinecke is not in the Internet Archive; the others not looked up yet |
 
 ## The free collections, tried
 

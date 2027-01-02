@@ -1,0 +1,67 @@
+{
+  "id": "turk-handstuecke-1-43",
+  "title": "Türk, Handstücke I No. 43",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-19",
+      "bars": [
+        17,
+        19
+      ]
+    }
+  ],
+  "styles": [
+    "exercise"
+  ],
+  "tags": [
+    "turk-handstuecke-1",
+    "print-checked",
+    "marks-checked"
+  ],
+  "source": "Daniel Gottlob Türk, Sechzig Handstücke für angehende Klavierspieler, first part, No. 43; the second edition of the first print (IMSLP 299257); typed from the scan and compared with it bar by bar by a second reader. The long small notes of bars 4 and 14 are written out as the print's own foot of the page shows; the last chord, printed longer than a bar, fills its bar",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual",
+    "params": {
+      "book": "turk-handstuecke-1",
+      "number": 43,
+      "part": 1,
+      "tempoWord": "Grave e pesante",
+      "repeats": "1-8"
+    }
+  }
+}

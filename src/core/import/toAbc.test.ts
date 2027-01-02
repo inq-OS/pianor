@@ -177,7 +177,7 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
   const base = compile(head() + 'C2 D2 E2 F2 | G8 |]');
 
   it('ft_Y_04.AC10 refuses the whole piece for a meter it does not read or a key change inside a bar', () => {
-    expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 7, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter 7/4: the game reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8, 5/4, 5/8 and 7/8' });
+    expect(chartToAbc({ ...base, meterMap: [{ tick: 0, num: 7, den: 4 }] })).toMatchObject({ ok: false, reason: 'the meter 7/4: the game reads 4/4, 3/4, 2/4, 2/2, 3/8, 6/8, 9/8, 12/8, 5/4, 5/8, 7/8, 2/8, 4/8, 3/2, 1/4, 4/2, 6/4, 9/4, 6/16, 9/16 and 12/16' });
     expect(chartToAbc({ ...base, keyMap: [...base.keyMap, { tick: 2400, fifths: 1, mode: 'major' }] })).toMatchObject({ ok: false, reason: 'the key changes inside bar 2: the game changes key at a bar line' });
   });
 
@@ -188,6 +188,62 @@ describe('what the game piece cannot hold (ft_Y_04.AC10)', () => {
     expect(third).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 2, what: 'more than two voices in one hand (the game writes two)' }] });
     const signs = chartToAbc({ ...base, notes: [v(1, 0, 960, 66, 1), v(1, 960, 960, 67), v(2, 0, 1920, 65), rest] });
     expect(signs).toMatchObject({ ok: false, problems: [{ bar: 1, beat: 1, what: 'one line of the staff with two signs at once in the two voices' }] });
+  });
+
+  it('ft_Y_04.AC71 a held chord with one key struck again by the other voice is written as tied chords, every key held as long', () => {
+    const v = (voice: number, tick: number, dur: number, midi: number, step: 'D' | 'B' | 'G') => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920) });
+    const out = chartToAbc({ ...base, notes: [v(1, 0, 1920, 62, 'D'), v(1, 0, 1920, 71, 'B'), ...[0, 240, 480, 720, 1200, 1440, 1680].map((t) => v(2, t, 240, 59, 'B')), v(2, 960, 240, 62, 'D'), v(1, 1920, 1920, 67, 'G')] });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.abc).toContain('[DB-]4 B4 & B, B, B, B, D B, B, B, |');
+    expect(out.warnings.join()).toMatch(/let go when it is struck.*ends? apart is written as tied chords/);
+  });
+
+  it('ft_Y_04.AC72 a held note that a tie takes into the voice of a triplet is no note of the triplet', () => {
+    const c = compile(head() + 'C2 D2 E2 F2 | (3GAB (3GAB c4 |]');
+    const held = (tick: number, dur: number, voice: number, tieNext: boolean) => ({ ...c.notes[0]!, tick, dur, midi: 52, voice, bar: Math.floor(tick / 1920), spelling: { step: 'E' as const, alter: 0, octave: 3 }, ...(tieNext ? { tieNext } : {}) });
+    const first = c.notes.filter((n) => n.bar === 0), rest = c.notes.filter((n) => n.bar === 1);
+    const out = chartToAbc({ ...c, range: { low: 36, high: 96 }, notes: [...first.slice(0, 3), { ...first[3]! }, held(1440, 480, 1, true), ...rest, held(1920, 1920, 2, false)] });
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.abc).toMatch(/\(3G ?A ?B \(3G ?A ?B c4 & E,8|E,8 & \(3G ?A ?B/);
+    expect(compile(out.abc).tuplets).toHaveLength(2);
+  });
+
+  it('ft_Y_04.AC72 a held note that a tie takes into the other voice, onto a note of a triplet, keeps its tie', () => {
+    const c = compile(head() + 'C2 D2 E2 F2 | (3GAB (3GAB c4 |]');
+    const held = (tick: number, dur: number) => ({ ...c.notes.find((n) => n.midi === 67)!, tick, dur, voice: 2, tieNext: true as const });
+    for (const parts of [[held(960, 960)], [held(960, 960), held(1920, 480)]]) {
+      const reached = parts.at(-1)!.tick + parts.at(-1)!.dur;
+      const notes = [...c.notes.filter((n) => parts.length === 1 || n.tick !== 1920), ...parts.map((p) => ({ ...p, bar: Math.floor(p.tick / 1920) }))].sort((a, b) => a.tick - b.tick);
+      const out = chartToAbc({ ...c, notes });
+      if (!out.ok) throw new Error(out.reason);
+      const back = compile(out.abc).notes;
+      expect(back.filter((n) => n.midi === 67 && n.tieNext).map((n) => n.tick + n.dur)).toEqual(parts.map((p) => p.tick + p.dur));
+      expect(back.filter((n) => n.midi === 67 && n.tick === reached)).toHaveLength(1);
+    }
+  });
+
+  const heldNote = (voice: number, tick: number, dur: number, midi: number, step: 'D' | 'B' | 'G' | 'F', tieNext = false) => ({ ...base.notes[0]!, voice, tick, dur, midi, spelling: { step, alter: 0, octave: Math.floor(midi / 12) - 1 }, bar: Math.floor(tick / 1920), ...(tieNext ? { tieNext: true as const } : {}) });
+
+  it('ft_Y_04.AC71 refuses the bar when a voice strikes a key again that it still holds, so no strike is lost', () => {
+    const notes = [heldNote(1, 0, 1200, 65, 'F'), heldNote(1, 240, 1680, 65, 'F'), heldNote(1, 0, 480, 71, 'B'), heldNote(2, 0, 1920, 55, 'G'), heldNote(1, 1920, 1920, 67, 'G')];
+    expect(chartToAbc({ ...base, notes: notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi) }).ok).toBe(false);
+    // the same where the held note is written in tied parts, one of them from the new strike on
+    for (const dur of [240, 480]) {
+      const parts = [heldNote(1, 0, 1200, 71, 'B'), heldNote(1, 0, 480, 67, 'G'), heldNote(1, 960, dur, 71, 'B'), heldNote(2, 0, 1920, 55, 'G'), heldNote(1, 1920, 1920, 67, 'G')];
+      expect(chartToAbc({ ...base, notes: parts.sort((a, b) => a.tick - b.tick || a.midi - b.midi) }).ok).toBe(false);
+    }
+  });
+
+  it('ft_Y_04.AC71 never drops a tie that comes over the bar line from the other line', () => {
+    // bar 1 is packed: the upper voice's held D goes to the lower line; in bar 2 the D is in a chord that ends apart
+    const notes = [
+      heldNote(1, 0, 1920, 62, 'D', true), heldNote(1, 0, 960, 71, 'B'), heldNote(1, 960, 960, 67, 'G'),
+      heldNote(1, 1920, 1920, 62, 'D'), heldNote(1, 1920, 1920, 71, 'B'),
+      ...[0, 240, 480, 720, 1200, 1440, 1680].map((t) => heldNote(2, 1920 + t, 240, 59, 'B')), heldNote(2, 2880, 240, 62, 'D'),
+    ].sort((a, b) => a.tick - b.tick || a.midi - b.midi);
+    const out = chartToAbc({ ...base, notes });
+    if (out.ok) expect(compile(out.abc).notes.find((n) => n.midi === 62 && n.tick === 0)).toMatchObject({ dur: 1920, tieNext: true });
+    else expect(out.problems[0]).toMatchObject({ bar: 2 });
   });
 
   it('ft_Y_04.AC10 refuses a bar longer than the meter', () => {
@@ -251,17 +307,25 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     expect(write(crossing).warnings).toEqual(['bar 2, beat 3 (right hand): a slur across a repeat sign is left out']);
   });
 
-  it('ft_Y_04.AC11 leaves out a grace note before a chord, on a tied note, of its own pitch, or one of the pitch before it', () => {
-    const chart = compile(head() + '[CE]2 D2- D2 F2 | G8 |]');
+  it('ft_Y_04.AC11 leaves out a grace note on a tied note, of its own pitch, or one of the pitch before it', () => {
+    const chart = compile(head() + 'E2 D2- D2 F2 | G8 |]');
     const grace = (tick: number, midi: number) => ({ track: 'rh', voice: 1, tick, pitch: { midi, spelling: { step: 'B' as const, alter: 0, octave: 3 } }, slash: false });
-    const out = write({ ...chart, graces: [grace(0, 59), grace(480, 59), grace(960, 59), grace(1440, 65), grace(1920, 59), grace(1920, 59)] });
+    const out = write({ ...chart, graces: [grace(480, 59), grace(960, 59), grace(1440, 65), grace(1920, 59), grace(1920, 59)] });
     expect(out.warnings).toEqual([
-      'bar 1, beat 1 (right hand): a grace note before a chord is left out',
       'bar 1, beat 3 (right hand): a grace note on the second note of a tie is left out',
       "bar 1, beat 4 (right hand): a grace note of its main note's pitch is left out",
       'bar 2, beat 1 (right hand): a grace note of the pitch of the grace before it is left out',
     ]);
-    expect(out.abc).toContain('[CE]2 {B,}D2- D2 F2 | {B,}G8 |]');
+    expect(out.abc).toContain('E2 {B,}D2- D2 F2 | {B,}G8 |]');
+  });
+
+  it('core_09.AC125 writes grace notes before a chord, also one where a tie holds some of its keys, and they compile back the same', () => {
+    const chart = compile(head() + '{/B}[Ec]2 {AB}[C-Ec]2 {d}[Ce]4 | C8 |]');
+    const out = write(chart);
+    expect(out.warnings).toEqual([]);
+    expect(out.abc).toContain('{/B}[Ec]2 {AB}[C-Ec]2 {d}[Ce]4');
+    expect(chart.graces).toHaveLength(4);
+    expect(compile(out.abc).graces).toEqual(chart.graces);
   });
 
   it('core_09.AC66 writes a grace group in its order and an ornament sign, and they compile back the same', () => {
@@ -272,6 +336,14 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     const back = compile(out.abc);
     expect(back.graces).toEqual(chart.graces);
     expect(back.ornaments).toEqual(chart.ornaments);
+  });
+
+  it('core_09.AC125 the small notes of two voices before one chord are not made one group: the second voice\'s are left out, and said so', () => {
+    const chart = compile('X:1\nT:T\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\n[CE] z z2 |]\n');
+    const grace = (voice: 1 | 2, midi: number, step: 'F' | 'D', slash: boolean) => ({ track: chart.notes[0]!.track, voice, tick: 0, pitch: { midi, spelling: { step, alter: 0, octave: 4 } }, slash });
+    const notes = chart.notes.map((n, i) => ({ ...n, voice: i === 0 ? 2 as const : 1 as const }));
+    const out = chartToAbc({ ...chart, notes, graces: [grace(1, 65, 'F', true), grace(2, 62, 'D', false)] });
+    expect(out.ok && out.warnings.join()).toContain("other voice's");
   });
 
   it('ft_Y_04.AC11 keeps one dynamic on a chord whose voices bring two', () => {
@@ -285,6 +357,25 @@ describe('marks the game piece cannot hold where they stand (ft_Y_04.AC11)', () 
     const out = write(compile(head() + 'e2 d2 c4 & C4 (D4 | c8 & E8) |]'));
     expect(out.warnings).toEqual(['bar 1, beat 3 (right hand): a slur from one voice to the other is left out']);
     expect(out.abc).toContain('e2 d2 c4 & C4 D4 | [Ec]8 |]');
+  });
+
+  it('core_09.AC128 keeps a slur that starts on the note where another ends', () => {
+    const out = roundTrip(head() + '(C2 D2 (E2) F2) | c8 |]');
+    expect(out.warnings).toEqual([]);
+    expect(out.abc).toContain('(C2 D2 (E2) F2)');
+  });
+
+  it('core_09.AC128 a slur that meets another on a note with a long appoggiatura is left out, as the file would not open', () => {
+    const chart = compile(head() + 'C2 {d1}c2 F2 G2 | c8 |]'), slur = (startTick: number, endTick: number) => ({ track: 'rh', voice: 1, startTick, endTick });
+    const out = write({ ...chart, slurs: [slur(0, 720), slur(720, 960)] });
+    expect(out.warnings).toEqual([expect.stringContaining('long appoggiatura is left out')]);
+    expect(() => compile(out.abc, out.hands)).not.toThrow();
+  });
+
+  it('core_09.AC130 keeps a slur over one pitch whose notes have dots', () => {
+    const out = roundTrip(head() + '(.C2 .C2 .C2) F2 | c8 |]');
+    expect(out.warnings).toEqual([]);
+    expect(out.abc).toContain('(.C2 .C2 .C2) F2');
   });
 
   it('ft_Y_04.AC11 leaves out a slur over another, or over one pitch', () => {

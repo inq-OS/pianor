@@ -2,7 +2,7 @@
   "id": "czerny-op840-04",
   "title": "Czerny, Op. 840 No. 4",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -127,7 +127,8 @@
   "tags": [
     "czerny-op840",
     "open-file",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Carl Czerny, 50 Melodische Übungsstücke Op. 840, No. 4; an open score file from the Mutopia Project (piece 2149, converted from its LilyPond file and checked note for note against its MIDI file) (czerny-op840-4.xml), read by the game's reader; compared bar by bar with the edition of plate 13572 (IMSLP 419703), and put right where the print differs",
   "license": "public-domain",
@@ -141,7 +142,8 @@
       "file": "czerny-op840-4.xml",
       "tempoWord": "Allegro vivace",
       "repeats": "0-16,16-32,32-48,48-64",
-      "fine": 32
+      "fine": 32,
+      "moves": "RH -1 53-56+2"
     }
   }
 }

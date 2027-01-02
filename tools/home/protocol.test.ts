@@ -220,6 +220,14 @@ function protocol(name: string, start: () => Promise<Running>, skip: boolean) {
       const step = { id: 'p1', words: 'x'.repeat(61), state: 'open' };
       const badStep = { ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, steps: [step] }] }] };
       expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: 1, errands: badStep }))).status).toBe(400);
+      // and an errand's stamp, who set it (ft_Y_17.AC28): an owner and a name, both short, and nothing beside them
+      const stamped = (by: unknown) => ({ ...sent.book, lists: [{ ...sent.book.lists[0]!, errands: [{ ...sent.book.lists[0]!.errands[0]!, by }] }] });
+      const stamps = ['p9', [], {}, { owner: 'p9' }, { owner: '', name: 'NOOR' }, { owner: 'x'.repeat(65), name: 'NOOR' }, { owner: 'p9', name: 'x'.repeat(41) }, { owner: 'p9', name: 7 }, { owner: 'p9', name: 'NOOR', more: 1 }];
+      for (const by of stamps) expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: 1, errands: stamped(by) }))).status, JSON.stringify(by)).toBe(400);
+      // the same on a task on the whiteboard, a courier's offer and a list that repeats
+      const boarded = { ...sent.book, board: [{ id: 't1', errands: [{ picture: 'bed', words: 'make the bed' }], carrier: { kind: 'kiur' }, prize: { kind: 'none' }, by: { owner: 'p9' } }] };
+      expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: 1, errands: boarded }))).status).toBe(400);
+      for (const place of ['offers', 'schedules']) expect((await phone(s.homePort, key, 'PUT', JSON.stringify({ rev: 1, errands: { ...sent.book, [place]: [{ by: { owner: 'p9' } }] } }))).status, place).toBe(400);
       expect(json(await onGame(s, 'GET', '/home-api/book', LOCAL))).toEqual({ rev: 1, errands: sent.book });
       const file = parseHomeFile(JSON.parse(readFileSync(s.dataFile, 'utf8')));
       expect(file.ok && file.file.errands).toEqual(sent.book);

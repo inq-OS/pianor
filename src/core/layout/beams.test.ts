@@ -1,6 +1,6 @@
 // Covers core_09.AC40: which notes are beamed, the run's stem direction and the second beams of sixteenths.
 import { describe, expect, it } from 'vitest';
-import { beamTicks } from '../chart/time';
+import { beamTicks, eighthBeamTicks } from '../chart/time';
 import { beamsApart, planBeams, type BeamInput } from './beams';
 
 const E = 240;
@@ -17,13 +17,13 @@ function seq(durs: number[], positions: number[] = []): BeamInput[] {
     return input;
   });
 }
-const bars = (tick: number) => ({ index: Math.floor(tick / 1920), beatOrigin: Math.floor(tick / 1920) * 1920 });
+const bars = (tick: number) => ({ index: Math.floor(tick / 1920), beatOrigin: Math.floor(tick / 1920) * 1920, eighthTicks: eighthBeamTicks({ num: 4, den: 4 }) });
 const members = (inputs: BeamInput[]) => planBeams(inputs, beamTicks({ num: 4, den: 4 }), bars).map((r) => r.members);
 
 describe('beam groups of 2/2, 3/8 and compound meters (core_09.AC71, d332)', () => {
   /** Notes from tick 0 in bars of `bar` ticks, beamed by the beam group of `meter`. */
   const runs = (meter: { num: number; den: number }, bar: number, durs: number[]) =>
-    planBeams(seq(durs), beamTicks(meter), (tick) => ({ index: Math.floor(tick / bar), beatOrigin: Math.floor(tick / bar) * bar })).map((r) => r.members);
+    planBeams(seq(durs), beamTicks(meter), (tick) => ({ index: Math.floor(tick / bar), beatOrigin: Math.floor(tick / bar) * bar, eighthTicks: eighthBeamTicks(meter) })).map((r) => r.members);
 
   it('core_09.AC71 six eighths in 6/8 are two runs of three, never one of six or three pairs', () => {
     expect(runs({ num: 6, den: 8 }, 1440, [E, E, E, E, E, E])).toEqual([[0, 1, 2], [3, 4, 5]]);
@@ -48,14 +48,31 @@ describe('beam groups of 2/2, 3/8 and compound meters (core_09.AC71, d332)', () 
     expect(runs({ num: 6, den: 8 }, 1440, [DE, S, E, DE, S, E])).toEqual([[0, 1, 2], [3, 4, 5]]);
   });
 
-  it('core_09.AC71 2/2 beams by the quarter as 4/4 does (AX-3 provisional)', () => {
-    expect(runs({ num: 2, den: 2 }, 1920, [E, E, E, E, Q, Q])).toEqual([[0, 1], [2, 3]]);
+  it('core_09.AC71 2/2 joins four eighths of a half bar as 4/4 does; 2/4, 3/4 and 5/4 keep pairs', () => {
+    expect(runs({ num: 2, den: 2 }, 1920, [E, E, E, E, Q, Q])).toEqual([[0, 1, 2, 3]]);
+    expect(runs({ num: 2, den: 4 }, 960, [E, E, E, E])).toEqual([[0, 1], [2, 3]]);
+    expect(runs({ num: 3, den: 4 }, 1440, [E, E, E, E, E, E])).toEqual([[0, 1], [2, 3], [4, 5]]);
+    expect(runs({ num: 5, den: 4 }, 2400, [E, E, E, E, Q, Q, Q])).toEqual([[0, 1], [2, 3]]);
   });
 });
 
 describe('beam runs (core_09.AC40)', () => {
-  it('core_09.AC40 beams the eighths of each beat: four eighths in a row are two pairs', () => {
-    expect(members(seq([E, E, E, E, Q, Q]))).toEqual([[0, 1], [2, 3]]);
+  it('core_09.AC40 joins the four eighths of a half bar of 4/4, never across the middle of the bar', () => {
+    expect(members(seq([E, E, E, E, Q, Q]))).toEqual([[0, 1, 2, 3]]);
+    expect(members(seq([E, E, E, E, E, E, E, E]))).toEqual([[0, 1, 2, 3], [4, 5, 6, 7]]);
+    expect(members(seq([Q, E, E, E, E, Q]))).toEqual([[1, 2], [3, 4]]); // beats 2 and 3: on either side of the middle
+  });
+
+  it('core_09.AC40 keeps a beat of its own where a half bar holds more than four plain eighths', () => {
+    expect(members(seq([E, E, S, S, S, S, Q, Q]))).toEqual([[0, 1], [2, 3, 4, 5]]);
+    expect(members(seq([E, E, DE, S, Q, Q]))).toEqual([[0, 1], [2, 3]]);
+    const triplet = [0, 160, 320].map((at): BeamInput => ({ tick: Q + at, dur: 160, positions: [2], written: E, tuplet: 0 }));
+    expect(members([...seq([E, E]), ...triplet])).toEqual([[0, 1], [2, 3, 4]]);
+  });
+
+  it('core_09.AC40 four joined eighths have one stem direction, from the mean of all four heads', () => {
+    const [run] = planBeams(seq([E, E, E, E], [0, 1, 5, 6]), beamTicks({ num: 4, den: 4 }), bars);
+    expect(run).toEqual({ members: [0, 1, 2, 3], up: true, secondary: [] });
   });
 
   it('core_09.AC40 beams four sixteenths, an eighth and two sixteenths, two sixteenths and an eighth, and a dotted eighth and a sixteenth', () => {

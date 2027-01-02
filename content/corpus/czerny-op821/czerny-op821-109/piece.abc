@@ -1,0 +1,12 @@
+X:1
+T:Czerny, Op. 821 No. 109
+M:4/4
+L:1/16
+Q:"Presto" 1/4=160
+K:C
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!e E F !3!G !1!A B c !4!d !1!e f !3!g !1!a b c' d' !5!e' | f f' e' d' c' !1!b !3!a g !1!f !4!e d c !1!B !3!A G F | g G A !3!B !1!c d e !4!f !1!g a !3!b !1!c' d' e' f' !5!g' | a a' g' f' e' !1!d' !3!c' b !1!a !4!g f e !1!d !3!c B A | !2!B !5!f !3!d c !1!B c d !4!e !1!f g a !4!b !1!c' d' e' !4!f' | !5!g' f' e' d' !1!c' !3!b a !1!g !5!a g f e !1!d !4!c B A | !1!G !4!g a g f e !1!d !4!c B A !1!G !4!F E D !1!C !2!B, | !3!C !5!E !4!C !2!G, !1!E,2 z2 z8 |]
+V:LH
+C, C B, !3!A, !1!G, F, E, !4!D, !1!C, B,, !3!A,, !1!G,, F,, E,, D,, !5!C,, | D, D,, E,, F,, G,, !1!A,, !3!B,, C, !1!D, !4!E, F, G, !1!A, !3!B, C D | E, E D !3!C !1!B, A, G, !4!F, !1!E, D, !3!C, !1!B,, A,, G,, F,, !5!E,, | F, F,, G,, A,, B,, !1!C, !3!D, E, !1!F, !4!G, A, B, C !3!D E F | !5!G, !1!D !3!B, A, !5!G, A, B, !2!C !1!D !4!E F G !1!A !4!B c d | !1!e d c !4!B !1!A G F E !1!F E D !4!C !1!B, A, G, !4!F, | !5!E, !1!E !3!F G !1!A G F !4!E !1!D C B, !4!A, !1!G, F, E, !4!D, | C,2 z2 z !1!C, G,, E,, C,,2 z2 z4 |]

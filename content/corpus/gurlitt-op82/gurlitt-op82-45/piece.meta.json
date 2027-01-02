@@ -2,7 +2,7 @@
   "id": "gurlitt-op82-45",
   "title": "Gurlitt, Op. 82 No. 45",
   "level": 7,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -44,7 +44,8 @@
     "gurlitt-op82",
     "machine-read",
     "hand-corrected",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Cornelius Gurlitt, The First Steps of the Young Pianist Op. 82, No. 45; read by machine (Audiveris) from the Kalmus reprint on IMSLP (IMSLP 520318), pages 12-16, wrong bars corrected by hand; compared with the print bar by bar, by eye and by machine. Its D.C. al Fine (the Fine at the second ending, bar 9) is not in the meta yet",
   "license": "public-domain",
@@ -58,7 +59,8 @@
       "file": "gurlitt-op82-chunk-03.pdf",
       "reader": "Audiveris",
       "repeats": "1-8|9",
-      "tempoWord": "Moderato Tempo di marcia"
+      "tempoWord": "Moderato Tempo di marcia",
+      "fine": 9
     }
   }
 }

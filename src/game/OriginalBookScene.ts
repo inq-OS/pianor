@@ -5,7 +5,7 @@ import { semitoneAway } from '../core/books/semitone';
 import { lessonsAmong } from '../core/books/lessonTies';
 import type { Medal } from '../core/learn/progress';
 import { topicNameKey } from '../core/lessons/catalog';
-import { lessonSlip, numberPages, stackPage, titlePage, type NumberPage, type NumberRow } from '../core/layout/originalBook';
+import { BOOKS_A_SPREAD, lessonSlip, numberPages, stackPage, titlePage, type NumberPage, type NumberRow } from '../core/layout/originalBook';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { layoutStaff } from '../core/layout/staff';
@@ -19,7 +19,7 @@ import { drawChoicesSlip, type SlipTool } from './menu/ChoicesSlip';
 import { INFO_SIZE } from './menu/BookScene';
 import { openBookNumber } from './bookNumber';
 import { LESSONS } from './lessonContent';
-import { bookStanding, keepLastBook, learnedNumbers, type BookStanding } from './bookStanding';
+import { bookStanding, learnedNumbers, type BookStanding } from './bookStanding';
 import { ORIGINAL_BOOKS, originalBook } from './originalBooks';
 import type { Piece } from './pieceList';
 import { watchKeyBash } from './practice/bashDoor';
@@ -66,6 +66,8 @@ const BARS = { most: 4, least: 0.95 } as const;
 /** The sign on the heading's line that opens the pages' lessons, and a lesson's line on a slip: its medal's room, its number's at the line's end, the most its name takes, the room round it and its size against the usual line. */
 const LESSONS_SIGN = { w: 15, h: 12 } as const;
 const LESSON_LINE = { medal: 7, number: 13, most: 130, pad: 10, scale: 0.85 } as const;
+/** The pairs of pages the list of books fills. */
+const STACK_SPREADS = Math.ceil(ORIGINAL_BOOKS.length / BOOKS_A_SPREAD);
 /** How long "not in the game yet" stays by a number that was pressed (ms of wall time). */
 const NOT_HERE_MS = 1500;
 
@@ -84,7 +86,7 @@ function firstBars(chart: Chart, size: { width: number; height: number }, limits
  * An old teaching book, open (ft_1_59 rules 1, 9 and 10), from the stack by the room's door: first its title page with the
  * chapters, then its numbers in print order, each by its first bars, with its medal, the next one in red with ▶ by the spine.
  * A press on a number opens it, to be learned until it is; its three dots open the worksets and how it was played. Nothing is
- * locked; a number the game has not yet, or one turned off, stands pale. Left and Right turn the page, Enter goes to the next number, Up and Down walk the presses, Esc leaves.
+ * locked; a number the game has not yet, or one turned off, stands pale. Left and Right turn the page, of the list of books too, Enter goes to the next number, Up and Down walk the presses, Esc leaves.
  */
 export class OriginalBookScene extends PixelScene {
   /** A screen of the application layer (d338): its words, signs and staves sharp on the painted book. */
@@ -98,11 +100,17 @@ export class OriginalBookScene extends PixelScene {
   private open = 0;
   /** The stack's books stand on the pages instead, to pick another. */
   private stack = false;
+  /** The two pages the list of books is open at. */
+  private stackAt = 0;
   private standing: BookStanding = { held: new Map(), parts: new Map(), learned: new Set(), next: null };
   /** The number whose three dots are open, `lessons` with the open pages' lessons open, or null. */
   private slipOf: number | 'lessons' | null = null;
   /** The student's medals by lesson id, for the slips; empty until they are read. */
   private medals: Readonly<Record<string, Medal>> = {};
+  /** The book was picked in the list and no page of it is turned yet: Back shows the list again. */
+  private picked = false;
+  /** The list is shown by Back from such a book: Back again goes to the room. */
+  private listIsBack = false;
   /** The number pressed last that the game has not yet. */
   private notHere: number | null = null;
   private notHereTimer: Phaser.Time.TimerEvent | null = null;
@@ -128,7 +136,6 @@ export class OriginalBookScene extends PixelScene {
 
   init(data: OriginalBookData): void {
     this.book = originalBook(data.book) ?? ORIGINAL_BOOKS[0]!;
-    keepLastBook(contextOf(this), this.book.id);
     this.partOf.clear();
     this.spreads = numberSpreads(this.book);
     this.standing = bookStanding(contextOf(this), this.book);
@@ -136,6 +143,8 @@ export class OriginalBookScene extends PixelScene {
     const at = data.title ? null : data.number ?? (learned.size > 0 ? next : null);
     this.open = at === null ? 0 : spreadOf(this.book, at);
     this.stack = false;
+    this.picked = data.title === true;
+    this.listIsBack = false;
     this.slipOf = null;
     this.notHere = null;
   }
@@ -143,7 +152,7 @@ export class OriginalBookScene extends PixelScene {
   override create(): void {
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
     this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
-      if (dy !== 0 && !this.menuOpen && !this.pointerOnInventory(p)) this.turnTo(this.open + (dy > 0 ? 1 : -1));
+      if (dy !== 0 && !this.menuOpen && !this.pointerOnInventory(p)) this.turnTo(this.openAt + (dy > 0 ? 1 : -1));
     });
     super.create();
     void contextOf(this).profiles.knowledge().then(({ medals }) => {
@@ -160,9 +169,14 @@ export class OriginalBookScene extends PixelScene {
     this.slipButtons = [];
   }
 
-  /** Back closes the open choices or the list of books first, then goes to the room. */
+  /** Back closes the open choices or the list of books first, and leads from a book just picked in the list to the list; then it goes to the room. */
   protected override back(): void {
-    if (this.stack) return this.showStack(false);
+    if (this.stack) return this.listIsBack ? this.leave() : this.showStack(false);
+    if (this.slipOf === null && this.picked) {
+      this.showStack(true);
+      this.listIsBack = true;
+      return;
+    }
     if (this.slipOf === null) return this.leave();
     this.slipOf = null;
     this.redraw();
@@ -254,24 +268,27 @@ export class OriginalBookScene extends PixelScene {
     return id === null ? t('book.tens', { from, to }) : t(chapterKey(this.book.id, id) as StringKey);
   }
 
+  /** The list of books, open at the pages the open book stands on, or back to that book. */
   private showStack(shown: boolean): void {
     this.stack = shown;
+    this.listIsBack = false;
+    this.stackAt = Math.floor(ORIGINAL_BOOKS.indexOf(this.book) / BOOKS_A_SPREAD);
     this.hideFocus();
     this.redraw();
   }
 
-  /** The books of the stack to pick from, the easiest first: whose each is, its title and how much of it is learned; the open one in red. */
+  /** The books of the stack to pick from, the easiest first, eight on two pages: whose each is, its title and how much of it is learned; the open one in red. */
   private books(book: Rect): void {
-    const rows = stackPage(book, ORIGINAL_BOOKS.length), titles = ORIGINAL_BOOKS.map((b) => t(bookTitleKey(b.id) as StringKey));
+    const from = this.stackAt * BOOKS_A_SPREAD, rows = stackPage(book, ORIGINAL_BOOKS.length - from), titles = ORIGINAL_BOOKS.map((b) => t(bookTitleKey(b.id) as StringKey));
     // the titles in one size, the one the longest needs
     const size = Math.min(SCALE.chapter, (rows[0]!.w - BOOK_INDENT - 1) / Math.max(...titles.map((title) => this.textWidth(title))));
-    ORIGINAL_BOOKS.forEach((other, i) => {
+    ORIGINAL_BOOKS.slice(from, from + BOOKS_A_SPREAD).forEach((other, i) => {
       const row = rows[i]!, open = other === this.book, learned = learnedNumbers(contextOf(this), other.id);
       const done = learned > 0 ? this.label(0, row.y + 5, `${learned} / ${other.numbers}`, C.umberDark) : null;
       done?.setScale(SCALE.chapter).setX(row.x + row.w - done.width * SCALE.chapter - 1);
       const x = row.x + BOOK_INDENT, room = (done?.x ?? row.x + row.w) - x - 4;
       const name = this.line(x, row.y + 5, other.composer, room, open ? C.gold : C.white);
-      const title = this.line(x, row.y + 18, titles[i]!, row.x + row.w - x - 1, C.umberDark, size);
+      const title = this.line(x, row.y + 18, titles[from + i]!, row.x + row.w - x - 1, C.umberDark, size);
       const button = this.button({
         ...rectCentre(row), width: row.w, height: row.h, label: `${other.composer}, ${other.opus}`, keepCase: true, ownLabel: true, look: 'ink', picture: createBitmap(row.w, row.h),
         onClick: () => (open ? this.showStack(false) : startScene(this, 'originalBook', { book: other.id, title: true })),
@@ -279,6 +296,7 @@ export class OriginalBookScene extends PixelScene {
       button.attach(name, title, ...(done ? [done] : []), ...(open ? [this.label(row.x, row.y + 5, MARK.late, C.gold)] : []));
       this.otherBooks.push(button);
     });
+    if (STACK_SPREADS > 1) this.bookPager({ page: this.stackAt, pages: STACK_SPREADS }, book, (to) => this.turnTo(to));
   }
 
   /** Two pages of numbers under their chapter's heading, which leads back to the chapters. */
@@ -316,7 +334,9 @@ export class OriginalBookScene extends PixelScene {
     });
     button.attach(figures);
     if (!piece) {
-      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t(off ? 'book.off' : 'book.notHere'), row.staff.w - 4, C.umberDark);
+      // a number the print joins to another one has its remark to say, not that it is missing
+      const missing = remark ? remarkKey(this.book.id, remark.id) as StringKey : 'book.notHere';
+      if (this.notHere === number) this.line(row.staff.x + 2, row.number.y + 2, t(off ? 'book.off' : missing), row.staff.w - 4, C.umberDark);
       return;
     }
     this.numberButtons.set(number, button);
@@ -501,14 +521,14 @@ export class OriginalBookScene extends PixelScene {
 
   /** The keys the book takes before the focus ring: with no ring shown Left and Right turn the page and Enter goes to the next number; Up and Down show the ring. */
   protected override screenKey(event: KeyboardEvent): boolean {
-    if (this.slipOf !== null || this.stack) return false;
-    if (event.key === 'PageUp') this.turnTo(this.open - 1);
-    else if (event.key === 'PageDown') this.turnTo(this.open + 1);
+    if (this.slipOf !== null) return false;
+    if (event.key === 'PageUp') this.turnTo(this.openAt - 1);
+    else if (event.key === 'PageDown') this.turnTo(this.openAt + 1);
     else if (event.key === 'Home') this.turnTo(0);
     else if (this.focusedButton) return false;
-    else if (event.key === 'ArrowLeft') this.turnTo(this.open - 1);
-    else if (event.key === 'ArrowRight') this.turnTo(this.open + 1);
-    else if (event.key === 'Enter' && !event.repeat) this.toNext();
+    else if (event.key === 'ArrowLeft') this.turnTo(this.openAt - 1);
+    else if (event.key === 'ArrowRight') this.turnTo(this.openAt + 1);
+    else if (event.key === 'Enter' && !event.repeat && !this.stack) this.toNext();
     else return false;
     return true;
   }
@@ -522,11 +542,19 @@ export class OriginalBookScene extends PixelScene {
     else if (piece) this.openNumber(next, piece);
   }
 
+  /** The pages turned to: of the list of books while it is shown, else of the book. */
+  private get openAt(): number {
+    return this.stack ? this.stackAt : this.open;
+  }
+
   private turnTo(page: number): void {
-    if (this.stack) return;
-    const to = Math.max(0, Math.min(this.spreads.length, page));
-    if (to === this.open) return;
-    this.open = to;
+    const to = Math.max(0, Math.min(this.stack ? STACK_SPREADS - 1 : this.spreads.length, page));
+    if (to === this.openAt) return;
+    if (this.stack) this.stackAt = to;
+    else {
+      this.open = to;
+      this.picked = false;
+    }
     this.slipOf = null;
     this.notHere = null;
     this.hideFocus();

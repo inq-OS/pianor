@@ -4,7 +4,7 @@
  *
  * The notes are never changed in silence. What the subset cannot hold in the notes themselves (a tuplet other than an
  * eighth or quarter triplet, a third voice in one hand, a key change inside a bar) refuses the piece, with the bar and beat of every place, so a person
- * can fix the score; nothing is written then. A mark the subset cannot hold where it stands (a grace note before a chord, a
+ * can fix the score; nothing is written then. A mark the subset cannot hold where it stands (an ornament on a chord, a
  * tie with no note after it, a slur across a repeat sign) is left out with a warning that says where. Each bar of a hand
  * is one line of chords when it can be (two voices that move together are that hand's chords); where its voices move
  * apart, the upper voice is voice 1 and the others voice 2 (`&`, d164). A key change at a bar line is a `K:` line in every
@@ -13,20 +13,20 @@
  * sign) is written as a whole bar with rests; each with a warning (ft_Y_04.AC31).
  */
 import { bpmAt, tempoMapWith, wordKind } from '../chart/words.ts';
-import { METERS, PPQ, meterAt, meterName, meterText, ticksPerBar, type Meter } from '../chart/time.ts';
+import { METERS, PPQ, isCompound, meterAt, meterName, meterText, pulseTicks, pulsesPerBar, ticksPerBar, type Meter } from '../chart/time.ts';
 import { misfitBars, partedBars, printedNumbers } from '../chart/shortBars.ts';
 import { printedAccidentals, type KeyEntry } from '../chart/key.ts';
 import { abcPitch, type Clef } from '../chart/pitch.ts';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema.ts';
 import { slidesTo } from '../chart/glissando.ts';
 import { foldLeaning } from '../chart/leaning.ts';
-import { startsTuplet, tupletOf } from '../chart/tuplets.ts';
+import { fillsTuplet, startsTuplet, tupletOf } from '../chart/tuplets.ts';
 import { chordSymbols, isChordSymbol } from '../chart/chordSymbols.ts';
 import { isOctaveLine } from '../chart/octaveLines.ts';
 import { isPedal } from '../chart/pedal.ts';
-import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions.ts';
+import { ABC_BREATH, ABC_HAND_SLUR, isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions.ts';
 import { ORNAMENT_DECORATION } from '../chart/ornaments.ts';
-import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations.ts';
+import { ARTICULATION_DECORATION, isPortato, sortedMarks } from '../chart/articulations.ts';
 import { drawnRestRuns, repeatedBars, type BarRepeat, type RestRun } from '../chart/barSigns.ts';
 import { abcRoadSign, atBarStart, roadTick, type RoadMark } from '../chart/roadMap.ts';
 import { abcBarLine } from '../editor/repeats.ts';
@@ -53,7 +53,7 @@ export type ChartAbcResult =
 
 /** The note and rest lengths the staff draws (core_09.AC37, AC40), as ABC lengths with `L:1/8`. */
 const ABC_LENGTHS: ReadonlyMap<number, string> = new Map([
-  [PPQ * 4, '8'], [PPQ * 3, '6'], [PPQ * 2, '4'], [PPQ * 1.5, '3'], [PPQ, '2'],
+  [PPQ * 6, '12'], [PPQ * 4, '8'], [PPQ * 3, '6'], [PPQ * 2, '4'], [PPQ * 1.5, '3'], [PPQ, '2'],
   [PPQ * 0.75, '3/2'], [PPQ / 2, ''], [PPQ / 4, '/2'],
   // core_09.AC76: double dots, the dotted sixteenth and the thirty-second
   [PPQ * 3.5, '7'], [PPQ * 1.75, '7/2'], [PPQ * 0.875, '7/4'], [PPQ * 0.375, '3/4'], [PPQ / 8, '/4'],
@@ -302,7 +302,7 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
     const at = byTick.get(tick)!.sort((a, b) => a.midi - b.midi);
     const first = at[0]!;
     const problem = (what: string) => problems.push(place(hand, first.bar, tick, what));
-    const marked = at.some((n) => tupletOf(frame, n) !== undefined);
+    const marked = at.some((n) => ownTuplet(frame, n) !== undefined);
     if (tick < soundingUntil) problem(words.overlap);
     else if (at.some((x) => x.dur !== first.dur)) problem(words.apart);
     else if (marked) {
@@ -318,6 +318,13 @@ function lineOf(notes: readonly ChartNote[], frame: Frame, hand: EditorHand, pla
   return { onsets, unison };
 }
 
+/** A note of a hand's lines; `home` is the voice the score has it in, when a tie took it to the other one. */
+type VoicedNote = ChartNote & { home?: number };
+
+/** The tuplet a note is in. One a tie took from the other voice, where it was in none, is in none here either: it is held past the tuplet of this voice. */
+const ownTuplet = (frame: Pick<Frame, 'tuplets'>, n: VoicedNote) =>
+  n.home !== undefined && !tupletOf(frame, { ...n, voice: n.home }) ? undefined : tupletOf(frame, n);
+
 /** A played length inside a tuplet of `actual` in the time of `normal`, as written. */
 const writtenIn = (g: Pick<Group, 'actual' | 'normal'>, ticks: number) => (ticks * g.actual) / g.normal;
 
@@ -330,15 +337,16 @@ const writtenIn = (g: Pick<Group, 'actual' | 'normal'>, ticks: number) => (ticks
 function groupsOf(onsets: Onset[], frame: Frame, problem: (o: Onset, what: string) => void): void {
   const seen = new Set<ChartTuplet>();
   for (const o of onsets) {
-    const t = o.notes.map((n) => tupletOf(frame, n)).find((x) => x !== undefined);
+    const t = o.notes.map((n) => ownTuplet(frame, n)).find((x) => x !== undefined);
     if (!t || seen.has(t)) continue;
     seen.add(t);
-    const members = onsets.filter((x) => x.notes.some((n) => tupletOf(frame, n) === t));
+    const members = onsets.filter((x) => x.notes.some((n) => ownTuplet(frame, n) === t));
     const restAtEnd = frame.rests.find((r) => r.track === t.track && r.voice === t.voice && r.tick === t.endTick);
     const end = Math.max(...members.map((x) => x.tick + x.dur), restAtEnd ? restAtEnd.tick + restAtEnd.dur : 0);
     const start = offsetIn(frame, o.bar, t.startTick);
     const group = { start, span: end - t.startTick, actual: t.actual, normal: t.normal };
-    const fits = group.span % (PPQ / 2) === 0 && startsTuplet(start, group.span, frame.meterOf[o.bar]!) && start + group.span <= frame.bars[o.bar]!.length;
+    const meter = frame.meterOf[o.bar]!;
+    const fits = fillsTuplet(group.span, meter) && startsTuplet(start, group.span, meter) && start + group.span <= frame.bars[o.bar]!.length;
     if (!fits) {
       problem(o, 'a tuplet that does not fill half a beat or whole beats from a beat, or runs past the bar line');
       continue;
@@ -451,6 +459,16 @@ function pianoKeys(notes: readonly ChartNote[], hand: EditorHand, place: Place, 
   return [...cut, ...alike.filter((n) => cut.some((k) => k.tick === n.tick && k.midi === n.midi && k.dur === n.dur))].sort((a, b) => a.tick - b.tick || a.voice - b.voice || a.midi - b.midi);
 }
 
+/** The note from `tick` for `dur` ticks as a part of a held one: all but the first part carry no mark of their own. */
+function partOf(n: ChartNote, tick: number, dur: number): ChartNote {
+  const part: ChartNote = { ...n, tick, dur };
+  const last = tick + dur === n.tick + n.dur;
+  if (tick !== n.tick) for (const mark of ['finger', 'dynamic', 'sudden', 'articulations', 'rolled', 'courtesy'] as const) delete part[mark];
+  if (!last) delete part.gliss; // a glissando leaves from the last part
+  if (!last) part.tieNext = true;
+  return part;
+}
+
 /**
  * Notes of a length no one note is written with (two and a half beats, a held key let go early) as tied notes of
  * lengths it is written with, longest first, so the key is still held as long. Lengths off the sixteenth grid are left
@@ -462,25 +480,27 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
     const parts: ChartNote[] = [];
     for (let at = n.tick, left = n.dur; left > 0; ) {
       const len = REST_LENGTHS.find((l) => l <= left)!;
-      const part: ChartNote = { ...n, tick: at, dur: len, tieNext: true };
-      if (at !== n.tick) {
-        delete part.finger;
-        delete part.dynamic;
-        delete part.sudden;
-        delete part.articulations;
-        delete part.rolled;
-        delete part.courtesy;
-      }
-      if (left > len) delete part.gliss; // a glissando leaves from the last part
-      parts.push(part);
+      parts.push(partOf(n, at, len));
       at += len;
       left -= len;
     }
-    const last = parts.at(-1)!;
-    if (n.tieNext) last.tieNext = true;
-    else delete last.tieNext;
     return parts;
   });
+}
+
+/**
+ * The notes of each voice cut wherever another of its notes starts or ends, the parts tied: a chord whose keys are not let go
+ * together (one of them is struck again by the other voice) is then chords of one length, and every key is still held as long.
+ * Undefined when a voice strikes a key again that it still holds: the strike would be lost in the tie.
+ */
+function cutWhereApart(notes: readonly ChartNote[]): ChartNote[] | undefined {
+  if (notes.some((n) => notes.some((o) => o.midi === n.midi && o.tick > n.tick && o.tick < n.tick + n.dur))) return undefined;
+  return tiedLengths(notes.flatMap((n) => {
+    const inside = (t: number) => t > n.tick && t < n.tick + n.dur;
+    const places = notes.filter((o) => o.voice === n.voice).flatMap((o) => [o.tick, o.tick + o.dur]).filter(inside);
+    const cuts = [n.tick, ...[...new Set(places)].sort((a, b) => a - b), n.tick + n.dur];
+    return cuts.slice(0, -1).map((at, i) => partOf(n, at, cuts[i + 1]! - at));
+  }));
 }
 
 /** The places where the two voices of a bar ask what the subset refuses: one key in both, or one line with two signs. */
@@ -523,7 +543,7 @@ function tiesInOneVoice(notes: readonly ChartNote[], hand: EditorHand, place: Pl
     if (!n.tieNext) continue;
     const j = out.findIndex((o) => o.midi === n.midi && o.tick === n.tick + n.dur);
     if (j < 0 || out.some((o) => o.midi === n.midi && o.tick === n.tick + n.dur && o.voice === n.voice) || out[j]!.voice === n.voice) continue;
-    const moved = { ...out[j]!, voice: n.voice };
+    const moved: VoicedNote = { ...out[j]!, voice: n.voice, home: (out[j]! as VoicedNote).home ?? out[j]!.voice };
     out[j] = moved;
     if (!said) warnings.push(problemLabel(place(hand, moved.bar, moved.tick, 'a note a tie from the other voice ends on is written in the voice the tie starts in (and more such places)')));
     said = true;
@@ -577,6 +597,7 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
   for (const n of notes) byBar.set(n.bar, [...(byBar.get(n.bar) ?? []), n]);
   let sharedAlike = false;
   let repacked = false;
+  let tiedOn = false;
   // the line each tie of the bars written so far goes on in, by key and tick: a note packed there continues it
   const tiedLine = new Map<string, 0 | 1>();
   const noteTies = (line: readonly Onset[], at: 0 | 1) => {
@@ -604,6 +625,17 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
       if (!repacked) warnings.push(problemLabel(place(hand, notes[0]!.bar, notes[0]!.tick, 'notes of a third voice, or of one voice ending apart, are written in the other voice (and more such places)')));
       repacked = true;
       return moved;
+    }
+    // a note the bar before ties on from its other line would lose the tie here
+    const tieLost = written.get(notes[0]!.bar - 1)?.two && notes.some((n) => (tiedLine.get(`${n.midi} ${n.tick}`) ?? (n.voice === upper ? 0 : 1)) !== (n.voice === upper ? 0 : 1));
+    // a held note already in tied parts (`tiedLengths`) hides a new strike of its key where a part starts
+    const struckAgain = inBar.some((n, i) => inBar.some((o, j) => j > i && o.midi === n.midi && o.tick === n.tick && o.voice === n.voice));
+    const cut = tieLost || struckAgain ? undefined : cutWhereApart(notes);
+    const cutLines = cut && twoLines(cut.filter((n) => n.voice === upper), cut.filter((n) => n.voice !== upper), ONE_VOICE, []);
+    if (cutLines) {
+      if (!tiedOn) warnings.push(problemLabel(place(hand, notes[0]!.bar, notes[0]!.tick, 'a chord whose notes end apart is written as tied chords (and more such places)')));
+      tiedOn = true;
+      return cutLines;
     }
     found.push(...asVoices);
     return undefined;
@@ -676,8 +708,11 @@ function crossesRepeat(frame: Frame, from: number, to: number): boolean {
   return false;
 }
 
+/** Whether a tie out of an onset holds the key `midi` into the next one. */
+const heldFrom = (o: Onset, midi: number): boolean => (o.tie ? o.notes.some((n) => n.midi === midi) : o.tiedKeys?.has(midi) === true);
+
 /** Ties, grace notes, ornament signs and slurs where the subset can hold them; the rest left out, each with a warning. */
-function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[], place: Place, warnings: string[]): void {
+function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[], place: Place, warnings: string[], leans: ReturnType<typeof foldLeaning>['leans']): void {
   const track = frame.tracks.get(hand)!.id;
   const leftOut = (o: Onset, what: string) => warnings.push(problemLabel(place(hand, o.bar, o.tick, what)));
   const indexAt = new Map(onsets.map((o, i) => [o.tick, i]));
@@ -702,8 +737,8 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     if (g.track !== track || !holds(i, g.voice)) continue;
     const o = onsets[i]!;
     if (o.graces && o.graces.length >= MAX_GRACE_GROUP) leftOut(o, `a grace note past ${MAX_GRACE_GROUP} on one note is left out`);
-    else if (o.notes.length > 1) leftOut(o, 'a grace note before a chord is left out');
-    else if (onsets[i - 1]?.tie || onsets[i - 1]?.tiedKeys?.has(o.notes[0]!.midi)) leftOut(o, 'a grace note on the second note of a tie is left out');
+    else if (o.tiedInto && o.notes.every((n) => heldFrom(onsets[i - 1]!, n.midi))) leftOut(o, 'a grace note on the second note of a tie is left out');
+    else if (o.graces && o.graces[0]!.voice !== g.voice) leftOut(o, "a grace note of the other voice's on the same chord is left out");
     else if (o.graces?.at(-1)?.pitch.midi === g.pitch.midi) leftOut(o, 'a grace note of the pitch of the grace before it is left out');
     else if (isLastGrace(chart, g) && g.pitch.midi === o.notes[0]!.midi) leftOut(o, "a grace note of its main note's pitch is left out");
     else o.graces = [...(o.graces ?? []), g];
@@ -720,9 +755,11 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     if (!holds(from, s.voice) || !holds(to, s.voice) || to <= from) continue;
     const o = onsets[from]!;
     const chords = new Set(onsets.slice(from, to + 1).map((x) => x.notes.map((n) => n.midi).join(',')));
-    if (kept.some(([a, b]) => from <= b && a <= to)) leftOut(o, 'a slur over another slur is left out');
+    if (kept.some(([a, b]) => from < b && a < to)) leftOut(o, 'a slur over another slur is left out');
+    // the "(" would stand before the small note, where the first slur has not ended yet
+    else if (kept.some(([a, b]) => [b === from && o.tick, a === to && s.endTick].some((t) => leans.some((l) => l.track === track && l.voice === s.voice && l.tick === t)))) leftOut(o, 'a slur that meets another on a note with a long appoggiatura is left out');
     else if (crossesRepeat(frame, o.bar, onsets[to]!.bar)) leftOut(o, 'a slur across a repeat sign is left out');
-    else if (chords.size < 2) leftOut(o, 'a slur over one pitch is left out (it reads as a tie)');
+    else if (chords.size < 2 && !isPortato(onsets.slice(from, to + 1).map((x) => x.notes.flatMap((n) => n.articulations ?? [])))) leftOut(o, 'a slur over one pitch is left out (it reads as a tie)');
     else {
       kept.push([from, to]);
       o.opens = true;
@@ -836,6 +873,34 @@ function placeSpans(chart: Chart, track: string, onsets: Onset[], warnings: stri
     free = last.tick + 1;
   }
   if (leftOut > 0) warnings.push(`${leftOut === 1 ? 'a hairpin' : `${leftOut} hairpins`} with no note of the hand's first voice left out`);
+}
+
+/** The breath marks (core_09.AC127) before the notes they come after, and the slurs from one hand to the other (core_09.AC126) at their two notes; one with no such note, or that starts in another, is left out. */
+function placeBetweenHands(chart: Chart, hands: readonly { track: string; lines: HandLines }[], warnings: string[]): void {
+  const mark = (o: Onset, text: string) => (o.spans = { open: `${o.spans?.open ?? ''}${text}`, close: o.spans?.close ?? '' });
+  const all = (chart.directions ?? []).filter((d) => d.kind === 'breath' || d.kind === 'handSlur').sort((a, b) => a.startTick - b.startTick);
+  let free = 0, slurs = 0, breaths = 0;
+  for (const d of all) {
+    const own = hands.find((h) => h.track === d.track)?.lines.one ?? [], other = hands.find((h) => h.track !== d.track)?.lines.one ?? [];
+    if (d.kind === 'breath') {
+      const ends = own.filter((x) => x.tick + x.dur === d.endTick), o = ends.find((x) => x.tick === d.startTick) ?? ends[0];
+      // one of each voice at one place is one mark of the hand
+      if (o) {
+        if (!o.spans?.open.includes(ABC_BREATH)) mark(o, ABC_BREATH);
+      }
+      else breaths++;
+      continue;
+    }
+    const from = own.find((o) => o.tick === d.startTick), to = other.find((o) => o.tick === d.endTick);
+    if (!from || !to || d.startTick < free) slurs++;
+    else {
+      mark(from, ABC_HAND_SLUR.open);
+      mark(to, ABC_HAND_SLUR.close);
+      free = d.endTick;
+    }
+  }
+  if (slurs > 0) warnings.push(`${slurs === 1 ? 'a slur' : `${slurs} slurs`} from one hand to the other left out`);
+  if (breaths > 0) warnings.push(`${breaths === 1 ? 'a breath mark' : `${breaths} breath marks`} with no note to end left out`);
 }
 
 /** The chord symbols (core_09.AC104), each before the note or rest at its place, in its own hand or else in the other; one that falls inside a held note of both is left out. */
@@ -980,6 +1045,21 @@ function restsFor(ticks: number): string[] {
   return out;
 }
 
+/**
+ * Rests from `from` to `to` in a bar of a compound meter: the beat begun is filled first, then beat by beat, two in one rest
+ * only from an odd beat of an even bar, so the eye sees where each beat starts.
+ */
+function restsByBeat(from: number, to: number, meter: Meter): string[] {
+  const beat = pulseTicks(meter), two = pulsesPerBar(meter) % 2 === 0 ? 2 * beat : 0;
+  const out: string[] = [];
+  for (let at = from; at < to;) {
+    const next = two > 0 && at % two === 0 && to - at >= two ? at + two : Math.min(to, (Math.floor(at / beat) + 1) * beat);
+    out.push(...restsFor(next - at));
+    at = next;
+  }
+  return out;
+}
+
 /** One onset as ABC: dynamic, slur start, grace, articulation marks, ornament sign, fingerings and accidentals, the length, tie and slur end. */
 function onsetText(o: Onset, marks: () => string): string {
   let grace = '';
@@ -999,11 +1079,12 @@ function onsetText(o: Onset, marks: () => string): string {
 function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => string, before: HandLines['restMarks'] = []): string {
   const bar = frame.bars[b]!;
   const tokens: string[] = [];
+  const meter = frame.meterOf[b]!;
   const said = before.filter((w) => w.tick >= bar.start && w.tick < bar.end).map((w) => ({ at: offsetIn(frame, b, w.tick), mark: w.mark }));
   // the rests from one place of the bar to another, with what is written before them
   const restsTo = (from: number, to: number) => {
     const cuts = [...new Set([from, ...said.map((w) => w.at).filter((w) => w >= from && w < to), to])].sort((x, y) => x - y);
-    return cuts.slice(0, -1).flatMap((cut, i) => [...said.filter((w) => w.at === cut && cut < to).map((w) => w.mark), ...restsFor(cuts[i + 1]! - cut)]);
+    return cuts.slice(0, -1).flatMap((cut, i) => [...said.filter((w) => w.at === cut && cut < to).map((w) => w.mark), ...(isCompound(meter) && meter.den !== 8 ? restsByBeat(cut, cuts[i + 1]!, meter) : restsFor(cuts[i + 1]! - cut))]);
   };
   // what is written over the rest a tuplet begins with stands before the tuplet
   const marksOnRest = (first: Onset, start: number) => (offsetIn(frame, b, first.tick) > start ? said.filter((w) => w.at === start).map((w) => w.mark) : []);
@@ -1128,7 +1209,7 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
   const words: Direction[] = [];
   for (const hand of hands) {
     const lines = written.get(hand)!;
-    placeMarks(chart, frame, hand, lines.one, place, warnings);
+    placeMarks(chart, frame, hand, lines.one, place, warnings, leans);
     placeLeans(leans.filter((l) => l.track === frame.tracks.get(hand)!.id), [...lines.one, ...lines.two], warnings);
     placeSlides(lines, warnings);
     placeSpans(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
@@ -1136,11 +1217,12 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
     placePedal(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     placeClefs(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     words.push(...placeWords(chart, frame, frame.tracks.get(hand)!.id, lines, warnings));
-    placeMarks(chart, frame, hand, lines.two, place, warnings);
+    placeMarks(chart, frame, hand, lines.two, place, warnings, leans);
     slursAcross(chart, frame, hand, lines, place, warnings);
   }
   placeRoadSigns(chart, written.get(hands[0]!)!);
   placeChordSymbols(chart, frame, hands.map((hand) => ({ track: frame.tracks.get(hand)!.id, lines: written.get(hand)! })), warnings);
+  placeBetweenHands(chart, hands.map((hand) => ({ track: frame.tracks.get(hand)!.id, lines: written.get(hand)! })), warnings);
   const tempoLines = tempoLinesOf(chart, words, warnings);
   const key = chart.keyMap[0]!;
   const lines = [

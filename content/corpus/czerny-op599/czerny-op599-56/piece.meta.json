@@ -72,7 +72,8 @@
     "czerny-op599",
     "machine-read",
     "hand-corrected",
-    "print-checked"
+    "print-checked",
+    "marks-checked"
   ],
   "source": "Carl Czerny, Op. 599, No. 56; read by machine (Audiveris) from the typeset edition on IMSLP (#856415), pages 34-37; compared bar by bar with the Schirmer print of 1893 (IMSLP 105466) and corrected to it; finger numbers left out",
   "license": "CC0-1.0",

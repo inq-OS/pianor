@@ -1,0 +1,89 @@
+{
+  "id": "bartok-for-children-2-02",
+  "title": "Bartók, For Children 2 No. 2",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bars 1-4",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Bars 5-8",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Bars 9-12",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Bars 13-16",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Bars 17-20",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bars 21-24",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "Bars 25-28",
+      "bars": [
+        25,
+        28
+      ]
+    },
+    {
+      "name": "Bars 29-32",
+      "bars": [
+        29,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical",
+    "folk"
+  ],
+  "tags": [
+    "bartok-for-children-2",
+    "print-checked"
+  ],
+  "source": "Béla Bartók, For Children, book 2, the first edition of 1911 (not the revision of 1945), No. 2; Rozsnyai, plates R.K. 634 and 728 (IMSLP 893791); typed from the scan and compared note for note with a machine reading of it (Audiveris), every difference settled in the print; the flat of bar 19 is ours: the print lacks it, where bar 22 has it; fermatas over a bar line are not held; No. 3 follows without a break; swells and the words for them are left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "book": "bartok-for-children-2",
+      "number": 2,
+      "part": 1,
+      "format": "lilypond",
+      "file": "2.ly",
+      "tempoWord": "Andante"
+    }
+  }
+}

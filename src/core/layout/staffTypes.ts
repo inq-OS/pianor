@@ -194,7 +194,7 @@ export interface NoteGlyph {
   flag: boolean;
   /** How many flags: 1 for an unbeamed eighth, 2 for an unbeamed sixteenth, else 0 (core_09.AC41). */
   flags: number;
-  /** An eighth or sixteenth joined to the rest of its beat by a beam (see `StaffLayout.beams`). */
+  /** An eighth or sixteenth joined to the rest of its group by a beam (see `StaffLayout.beams`). */
   beamed: boolean;
   /** The accidental printed for this note (1 sharp, -1 flat, 0 natural), left of its head, or null when none is printed (docs/notation.md section 4). */
   accidental: AccidentalGlyph | null;
@@ -438,10 +438,21 @@ export interface SlurGlyph {
   x2: number;
   y1: number;
   y2: number;
+  /** Where the curve turns, when that is not midway (a slur across the hands, core_09.AC126). */
+  controlX?: number;
   controlY: number;
   /** The curve bows above the notes (true) or below them. */
   up: boolean;
   label: { x: number; y: number };
+}
+
+/** A breath mark (core_09.AC127): a comma over its staff, its head centred at `x`, `y`, after chart note `note`. */
+export interface BreathGlyph {
+  system: number;
+  staff: number;
+  note: number;
+  x: number;
+  y: number;
 }
 
 /**
@@ -670,6 +681,10 @@ export interface StaffLayout {
   octaves?: OctaveGlyph[];
   /** The hairpins (core_09.AC86); absent when the piece has none. */
   hairpins?: HairpinGlyph[];
+  /** The slurs from one hand to the other (core_09.AC126); absent when the piece has none. */
+  handSlurs?: SlurGlyph[];
+  /** The breath marks (core_09.AC127); absent when the piece has none. */
+  breaths?: BreathGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */
   swingMark?: { system: number; x: number; y: number };
   rests: RestGlyph[];

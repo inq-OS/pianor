@@ -77,10 +77,6 @@
   {"index":7,"startTick":13440,"endTick":15360}
 ],
 "phrases": [],
-"slurs": [
-  {"track":"rh","voice":1,"startTick":0,"endTick":6720},
-  {"track":"rh","voice":1,"startTick":7680,"endTick":10560},
-  {"track":"rh","voice":1,"startTick":11520,"endTick":14400}
-],
+"slurs": [],
 "range": {"low":55,"high":79}
 }

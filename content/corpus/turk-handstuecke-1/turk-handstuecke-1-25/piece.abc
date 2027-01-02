@@ -1,0 +1,12 @@
+X:1
+T:Türk, Handstücke I No. 25
+M:3/8
+L:1/8
+Q:"Allegro assai" 3/8=80
+K:G
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!4!d | B d B | !wedge!A !wedge!A !wedge!A | B d B | !breath!A2 a | e a g | f a d | e d ^c | d2 !1!d | a f d | !wedge!g !wedge!g !wedge!g | a f d | !breath!g2 G | A d c | B d G | A G F | G2 |]
+V:LH
+z | (G3 | !wedge!F2) z | (G3 | !wedge!F2) z | !2!^C3 | D2 !4!F, | G,2 A, | D,2 z | (!1!=c3 | !wedge!B2) z | (c3 | !wedge!B2) z | !2!F,3 | G,2 !4!B,, | C,2 D, | G,,2 |]

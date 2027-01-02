@@ -1,0 +1,16 @@
+X:1
+T:Czerny, Op. 840 No. 18
+M:2/4
+L:1/8
+Q:"Allegretto vivace scherzando" 1/4=100
+K:Am
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!.!3!c' (c'/b/ .!1!a) (a/b/ | .c') (c'/b/ .a) (a/b/ | .!3!c') (c'/d'/ !5!e' c'/a/) | .!2!^g .!4!b !>!e2 | (!3!d'/e'/f'/e'/ .d') .d' | (!2!c'/d'/e'/d'/ .!2!c') .!4!c' | .!3!b .d' .e .^g | .a .a !>!a2 | !p!.!3!b .b .!5!e' .e' | (!3!b2 !2!^g2) | .!4!a .^f .^d .B | (!1!B .!4!^g) !>!!1!e2 | !f!.!3!b .b .e' .e' | .b .b !>!^g2 | (!5!b a) .^f .!2!^d | !>(!.!1!e (!2!^d/!1!e/ ^f/^g/!1!a/!>)!b/) | !p!.!3!=c' (c'/b/ .a) (a/b/ | .c') (b/a/ .a) (a/b/ | .c') (c'/d'/ e' c'/a/) | .^g .b !>!e2 | (!5!d'/c'/"^cresc."b/c'/ .d') .e | (!4!c'/b/a/b/ .c') .!2!a | !f!.!3!b .b (e/^f/^g/e/) | .a .a !>!a2 | 
+K:A
+"^dolce"!p!(!3!e2 !5!a !2!c | !3!e2 !1!d2 | !5!b !4!g !2!e !1!d | !2!c4) | (e2 a !2!c | !1!B2 !4!f2 | !3!e !2!d !1!B !2!G | A2) z2 | !p!(!1!B e/g/ .!5!b) .b | (!5!b a g a) | (!1!B ^d/f/ "^cresc.".!4!a) .a | (!3!a !2!g !1!^^f !2!g) | !f!(!3!b e' b !2!g | !>!!4!c'2 !3!b/!1!a/!3!g/f/ | !1!e/!3!^d/c/B/ !4!g f | !>(!.e) .e .e!>)! .!3!e | !p!(!4!f/e/^d/!3!e/ a c | e2 !1!=d2 | b g e d | c4) | !sf!(!5!e'2 d'/c'/b/!1!a/ | !4!g f a !1!d) | !p!(!3!c e B e | A2) z2 |]
+V:LH
+[A,CE] z [A,CE] z | [A,CE] z [A,CE] z | [A,CE] z [A,CE] z | [E,^G,B,D] z [E,G,B,D] z | [^G,B,E] z [G,B,E] z | [A,CE] z [A,CE] z | [D,F,B,] z [E,B,D] z | [A,C]2 [A,C]2 | z [^G,B,] [G,B,] [G,B,] & E,4 | z [^G,B,] [G,B,] [G,B,] & E,4 | z [^F,A,] [F,A,] [F,A,] & B,,4 | z [^G,B,] [G,B,] [G,B,] & E,4 | z [^G,B,] [G,B,] [G,B,] & E,4 | z [^G,B,] [G,B,] [G,B,] & E,4 | z [^F,A,] [F,A,] [F,A,] & B,,4 | [E,^G,] z z2 | [A,=CE] z [A,CE] z | [A,CE] z [A,CE] z | [A,CE] z [A,CE] z | [E,^G,B,D] z [E,G,B,D] z | [^G,B,E] z [G,B,E] z | [A,CE] z [A,CE] z | [D,F,B,] z [E,B,D] z | [A,C]4 | 
+K:A
+z C E C & A,4 | z B, E B, & G,4 | z B, E B, & G,4 | z C E C & A,4 | z C E C & A,4 | z F, B, F, & D,4 | z B, D B, & E,4 | z C E C & A,4 | z B, E B, & G,4 | z B, ^D B, & F,4 | z B, ^D B, & F,4 | z B, E B, & E,4 | z B, E B, & G,4 | z C F C & A,4 | z A ^D A & B,4 | [EG]2 z2 | z C E C & A,4 | z B, E B, & G,4 | z B, E B, & G,4 | z C E C & A,4 | z A, E, A, & C,4 | z A, F, A, & D,4 | (A, C G, D & E,2 E,2 | [A,C] E A,) z |]
