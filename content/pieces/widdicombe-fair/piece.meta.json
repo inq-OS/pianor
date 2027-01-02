@@ -1,0 +1,61 @@
+{
+  "id": "widdicombe-fair",
+  "title": "Widdicombe Fair",
+  "titles": {
+    "et": "Widdicombe'i laat"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The grey mare trots",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Lend me your mare",
+      "bars": [
+        5,
+        9
+      ]
+    },
+    {
+      "name": "So many riders",
+      "bars": [
+        10,
+        13
+      ]
+    },
+    {
+      "name": "Old Uncle Tom",
+      "bars": [
+        14,
+        17
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "sixteenths",
+    "dotted-eighths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Folk song from Devon, written down in 1888 from the singing of W. F. Collier, public domain; the tune from a free score of the PDMX collection; the four bars before the song, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "chopin-funeral-march",
+  "title": "Funeral March",
+  "titles": {
+    "et": "Leinamarss"
+  },
+  "composer": "Frédéric Chopin",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "From far away",
+      "bars": [
+        1,
+        3
+      ]
+    },
+    {
+      "name": "Coming near",
+      "bars": [
+        4,
+        9
+      ]
+    },
+    {
+      "name": "Loud bells",
+      "bars": [
+        10,
+        13
+      ]
+    },
+    {
+      "name": "Far away again",
+      "bars": [
+        14,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "a-minor",
+    "march",
+    "dotted-eighths",
+    "sixteenths",
+    "chords",
+    "classical",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Frederic Chopin (1810-1849), from the Sonata Op. 35, third movement (1837-1839), public domain; the tune from a free score of the PDMX collection, nine of its first ten bars, six of them played again; the key, the last bar, a simpler left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

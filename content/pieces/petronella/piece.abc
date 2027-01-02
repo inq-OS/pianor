@@ -1,0 +1,19 @@
+X:525
+T:Petronella
+M:4/4
+L:1/8
+Q:1/4=104
+K:D
+% Two dancers go round a diamond, always one step to the right: small steps first, then big jumps.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!4!dA | !3!F2!5!AFE2A!4!F | D2D2D2!3!F!1!A | d2cde2d2 | cdBcA2dA |
+!3!F2!5!AFE2A!4!F | D2D2D2!3!F!1!A | d2cde2!4!c2 | d6!f!dA |
+!1!F2!5!f!3!d!1!A2!5!af | g2gfed!3!cB | A2ecA2!5!g!3!e | f2fd!1!A!4!dA!3!F |
+!1!D2!4!f!2!d!1!A2!5!af | g2gfed!3!cB | A2ecA!5!g!3!e!2!c | d6 |]
+V:LH
+z2 | !2!D,4C,4 | !5!B,,4!4!D,4 | G,4!2!E,4 | !5!A,,2E,2!1!A,2z2 |
+!2!D,4C,4 | !5!B,,4!4!D,4 | !2!G,4A,4 | !2!D,2A,,2D,2z2 |
+!4!D,2!1!A,2!2!F,2A,2 | !3!E,2!1!B,2G,2B,2 | !5!A,,2!1!E,2!4!C,2!3!E,2 | D,2!1!A,2!2!F,2D,2 |
+!4!D,2A,2F,2A,2 | !3!E,2!1!B,2G,2B,2 | !5!A,,2!1!E,2!4!C,2E,2 | D,2A,,2D,2 |]

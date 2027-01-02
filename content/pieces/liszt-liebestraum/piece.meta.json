@@ -1,0 +1,57 @@
+{
+  "id": "liszt-liebestraum",
+  "title": "Liebestraum",
+  "titles": {
+    "et": "Armuunelm"
+  },
+  "composer": "Franz Liszt",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "One note",
+      "bars": [
+        0,
+        6
+      ]
+    },
+    {
+      "name": "The dream goes up",
+      "bars": [
+        7,
+        12
+      ]
+    },
+    {
+      "name": "Softly again",
+      "bars": [
+        13,
+        18
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "broken-chords",
+    "accidentals",
+    "classical",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Franz Liszt (1811-1886), Liebestraum No. 3 (1850), public domain; the tune from a free score of the PDMX collection, its first twelve bars, the last six played again; the key, the meter written in shorter notes, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

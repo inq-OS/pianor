@@ -1,0 +1,62 @@
+{
+  "id": "cavalleria-intermezzo",
+  "title": "Intermezzo",
+  "titles": {
+    "et": "Intermezzo"
+  },
+  "composer": "Pietro Mascagni",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The empty square",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Still empty",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The violins climb",
+      "bars": [
+        9,
+        13
+      ]
+    },
+    {
+      "name": "The top",
+      "bars": [
+        14,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "f-major",
+    "three-four",
+    "eighths",
+    "sixteenths",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Pietro Mascagni (1863-1945), from Cavalleria rusticana (1890), public domain; the tune from a free score of the PDMX collection, an octave lower; the left hand made simpler, the last bar, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

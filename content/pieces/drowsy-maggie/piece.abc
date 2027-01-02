@@ -1,0 +1,23 @@
+X:528
+T:Drowsy Maggie
+M:4/4
+L:1/8
+Q:1/4=84
+K:Em
+% Maggie is half asleep and turns round and round, until the second part wakes her up.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!3!GF | E2BE!5!dEBE | E2BEA!3!FD!2!F | E2BE!5!dEBE | !3!BAB^cd!4!BA!2!F |
+E2!5!BE!5!dEBE | E2BEA!3!FD!2!F | E2BE!5!dEBE | !3!BAB^cd!3!A!2!F!1!A |
+!f!!3!d2fd^c2ec | !1!defgafge | d2!5!fd^c2ec | B!2!AB^cd!3!A!2!F!1!A |
+!3!d2fd^c2ec | !1!defgafge | afgefd!4!e!3!^c | BAB^cdA!3!F!2!D |
+!p!!1!E2!5!BE!5!dEBE | E2BEA!3!FD!2!F | E2BE!5!dEBE | !3!BAB^cd!4!BA!2!F |
+E2!5!BE!5!dEBE | E2BEA!3!FD!2!F | E2BE!5!dEBE | BA!3!F!2!DE2 |]
+V:LH
+z2 | [!3!E,!1!B,]8 | [E,B,]4[!4!D,!1!A,]4 | [E,B,]8 | [!2!G,!1!B,]4[!4!D,!1!A,]4 |
+[!3!E,!1!B,]8 | [E,B,]4[!4!D,!1!A,]4 | [E,B,]8 | [!2!G,!1!B,]4!4!D,4 |
+!1!D,4A,,4 | D,4A,,4 | D,4A,,4 | G,,4D,4 |
+!4!D,2F,2!5!A,,2E,2 | !4!D,2F,2A,,2E,2 | D,2^C,2!1!B,,2!4!A,,2 | G,,4!1!D,4 |
+!3!E,2!1!B,2!5!E,2B,2 | E,2B,2!4!D,2!1!A,2 | !3!E,2!1!B,2!5!E,2B,2 | G,2B,2!4!D,2!1!A,2 |
+!3!E,2!1!B,2!5!E,2B,2 | E,2B,2!4!D,2!1!A,2 | !3!E,2!1!B,2!5!E,2B,2 | !5!B,,2!4!D,2E,2 |]

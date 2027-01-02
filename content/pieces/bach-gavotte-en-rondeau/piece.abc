@@ -1,0 +1,23 @@
+X:508
+T:Gavotte en Rondeau
+M:4/4
+L:1/8
+Q:1/4=96
+K:C
+% Bach wrote it for one violin alone; here a cello joins in, and the first tune always comes back.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!G2!4!e2 | e2d!1!cd2f2 | f4gef!3!d | !1!Gd/e/fdecdB | cG!3!ECEG!3!ce |
+!1!Fe!3!dcdefd | f4!1!G2!5!e2 | A2!5!d2!1!D2!4!B2 | c4!p!!1!G2!5!e2 |
+!1!A2!3!A^GAcBG | ^G2A2!1!ABce | ABc!5!fBdcA | !3!^G!5!B!3!E!2!D!1!C!2!E!3!A!5!c |
+!3!e!4!f!5!g!2!A!1!^C!2!A!4!e!5!g | gefd!1!F^G!1!Bd | dB!3!c!2!A!1!E2^G2 | A4!mf!!1!G2!4!e2 |
+!4!e2d!1!cd2f2 | f4gef!3!d | !1!Gd/e/fdecdB | cG!3!ECEG!3!ce |
+!1!Fe!3!dcdefd | f4!1!G2!5!e2 | A2!5!d2!1!D2!4!B2 | c4 |]
+V:LH
+z4 | !2!C,4G,,4 | G,,4B,,4 | G,,4C,2G,,2 | C,4!1!E,4 |
+!2!D,4!3!B,,4 | G,,4C,4 | !1!F,4G,,4 | C,4C,4 |
+!4!A,,4!1!E,4 | E,2!5!A,,2A,,4 | !1!F,4!2!D,4 | E,4A,,4 |
+A,,8 | D,4!3!B,,4 | !2!^G,2A,2!3!E,4 | !4!A,,4C,4 |
+!2!C,4G,,4 | G,,4B,,4 | G,,4C,2G,,2 | C,4!1!E,4 |
+D,4!3!B,,4 | G,,4C,4 | !1!F,4G,,4 | C,4 |]

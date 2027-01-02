@@ -1,0 +1,63 @@
+{
+  "id": "kalinka",
+  "title": "Kalinka",
+  "titles": {
+    "et": "Kalinka"
+  },
+  "composer": "Ivan Larionov",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Little berry",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "And again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Under the pine tree",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Faster, faster",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "a-minor",
+    "eighths",
+    "dotted-eighths",
+    "sixteenths",
+    "chords",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Ivan Larionov (1830-1889), song of 1860, public domain; the tune from a free score of the PDMX collection; the first note of bars 1 and 17, the rhythm of bar 5 and a verse made a little shorter ours, as are the left hand, the finger numbers and the loud and soft marks",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

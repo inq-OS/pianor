@@ -1,0 +1,19 @@
+X:526
+T:The Rose Tree
+M:4/4
+L:1/8
+Q:1/4=96
+K:D
+% Morris dancers wave their handkerchiefs under a rose tree: the left hand keeps the bells on their knees ringing.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!fe | d2!2!B2A2!2!F2 | !4!ABAFA2F!1!A | !2!d2d2fede | f2e2egfe |
+!2!d2(3!1!B!3!d!2!BA2!2!F2 | !4!ABAFA2F!1!A | !3!d2cde2!1!de | f2d2d2!f!de |
+!3!f2!1!e2f2g2 | a2bag2f2 | e2b2b3a | b2e2e2!4!fe |
+!mf!!2!d2(3!1!B!3!d!2!BA2!2!F2 | !4!ABAFA2F!1!A | !3!d2cde2!1!de | f2d2d2 |]
+V:LH
+z2 | [!4!D,!1!A,]4[D,A,]4 | [!4!D,!2!F,]4[C,A,]4 | [!5!B,,!2!F,]4[D,A,]4 | [!3!E,!1!G,]4[!5!A,,!1!A,]4 |
+[!4!D,!1!A,]4[D,A,]4 | [!4!D,!2!F,]4[F,A,]4 | [!5!B,,!2!F,]4[!5!A,,!1!G,]4 | [D,F,]4D,2z2 |
+!4!D,2F,2!1!A,2F,2 | D,2F,2!1!B,2D,2 | E,2!2!G,2!1!B,2G,2 | !3!E,2G,2A,2!5!A,,2 |
+[!4!D,!1!A,]4[D,A,]4 | [!4!D,!2!F,]4[F,A,]4 | [!5!B,,!2!F,]4[!5!A,,!1!G,]4 | [D,F,]4D,2 |]

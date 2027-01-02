@@ -1,0 +1,62 @@
+{
+  "id": "rameau-les-sauvages",
+  "title": "Les Sauvages",
+  "titles": {
+    "et": "Metslased"
+  },
+  "composer": "Jean-Philippe Rameau",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The first leap",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "And down",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The leap again",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The last one",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-minor",
+    "eighths",
+    "accidentals",
+    "baroque",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Jean-Philippe Rameau (1683-1764), from Nouvelles suites de pieces de clavecin (about 1727), public domain; the tune from a free score of the PDMX collection, its theme; the left hand made simpler, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

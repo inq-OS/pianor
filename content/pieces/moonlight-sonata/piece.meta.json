@@ -1,0 +1,62 @@
+{
+  "id": "moonlight-sonata",
+  "title": "Moonlight Sonata",
+  "titles": {
+    "et": "Kuupaistesonaat"
+  },
+  "composer": "Ludwig van Beethoven",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The waves",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "A quiet voice",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The voice again",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The waves go on",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "a-minor",
+    "triplets",
+    "broken-chords",
+    "accidentals",
+    "classical",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Ludwig van Beethoven (1770-1827), from the Sonata Op. 27 No. 2, first movement (1801), public domain; the tune from a free score of the PDMX collection, its first nine bars; the key, the waves moved to the left hand, the deep bass left out under them, the last seven bars, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

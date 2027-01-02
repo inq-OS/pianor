@@ -1,0 +1,62 @@
+{
+  "id": "speed-the-plough",
+  "title": "Speed the Plough",
+  "titles": {
+    "et": "Kiirusta, ader"
+  },
+  "composer": "John Moorehead",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Up the field",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "And back",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The next field",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home for supper",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "reel",
+    "triplets",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "John Moorehead (about 1760-1804), written for a play of 1800, public domain; the tune from the Nottingham Music Database; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

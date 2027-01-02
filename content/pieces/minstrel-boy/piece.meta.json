@@ -1,0 +1,61 @@
+{
+  "id": "minstrel-boy",
+  "title": "The Minstrel Boy",
+  "titles": {
+    "et": "Lauliku poiss"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The harp",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "On his back",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "He sings",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The harp again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "broken-chords",
+    "accidentals",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Irish tune The Moreen, with words by Thomas Moore (1779-1852), public domain; the tune from a free score of the PDMX collection; the plainer rhythm of bars 3, 7, 12 and 15, the pick-up in bar 12, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
