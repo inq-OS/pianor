@@ -426,6 +426,14 @@ function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Rea
   };
 }
 
+/** The hand a request is made in, and what its hands level asks (`handsPlan`): a step the treble notes read are too few to hold goes to the left hand where its notes hold it, and is refused where neither hand's do (rule 34). */
+function planFor(request: PoolRequest, context: PoolContext, levels: Readonly<Record<string, number>>, fresh: NewThing): { hand: 'RH' | 'LH' } & ReturnType<typeof handsPlan> {
+  const own = handFor(context.ladders, request), holds = (side: 'RH' | 'LH') => holdsStep(context, levels, side, fresh);
+  const hand = !holds(own) && holds('LH') ? 'LH' : own;
+  const plan = handsPlan(context.ladders, request, levels, hand);
+  return { hand, ...plan, never: plan.never ?? (holds(hand) ? null : 'the notes read hold no step that wide') };
+}
+
 /** Whether the request gives the student's level on any reading branch: then the branches it leaves out are not read. */
 const readingGiven = (request: PoolRequest, ladders: readonly Ladder[]) => readingBranches(ladders).some((l) => request.levels?.[l.id] !== undefined);
 
@@ -2142,14 +2150,10 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   checkRequest(request, context.ladders);
   const levels = raisedLevels(request, context.ladders);
   const fresh = newThingOf(context.ladders, request);
-  const own = handFor(context.ladders, request), holds = (side: 'RH' | 'LH') => holdsStep(context, levels, side, fresh);
-  // a step the treble notes read are too few to hold is asked of the left hand, where its notes hold it (rule 34)
-  const hand = !holds(own) && holds('LH') ? 'LH' : own;
   const ladders = context.ladders.filter((l) => (MADE_LADDERS as readonly string[]).includes(l.kind));
   const scorer = context.scorer ?? ESTIMATOR_SCORER;
   const band = bandOf(context, request, levels, scorer.id);
-  const { forced, oneHand, noTexture, ...plan } = handsPlan(context.ladders, request, levels, hand);
-  const never = plan.never ?? (holds(hand) ? null : 'the notes read hold no step that wide');
+  const { hand, forced, oneHand, never, noTexture } = planFor(request, context, levels, fresh);
   if (never) return { pairs: [], held: 'none', refused: [{ reason: never, count: 1 }] };
   const focuses = focusesFor(request, context, levels, hand, fresh);
   const bothAllowed = hand === 'RH' && readingAllowed(readingBranches(context.ladders), levels).bothStaves;
