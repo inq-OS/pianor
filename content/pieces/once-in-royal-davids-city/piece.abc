@@ -1,0 +1,17 @@
+X:519
+T:Once in Royal David's City
+M:4/4
+L:1/8
+Q:1/4=84
+K:G
+% One child sings the first verse alone in a dark church, then all the others join in.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!2!D2F2G3G | GF!1!GAA2G2 | G2B2d3B | BAG!4!FG4 |
+!mf!!2!D2F2G3G | GF!1!GAA2G2 | G2B2d3B | BAG!4!FG4 |
+!f!!5!e2e2d3!1!G | !3!c2c2B4 | e2e2d3!3!B | BAG!4!FG4 |]
+V:LH
+z8 | z8 | z8 | z4!3!G,4 |
+!1!B,2A,2G,2!1!E,2 | D,4C,2B,,2 | E,2D,2!3!B,,2G,,2 | C,2D,2G,,4 |
+!1!C4B,4 | !1!A,2D,2G,4 | !1!C2A,2B,2!1!G,2 | !2!C,2D,2G,,4 |]

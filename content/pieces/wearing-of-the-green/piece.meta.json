@@ -1,0 +1,62 @@
+{
+  "id": "wearing-of-the-green",
+  "title": "The Wearing of the Green",
+  "titles": {
+    "et": "Roheline kuub"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The green coat",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Once again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "What is the news",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "We wear it still",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "sixteenths",
+    "dotted-eighths",
+    "broken-chords",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Irish song of about 1798, the writer unknown, public domain; the tune from a free score of the PDMX collection; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

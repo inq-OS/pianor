@@ -1,0 +1,19 @@
+X:507
+T:Les Sauvages
+M:4/4
+L:1/8
+Q:1/4=88
+K:Gm
+% Rameau saw two dancers from Louisiana in Paris and wrote down how they leaped.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!4!B4!1!D!2!GBc | A2D2!2!^F2A2 | c4DA!4!cd | B2!1!D2!2!G2B2 |
+!5!d4!1!GB!1!dg | eed!5!dccBB | AAG!5!G^FG!4!G2 | AG^F=ED2z2 |
+!f!!4!B4D!2!GBc | A2!1!D2!2!^F2A2 | c4DA!4!cd | B2!1!D2!2!G2B2 |
+!5!d4!1!GB!1!dg | eed!5!dccBB | AdcBAG!3!A!2!^F | G8 |]
+V:LH
+!5!G,,4!1!G,2G,,2 | D,4!3!^F,2D,2 | !4!^F,,4!3!A,,2D,2 | G,,4B,,2D,2 |
+!3!B,,2G,,2B,,2D,2 | !1!C2B,2A,2!1!G,2 | C,2D,2_E,4 | D,6z2 |
+!5!G,,4!1!G,2G,,2 | D,4!3!^F,2D,2 | !4!^F,,4!3!A,,2D,2 | G,,4B,,2D,2 |
+!3!B,,2G,,2B,,2D,2 | !1!C2B,2A,2!1!G,2 | C,2E,2!1!D,2!5!D,,2 | G,,8 |]

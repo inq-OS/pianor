@@ -1,0 +1,63 @@
+{
+  "id": "bach-gavotte-en-rondeau",
+  "title": "Gavotte en Rondeau",
+  "titles": {
+    "et": "Gavott-rondo"
+  },
+  "composer": "Johann Sebastian Bach",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The tune",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The rest of it",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Somewhere else",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The tune comes back",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "sixteenths",
+    "accidentals",
+    "baroque",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), from the Partita No. 3 for solo violin, BWV 1006, public domain; the tune from a free score of the PDMX collection, the tune and its first episode; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

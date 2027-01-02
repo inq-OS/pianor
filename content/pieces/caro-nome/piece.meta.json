@@ -1,0 +1,63 @@
+{
+  "id": "caro-nome",
+  "title": "Caro nome",
+  "titles": {
+    "et": "Kallis nimi"
+  },
+  "composer": "Giuseppe Verdi",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The name",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "She says it again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Up the stairs",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The name once more",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "chords",
+    "accidentals",
+    "classical",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Giuseppe Verdi (1813-1901), Gilda's aria from Rigoletto (1851), public domain; the tune from a free score of the PDMX collection; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

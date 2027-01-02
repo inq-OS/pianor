@@ -1,0 +1,64 @@
+{
+  "id": "soldiers-chorus-faust",
+  "title": "Soldiers' Chorus",
+  "titles": {
+    "et": "Sõdurite koor"
+  },
+  "composer": "Charles Gounod",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "They are coming",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Down the street",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The houses listen",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "twelve-eight",
+    "eighths",
+    "march",
+    "chords",
+    "ties",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Charles Gounod (1818-1893), from Faust (1859), public domain; the tune from a free score of the PDMX collection, its short rests filled by longer notes; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

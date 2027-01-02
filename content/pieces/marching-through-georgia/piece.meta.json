@@ -1,0 +1,62 @@
+{
+  "id": "marching-through-georgia",
+  "title": "Marching Through Georgia",
+  "titles": {
+    "et": "Läbi Georgia"
+  },
+  "composer": "Henry Clay Work",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Ring the bell",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The army comes",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Hurrah",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "All the way to the sea",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "d-major",
+    "march",
+    "eighths",
+    "chords",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Henry Clay Work (1832-1884), song of 1865, public domain; the tune from a free score of the PDMX collection; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

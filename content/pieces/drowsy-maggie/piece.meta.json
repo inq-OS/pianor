@@ -1,0 +1,56 @@
+{
+  "id": "drowsy-maggie",
+  "title": "Drowsy Maggie",
+  "titles": {
+    "et": "Unine Maggie"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Half asleep",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Awake",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Asleep again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "e-minor",
+    "eighths",
+    "reel",
+    "chords",
+    "broken-chords",
+    "accidentals",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Irish reel, the writer unknown, public domain; the tune from the Nottingham Music Database; the last bar, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

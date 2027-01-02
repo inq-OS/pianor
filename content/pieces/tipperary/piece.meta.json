@@ -1,0 +1,64 @@
+{
+  "id": "tipperary",
+  "title": "It's a Long Way to Tipperary",
+  "titles": {
+    "et": "Pikk tee Tipperarysse"
+  },
+  "composer": "Jack Judge and Harry Williams",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "A long way",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "A long way to go",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Goodbye",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "My heart is there",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-major",
+    "march",
+    "eighths",
+    "chords",
+    "ties",
+    "accidentals",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Jack Judge (1872-1938) and Harry Williams (1873-1922), song of 1912, public domain; the tune from a free score of the PDMX collection, its chorus; the key, the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

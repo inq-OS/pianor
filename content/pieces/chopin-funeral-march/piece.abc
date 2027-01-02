@@ -1,0 +1,19 @@
+X:503
+T:Funeral March
+M:4/4
+L:1/8
+Q:1/4=56
+K:Am
+% Slow steps with a heavy load: the left hand rings two bells, and the march comes near and goes away again.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!A2A3/2A/A4 | A2A3/2A/A2c3/2B/ | B3/2A/A3/2A/A4 | !mf!!2!c2c3/2c/c2e3/2d/ |
+d3/2!1!c/c3/2c/c4 | !5!a3/2g/f3/2e/e2c2 | a3/2g/f3/2e/e2c2 | !p!!1!A2A3/2A/A2!3!c3/2B/ |
+B3/2A/A3/2A/A4 | !f!!2!c2c3/2c/c2e3/2d/ | d3/2!1!c/c3/2c/c4 | !5!a3/2g/f3/2e/e2c2 |
+a3/2g/f3/2e/e2c2 | !p!!1!A2A3/2A/A2!3!c3/2B/ | B3/2A/A3/2A/A4 | A8 |]
+V:LH
+[!5!A,,!1!E,]2[!5!A,,!1!F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 |
+[!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 |
+[!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 | !5!A,,2[!2!E,!1!A,]2!5!A,,2[!2!F,!1!A,]2 | A,,2[E,A,]2A,,2[F,A,]2 | A,,2[E,A,]2A,,2[F,A,]2 |
+A,,2[E,A,]2A,,2[F,A,]2 | [!5!A,,!1!E,]2[!5!A,,!1!F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]2[A,,F,]2[!5!A,,!1!E,]2[A,,F,]2 | [!5!A,,!1!E,]8 |]

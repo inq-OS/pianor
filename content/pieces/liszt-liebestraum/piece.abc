@@ -1,0 +1,21 @@
+X:511
+T:Liebestraum
+M:6/8
+L:1/8
+Q:3/8=44
+K:G
+% A dream that says one note many times, and every time the harp under it has changed.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!D | !5!B3B3 | B3-B2B | B2!2!Bc2B | !5!B3z2E |
+EFGB2A | G3z2!1!D | !mf!!5!B3B3 | B3-B2B |
+B2!2!Bc2B | e3z2!1!E | EFGB2A | G3z2!1!D |
+!p!!5!B3B3 | B3-B2B | B2!2!Bc2B | e3z2!1!E |
+EFGB2A | G3-G2 |]
+V:LH
+z | !5!G,,!2!D,!1!G,!2!D,!1!G,!2!D, | !5!B,,!3!^D,!1!A,!3!D,!1!A,!3!D, | !5!E,!3!^G,!1!D!3!G,!1!D!3!G, | !5!A,,!3!^C,!1!G,!3!C,!1!G,!3!C, |
+!5!D,!3!F,!1!C!3!F,!1!C!3!F, | !5!G,,!2!D,!1!G,!2!D,!5!G,,2 | !5!G,,!2!D,!1!G,!2!D,!1!G,!2!D, | !5!B,,!3!^D,!1!A,!3!D,!1!A,!3!D, |
+!5!E,!3!^G,!1!D!3!G,!1!D!3!G, | !5!A,,!3!^C,!1!G,!3!C,!1!G,!3!C, | !5!D,!3!F,!1!C!3!F,!1!C!3!F, | !5!G,,!2!D,!1!G,!2!D,!5!G,,2 |
+!5!G,,!2!D,!1!G,!2!D,!1!G,!2!D, | !5!B,,!3!^D,!1!A,!3!D,!1!A,!3!D, | !5!E,!3!^G,!1!D!3!G,!1!D!3!G, | !5!A,,!3!^C,!1!G,!3!C,!1!G,!3!C, |
+!5!D,!3!F,!1!C!3!F,!1!C!3!F, | !5!G,,3-G,,2 |]

@@ -1,0 +1,70 @@
+{
+  "id": "haydn-emperor-hymn",
+  "title": "Emperor's Hymn",
+  "titles": {
+    "et": "Keisri hümn"
+  },
+  "composer": "Joseph Haydn",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The hymn",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "The same again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "A question",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The answer",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Softly once more",
+      "bars": [
+        17,
+        20
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "eighths",
+    "hymn",
+    "classical",
+    "accidentals",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Joseph Haydn (1732-1809), melody of 1797, also in his String Quartet Op. 76 No. 3, today the German national anthem, public domain; the tune from a free score of the PDMX collection, without its small grace notes; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
